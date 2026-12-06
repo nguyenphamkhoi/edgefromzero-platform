@@ -1,0 +1,161 @@
+# EdgeFromZero platform — Deployment runbook (VPS + Cloudflare)
+
+> How the platform gets from `main` to `https://beta.edgefromzero.com` (Phase 1) and to `https://edgefromzero.com`
+> (Phase 4). Decisions: ADR 0016 (VPS, Cloudflare), ADR 0017 (CI/CD), ADR 0018 (backups), ADR 0021 (cut-over). The files
+> named here (`deploy/prod/*`, `deploy/backup/*`, `.github/workflows/*`) are written by Phase 1 (OPS-07 – OPS-11); Phase 1
+> checks every step below against them. Steps marked **owner** need the owner's account, money or a secret and are listed
+> in [WAITING_ON_USER.md](WAITING_ON_USER.md).
+
+## 1. What runs where
+
+| Where | What |
+|---|---|
+| Cloudflare (free plan) | DNS zone `edgefromzero.com`, proxy, TLS to visitors, Origin CA certificate, R2 bucket `edgefromzero-backups` |
+| VPS (2 vCPU / 4 GB / 40 GB, Ubuntu 24.04 LTS) | Docker Compose project `platform` in `/opt/platform`: `caddy`, `app`, `postgres`; the `backup` image run by systemd timers |
+| GitHub | Private repository `nguyenphamkhoi/edgefromzero-platform`, Actions, GHCR image `ghcr.io/nguyenphamkhoi/edgefromzero-platform` |
+| Resend | SMTP for all email, domain `edgefromzero.com` verified |
+| The owner's password manager | `BACKUP_PASSPHRASE`, `TOTP_ENCRYPTION_KEY`, the admin's TOTP recovery codes, the R2 keys (copies) |
+
+```text
+/opt/platform/
+├── compose.prod.yml   Caddyfile   .env (mode 600)   deploy.sh   cloudflare-ips.sh
+├── certs/origin.pem  certs/origin.key   (Cloudflare Origin CA, mode 600)
+├── backup-status
+└── (volumes: pgdata, uploads, keys, web, caddy-data)
+```
+
+## 2. Before you start (owner)
+
+1. A Hetzner Cloud account (or another provider with the same size and price) with a payment method.
+2. Access to the Cloudflare account that holds the `edgefromzero.com` zone.
+3. A Resend account; the GitHub account `nguyenphamkhoi`.
+4. An SSH key pair on your machine for yourself (`ssh-keygen -t ed25519 -C owner`).
+
+## 3. Create the VPS (owner)
+
+1. Hetzner Cloud → new project `edgefromzero` → Add server: location closest to the readers (Falkenstein, Nuremberg,
+   Helsinki or Ashburn), image Ubuntu 24.04, type **CX22** (2 vCPU, 4 GB, 40 GB), public IPv4 and IPv6, your SSH key, name
+   `platform-1`. About 4.5 EUR a month with IPv4.
+2. Note the IPv4 and IPv6 addresses (they go into `VPS_HOST` and the DNS records).
+3. Hetzner → Firewalls → create `platform-fw`: inbound TCP 22 from anywhere; TCP 443 and 80 from Cloudflare's ranges
+   (`https://www.cloudflare.com/ips-v4`, `https://www.cloudflare.com/ips-v6`); nothing else. Apply it to `platform-1`.
+
+## 4. Harden the server (owner, about 20 minutes)
+
+Run as root over SSH once, then never again as root:
+
+```bash
+adduser --disabled-password --gecos "" deploy
+usermod -aG docker deploy           # after step 5
+mkdir -p /home/deploy/.ssh && cp ~/.ssh/authorized_keys /home/deploy/.ssh/ && chown -R deploy: /home/deploy/.ssh
+sed -i 's/^#\?PasswordAuthentication .*/PasswordAuthentication no/; s/^#\?PermitRootLogin .*/PermitRootLogin no/' /etc/ssh/sshd_config
+systemctl restart ssh
+apt update && apt -y upgrade && apt -y install unattended-upgrades ufw
+dpkg-reconfigure -plow unattended-upgrades
+timedatectl set-timezone UTC
+```
+
+Then `ufw default deny incoming`, `ufw allow 22/tcp`, and `sh /opt/platform/cloudflare-ips.sh` (after step 7) adds 443 and
+80 for Cloudflare's ranges only; `ufw enable`. A weekly systemd timer re-runs `cloudflare-ips.sh`.
+
+## 5. Install Docker (owner)
+
+Docker Engine and the Compose plugin from Docker's apt repository (`https://docs.docker.com/engine/install/ubuntu/`). In
+`/etc/docker/daemon.json`: `{"log-driver": "local", "log-opts": {"max-size": "20m", "max-file": "5"}}`. Only Caddy publishes
+ports; Compose binds them so ufw applies (the compose file publishes `443` and `80` only, and `DOCKER-USER` rules from
+`cloudflare-ips.sh` mirror the ufw ranges).
+
+## 6. Cloudflare (owner)
+
+1. **SSL/TLS → Overview:** mode **Full (strict)**. **Edge certificates:** Always use HTTPS on, minimum TLS 1.2,
+   HSTS later (after the cut-over is stable).
+2. **SSL/TLS → Origin Server → Create certificate:** RSA 2048, hostnames `edgefromzero.com`, `*.edgefromzero.com`,
+   validity 15 years. Save the certificate as `/opt/platform/certs/origin.pem` and the key as `origin.key` (mode 600,
+   owner `deploy`). The key is shown once.
+3. **DNS:** add `A beta → <IPv4>` and `AAAA beta → <IPv6>`, **proxied** (orange cloud). The apex and `www` stay on Pages
+   until Phase 4 (§10).
+4. **R2:** create bucket `edgefromzero-backups` (location hint near the VPS); R2 → Manage API tokens → create a token with
+   *Object Read & Write* on that bucket only. Note the access key id, secret and the account's S3 endpoint
+   (`https://<account-id>.r2.cloudflarestorage.com`).
+5. **Resend:** add domain `edgefromzero.com`, add its SPF, DKIM and return-path records in Cloudflare DNS (DNS only, grey
+   cloud), wait for "verified", create an API key with *sending access*. Sender: `EdgeFromZero <hello@edgefromzero.com>`.
+
+## 7. Server files and the first start
+
+1. `mkdir -p /opt/platform/certs && chown -R deploy: /opt/platform`. As `deploy`, copy `deploy/prod/compose.prod.yml`,
+   `Caddyfile`, `deploy.sh`, `cloudflare-ips.sh` from the repository (the first time by `scp`; later `deploy.sh` keeps
+   them current from the image).
+2. `cp .env.example .env && chmod 600 .env` and fill every variable (`deploy/prod/.env.example` lists them with comments):
+   `DOMAIN=beta.edgefromzero.com`, `APP_PUBLIC_URL=https://beta.edgefromzero.com`, `SITE_BETA=true`, database password
+   (`openssl rand -base64 32`), `TOTP_ENCRYPTION_KEY` (`openssl rand -base64 32`), `JWT_ACTIVE_KID`, the SMTP settings
+   (Resend), `MAIL_DAILY_LIMIT=90`, `BOOTSTRAP_ADMIN_EMAIL`, the OAuth client ids and secrets (when they exist), the R2
+   settings and `BACKUP_PASSPHRASE` (`openssl rand -base64 48`, also into the password manager).
+3. Signing key: `docker run --rm -v platform_keys:/keys ghcr.io/nguyenphamkhoi/edgefromzero-platform:main
+   generate-signing-key <kid>` (a command of the app image, written by IDN-17) creates `/keys/<kid>.pem`; put the same
+   `<kid>` into `JWT_ACTIVE_KID`.
+4. GHCR pull: create a GitHub fine-grained token with *read packages* only, then
+   `echo <token> | docker login ghcr.io -u nguyenphamkhoi --password-stdin` as `deploy`.
+5. `sh deploy.sh main`: pulls the image, copies the SPA into the `web` volume, starts the stack, waits for `/readyz`.
+6. Check: `curl -sI https://beta.edgefromzero.com` → 200 through Cloudflare; `curl -sk --resolve
+   beta.edgefromzero.com:443:<IPv4> https://beta.edgefromzero.com` from your machine **times out** (only Cloudflare
+   reaches 443); the bootstrap Administrator receives the invitation email; log in, set the password, set up TOTP.
+
+## 8. Continuous deployment (owner sets the secrets once)
+
+1. On your machine: `ssh-keygen -t ed25519 -f ci_deploy -C ci-deploy -N ""`.
+2. On the VPS, append to `/home/deploy/.ssh/authorized_keys`:
+   `command="/opt/platform/deploy.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA… ci-deploy`
+   (`deploy.sh` reads the tag from `SSH_ORIGINAL_COMMAND` and accepts only `sha-[0-9a-f]{7,40}` or `main`).
+3. GitHub → repository → Settings → Secrets and variables → Actions: `VPS_HOST` (the IPv4), `VPS_SSH_KEY` (the content of
+   `ci_deploy`), `VPS_KNOWN_HOSTS` (`ssh-keyscan -t ed25519 <IPv4>`). Delete the local `ci_deploy` file afterwards.
+4. From then on: a push to `main` → `ci.yml` → `deploy.yml` → beta in about 10 minutes. The deploy job writes the tag it
+   deployed into the run summary.
+
+## 9. Backups and restores
+
+- **Nightly** (systemd timer `platform-backup.timer`, 03:00 UTC): `docker compose run --rm backup backup.sh` → encrypted
+  `pg_dump`, uploads and keys to R2 (ADR 0018); `/opt/platform/backup-status` updated.
+- **Monthly** (`platform-restore-test.timer`, the 1st at 04:00 UTC): `restore-test.sh` restores the latest dump into a
+  throwaway container, compares row counts, mails the result.
+- **Restore after losing the VPS** (target: 2 hours): steps 3–7 on a new server, but before step 7.5: download the latest
+  objects with `docker compose run --rm backup fetch.sh latest`, `pg_restore` into the empty `postgres`, untar uploads and
+  keys into their volumes; then `deploy.sh <last deployed tag>`; then point the `beta` (and later apex) DNS records at the
+  new IP.
+- **Restore one table or a mistake:** restore the dump into a scratch database with `restore-test.sh --keep`, copy the rows
+  by hand, audit the action.
+
+## 10. Cut-over from Cloudflare Pages (Phase 4, owner, about 1 hour)
+
+Preconditions: MIG-01 – MIG-05 done; `scripts/compare-urls.sh https://edgefromzero.com https://beta.edgefromzero.com` is
+green; the latest backup and restore test passed.
+
+1. `.env`: `DOMAIN=edgefromzero.com`, `APP_PUBLIC_URL=https://edgefromzero.com`, `SITE_BETA=false`; add the apex and `www`
+   to the Caddyfile site list (the Phase 4 Caddyfile already has them behind `CUTOVER=true`); `sh deploy.sh <tag>`.
+2. Cloudflare → Workers & Pages → the blog's Pages project → Custom domains: **remove** `edgefromzero.com` and `www` (keep
+   the project and its `*.pages.dev` address).
+3. DNS: `A @ → <IPv4>`, `AAAA @ → <IPv6>`, `CNAME www → edgefromzero.com`, all proxied. `beta` stays and Caddy answers it
+   with 301 to the apex.
+4. Purge the Cloudflare cache (Caching → Purge everything).
+5. Check within 15 minutes: `scripts/compare-urls.sh https://<project>.pages.dev https://edgefromzero.com` green;
+   `/rss.xml` in a feed reader; a post link pasted into a chat app shows its preview; register and log in; the admin
+   dashboard shows no dead letters.
+6. **Rollback** (5 minutes): delete the apex and `www` records, re-add `edgefromzero.com` and `www` as custom domains of
+   the Pages project, purge the cache. The static site is exactly as it was (ADR 0021).
+7. After 30 days without rollback: HSTS on in Cloudflare; the owner may archive the Pages project.
+
+## 11. Day-to-day operations
+
+| Task | How |
+|---|---|
+| Deploy a specific version | `ssh deploy@<host> sha-<short>` (the forced command), or re-run the deploy workflow |
+| Roll back | `ssh deploy@<host> sha-<previous>`; database migrations are additive (expand–contract), so an older image runs on a newer schema |
+| Logs | `docker compose -f compose.prod.yml logs --since 1h app` (JSON; `| jq` to read) |
+| Disk | `df -h`, `docker system df`; uploads quota per user in site settings |
+| Rotate the JWT key | `generate-signing-key <new-kid>`, set `JWT_ACTIVE_KID`, deploy; the old key retires by itself (ADR 0005) |
+| Reset the only admin's TOTP | `docker compose exec postgres psql -U platform -d platform -c "DELETE FROM identity.totp_factors WHERE user_id = '<id>'"`, then log in and set it up again; write down why |
+| Update Cloudflare ranges | Automatic weekly; by hand: `sh cloudflare-ips.sh` |
+| OS updates | Automatic security updates; `apt upgrade` and a reboot monthly, after the backup |
+
+## 12. Monthly cost
+
+About 6 USD: ARCHITECTURE §12.

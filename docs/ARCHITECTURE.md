@@ -1,0 +1,389 @@
+# EdgeFromZero platform — Architecture
+
+> One Spring Boot modular monolith and one React single-page application: a blog, a community forum and a private trading
+> journal, on one small VPS behind Cloudflare. Decisions are in [`adr/`](adr/README.md); the schema in
+> [`DATABASE.md`](DATABASE.md); the features and phases in [`FEATURES.md`](FEATURES.md); the server runbook in
+> [`DEPLOYMENT.md`](DEPLOYMENT.md).
+
+## Contents
+
+1. Overview · 2. Tech stack · 3. Modules · 4. Repository layout · 5. Inside a module · 6. Communication between modules ·
+7. Security and the auth flow · 8. Frontend · 9. Files and images · 10. Deployment · 11. Scheduled jobs · 12. Monthly cost ·
+13. Non-functional targets and observability
+
+## 1. Overview
+
+```mermaid
+flowchart LR
+  browser["Browser<br/>(React SPA)"] -->|HTTPS| cf["Cloudflare<br/>(DNS, proxy, TLS)"]
+  cf -->|"HTTPS, Origin CA cert<br/>443 open to Cloudflare IPs only"| caddy
+  subgraph vps["VPS 2 vCPU / 4 GB (Docker Compose)"]
+    caddy["Caddy<br/>static SPA, /media, reverse proxy"] -->|/api, /rss.xml, sitemap,<br/>OG pages| app["app<br/>Spring Boot modular monolith"]
+    app --> pg[("PostgreSQL 16<br/>one schema per module")]
+    app --> disk[("uploads volume<br/>public/ and private/")]
+    caddy --> disk
+  end
+  app -->|SMTP| resend["Resend<br/>(email)"]
+  backup["backup job"] -->|nightly pg_dump + uploads| r2["Cloudflare R2"]
+  pg --- backup
+  gh["GitHub Actions"] -->|image| ghcr["GHCR"]
+  gh -->|deploy over SSH| vps
+```
+
+- **Guests** read the blog and the forum, subscribe to the newsletter, and share links (Open Graph previews).
+- **Members** register, reply, react, subscribe to threads, and keep a **private trading journal** that nobody else can
+  read, administrators included.
+- **Staff** (Author, Moderator, Administrator) write posts, moderate the forum and run the site.
+- The current static blog (`edgefromzero.dev`, Cloudflare Pages) stays live until Phase 4 moves the domain to the VPS
+  ([ADR 0021](adr/0021-the-static-blog-stays-live-until-the-cut-over.md)). The platform runs at `beta.edgefromzero.com`
+  from Phase 1.
+
+## 2. Tech stack
+
+Taken from EduMng ([ADR 0002](adr/0002-stack-carried-over-from-edumng.md)). Nothing outside this table is added without the
+owner's approval (CODING_RULES → Do not); a question goes to [`WAITING_ON_USER.md`](WAITING_ON_USER.md).
+
+| Area | Choice |
+|---|---|
+| Language, framework | Java 21, Spring Boot 3.5 (web, validation, data JPA, security, OAuth2 resource server and OAuth2 client, mail, actuator) |
+| Database | PostgreSQL 16, Flyway (one history per module schema), Hibernate `ddl-auto: validate` |
+| Mapping, validation | MapStruct, Bean Validation |
+| Tokens | JWT RS256 issued in-house with Nimbus JOSE (part of Spring Security) |
+| Rich text | TipTap (frontend editor), jsoup allowlist sanitizer (backend); jsoup also parses MT5 HTML reports and the old site's HTML |
+| Email | Spring Mail over SMTP, Thymeleaf engine for templates stored in the database |
+| Jobs | `@Scheduled` + ShedLock (JDBC lock table per module schema) |
+| API docs, types | springdoc-openapi (local only), openapi-typescript for the frontend types |
+| Tests | JUnit 5, AssertJ, Mockito, Testcontainers (PostgreSQL), ArchUnit, JaCoCo; Vitest + Testing Library, Playwright |
+| Build | Maven wrapper, Spotless (formatting); pnpm through corepack, ESLint, Prettier, TypeScript strict |
+| Frontend | React 18, Vite, TanStack Query, Zustand, React Router, react-hook-form + zod, Ant Design (with dayjs), axios |
+| OCR | the `tesseract` command-line tool inside the app container ([ADR 0019](adr/0019-chart-image-reader-port-with-local-ocr.md)) |
+| Runtime | Docker Compose: Caddy 2, the app image, PostgreSQL 16; GitHub Actions, GHCR |
+| Outside services | Cloudflare (DNS, proxy, R2 backups), Resend (SMTP), Google and GitHub (OAuth login) |
+
+**Not used** ([ADR 0003](adr/0003-dropped-infrastructure.md)): RabbitMQ, Redis, Azure Blob, Jaeger / OpenTelemetry export,
+an API gateway, Kubernetes, server-side rendering, Lombok, Spring Modulith, a chart library, a syntax-highlighting library,
+a QR-code library.
+
+## 3. Modules
+
+One deployable application, six business modules, each owning one PostgreSQL schema of the database `platform`
+([ADR 0001](adr/0001-one-modular-monolith-with-six-modules.md)).
+
+| Module | Package | Schema | Owns |
+|---|---|---|---|
+| identity | `com.edgefromzero.identity` | `identity` | Accounts, credentials, OAuth links, roles, sessions (refresh-token families), single-use tokens, TOTP, signing keys, attempt counters, trust levels, bans and mutes, data exports, account deletion |
+| content | `com.edgefromzero.content` | `content` | Posts, revisions, series and lessons, topics, kinds, the redirect table, view counts, reading progress, post images, RSS |
+| forum | `com.edgefromzero.forum` | `forum` | Categories, tags, threads, replies, edit history, reactions, accepted answers, subscriptions, mentions, reports and the moderation queue, anti-spam rules |
+| journal | `com.edgefromzero.journal` | `journal` | Trading accounts, instruments, setups, trades and fills, plans and reviews, screenshots, mistakes, checklists, imports, analytics, weekly reviews, rule alerts, shared trades |
+| notification | `com.edgefromzero.notification` | `notification` | In-app notifications, email templates and deliveries, preferences, digests, newsletter subscribers and issues |
+| admin | `com.edgefromzero.admin` | `admin` | Audit log, site settings, the admin dashboard (composed from the other modules' facades) |
+
+Two packages hold no business logic:
+
+- `com.edgefromzero.common`: outbox, inbox and in-process delivery, error handling, security configuration, the
+  `FileStorage` port and its local-disk adapter, image re-encoding, the HTML sanitizer, the request rate limiter, the
+  `CaptchaVerifier` port, `Clock` and ids. It depends on no module.
+- `com.edgefromzero.app`: the application class and the cross-module web concerns that serve the SPA: `sitemap.xml`,
+  `robots.txt`, Open Graph injection into `index.html`. It may use module facades; no module depends on it.
+
+### 3.1 Boundary rules
+
+| # | Rule | Enforced by |
+|---|---|---|
+| B1 | A module owns one schema. Every SQL statement and every `@Table` names its schema (`forum.threads`); the connection's `search_path` is `public`, which holds no table, so a name without a schema fails at once | Integration tests; `ModuleSqlBoundaryTest` (no other module's schema in a module's SQL and migrations) |
+| B2 | A module uses another only through `com.edgefromzero.<other>.facade` (interfaces and records), for a read that needs an immediate answer | ArchUnit `ModuleBoundaryTest` |
+| B3 | A change in one module that causes a change in another goes through an event: outbox row in the producer's schema, delivered after the commit, subscriber idempotent through its inbox. Never one transaction that writes two modules' tables | `ModuleSqlBoundaryTest`; review |
+| B4 | Data of another module shown on a page (author names, avatars, post titles) is read through its facade in **one batched call per page** (`MemberDirectory.find(Set<UUID>)`). A local copy fed by events exists only when a query must filter or sort by the other module's data | Review |
+| B5 | `common` holds no business logic and depends on no module; no module depends on `app` | ArchUnit |
+| B6 | Inside a module: package by feature, `<feature>/{api,application,domain,infrastructure}`; `domain` imports no Spring Web, JPA implementation or messaging class | ArchUnit `ArchitectureTest` per module |
+| B7 | The journal's data leaves the journal module only through the owner's own requests, the owner's data export, and the anonymised projection of a Shared trade | Review; a test per facade method |
+
+### 3.2 Roles and permissions
+
+Four fixed roles, combinable on one account; authorisation in the code is by permission (`@PreAuthorize("hasAuthority(…)")`)
+on application services. The role → permission map is code (`identity` `RolePermissions`), not a table: four roles never
+change at runtime.
+
+| Role | Has, besides what a Member has |
+|---|---|
+| MEMBER | Every registered account: profile, forum participation (within trust-level limits), own journal, own notifications |
+| AUTHOR | Write posts and series, submit for review, upload post images |
+| MODERATOR | Moderation queue, hide and restore replies, pin, lock, move threads, mute members, see reports |
+| ADMIN | Everything: review and publish posts, manage users and roles, ban, site settings, audit log, newsletter, redirects |
+
+Staff roles (AUTHOR, MODERATOR, ADMIN) must have two-factor authentication on (§7). Nobody, an Administrator included,
+can read another account's journal.
+
+## 4. Repository layout
+
+```text
+edgefromzero-platform/
+├── backend/                     # one Maven module: pom.xml, mvnw, Dockerfile
+│   ├── src/main/java/com/edgefromzero/
+│   │   ├── common/              # no business logic (§3)
+│   │   ├── identity/ content/ forum/ journal/ notification/ admin/
+│   │   │   └── facade/          # what other modules may call: interfaces and records
+│   │   └── app/                 # PlatformApplication, sitemap, robots, Open Graph injection
+│   ├── src/main/resources/
+│   │   ├── application.yml      # one configuration; module settings under platform.<module>.*
+│   │   ├── db/migration/<module>/   # one Flyway history per schema
+│   │   └── mail/                # nothing: templates live in the database (ADR 0011)
+│   └── src/test/java/…          # unit, integration (Testcontainers), ArchUnit
+├── frontend/                    # React SPA: package.json, vite.config.ts, src/, openapi/ (generated, ignored)
+├── deploy/
+│   ├── compose.yml              # local: postgres, mailpit; profile app: the app image and Caddy
+│   ├── prod/                    # compose.prod.yml, Caddyfile, .env.example, deploy.sh, cloudflare-ips.sh
+│   └── backup/                  # Dockerfile (postgres client, curl, openssl), backup.sh, restore-test.sh
+├── scripts/                     # gen-api.sh; Phase 4: import and URL comparison
+├── .github/workflows/           # ci.yml, deploy.yml
+├── docs/
+└── README.md
+```
+
+## 5. Inside a module
+
+```text
+com.edgefromzero.forum
+├── facade/                       # ForumActivity, ThreadDirectory … (interfaces + records); implemented in infrastructure
+├── thread/
+│   ├── api/                      # ThreadController, request and response records, MapStruct mapper
+│   ├── application/              # ThreadService (@Transactional, @PreAuthorize, data-level checks)
+│   ├── domain/                   # Thread aggregate, ThreadStatus, rules; no Spring Web, no JPA implementation
+│   └── infrastructure/           # ThreadRepository (Spring Data), facade implementations, event subscribers
+├── reply/ … report/ …
+└── ForumModuleConfig.java        # Flyway history, settings
+```
+
+- Controllers are thin: validate, call one application method, map the result. Entities never leave the module.
+- An event subscriber lives in `infrastructure`, calls one application method, and checks its inbox first.
+- Errors are `BusinessException` subclasses with an `ErrorCode`, rendered as RFC 7807 `ProblemDetail` with `code`.
+
+## 6. Communication between modules
+
+### 6.1 Facades (synchronous reads)
+
+A facade is a small published interface: `identity.facade.MemberDirectory` (display name, handle, avatar, trust level,
+roles, mute state of a set of accounts), `content.facade.PostDirectory` (published posts by slug or id, for the forum link
+and the Open Graph page), `forum.facade.ForumActivity` (counts per member for trust levels), `forum.facade.ThreadDirectory`,
+and one `PersonalDataExporter` per module for the data export. A facade call runs in the caller's thread and transaction,
+reads only, and never writes.
+
+### 6.2 Events (asynchronous changes)
+
+[ADR 0004](adr/0004-in-process-events-through-a-transactional-outbox.md), the design EduMng's monolith runs in production
+form:
+
+1. The producer writes the business change and an `<module>.outbox_events` row in **one** transaction
+   (`OutboxPublisher`).
+2. The in-process relay (every second, per schema, 100 due rows, `FOR UPDATE SKIP LOCKED`) calls every subscriber whose
+   pattern matches the event type. Subscribers are methods annotated `@EventSubscriber(name, patterns)`; each runs in its
+   own transaction, outside the relay's.
+3. A subscriber starts with its inbox check (`<module>.inbox_events`, unique on event id + subscriber name), so a second
+   delivery has no effect.
+4. All subscribers succeeded: the row is `PUBLISHED` (a sensitive event, one that carries a single-use link, is deleted).
+   An `IllegalArgumentException` (contract error): a dead letter at once. Another failure: the row stays `PENDING` with a
+   backoff (1 s doubling to 5 min); after 3 failed rounds the failing subscriber gets a dead letter
+   (`<module>.event_dead_letters`), re-driven by setting its status to `REDRIVE`.
+
+### 6.3 Envelope
+
+`{ eventId (UUID v7), type "<module>.<aggregate>.<past-tense-verb>", version, occurredAt, producer, payload }`. A payload
+holds ids and the facts a subscriber needs; text a person typed travels only where the event is the point of the feature
+(none in this catalog: a subscriber that needs text reads it through the facade). A payload change that breaks
+subscribers raises `version`.
+
+### 6.4 Event catalog (initial; the phases complete it)
+
+| Event | Producer | Subscribers | Purpose |
+|---|---|---|---|
+| `identity.user.registered` | identity | notification | Welcome email (after verification) |
+| `identity.user.verification-requested` (sensitive) | identity | notification | Email with the verification link |
+| `identity.user.password-reset-requested` (sensitive) | identity | notification | Email with the reset link |
+| `identity.user.changed` | identity | forum | Display name, handle, avatar, roles, trust level, mute or ban changed (cache eviction, mute enforcement) |
+| `identity.user.banned` | identity | forum, notification | Hide the member's pending content from the queue; stop their emails |
+| `identity.user.deletion-scheduled`, `identity.user.deleted` | identity | content, forum, journal, notification | Anonymise or delete the module's personal data |
+| `identity.export.ready` (sensitive) | identity | notification | Email with the download link of a data export |
+| `*.audit.recorded` | every module | admin | One audit-log entry (actor, action, target, IP, before/after) |
+| `content.post.published` | content | forum, notification | Create the post's Discussion thread; newsletter draft; notify series followers |
+| `content.post.unpublished`, `content.post.slug-changed` | content | forum | Lock or relink the Discussion thread |
+| `forum.reply.created` | forum | notification | Notify thread subscribers and mentioned members |
+| `forum.member.mentioned` | forum | notification | Mention notification |
+| `forum.report.created` | forum | notification | Notify moderators (digest) |
+| `forum.answer.accepted` | forum | notification | Notify the reply's author |
+| `journal.rule.breached` | journal | notification | In-app alert (trade within N minutes after a loss, too many trades a day) |
+| `journal.trade.shared` | journal | forum | Create the anonymised thread from `journal.facade.SharedTradeView` |
+| `journal.weekly-review.due` | journal | notification | Monday reminder |
+| `notification.newsletter.unsubscribed` | notification | — | Audit only |
+
+## 7. Security and the auth flow
+
+### 7.1 Tokens and sessions
+
+- **Access token:** JWT RS256, 15 minutes, signed by identity with a key from `JWT_SIGNING_KEYS_DIR` (one PKCS#8 PEM file
+  per `kid`); claims `sub`, `sid` (session), `roles`, `perms`, `mfa` (true when the second factor was passed), `iss`, `aud`,
+  `jti`. Kept in memory by the SPA only. JWKS at `/.well-known/jwks.json` for outside clients; the app validates tokens
+  in-process ([ADR 0005](adr/0005-tokens-issued-in-house-with-rs256.md)).
+- **Refresh token:** 256 random bits in an `HttpOnly; Secure; SameSite=Lax` cookie, path `/api/v1/auth`, 30 days sliding.
+  Stored as a SHA-256 hash in `identity.refresh_tokens`; a session is a token family. Rotation is single use under a row
+  lock; a reuse within 10 seconds of the rotation is a race (`401`, nothing revoked), later the whole family is revoked
+  (`401 TOKEN_REUSED`) ([ADR 0006](adr/0006-sessions-and-rate-limits-in-postgresql.md)).
+- **Single-use tokens** (email verification 24 h, password reset 30 min, data export download 24 h, newsletter
+  confirmation 7 days): 256 random bits, SHA-256 hash stored with an expiry.
+- **Passwords:** BCrypt; at least 10 characters, checked against a list of 10 000 common passwords shipped as a resource.
+
+### 7.2 Flows
+
+```mermaid
+sequenceDiagram
+  participant B as Browser (SPA)
+  participant A as app (identity)
+  participant P as Google / GitHub
+  B->>A: POST /api/v1/auth/login {email, password}
+  alt staff account with TOTP
+    A-->>B: 200 {mfaRequired, mfaTicket (5 min)}
+    B->>A: POST /api/v1/auth/login/totp {mfaTicket, code}
+  end
+  A-->>B: 200 {accessToken} + Set-Cookie refresh (HttpOnly)
+  B->>A: API calls with Authorization: Bearer
+  B->>A: POST /api/v1/auth/refresh (cookie) when 401 or near expiry
+  A-->>B: new access token + rotated cookie
+  Note over B,P: OAuth login
+  B->>A: GET /api/v1/auth/oauth/{google|github}/start
+  A-->>B: 302 to the provider (state, PKCE)
+  B->>P: consent
+  P-->>A: GET /api/v1/auth/oauth/{provider}/callback?code
+  A-->>B: 302 /auth/complete + Set-Cookie refresh (or a one-time mfaTicket for staff)
+  B->>A: POST /api/v1/auth/refresh → access token
+```
+
+- **OAuth** ([ADR 0007](adr/0007-oauth-login-through-spring-security-with-a-local-fake-provider.md)): an OAuth identity
+  is linked to an existing account only when the provider says the email is verified and it equals the account's email;
+  otherwise a new account is created. Without client ids the provider buttons are hidden; locally a fake provider
+  (`OAUTH_FAKE_ENABLED=true`, never in production) completes the flow without leaving the machine.
+- **Two-factor** ([ADR 0008](adr/0008-totp-two-factor-for-staff-without-a-library.md)): TOTP (RFC 6238, SHA-1, 6 digits,
+  30 s, ±1 step), the secret encrypted with `TOTP_ENCRYPTION_KEY`, 10 single-use recovery codes. Required for every staff
+  role: a staff account without TOTP gets a token with `mfa: false` that only reaches `/api/v1/me/**` and the TOTP setup.
+- **Anonymous endpoints** that touch accounts answer the same for every refusal and spend one BCrypt check even when there is
+  nothing to check, so neither the answer nor the time tells whether an account exists.
+- **Limits**: attempt counters in `identity.attempt_counters`, counted before the check in one statement (login 5 per
+  15 min per account and per IP, register 5 per hour per IP, reset and resend 3 per hour per account); general request
+  limits per IP and per account in memory (20 requests/s, burst 40) in `common` ([ADR 0006]); `429` with `Retry-After`.
+- **Client IP** from `CF-Connecting-IP` as forwarded by Caddy, trusted only because 443 accepts Cloudflare addresses only;
+  otherwise the socket address.
+
+### 7.3 Rules for every endpoint
+
+- Authenticated unless under `/api/v1/public/**` or `/api/v1/auth/**`, plus `/livez`, `/readyz`, `/.well-known/jwks.json`.
+  Actuator runs on a separate management port that Caddy does not expose; API docs only locally.
+- Data-level checks on every application method (own journal rows only, `user_id = sub`; own notifications; a reply edit by
+  its author within the edit window or by a Moderator). Another person's row answers `404`.
+- Sensitive actions write an audit entry: role changes, bans, mutes, publishing, unpublishing, redirect changes, moderation
+  decisions, site settings, data exports, account deletion, newsletter sends.
+- Security headers from Caddy: HSTS, `X-Content-Type-Options`, `Referrer-Policy`, a Content-Security-Policy that allows
+  frames from `youtube-nocookie.com` only and images from self and `i.ytimg.com` (video thumbnails).
+
+## 8. Frontend
+
+React SPA served as static files by Caddy for every page; no server-side rendering and no SEO work beyond: `robots.txt`,
+`sitemap.xml` from the database, a per-page `<title>`, and Open Graph tags injected by the server into `index.html` for post
+and forum-thread URLs ([ADR 0013](adr/0013-spa-without-ssr-with-open-graph-injection.md)).
+
+```text
+frontend/src/
+├── app/            # router, providers, layouts (Public, Account, Journal, Admin), route guards
+├── features/       # one folder per feature: api.ts (TanStack Query hooks + key factory), types.ts, schemas.ts (zod),
+│                   # components/, pages/  — blog, series, forum, auth, account, journal, admin, notifications, newsletter
+├── shared/
+│   ├── api/        # axios client: bearer token, one refresh on 401, ProblemDetail → error code
+│   ├── auth/       # Zustand store: access token in memory, user, permissions; <Can perm>
+│   ├── types/api.ts   # generated by scripts/gen-api.sh, never edited
+│   ├── components/ # RichTextEditor (TipTap), RichTextView, YouTubeLite, CodeBlock (copy button), SvgChart
+│   └── hooks/      # usePageTitle, …
+└── main.tsx
+```
+
+- **Bundle splitting:** every route group is a `React.lazy` import: `public` (blog, series, forum reading), `auth`,
+  `account`, `forum-write` (composer, TipTap), `journal`, `admin` (CMS editor, moderation, settings). A guest reading a
+  post downloads the shell and the `public` chunk only. `scripts/check-bundles.mjs` (run by `pnpm build`) reads the Vite
+  manifest and fails when the entry or the `public` chunk imports anything from `features/admin`, `features/journal`,
+  or a TipTap package.
+- **Types:** `sh scripts/gen-api.sh` runs `OpenApiDocumentIT`, which writes `frontend/openapi/platform.json` without a
+  running stack; `pnpm gen:api` turns it into `src/shared/types/api.ts`. A feature's `types.ts` aliases the generated
+  schemas.
+- **YouTube:** `YouTubeLite` shows the thumbnail (`i.ytimg.com`) and a play button; the `youtube-nocookie.com` iframe is
+  created only on click. Stored post HTML holds a placeholder element `<div data-youtube-id="…">`, never an iframe.
+- **Code blocks:** monospace with a copy button; no syntax colours until a highlighting library is approved
+  ([WAITING_ON_USER](WAITING_ON_USER.md)).
+- **Charts** (journal analytics): small SVG components in `shared/components/SvgChart`, no chart library.
+- **Language:** English only, no i18n library; API error codes map to English messages in one file.
+
+## 9. Files and images
+
+[ADR 0010](adr/0010-local-disk-file-storage-and-re-encoded-images.md). `common.storage.FileStorage` (put, open, delete,
+exists, size) with one adapter, `LocalDiskFileStorage`, over the `uploads` volume:
+
+- `public/` (post images, avatars, images of shared trades): served by Caddy at `/media/<key>` with a long cache;
+- `private/` (journal screenshots, data exports): served only by the app after the owner check, `Cache-Control: private`.
+
+Every uploaded image is decoded with the JDK's ImageIO (PNG and JPEG only, at most 10 MB and 40 megapixels, the size read
+from the header before decoding), then **re-encoded**, which drops EXIF and every other metadata block. A per-user quota
+(journal: 500 MB, settable in site settings) is checked before the write. Keys are random (`<prefix>/<yyyy>/<uuid>.<ext>`)
+and checked for their module's prefix on every read.
+
+## 10. Deployment
+
+[ADR 0016](adr/0016-one-vps-with-docker-compose-behind-cloudflare.md),
+[ADR 0017](adr/0017-ci-cd-with-github-actions-ghcr-and-ssh.md),
+[ADR 0018](adr/0018-nightly-backups-to-cloudflare-r2.md); the step-by-step runbook is [`DEPLOYMENT.md`](DEPLOYMENT.md).
+
+| Piece | Choice |
+|---|---|
+| Server | One VPS, 2 vCPU / 4 GB / 40 GB (Hetzner CX22 class), Ubuntu LTS, Docker Compose |
+| Containers | `caddy` (ports 443 and 80), `app` (memory limit 1.5 GB, JVM `-XX:MaxRAMPercentage=70`), `postgres` 16 (memory limit 1 GB), `backup` (runs on a schedule) |
+| Edge | Cloudflare DNS zone `edgefromzero.com`, proxied records, SSL mode **Full (strict)** with a Cloudflare **Origin CA** certificate in Caddy; the firewall opens 443 to Cloudflare's IP ranges only, 22 to key-based SSH only |
+| Environments | One: `beta.edgefromzero.com` from Phase 1 (`noindex` while `SITE_BETA=true`); Phase 4 adds the apex `edgefromzero.com` and turns beta into a redirect |
+| CI/CD | GitHub Actions: `ci.yml` on every push and pull request; `deploy.yml` on a push to `main` after CI: build the image, push to GHCR (`ghcr.io/nguyenphamkhoi/edgefromzero-platform`), then SSH to the VPS as `deploy`, whose key may run only `deploy.sh <tag>` |
+| Frontend delivery | The same image carries the SPA build; `deploy.sh` copies `dist/` into Caddy's volume, so the app's `index.html` template for Open Graph and the served files come from one build |
+| Backups | Nightly `pg_dump -Fc` and the `uploads` volume, encrypted with `openssl` (AES-256, PBKDF2), uploaded to Cloudflare R2 with `curl --aws-sigv4`; 14 daily and 6 monthly kept; a monthly restore test into a scratch database |
+| Email | Resend SMTP (free tier: 3 000 emails/month, 100/day); Mailpit locally |
+
+## 11. Scheduled jobs
+
+All with `@SchedulerLock(name = "<module>.<job>")`, idempotent and batched; a cron comes from a setting that tests disable.
+
+| Job | Module | When | Does |
+|---|---|---|---|
+| `<module>.outbox-relay` | each | every 1 s | In-process event delivery (§6.2) |
+| `identity.token-cleanup` | identity | hourly | Deletes expired refresh tokens, single-use tokens, attempt counters |
+| `identity.trust-levels` | identity | nightly | Recomputes trust levels from `forum.facade.ForumActivity` |
+| `identity.exports` / `identity.deletions` | identity | every minute / hourly | Builds requested data exports; executes deletions after the 7-day grace |
+| `identity.signing-key-retire` | identity | hourly | Retires a rotated key after the last token it signed expired |
+| `content.publish-scheduled` | content | every minute | Publishes posts whose scheduled time passed |
+| `content.view-rollup` | content | hourly | Folds raw view counts into daily totals |
+| `notification.email-sender` | notification | every 10 s | Sends due email deliveries (outside any transaction), retries 1/5/30 min, then `FAILED` |
+| `notification.digests` | notification | daily 07:00 UTC, weekly Monday | Builds digest emails |
+| `notification.newsletter-sender` | notification | every minute | Sends a newsletter issue within the daily mail cap |
+| `journal.weekly-review` | journal | Monday 06:00 UTC | Creates the week's review draft and publishes `journal.weekly-review.due` |
+
+## 12. Monthly cost
+
+| Item | USD / month |
+|---|---|
+| VPS 2 vCPU / 4 GB, IPv4 included (Hetzner CX22 class) | ≈ 5 |
+| Cloudflare DNS, proxy, Origin CA, WAF basics (free plan) | 0 |
+| Cloudflare R2 (free tier: 10 GB storage, 1 M writes, 10 M reads) | 0 |
+| Resend (free tier: 3 000 emails/month, 100/day) | 0 |
+| GitHub private repository, Actions (2 000 minutes/month), GHCR (500 MB, three image tags kept) | 0 |
+| Domain `edgefromzero.com` (≈ 10 USD/year, already paid) | ≈ 0.85 |
+| **Total** | **≈ 6** |
+
+What would raise it: more than 100 emails a day (Resend Pro ≈ 20 USD, see WAITING_ON_USER), more than 10 GB of backups
+(R2 ≈ 0.015 USD per GB), a vision AI reader for chart images (only if approved), a bigger VPS (CX32 ≈ 8 USD).
+
+## 13. Non-functional targets and observability
+
+- A post page: first contentful paint under 1.5 s on a cached Cloudflare edge; the guest JavaScript under 250 kB gzipped.
+- API p95 under 300 ms at 20 requests/s on the VPS; the app at rest under 700 MB resident memory.
+- Logs: JSON on stdout (`docker compose logs`), no personal data, request id on every line. Actuator health, info and
+  Prometheus metrics on the management port only. An outside uptime check is listed in WAITING_ON_USER (later).
+- Backups: recovery point 24 h, recovery time 2 h, proven by the monthly restore test.

@@ -1,0 +1,32 @@
+# Local assistant settings (personal permissions) stay on this machine
+settings.local.json
+
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+certs/
+keys/
+
+# Build output
+target/
+node_modules/
+dist/
+coverage/
+frontend/openapi/
+playwright-report/
+test-results/
+
+# Local runtime data
+uploads/
+*.log
+
+# IDE and OS
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.DS_Store

@@ -1,0 +1,59 @@
+# Waiting on the owner
+
+> What only the owner can do: things that need money, an account, a secret, a tool on the machine, or an approval of a
+> library or service. Every phase run keeps working without them (a fake or local adapter, or the check recorded as not
+> run) and adds its own rows here. Mark a row `Done (yyyy-MM-dd)` when finished; the next phase run reads this file first.
+
+## Now (before or during Phase 1)
+
+| # | What | Why, and what is blocked meanwhile | What to do | Status |
+|---|---|---|---|---|
+| W1 | Install the GitHub CLI and log in | `gh` is not installed on this Mac, so the private GitHub repository was **not created** and nothing is pushed. Phases merge into the local `main` until then; CI and deploys cannot run | Install `gh` (`https://cli.github.com`, the macOS package; Homebrew is not installed either), `gh auth login` as `nguyenphamkhoi`, then from the repository root: `gh repo create nguyenphamkhoi/edgefromzero-platform --private --source . --remote origin --push --description "EdgeFromZero platform: blog, forum and trading journal"`. Check it is **private** (`gh repo view --json visibility`). Actions are on by default for a new repository: Settings → Actions → General must allow all actions | Open |
+| W2 | Install a Docker runtime | No Docker on this Mac: Testcontainers (every integration test) and the local stack cannot run, so Phase 1 features would be committed as `Done (unverified)` | Docker Desktop (free for personal use) or OrbStack; then `docker info` must answer. Best before `/build-phase 1` | Open |
+| W3 | (Optional) `tesseract` on this Mac | Only to try the chart reader locally (Phase 3); the app image has it anyway | Skip, or install from `https://github.com/tesseract-ocr/tesseract` | Optional |
+| W4 | Rent the VPS | Beta cannot go live (OPS-08) | DEPLOYMENT.md §3–§5: Hetzner CX22 (about 5 USD a month), firewall, hardening, Docker | Open |
+| W5 | Cloudflare: Origin CA certificate and the `beta` records | Caddy has no certificate; beta has no DNS name | DEPLOYMENT.md §6 steps 1–3; put the certificate and key on the VPS only (never in the repository) | Open |
+| W6 | Cloudflare R2 bucket and token, backup passphrase | Backups (OPS-11) are only tested locally | DEPLOYMENT.md §6 step 4; generate `BACKUP_PASSPHRASE` and keep a copy in your password manager | Open |
+| W7 | Resend account, domain verification, API key | No real email: locally Mailpit catches everything. Note: the static blog uses **Kit** for its list, not Resend, so a Resend account may not exist yet | DEPLOYMENT.md §6 step 5 | Open |
+| W8 | Google OAuth client | The Google button is hidden; the local fake provider is used | Google Cloud console → a project → OAuth consent screen (external, app name EdgeFromZero) → Credentials → OAuth client (web): redirect URI `https://beta.edgefromzero.com/api/v1/auth/oauth/google/callback` (add the apex one at the cut-over) → `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_CLIENT_SECRET` into the VPS `.env` | Open |
+| W9 | GitHub OAuth app | The GitHub button is hidden | GitHub → Settings → Developer settings → OAuth Apps → New: callback `https://beta.edgefromzero.com/api/v1/auth/oauth/github/callback` → `OAUTH_GITHUB_CLIENT_ID`, `OAUTH_GITHUB_CLIENT_SECRET` into the VPS `.env` | Open |
+| W10 | Choose the bootstrap Administrator's email | The first account (invitation by email) | Put it into `BOOTSTRAP_ADMIN_EMAIL` in the VPS `.env`; set up TOTP at the first login and keep the recovery codes | Open |
+| W11 | Deploy secrets and the GHCR pull token | The deploy job is skipped until they exist | DEPLOYMENT.md §7 step 4 and §8 | Open, after W1 and W4 |
+
+### Secrets phase 1 needs, and where each goes
+
+None of them is ever committed or added by a phase run.
+
+| Secret | Where | Used by |
+|---|---|---|
+| `VPS_HOST`, `VPS_SSH_KEY` (the CI deploy key, forced command), `VPS_KNOWN_HOSTS` | GitHub → Actions secrets | `deploy.yml` (SSH to the VPS) |
+| GHCR push | Nothing to add: the workflow's `GITHUB_TOKEN` with `packages: write` | `deploy.yml` (push the image) |
+| GHCR pull | A fine-grained token with *read packages*, used once in `docker login` on the VPS | `deploy.sh` (pull the image) |
+| Resend: `MAIL_USERNAME=resend`, `MAIL_PASSWORD=<API key>` | VPS `/opt/platform/.env` | The app (email) and the restore-test mail |
+| R2: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, and `BACKUP_PASSPHRASE` | VPS `.env` (+ the passphrase in your password manager) | The backup image |
+| `POSTGRES_PASSWORD`, `TOTP_ENCRYPTION_KEY`, `JWT_ACTIVE_KID` (+ the key file in the `keys` volume) | VPS `.env` | The app |
+| OAuth client ids and secrets (W8, W9) | VPS `.env` | The app |
+| Cloudflare Origin CA certificate and key | VPS `/opt/platform/certs/` | Caddy |
+
+The backups and the deployment do not need any of the VPS secrets inside GitHub: only the three `VPS_*` values go there.
+
+## Approvals of libraries and services (any time; until then the option without them is built)
+
+| # | What | Used for | Meanwhile | Status |
+|---|---|---|---|---|
+| A1 | A syntax-highlighting library (for example `lowlight` with TipTap's code block, or `shiki` at render time) | CMS-17: coloured code in posts, like the old site | Code blocks are monospace with a copy button, no colours | Question |
+| A2 | A QR-code library (for example `qrcode` on the frontend) | IDN-18: scan the TOTP secret | Base32 secret and an `otpauth://` link | Question |
+| A3 | A chart library (for example `@ant-design/charts`) | Journal analytics charts | Small SVG charts written in the project | Question |
+| A4 | Cloudflare Turnstile on the platform's forms (the blog already has a site key) | OPS-15: captcha on register, subscribe, forum posts | Honeypot, rate limits and trust levels; the `CaptchaVerifier` port is a no-op | Question |
+| A5 | A vision AI reader for chart images (cost per image) | JRN-18: better reading than OCR | Local OCR with `tesseract`; values only pre-fill | Question |
+| A6 | An uptime monitor (UptimeRobot free, or Cloudflare health checks) | OPS-13: an alert when beta is down | No outside alert; the monthly restore test mail and the dashboard | Question |
+
+## Later phases
+
+| # | What | Phase | What to do | Status |
+|---|---|---|---|---|
+| L1 | Kit subscriber export, and the number of subscribers | 4 (MIG-04) | Kit → Subscribers → export CSV (all states); upload it in the admin. If the list is larger than about 1 000, decide whether a newsletter may take several days at Resend's free 100 emails a day, or pay for Resend Pro (about 20 USD a month) | Open |
+| L2 | The DNS cut-over | 4 (MIG-06) | DEPLOYMENT.md §10, about one hour, when the URL comparison is green; rollback in 5 minutes | Open |
+| L3 | Add the apex callback URLs to the Google and GitHub OAuth clients | 4 (MIG-06) | `https://edgefromzero.com/api/v1/auth/oauth/<provider>/callback` | Open |
+| L4 | Close the Kit account | After the first platform newsletter | Kit → account settings; the static site's subscribe function stops with the cut-over anyway | Open |
+| L5 | HSTS in Cloudflare | 30 days after the cut-over | SSL/TLS → Edge certificates → HSTS | Open |

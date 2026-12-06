@@ -1,0 +1,4 @@
+#!/bin/sh
+# Native git hook: see guard.mjs in this folder.
+command -v node >/dev/null 2>&1 || { echo "BLOCKED: node is required by the git hooks in .claude/hooks/git" >&2; exit 1; }
+exec node "$(dirname "$0")/guard.mjs" pre-push "$@"
