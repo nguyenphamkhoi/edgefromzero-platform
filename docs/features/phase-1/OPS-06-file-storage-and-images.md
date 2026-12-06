@@ -76,8 +76,8 @@ multipart limits and `platform.storage.root: ${FILE_STORAGE_ROOT:./uploads}`.
 - Tests (`./mvnw clean verify -Dmodule=common`: 100 unit tests green, ITs skipped without Docker, spotless clean): GPS EXIF
   JPEG out without APP1, PNG text chunk dropped, 50 MP header refused before decoding, GIF / text / truncated / empty
   refused, traversal and encoded separators refused, prefix mismatch, quota edge and overflow, atomic put, after-commit delete.
-- Not covered by a test: the `local` `/media` resource mapping and the 413 handler need a Spring web context; the `local`
-  profile file (OPS-04) must not override `platform.storage.root`, and the security rules must let `GET /media/**` through.
-- Not done here because the files do not exist on this branch yet: the `FILE_STORAGE_ROOT` line in
-  `docs/LOCAL_DEVELOPMENT.md` (OPS-04) and `deploy/prod/.env.example` (OPS-08/09).
+- Integration fixes: the local profile now sets `platform.storage.root` (`./.local/uploads`, relative to `backend/`);
+  `MediaAndUploadWebTest` (app, no Docker) covers the anonymous `/media` read, the private area and the 413. The
+  `FILE_STORAGE_ROOT` line is in `docs/LOCAL_DEVELOPMENT.md`. For `deploy/prod/.env.example` (OPS-08): `FILE_STORAGE_ROOT`
+  (the uploads volume, e.g. `/var/lib/efz/uploads`).
 

@@ -19,7 +19,8 @@ platform:
   public-url: ${APP_PUBLIC_URL:http://localhost:5183}
   mail:
     daily-limit: ${MAIL_DAILY_LIMIT:1000}
-  file-storage:
-    root: ${FILE_STORAGE_ROOT:backend/.local/uploads}
+  # Relative paths: the app runs from backend/ (./mvnw spring-boot:run).
+  storage:
+    root: ${FILE_STORAGE_ROOT:./.local/uploads}
   jwt:
-    signing-keys-dir: ${JWT_SIGNING_KEYS_DIR:backend/.local/keys}
+    signing-keys-dir: ${JWT_SIGNING_KEYS_DIR:./.local/keys}

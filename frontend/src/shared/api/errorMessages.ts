@@ -6,6 +6,16 @@ const messages: Record<string, string> = {
   TOKEN_REUSED: 'Your session was closed for safety. Please log in again.',
   FORBIDDEN: 'You do not have permission to do that.',
   NOT_FOUND: 'We could not find what you asked for.',
+  MALFORMED_REQUEST: 'We could not read that request. Please try again.',
+  METHOD_NOT_ALLOWED: 'That action is not available.',
+  UNSUPPORTED_MEDIA_TYPE: 'That kind of content is not supported.',
+  CONFLICT: 'That conflicts with the current state. Please refresh and try again.',
+  RATE_LIMITED: 'Too many requests. Please wait a moment and try again.',
+  INTERNAL_ERROR: 'Something went wrong on our side. Please try again.',
+  IMAGE_INVALID: 'That file is not a valid image.',
+  IMAGE_TOO_LARGE: 'That image is too large (at most 10 MB).',
+  QUOTA_EXCEEDED: 'You have used all your storage space.',
+  STORAGE_KEY_INVALID: 'That file location is not valid.',
   TOO_MANY_REQUESTS: 'Too many attempts. Please wait a moment and try again.',
 };
 

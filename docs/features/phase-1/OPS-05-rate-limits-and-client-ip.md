@@ -60,8 +60,8 @@ filter the identity module adds earlier in the chain has already run; the accoun
 - Tests: `ClientIpResolverTest`, `RequestRateLimiterTest` (100 threads, burst 40 → exactly 40 pass) and
   `RateLimitFilterTest` ran green; `RateLimitIT` is written but skipped (no Docker): run
   `cd backend && ./mvnw clean verify -Dmodule=app` on the work machine.
-- Open: `docs/LOCAL_DEVELOPMENT.md` and `deploy/prod/.env.example` do not exist yet (OPS-04 / deploy); add
-  `TRUSTED_PROXY_HEADER` (`CF-Connecting-IP` in production, unset locally) and the two `PLATFORM_RATELIMIT_*` variables
-  there when they are created.
-- Frontend: the `RATE_LIMITED` message belongs to OPS-03's error-message file; not touched here.
+- `docs/LOCAL_DEVELOPMENT.md` lists the three variables. For `deploy/prod/.env.example` (OPS-08): `TRUSTED_PROXY_HEADER`
+  (`CF-Connecting-IP` in production, unset locally), `PLATFORM_RATELIMIT_PER_SECOND` (default 20) and
+  `PLATFORM_RATELIMIT_BURST` (default 40).
+- Frontend: the `RATE_LIMITED` message is in `frontend/src/shared/api/errorMessages.ts`.
 

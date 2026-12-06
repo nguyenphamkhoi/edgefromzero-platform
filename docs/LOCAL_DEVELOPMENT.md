@@ -68,8 +68,11 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `MAIL_PORT` | `1035` | SMTP port (Mailpit) |
 | `MAIL_DAILY_LIMIT` | `1000` | Emails per day the app may send |
 | `APP_PUBLIC_URL` | `http://localhost:5183` | Public base URL used in links and emails |
-| `FILE_STORAGE_ROOT` | `backend/.local/uploads` | Folder of uploaded files (ignored by git) |
-| `JWT_SIGNING_KEYS_DIR` | `backend/.local/keys` | Folder of the signing keys (ignored by git) |
+| `FILE_STORAGE_ROOT` | `./.local/uploads` | Root of uploaded files (`platform.storage.root`), relative to `backend/`; `public/` is served at `/media`, `private/` never (ignored by git) |
+| `TRUSTED_PROXY_HEADER` | empty | Header that carries the client IP behind a proxy (`CF-Connecting-IP` in production); empty uses the socket address. Never set it where clients reach the app directly |
+| `PLATFORM_RATELIMIT_PER_SECOND` | `20` | Refill rate of each rate-limit bucket (per client IP and per account), requests per second |
+| `PLATFORM_RATELIMIT_BURST` | `40` | Size of each rate-limit bucket (largest burst) |
+| `JWT_SIGNING_KEYS_DIR` | `./.local/keys` | Folder of the signing keys, relative to `backend/` (ignored by git) |
 | `PLATFORM_EVENTS_RELAY_INTERVAL` | `1000` | Milliseconds between two outbox relay rounds; `0` switches them off |
 | `PLATFORM_EVENTS_CLEANUP_CRON` | `0 30 3 * * *` | Daily event clean-up; `-` switches it off |
 

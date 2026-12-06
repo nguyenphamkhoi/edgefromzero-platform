@@ -29,6 +29,9 @@ import org.springframework.web.bind.annotation.RestController;
 @WebMvcTest(controllers = ErrorHandlingTest.ProbeController.class)
 @Import({
     SecurityConfig.class,
+    com.edgefromzero.common.web.RateLimitConfig.class,
+    com.edgefromzero.common.web.ClientIpResolver.class,
+    com.edgefromzero.common.time.ClockConfig.class,
     GlobalExceptionHandler.class,
     ProblemResponseWriter.class,
     UniqueConstraintErrors.class,

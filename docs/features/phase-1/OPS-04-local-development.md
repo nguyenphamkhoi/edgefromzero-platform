@@ -32,7 +32,7 @@ variable in `docs/LOCAL_DEVELOPMENT.md`.
 - [x] Database `platform`, user `platform`, password `platform` (local only, written in compose, not a secret); a volume
       `efz-pgdata` (derived)
 - [x] `application-local.yml` (profile `local`, the default of `spring-boot:run` via the Maven plugin's profiles) points to
-      those ports, `APP_PUBLIC_URL=http://localhost:5183`, `MAIL_DAILY_LIMIT=1000`, `FILE_STORAGE_ROOT=backend/.local/uploads`,
+      those ports, `APP_PUBLIC_URL=http://localhost:5183`, `MAIL_DAILY_LIMIT=1000`, `FILE_STORAGE_ROOT=./.local/uploads` (relative to `backend/`; the key is `platform.storage.root`),
       `JWT_SIGNING_KEYS_DIR=backend/.local/keys`; every value overridable by an environment variable (derived)
 - [x] `backend/.local/` ignored in `.gitignore` (derived)
 - [x] `docs/LOCAL_DEVELOPMENT.md`: prerequisites (JDK 21, Node 22 with corepack, or Node 25+ with `npx --yes pnpm@9`,

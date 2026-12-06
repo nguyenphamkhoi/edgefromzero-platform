@@ -27,9 +27,9 @@ without them (fakes, skipped deploy job, local checks).
 | 1 | OPS-01 Monolith skeleton | [OPS-01](OPS-01-monolith-skeleton.md) | — | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 2 | OPS-02 Events: outbox, relay, inbox, dead letters | [OPS-02](OPS-02-events-outbox-relay-inbox.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 3 | OPS-03 React shell | [OPS-03](OPS-03-react-shell.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Playwright) |
-| 4 | OPS-09 CI | [OPS-09](OPS-09-ci.md) | OPS-01, OPS-03 | `feat/phase-1/build` | Planned |
-| 5 | OPS-04 Local development | [OPS-04](OPS-04-local-development.md) | OPS-01 | `feat/phase-1/build` | Planned |
-| 6 | OPS-05 Request rate limits and client IP | [OPS-05](OPS-05-rate-limits-and-client-ip.md) | OPS-01 | `feat/phase-1/build` | Planned |
+| 4 | OPS-09 CI | [OPS-09](OPS-09-ci.md) | OPS-01, OPS-03 | `feat/phase-1/build` | Done (unverified: CI run) |
+| 5 | OPS-04 Local development | [OPS-04](OPS-04-local-development.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Docker) |
+| 6 | OPS-05 Request rate limits and client IP | [OPS-05](OPS-05-rate-limits-and-client-ip.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 7 | NTF-02 Email delivery | [NTF-02](NTF-02-email-delivery.md) | OPS-02, OPS-04 | `feat/phase-1/build` | Planned |
 | 8 | NTF-03 Email templates | [NTF-03](NTF-03-email-templates.md) | NTF-02 | `feat/phase-1/build` | Planned |
 | 9 | IDN-17 Signing keys and JWKS | [IDN-17](IDN-17-signing-keys-and-jwks.md) | OPS-01, OPS-04 | `feat/phase-1/build` | Planned |
@@ -45,7 +45,7 @@ without them (fakes, skipped deploy job, local checks).
 | 19 | IDN-09 Two-factor (TOTP) | [IDN-09](IDN-09-two-factor-totp.md) | IDN-03, IDN-10 | `feat/phase-1/build` | Planned |
 | 20 | IDN-08 OAuth login (Google, GitHub) | [IDN-08](IDN-08-oauth-login.md) | IDN-03, IDN-09 | `feat/phase-1/build` | Planned |
 | 21 | IDN-14 Sessions | [IDN-14](IDN-14-sessions.md) | IDN-04 | `feat/phase-1/build` | Planned |
-| 22 | OPS-06 File storage and images | [OPS-06](OPS-06-file-storage-and-images.md) | OPS-01 | `feat/phase-1/build` | Planned |
+| 22 | OPS-06 File storage and images | [OPS-06](OPS-06-file-storage-and-images.md) | OPS-01 | `feat/phase-1/build` | Done |
 | 23 | IDN-11 Profile | [IDN-11](IDN-11-profile.md) | IDN-03, OPS-06 | `feat/phase-1/build` | Planned |
 | 24 | IDN-16 Ban and mute | [IDN-16](IDN-16-ban-and-mute.md) | IDN-04, IDN-10, IDN-11 | `feat/phase-1/build` | Planned |
 | 25 | ADM-01 User management | [ADM-01](ADM-01-user-management.md) | IDN-02, IDN-08, IDN-09, IDN-14, IDN-16, ADM-02 | `feat/phase-1/build` | Planned |
@@ -323,11 +323,15 @@ slice, in this order:
 - OPS-03: the token claims `handle` and `displayName` are read but not in ADR 0005 (IDN-03/IDN-04 adds them or the store
   drops them); `ADMIN_ENTRY_PERMS` in `router.tsx` lists five staff permissions (IDN-10 confirms); `logout` calls
   `POST /api/v1/auth/logout` (IDN-05).
-- After the cherry-picks of OPS-04, OPS-05, OPS-06: one fix worker. Key `platform.file-storage.root` (OPS-04) vs
-  `platform.storage.root` (OPS-06), keep OPS-06's; `GET /media/**` permitted anonymously in `SecurityConfig` with a web
-  test, and a test of the 413 handler; `TRUSTED_PROXY_HEADER`, `PLATFORM_RATELIMIT_PER_SECOND`/`_BURST`,
-  `FILE_STORAGE_ROOT` in `docs/LOCAL_DEVELOPMENT.md`; `RATE_LIMITED` and `IMAGE_TOO_LARGE` in
-  `frontend/src/shared/api/errorMessages.ts`.
+- OPS-04 re-verify: `docker compose -f deploy/compose.yml up -d --wait` (both healthy; mailpit health check and image
+  tags unverified), `(cd backend && ./mvnw spring-boot:run)` then `curl localhost:8180/readyz`.
+- OPS-05 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=app -Dit.requireDocker=true)` (`RateLimitIT`).
+- OPS-09: read every CI run of the branch; the first run (47681041635) failed only in `ErrorHandlingTest` (web slice
+  missing the rate-limit beans), fixed in the integration fix commit.
+- `deploy/prod/.env.example` (OPS-08) must list: `TRUSTED_PROXY_HEADER` (`CF-Connecting-IP`),
+  `PLATFORM_RATELIMIT_PER_SECOND`, `PLATFORM_RATELIMIT_BURST`, `FILE_STORAGE_ROOT`, and the variables later features add.
+- A web-slice test (`@WebMvcTest`) must `@Import` the security beans (`RateLimitConfig`, `ClientIpResolver`,
+  `ClockConfig`, and what IDN-17 adds); a worker changing `SecurityConfig` runs `-Dmodule=app` too.
 - `InProcessEvents` is a test `@Component` loaded in every `@SpringBootTest` context; check it does not slow or disturb
   other modules' ITs at the first Docker run.
 
@@ -343,3 +347,7 @@ slice, in this order:
 - OPS-03 `Done (unverified: Playwright)`: springdoc 2.8.17 API-only (local profile), `OpenApiDocumentIT` web layer without
   Docker, `scripts/gen-api.sh`; Vite + React 18 + antd, four lazy groups, check-bundles; axios single refresh, Zustand
   store with a `ready` flag, `<Can>`, guards; 23 Vitest tests green; Playwright written, browser not installable here.
+- OPS-04 `Done (unverified: Docker)` 09ffe21, OPS-05 `Done (unverified: Testcontainers)` 65c2580, OPS-06 `Done` d0d3d27:
+  built in parallel worktrees and cherry-picked; OPS-09 `Done (unverified: CI run)` 0f3c124. Integration fix: storage
+  key `platform.storage.root`, local paths relative to `backend/`, `/media` and 413 web test, variables documented, error
+  messages for common and storage codes, rate-limit beans imported in web-slice tests.
