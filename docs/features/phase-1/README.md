@@ -261,7 +261,8 @@ The `Done (unverified: …)` statuses and the close stay as before.
 **Integration tests outside `app`.** `PlatformApplication` lives in `com.edgefromzero.app`, which is no parent package of
 the other modules' tests: every `@SpringBootTest` outside `app` names it
 (`@SpringBootTest(classes = com.edgefromzero.app.PlatformApplication.class, …)`), or CI fails with "Unable to find a
-@SpringBootConfiguration" (the Mac skips these tests, so only CI shows it). Every worker prompt says so.
+@SpringBootConfiguration" (the Mac skips these tests, so only CI shows it). With `classes` given, a nested
+`@TestConfiguration` is no longer picked up: `@Import` it. Every worker prompt says so.
 
 **Slices** (A = backend of one module, migration → domain → application → api → events → tests, `sh scripts/gen-api.sh`
 last when C follows; B = subscriber or change in a second module; C = frontend; D = deploy/CI files). One fresh worker per
@@ -349,9 +350,15 @@ slice, in this order:
 - OPS-07 hand-over: `deploy.sh` (OPS-08) copies the web build with `copy-web` into the volume `platform_web`; OPS-11 adds
   `deploy/backup/` to the image's `/app/deploy`; IDN-08 uses the variable names `OAUTH_GOOGLE_*` / `OAUTH_GITHUB_*`
   that `compose.prod.yml` passes (or renames them there).
-- `deploy/prod/.env.example` (OPS-08) must list every variable of the `app` block of `deploy/prod/compose.prod.yml`, plus
-  `POSTGRES_PASSWORD`, `IMAGE_TAG`, `DOMAIN`, `SITE_BETA`, `CERTS_DIR`, `MAIL_HOST`, `MAIL_PORT`, and: `TRUSTED_PROXY_HEADER` (`CF-Connecting-IP`),
-  `PLATFORM_RATELIMIT_PER_SECOND`, `PLATFORM_RATELIMIT_BURST`, `FILE_STORAGE_ROOT`, and the variables later features add.
+- `deploy/prod/.env.example` holds every variable `compose.prod.yml` reads; `sh deploy/prod/test/check-env-example.sh`
+  fails both ways (used but missing, listed but unused). A feature adding a production variable adds it to the compose
+  file and `.env.example` and runs the check (OPS-11: its compose file is `deploy/backup/compose*.yml`).
+- OPS-08 re-verify (Docker, a throwaway `registry:2`): build the image, `PLATFORM_DIR=<scratch> sh deploy/prod/deploy.sh
+  main` with a filled `.env` and `current-tag`; the rollback with an image failing `/readyz` (`READY_TIMEOUT=30`). On the
+  VPS (W4, W5, W10, W11): `sudo sh cloudflare-ips.sh`, `ufw status`, `iptables -S DOCKER-USER`, DEPLOYMENT §7.6.
+- OPS-08 hand-over to OPS-10: `ssh deploy@host <tag>` with `main` or `sha-<7–40 hex>` only; exit 0 deployed, 1 failed
+  (rolled back when possible, "rolled back to <tag>" on stderr), 2 bad tag, 3 another deploy running; write the tag and
+  the outcome into the run summary.
 - A worker changing `SecurityConfig` runs `-Dmodule=app` too.
 - NTF-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=notification -Dit.requireDocker=true)` (delivery ITs
   and the Mailpit adapter test).
@@ -389,3 +396,6 @@ slice, in this order:
 - First CI run with the ITs (47682641548): unit tests green; the six ITs outside `app` found no boot configuration
   (OPS-02, NTF-02, NTF-03, IDN-17), fixed in one test-only commit. OPS-07 `Done (unverified: Docker)`: Dockerfile,
   entrypoint, `compose.prod.yml`, Caddyfile, compose profile `app`; no Java change.
+- CI 47683024496: 46 of 57 ITs green; `EmailDeliveryIT` lost its nested fakes with `classes` set, fixed (ea4b0ed).
+- OPS-08 `Done (unverified: Docker)`: `deploy.sh` (tag check, lock, rollback; dry-run and stub-docker runs),
+  `cloudflare-ips.sh` + timer, `.env.example` with its two-way check, DEPLOYMENT §1/§4/§7/§8; W4/W5/W10/W11 updated.
