@@ -1,0 +1,58 @@
+# Caddyfile of the production stack and of the local "prod stack" and `app` profile (OPS-07).
+# DOMAIN and SITE_BETA come from the environment. TLS is the Cloudflare Origin CA certificate (a self-signed pair locally).
+
+{$DOMAIN} {
+	tls /certs/origin.pem /certs/origin.key
+	encode zstd gzip
+
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Content-Security-Policy "default-src 'self'; img-src 'self' https://i.ytimg.com data: blob:; frame-src https://www.youtube-nocookie.com; style-src 'self' 'unsafe-inline'; script-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+	}
+
+	# Beta: keep search engines out.
+	@beta expression `{env.SITE_BETA} == "true"`
+	header @beta X-Robots-Tag "noindex, nofollow"
+
+	# The application. The management port 8081 is neither published nor proxied.
+	handle /api/* {
+		request_body {
+			max_size 12MB
+		}
+		reverse_proxy app:8080
+	}
+	# Phase 2 builds these three; the app answers 404 until then.
+	handle /rss.xml {
+		reverse_proxy app:8080
+	}
+	handle /sitemap.xml {
+		reverse_proxy app:8080
+	}
+	handle /robots.txt {
+		reverse_proxy app:8080
+	}
+	handle /.well-known/jwks.json {
+		reverse_proxy app:8080
+	}
+
+	# Public uploads from the volume (plan decision 33); private/ is outside this root.
+	handle_path /media/* {
+		root * /srv/uploads/public
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	# The SPA with its fallback.
+	handle {
+		root * /srv/web
+		@assets path /assets/*
+		@pages not path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header @pages Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

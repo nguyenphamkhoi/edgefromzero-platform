@@ -1,6 +1,6 @@
 # Local development services: PostgreSQL and Mailpit (docs/LOCAL_DEVELOPMENT.md).
-# The password below is local only and is never reused outside this file. The profile "app" (app image and Caddy) is
-# added by OPS-07.
+# The password below is local only and is never reused outside this file. The profile "app" runs the app image behind
+# Caddy on https://localhost:8443 (OPS-07): docker compose -f deploy/compose.yml --profile app up -d --build --wait
 name: efz-platform
 
 services:
@@ -31,6 +31,86 @@ services:
       timeout: 3s
       retries: 20
 
+  # --- profile "app" (OPS-07): the image built from the repository root, behind Caddy ---
+  keys-init:
+    profiles: [app]
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    image: efz-platform-app:local
+    command: ["generate-signing-key", "local-1", "--if-missing"]
+    environment:
+      JWT_SIGNING_KEYS_DIR: /keys
+    volumes:
+      - efz-keys:/keys
+
+  web-init:
+    profiles: [app]
+    image: efz-platform-app:local
+    command: ["copy-web", "/srv/web"]
+    depends_on:
+      keys-init:
+        condition: service_completed_successfully
+    volumes:
+      - efz-web:/srv/web
+
+  app:
+    profiles: [app]
+    image: efz-platform-app:local
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_healthy
+      keys-init:
+        condition: service_completed_successfully
+    environment:
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=70
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/platform?currentSchema=public
+      SPRING_DATASOURCE_USERNAME: platform
+      SPRING_DATASOURCE_PASSWORD: platform
+      SERVER_PORT: "8080"
+      MANAGEMENT_SERVER_PORT: "8081"
+      APP_PUBLIC_URL: https://localhost:8443
+      SITE_BETA: "true"
+      FILE_STORAGE_ROOT: /data/uploads
+      JWT_SIGNING_KEYS_DIR: /keys
+      JWT_ACTIVE_KID: local-1
+      # Local only, not a secret (like the database password): Base64 of 32 bytes.
+      TOTP_ENCRYPTION_KEY: bG9jYWwtb25seS10b3RwLWtleS0wMTIzNDU2Nzg5MDE=
+      MAIL_HOST: mailpit
+      MAIL_PORT: "1025"
+      MAIL_DAILY_LIMIT: "1000"
+    volumes:
+      - efz-uploads:/data/uploads
+      - efz-keys:/keys:ro
+
+  caddy:
+    profiles: [app]
+    image: caddy:2.8.4-alpine
+    depends_on:
+      - app
+      - web-init
+    environment:
+      DOMAIN: localhost
+      SITE_BETA: "true"
+    ports:
+      - "8443:443" # outside EduMng's ports (plan decision 32)
+    volumes:
+      - ./prod/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./prod/certs:/certs:ro # self-signed pair: LOCAL_DEVELOPMENT.md, "Production stack locally"
+      - efz-web:/srv/web:ro
+      - efz-uploads:/srv/uploads:ro
+      - efz-caddy-data:/data
+
 volumes:
   efz-pgdata:
     name: efz-pgdata
+  efz-keys:
+    name: efz-keys
+  efz-web:
+    name: efz-web
+  efz-uploads:
+    name: efz-uploads
+  efz-caddy-data:
+    name: efz-caddy-data

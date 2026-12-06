@@ -1,0 +1,42 @@
+# One image for the whole platform: the SPA build and the jar (OPS-07). Build from the repository root:
+#   docker build -f backend/Dockerfile -t ghcr.io/nguyenphamkhoi/edgefromzero-platform:local .
+# No secret is passed as a build argument or copied into the image.
+
+# --- web: the React SPA ---
+FROM node:22.12.0-bookworm-slim AS web
+WORKDIR /build/frontend
+RUN corepack enable
+COPY frontend/package.json frontend/pnpm-lock.yaml ./
+RUN corepack pnpm install --frozen-lockfile
+COPY frontend/ ./
+RUN corepack pnpm build
+
+# --- jar: the Spring Boot application (CI has run the tests) ---
+FROM eclipse-temurin:21.0.5_11-jdk-noble AS jar
+WORKDIR /build/backend
+COPY backend/mvnw backend/pom.xml ./
+COPY backend/.mvn .mvn
+RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
+COPY backend/src src
+RUN ./mvnw -B -DskipTests package
+
+# --- runtime: JRE 21 with the OCR engine for the chart reader ---
+FROM eclipse-temurin:21.0.5_11-jre-noble AS runtime
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --uid 10001 --user-group --no-create-home --shell /usr/sbin/nologin app \
+    && mkdir -p /app/web /app/deploy /data/uploads /keys /srv/web \
+    && chown -R 10001:10001 /data/uploads /keys /srv/web
+COPY --from=jar /build/backend/target/platform.jar /app/app.jar
+COPY --from=web /build/frontend/dist /app/web
+COPY deploy/prod/ /app/deploy/
+COPY backend/docker/entrypoint.sh /app/entrypoint.sh
+RUN chmod 755 /app/entrypoint.sh
+USER app
+WORKDIR /app
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=90s --retries=3 \
+    CMD curl -fsS http://localhost:8080/livez || exit 1
+ENTRYPOINT ["/app/entrypoint.sh"]
+CMD ["app"]

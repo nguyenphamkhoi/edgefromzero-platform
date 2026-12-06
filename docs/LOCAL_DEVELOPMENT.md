@@ -50,6 +50,7 @@ The frontend and `scripts/gen-api.sh` arrive with later Phase 1 features.
 | App | 8180 | | API, `/livez`, `/readyz` |
 | Management | 8181 | | actuator, management port only |
 | Vite dev server | 5183 | | proxies `/api` and `/media` to 8180 |
+| Caddy (profile `app`) | 8443 | 443 | https://localhost:8443, self-signed certificate |
 
 The ports avoid EduMng's (5432/5433, 1025/1026, 8025/8026, 8080-8090, 5173), so both projects run side by side.
 
@@ -85,7 +86,55 @@ Every value of `application-local.yml` can be overridden by an environment varia
 `backend/.local/` is ignored by git. The development signing key `dev-1` is generated on first start into
 `backend/.local/keys/` (local profile only; any other profile stops the start when the file is missing). Planned for later
 features: the first Administrator comes from `BOOTSTRAP_ADMIN_EMAIL` with an invitation email
-(IDN-06); the compose profile `app` with the app image and Caddy (OPS-07).
+(IDN-06).
+
+## Production stack locally
+
+Two ways to run the image (`backend/Dockerfile`, built from the repository root) behind Caddy. Both need Docker and a
+self-signed certificate for `localhost` in the ignored `deploy/prod/certs/`:
+
+```bash
+mkdir -p deploy/prod/certs
+openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost" \
+  -keyout deploy/prod/certs/origin.key -out deploy/prod/certs/origin.pem
+```
+
+**1. The compose profile `app`** (uses `deploy/compose.yml`, its PostgreSQL and Mailpit, fixed local-only values):
+
+```bash
+docker compose -f deploy/compose.yml --profile app up -d --build --wait   # keys-init, web-init, app, caddy
+curl -k https://localhost:8443/api/v1/public/auth/providers                # the API through Caddy
+docker compose -f deploy/compose.yml --profile app down                    # -v also deletes the volumes
+```
+
+**2. The production file** (`deploy/prod/compose.prod.yml`, as on the VPS, ports 80 and 443; stop other users of them):
+
+```bash
+docker build -f backend/Dockerfile -t ghcr.io/nguyenphamkhoi/edgefromzero-platform:local .
+cat > deploy/prod/.env <<'EOF2'
+DOMAIN=localhost
+IMAGE_TAG=local
+SITE_BETA=true
+APP_PUBLIC_URL=https://localhost
+POSTGRES_PASSWORD=local-only
+TOTP_ENCRYPTION_KEY=bG9jYWwtb25seS10b3RwLWtleS0wMTIzNDU2Nzg5MDE=
+JWT_ACTIVE_KID=local-1
+MAIL_HOST=localhost
+MAIL_PORT=1025
+EOF2
+P="docker compose -f deploy/prod/compose.prod.yml --env-file deploy/prod/.env"
+$P run --rm --no-deps app generate-signing-key local-1                    # once, into the keys volume
+$P run --rm --no-deps -v platform_web:/srv/web app copy-web /srv/web      # the SPA into the web volume
+$P up -d --wait
+curl -kI https://localhost/            # the SPA, with X-Robots-Tag: noindex, nofollow
+curl -k https://localhost/api/v1/public/auth/providers
+docker stats --no-stream               # memory after the first page load
+$P down
+```
+
+Image commands: `docker run --rm <image> deploy-files | tar -t` lists the deploy files; `generate-signing-key <kid>
+[--if-missing]`, `copy-web <dir>` and `deploy-files` are the entrypoint's other commands. Caddy redirects `http` to
+`https` on the default port 443, so with the profile `app` open `https://localhost:8443` directly.
 
 ## Mailpit
 

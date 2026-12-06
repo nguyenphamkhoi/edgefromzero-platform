@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | deploy (+ backend `Dockerfile` and entrypoint) |
-| Status | Planned |
+| Status | Done (unverified: Docker) |
 | Depends on | OPS-03, OPS-04, IDN-17 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, OPS-07 |
 
@@ -100,3 +100,37 @@ from Caddy. PostgreSQL publishes no port.
 —
 
 ## 7. Result
+
+Built in lite mode (slices D1 and D2); status `Done (unverified: Docker)`.
+
+**Files:** `backend/Dockerfile`, `backend/docker/entrypoint.sh`, `.dockerignore`, `deploy/prod/compose.prod.yml`,
+`deploy/prod/Caddyfile`, the profile `app` in `deploy/compose.yml` (services `keys-init`, `web-init`, `app`, `caddy`;
+volumes `efz-keys`, `efz-web`, `efz-uploads`, `efz-caddy-data`; Caddy on host port 8443), `docs/LOCAL_DEVELOPMENT.md`
+("Production stack locally", ports). `.gitignore` already held `.env` and `certs/` (checked with `git check-ignore`).
+No Java, no `application.yml` change.
+
+**Ran on this Mac:** `sh -n backend/docker/entrypoint.sh` (ok); YAML parse of both compose files with `ruby` (ok); the
+entrypoint's `generate-signing-key k --if-missing` with an existing file (exit 0, nothing written) and an unknown command
+(exit 2); a read-through of the Caddyfile against the criteria.
+
+**Deviations:**
+- `generate-signing-key ... --if-missing` is handled in the entrypoint (file exists, exit 0), because IDN-17's
+  `GenerateSigningKey` takes exactly one argument and Java code was out of scope. The class runs through
+  `PropertiesLauncher` with `-Dloader.main`.
+- `/srv/web` is created and owned by `app` in the image too (a new `web` volume mounted there must be writable by `copy-web`).
+- The app is configured with `SPRING_DATASOURCE_*`, `SERVER_PORT` and `MANAGEMENT_SERVER_PORT` as the spec lists; they
+  override `PLATFORM_DB_*` and `PLATFORM_MANAGEMENT_PORT` of `application.yml` through Spring's property order.
+- `TOTP_ENCRYPTION_KEY`, `BOOTSTRAP_ADMIN_EMAIL` and `OAUTH_*` are passed already; the app ignores them until IDN-09,
+  IDN-06 and IDN-08 read them. The `OAUTH_*` names (`OAUTH_GOOGLE_*`, `OAUTH_GITHUB_*`) are a guess: IDN-08 and OPS-08's
+  `.env.example` must match them.
+- Pinned versions chosen: `node:22.12.0-bookworm-slim`, `eclipse-temurin:21.0.5_11-jdk-noble` / `-jre-noble`,
+  `postgres:16.4-alpine` (as `deploy/compose.yml`), `caddy:2.8.4-alpine`. Compose files carry no `version` key.
+- Caddyfile keeps Caddy's default `http` to `https` redirect (port 80 is published); locally it points to port 443.
+
+**Unverified: Docker** (run on the work machine, then fill the `docker stats` numbers here):
+- `docker build -f backend/Dockerfile -t ghcr.io/nguyenphamkhoi/edgefromzero-platform:local .`
+- `docker run --rm -v $PWD/deploy/prod/Caddyfile:/etc/caddy/Caddyfile:ro -e DOMAIN=localhost -e SITE_BETA=true caddy:2.8.4-alpine caddy validate --config /etc/caddy/Caddyfile`
+- `docker compose -f deploy/compose.yml --profile app up -d --build --wait`, then `curl -k https://localhost:8443/api/v1/public/auth/providers`
+  and `curl -kI https://localhost:8443/` (`X-Robots-Tag` present)
+- the production-file steps of LOCAL_DEVELOPMENT.md "Production stack locally" and `docker stats --no-stream`
+- the image's health check (`docker inspect --format '{{.State.Health.Status}}'`), `copy-web` and `deploy-files | tar -t`.
