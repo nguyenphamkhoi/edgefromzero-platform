@@ -86,6 +86,10 @@ refresh_files() {
       cp -R "$scratch/$d/." "$PLATFORM_DIR/$d/"
     fi
   done
+  # The backup service bind-mounts this file; without it docker would create a directory, and the backup user
+  # (uid 10001) must be able to write it.
+  [ -f "$PLATFORM_DIR/backup-status" ] || touch "$PLATFORM_DIR/backup-status"
+  chmod 666 "$PLATFORM_DIR/backup-status"
   if [ -f "$scratch/deploy.sh" ] && ! cmp -s "$scratch/deploy.sh" "$PLATFORM_DIR/deploy.sh"; then
     cp "$scratch/deploy.sh" "$PLATFORM_DIR/deploy.sh.new"
     say "deploy.sh changed in this image: review it and run 'mv deploy.sh.new deploy.sh'"

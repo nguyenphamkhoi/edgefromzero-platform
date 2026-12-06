@@ -54,7 +54,7 @@ without them (fakes, skipped deploy job, local checks).
 | 28 | OPS-07 Docker image and production compose | [OPS-07](OPS-07-docker-image-and-production-compose.md) | OPS-03, OPS-04, IDN-17 | `feat/phase-1/build` | Done (unverified: Docker) |
 | 29 | OPS-08 VPS and Cloudflare runbook | [OPS-08](OPS-08-vps-and-cloudflare-runbook.md) | OPS-07 | `feat/phase-1/build` | Done (unverified: Docker) |
 | 30 | OPS-10 Deploy to beta | [OPS-10](OPS-10-deploy-to-beta.md) | OPS-07, OPS-08, OPS-09 | `feat/phase-1/build` | Planned |
-| 31 | OPS-11 Backups and restore test | [OPS-11](OPS-11-backups-and-restore-test.md) | OPS-07 | `feat/phase-1/build` | Planned |
+| 31 | OPS-11 Backups and restore test | [OPS-11](OPS-11-backups-and-restore-test.md) | OPS-07 | `feat/phase-1/build` | Done (unverified: Docker) |
 
 Why this order:
 
@@ -359,6 +359,10 @@ slice, in this order:
 - OPS-08 hand-over to OPS-10: `ssh deploy@host <tag>` with `main` or `sha-<7–40 hex>` only; exit 0 deployed, 1 failed
   (rolled back when possible, "rolled back to <tag>" on stderr), 2 bad tag, 3 another deploy running; write the tag and
   the outcome into the run summary.
+- OPS-11 re-verify (Docker): `docker build -t efz-backup deploy/backup`; LOCAL_DEVELOPMENT "Backups locally"
+  (`backup.sh` against `fake-s3.mjs` with the local stack, then `restore-test.sh`: equal counts, "Restore test passed"
+  in Mailpit); `docker compose -f deploy/prod/compose.prod.yml --profile backup config`; the app image's
+  `deploy-files | tar -t` lists `backup/`. The R2 run waits on W6.
 - A worker changing `SecurityConfig` runs `-Dmodule=app` too.
 - NTF-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=notification -Dit.requireDocker=true)` (delivery ITs
   and the Mailpit adapter test).
@@ -399,3 +403,6 @@ slice, in this order:
 - CI 47683024496: 46 of 57 ITs green; `EmailDeliveryIT` lost its nested fakes with `classes` set, fixed (ea4b0ed).
 - OPS-08 `Done (unverified: Docker)`: `deploy.sh` (tag check, lock, rollback; dry-run and stub-docker runs),
   `cloudflare-ips.sh` + timer, `.env.example` with its two-way check, DEPLOYMENT §1/§4/§7/§8; W4/W5/W10/W11 updated.
+- OPS-11 `Done (unverified: Docker)`: `deploy/backup/` image (user uid 10001, reads the 600 signing keys), backup,
+  retention, restore test, `fetch.sh`, systemd timers; `upload-test.sh` against `fake-s3.mjs` 14/14. Integration:
+  `.env.example` gains the R2 and backup variables (check: 30 listed), `deploy.sh` creates a writable `backup-status`.
