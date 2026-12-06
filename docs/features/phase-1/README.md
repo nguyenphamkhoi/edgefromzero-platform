@@ -363,6 +363,9 @@ slice, in this order:
   (`backup.sh` against `fake-s3.mjs` with the local stack, then `restore-test.sh`: equal counts, "Restore test passed"
   in Mailpit); `docker compose -f deploy/prod/compose.prod.yml --profile backup config`; the app image's
   `deploy-files | tar -t` lists `backup/`. The R2 run waits on W6.
+- OPS-10 verify on the first `deploy` run on `main`: `image` green with `sha-<7>` and `main` in GHCR, clean-up green or a
+  warning (then link the package to the repository, W11), `deploy` green with the `VPS_HOST` notice. The clean-up keeps
+  `main` and the newest three `sha-*`. The SSH path runs first after W4 and W11.
 - A worker changing `SecurityConfig` runs `-Dmodule=app` too.
 - NTF-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=notification -Dit.requireDocker=true)` (delivery ITs
   and the Mailpit adapter test).
@@ -406,3 +409,9 @@ slice, in this order:
 - OPS-11 `Done (unverified: Docker)`: `deploy/backup/` image (user uid 10001, reads the 600 signing keys), backup,
   retention, restore test, `fetch.sh`, systemd timers; `upload-test.sh` against `fake-s3.mjs` 14/14. Integration:
   `.env.example` gains the R2 and backup variables (check: 30 listed), `deploy.sh` creates a writable `backup-status`.
+- CI 47683597718 on ff2cdc4 **all green**: backend `clean verify -Pcoverage -Dit.requireDocker=true` (every IT of
+  OPS-01, OPS-02, OPS-05, OPS-06, NTF-02, NTF-03, IDN-17 ran), frontend, Playwright smoke against the jar. Evidence for
+  the re-verify (decision 4, W12); the statuses stay until the owner answers W12 or the work machine re-verifies.
+- OPS-10 `Done (unverified: CI run)`: `deploy.yml` on `workflow_run` of a green `ci` on `main` (and manual with a tag):
+  image `sha-<7>` + `main` to GHCR, clean-up of old versions (warning only), deploy job skipped with a notice while
+  `VPS_HOST` is unset (W11). `actionlint` and `jq` not installed here: the clean-up filter is unrun.
