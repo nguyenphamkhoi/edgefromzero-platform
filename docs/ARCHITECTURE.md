@@ -204,7 +204,7 @@ subscribers raises `version`.
 | `identity.user.banned` | identity | forum, notification | Hide the member's pending content from the queue; stop their emails |
 | `identity.user.deletion-scheduled`, `identity.user.deleted` | identity | content, forum, journal, notification | Anonymise or delete the module's personal data |
 | `identity.export.ready` (sensitive) | identity | notification | Email with the download link of a data export |
-| `*.audit.recorded` | every module | admin | One audit-log entry (actor, action, target, IP, before/after) |
+| `<module>.audit.recorded` (v1) | every module | admin | One audit-log entry. Payload: `actorId` (UUID, null for `system`), `actorLabel` (handle or `system`), `action` (`<aggregate>.<verb>`, e.g. `user.banned`), `targetType`, `targetId`, `ip` (or null), `before`, `after` (JSON objects without secrets, or null), `occurredAt`. Published with `AuditRecorder.record(module, AuditEntry)` in the business transaction |
 | `content.post.published` | content | forum, notification | Create the post's Discussion thread; newsletter draft; notify series followers |
 | `content.post.unpublished`, `content.post.slug-changed` | content | forum | Lock or relink the Discussion thread |
 | `forum.reply.created` | forum | notification | Notify thread subscribers and mentioned members |
@@ -355,6 +355,7 @@ All with `@SchedulerLock(name = "<module>.<job>")`, idempotent and batched; a cr
 | Job | Module | When | Does |
 |---|---|---|---|
 | `<module>.outbox-relay` | each | every 1 s | In-process event delivery (§6.2) |
+| `<module>.event-cleanup` | each | daily 03:30 UTC | Deletes `PUBLISHED` outbox rows older than 7 days and inbox rows older than 30 days (dead letters stay) |
 | `identity.token-cleanup` | identity | hourly | Deletes expired refresh tokens, single-use tokens, attempt counters |
 | `identity.trust-levels` | identity | nightly | Recomputes trust levels from `forum.facade.ForumActivity` |
 | `identity.exports` / `identity.deletions` | identity | every minute / hourly | Builds requested data exports; executes deletions after the 7-day grace |

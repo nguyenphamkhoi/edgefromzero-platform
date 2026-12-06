@@ -16,6 +16,10 @@ spring:
   mvc:
     problemdetails:
       enabled: false # GlobalExceptionHandler builds every problem document
+  task:
+    scheduling:
+      pool:
+        size: 4 # a slow job does not hold up the relays of the other schemas
   web:
     resources:
       add-mappings: false
@@ -45,3 +49,10 @@ logging:
   structured:
     format:
       console: ecs # JSON; the MDC key requestId is part of every line
+
+platform:
+  events:
+    # Milliseconds between two relay rounds of one schema (ARCHITECTURE 6.2); 0 switches the relays off (tests).
+    relay-interval: ${PLATFORM_EVENTS_RELAY_INTERVAL:1000}
+    # Daily clean-up of published outbox rows and old inbox rows (ARCHITECTURE 11); '-' switches it off (tests).
+    cleanup-cron: ${PLATFORM_EVENTS_CLEANUP_CRON:0 30 3 * * *}

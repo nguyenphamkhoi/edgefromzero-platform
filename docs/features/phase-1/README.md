@@ -25,7 +25,7 @@ without them (fakes, skipped deploy job, local checks).
 | # | Feature | Spec | Depends on | Branch | Status |
 |---|---|---|---|---|---|
 | 1 | OPS-01 Monolith skeleton | [OPS-01](OPS-01-monolith-skeleton.md) | — | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 2 | OPS-02 Events: outbox, relay, inbox, dead letters | [OPS-02](OPS-02-events-outbox-relay-inbox.md) | OPS-01 | `feat/phase-1/build` | Planned |
+| 2 | OPS-02 Events: outbox, relay, inbox, dead letters | [OPS-02](OPS-02-events-outbox-relay-inbox.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 3 | OPS-03 React shell | [OPS-03](OPS-03-react-shell.md) | OPS-01 | `feat/phase-1/build` | Planned |
 | 4 | OPS-09 CI | [OPS-09](OPS-09-ci.md) | OPS-01, OPS-03 | `feat/phase-1/build` | Planned |
 | 5 | OPS-04 Local development | [OPS-04](OPS-04-local-development.md) | OPS-01 | `feat/phase-1/build` | Planned |
@@ -308,6 +308,10 @@ slice, in this order:
 - Re-verify on the work machine every `Done (unverified: …)` feature (build-phase §2.5), then close and merge.
 - OPS-01 re-verify: `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` (`HealthProbesIT`, `ModuleFlywayIT`:
   six Flyway histories before JPA, probes, management port); `-Pcoverage` once domain classes exist.
+- OPS-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=common -Dit.requireDocker=true)` (`OutboxPublisherIT`,
+  `EventRelayIT` with two relays, `EventCleanupIT`: 24 ITs).
+- `InProcessEvents` is a test `@Component` loaded in every `@SpringBootTest` context; check it does not slow or disturb
+  other modules' ITs at the first Docker run.
 
 ### Log
 
@@ -315,3 +319,6 @@ slice, in this order:
 - ARCHITECTURE §6.4 `identity.user.deletion-scheduled`: only notification subscribes (IDN-13 builder corrects the row).
 - OPS-01 `Done (unverified: Testcontainers)`: 44 unit and boundary tests green, 7 ITs skipped (no Docker); ArchUnit
   1.5.1 pinned; `common/db/ModuleFlyway` builds one Flyway per module.
+- OPS-02 `Done (unverified: Testcontainers)`: 58 unit and boundary tests green, 24 ITs skipped; ShedLock 7.10.1 (named
+  in ARCHITECTURE §2's text); event tables in `V202612070020` of every schema; relay claim pushes `next_attempt_at`
+  1 min ahead; dead letters live in the producer's schema.

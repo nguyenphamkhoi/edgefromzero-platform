@@ -74,6 +74,11 @@ log 2 years, reports until decided), and view counting stores only a daily hash.
 
 ## 3. Infrastructure tables (every schema)
 
+Built by OPS-02 slice A1: migration `V202612070020__<module>_event_tables.sql` in all six schemas (same file, the schema name
+changed). Columns are as listed; timestamps are `TIMESTAMPTZ`; constraint names `outbox_events_pk`, `outbox_events_status_chk`,
+`inbox_events_pk`, `event_dead_letters_pk`, `event_dead_letters_status_chk`, `event_dead_letters_event_subscriber_uq`,
+`shedlock_pk`. `event_dead_letters` has `created_at`, `updated_at`, `redriven_at` (nullable); `error` is `TEXT NOT NULL`.
+
 | Table | Columns | Notes |
 |---|---|---|
 | `outbox_events` | `id`, `event_type`, `event_version`, `payload JSONB`, `sensitive`, `status` (`PENDING`/`PUBLISHED`), `attempts`, `next_attempt_at`, `created_at`, `published_at` | Index on (`status`, `next_attempt_at`); `PUBLISHED` rows deleted after 7 days |
