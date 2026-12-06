@@ -27,6 +27,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @SpringBootTest(
         classes = com.edgefromzero.app.PlatformApplication.class,
         properties = {"management.server.port=", "platform.mail.daily-limit=3"})
+@org.springframework.context.annotation.Import(EmailDeliveryIT.Fakes.class)
 class EmailDeliveryIT extends PostgresTestBase {
 
     /** The recording fake of the {@link EmailSender} port; it fails while {@link #failing} is set. */
