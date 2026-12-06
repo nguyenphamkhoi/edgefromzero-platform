@@ -27,7 +27,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** The signing keys against PostgreSQL: the real start (key generated into target/test-keys), table, JWKS and a token. */
-@SpringBootTest(properties = "management.server.port=")
+@SpringBootTest(classes = com.edgefromzero.app.PlatformApplication.class, properties = "management.server.port=")
 @AutoConfigureMockMvc
 class SigningKeysIT extends PostgresTestBase {
 

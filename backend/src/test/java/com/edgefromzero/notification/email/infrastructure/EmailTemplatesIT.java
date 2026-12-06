@@ -12,7 +12,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-@SpringBootTest
+@SpringBootTest(classes = com.edgefromzero.app.PlatformApplication.class)
 class EmailTemplatesIT extends PostgresTestBase {
 
     @Autowired

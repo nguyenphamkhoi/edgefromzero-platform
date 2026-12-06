@@ -24,7 +24,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
-@SpringBootTest(properties = {"management.server.port=", "platform.mail.daily-limit=3"})
+@SpringBootTest(
+        classes = com.edgefromzero.app.PlatformApplication.class,
+        properties = {"management.server.port=", "platform.mail.daily-limit=3"})
 class EmailDeliveryIT extends PostgresTestBase {
 
     /** The recording fake of the {@link EmailSender} port; it fails while {@link #failing} is set. */
