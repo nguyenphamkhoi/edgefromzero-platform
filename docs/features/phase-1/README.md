@@ -34,7 +34,7 @@ without them (fakes, skipped deploy job, local checks).
 | 8 | NTF-03 Email templates | [NTF-03](NTF-03-email-templates.md) | NTF-02 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 9 | IDN-17 Signing keys and JWKS | [IDN-17](IDN-17-signing-keys-and-jwks.md) | OPS-01, OPS-04 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 10 | IDN-01 Register | [IDN-01](IDN-01-register.md) | OPS-02, OPS-03, OPS-05, NTF-03 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 11 | IDN-10 Roles and permissions | [IDN-10](IDN-10-roles-and-permissions.md) | IDN-01, IDN-17 | `feat/phase-1/build` | Planned |
+| 11 | IDN-10 Roles and permissions | [IDN-10](IDN-10-roles-and-permissions.md) | IDN-01, IDN-17 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 12 | IDN-02 Email verification | [IDN-02](IDN-02-email-verification.md) | IDN-01, IDN-10 | `feat/phase-1/build` | Planned |
 | 13 | ADM-02 Audit log | [ADM-02](ADM-02-audit-log.md) | OPS-02, OPS-03, IDN-10 | `feat/phase-1/build` | Planned |
 | 14 | IDN-03 Login | [IDN-03](IDN-03-login.md) | IDN-01, IDN-10, IDN-17 | `feat/phase-1/build` | Planned |
@@ -53,7 +53,7 @@ without them (fakes, skipped deploy job, local checks).
 | 27 | IDN-13 Account deletion | [IDN-13](IDN-13-account-deletion.md) | IDN-08, IDN-12, NTF-03 | `feat/phase-1/build` | Planned |
 | 28 | OPS-07 Docker image and production compose | [OPS-07](OPS-07-docker-image-and-production-compose.md) | OPS-03, OPS-04, IDN-17 | `feat/phase-1/build` | Done (unverified: Docker) |
 | 29 | OPS-08 VPS and Cloudflare runbook | [OPS-08](OPS-08-vps-and-cloudflare-runbook.md) | OPS-07 | `feat/phase-1/build` | Done (unverified: Docker) |
-| 30 | OPS-10 Deploy to beta | [OPS-10](OPS-10-deploy-to-beta.md) | OPS-07, OPS-08, OPS-09 | `feat/phase-1/build` | Done (unverified: CI run) |
+| 30 | OPS-10 Deploy to beta | [OPS-10](OPS-10-deploy-to-beta.md) | OPS-07, OPS-08, OPS-09 | `feat/phase-1/build` | Done |
 | 31 | OPS-11 Backups and restore test | [OPS-11](OPS-11-backups-and-restore-test.md) | OPS-07 | `feat/phase-1/build` | Done (unverified: Docker) |
 
 Why this order:
@@ -366,6 +366,11 @@ slice, in this order:
 - IDN-01 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` and
   `-Dmodule=notification` (`RegistrationIT` with the 8-thread same-email race, `AttemptCountersIT`,
   `RegistrationEmailSubscribersIT`); `cd frontend && npx --yes pnpm@9 test:e2e` (the register case, stub mode).
+- IDN-10 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`RoleChangeIT`:
+  rows, outbox rows, two Administrators removing each other at once → one 200, one 409).
+- IDN-10 hand-over: IDN-03 fills the token's `perms` with `RolePermissions.permissionNames(roles, emailVerified, mfa)`;
+  the frontend message and redirect for `MFA_REQUIRED` come with IDN-09 (spec §6). Authors hold none of the five
+  `ADMIN_ENTRY_PERMS`: Phase 2 adds the editor entry for them.
 - OPS-10 verify on the first `deploy` run on `main`: `image` green with `sha-<7>` and `main` in GHCR, clean-up green or a
   warning (then link the package to the repository, W11), `deploy` green with the `VPS_HOST` notice. The clean-up keeps
   `main` and the newest three `sha-*`. The SSH path runs first after W4 and W11.
@@ -423,3 +428,11 @@ slice, in this order:
 - OPS-10 `Done (unverified: CI run)`: `deploy.yml` on `workflow_run` of a green `ci` on `main` (and manual with a tag):
   image `sha-<7>` + `main` to GHCR, clean-up of old versions (warning only), deploy job skipped with a notice while
   `VPS_HOST` is unset (W11). `actionlint` and `jq` not installed here: the clean-up filter is unrun.
+- First deploy run 47684384769 red: corepack of `node:22.12.0` failed to verify pnpm in the image (fixed 0f5d0b3,
+  `corepack@0.31.0`); run 47684912533 green (image `sha-0f5d0b3` + `main` in GHCR, clean-up without warning, deploy
+  skipped with the W11 notice): OPS-10 `Done`. The image now builds on every green `main`, which is evidence for
+  OPS-07's build (its compose, Caddy and health checks still wait for Docker).
+- IDN-10 `Done (unverified: Testcontainers)`: `PUT /api/v1/admin/users/{id}/roles` (`ROLE_ASSIGN` + `mfa`), 20
+  permissions (`RolePermissions.permissionsFor(roles, emailVerified, mfa)`), `MfaRequiredFilter` (`403 MFA_REQUIRED`),
+  last-Administrator lock (`409 LAST_ADMINISTRATOR`), `identity.user.changed` + audit `user.roles-changed`; identity 177
+  unit tests green; `RoleChangeIT` skipped. `ADMIN_ENTRY_PERMS` of the router matches.

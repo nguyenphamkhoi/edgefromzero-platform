@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | ci |
-| Status | Done (unverified: CI run) |
+| Status | Done |
 | Depends on | OPS-07, OPS-08, OPS-09 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, OPS-10 |
 
@@ -84,3 +84,8 @@ Checks on this Mac: the YAML of every workflow parses with `ruby`; `sh -n` passe
 after the merge must show: `image` green with `ghcr.io/nguyenphamkhoi/edgefromzero-platform` `sha-<7>` and `main` pushed
 (the first `docker pull …:main` may fail harmlessly), the clean-up green or a warning, `deploy` green with the notice
 `Deploy skipped: VPS_HOST is not set`. The SSH path first runs after W4 and W11.
+
+Verified on GitHub: run 47684384769 failed in the image's web stage (the corepack of `node:22.12.0` could not verify
+pnpm; fixed in the Dockerfile with `corepack@0.31.0`); run 47684912533 green: image `sha-0f5d0b3` and `main` pushed,
+clean-up green without warning, `deploy` green with the notice `Deploy skipped: VPS_HOST is not set (WAITING_ON_USER
+W11)`.

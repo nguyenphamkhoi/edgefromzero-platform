@@ -72,12 +72,12 @@ export interface components {
                 [key: string]: unknown;
             };
             id?: string;
-            subject?: string;
             /** Format: url */
             issuer?: string;
             audience?: string[];
             /** Format: date-time */
             notBefore?: string;
+            subject?: string;
         };
         RolesResponse: {
             /** Format: uuid */
