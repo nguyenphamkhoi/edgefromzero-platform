@@ -1,0 +1,7 @@
+Hi [[${displayName}]],
+
+A change of the email address of your account to [[${newEmailMasked}]] was requested. Nothing changes until it is confirmed from the new address.
+
+If this was not you, change your password right away.
+
+-- [[${siteName}]]

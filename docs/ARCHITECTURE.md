@@ -127,7 +127,7 @@ edgefromzero-platform/
 │   ├── src/main/resources/
 │   │   ├── application.yml      # one configuration; module settings under platform.<module>.*
 │   │   ├── db/migration/<module>/   # one Flyway history per schema
-│   │   └── mail/                # nothing: templates live in the database (ADR 0011)
+│   │   └── email-templates/     # seed source of notification.email_templates
 │   └── src/test/java/…          # unit, integration (Testcontainers), ArchUnit
 ├── frontend/                    # React SPA: package.json, vite.config.ts, src/, openapi/ (generated, ignored)
 ├── deploy/

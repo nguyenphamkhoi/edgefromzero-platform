@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | notification |
-| Status | Planned |
+| Status | Done (unverified: Testcontainers) |
 | Depends on | NTF-02 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, NTF-03 |
 
@@ -20,28 +20,28 @@ Object> variables)` → subject, HTML, text; used by `EmailDeliveryService` (NTF
 
 ## 3. Rules and acceptance criteria
 
-- [ ] `notification.email_templates` seeded for the account emails (verify, reset, already registered, email change, export
+- [x] `notification.email_templates` seeded for the account emails (verify, reset, already registered, email change, export
       ready, deletion scheduled, invitation); rendered with the allowlist check; a seed that fails the check fails the build
-- [ ] Codes and variables (derived; `siteName` and `siteUrl` are always available):
+- [x] Codes and variables (derived; `siteName` and `siteUrl` are always available):
       `ACCOUNT_VERIFY_EMAIL` (`displayName`, `link`, `expiresInHours`), `ACCOUNT_RESET_PASSWORD` (`displayName`, `link`,
       `expiresInMinutes`), `ACCOUNT_ALREADY_REGISTERED` (`displayName`, `loginUrl`, `resetUrl`),
       `ACCOUNT_EMAIL_CHANGE_CONFIRM` (`displayName`, `link`, `newEmail`), `ACCOUNT_EMAIL_CHANGE_NOTICE` (`displayName`,
       `newEmailMasked`), `ACCOUNT_EXPORT_READY` (`displayName`, `link`, `expiresInHours`), `ACCOUNT_DELETION_SCHEDULED`
       (`displayName`, `deletionDate`, `loginUrl`), `ACCOUNT_INVITATION` (`link`, `expiresInDays`)
-- [ ] Rendering: Thymeleaf `TemplateEngine` with a `StringTemplateResolver` only (no file, no Spring view); HTML mode for the
+- [x] Rendering: Thymeleaf `TemplateEngine` with a `StringTemplateResolver` only (no file, no Spring view); HTML mode for the
       body, TEXT mode for text and subject (derived, ADR 0011)
-- [ ] Allowlist check: only `th:text`, `th:href` and `[[${…}]]` inlined text; every expression is exactly `${name}` with
+- [x] Allowlist check: only `th:text`, `th:href` and `[[${…}]]` inlined text; every expression is exactly `${name}` with
       `name` in the template's `variables` list; no `th:utext`, `th:attr`, `th:with`, `*{}`, `#{}`, `@{}`, `~{}`, `__…__`,
       method calls or `T(…)`; refusals are a `TemplateInvalidException` (`400 TEMPLATE_INVALID` once NTF-08 exposes it)
       (derived)
-- [ ] Rendering with a missing variable fails (no empty link in an email) (derived)
-- [ ] Seed source (plan decision 11): `src/main/resources/email-templates/<CODE>.subject.txt`, `<CODE>.html`,
+- [x] Rendering with a missing variable fails (no empty link in an email) (derived)
+- [x] Seed source (plan decision 11): `src/main/resources/email-templates/<CODE>.subject.txt`, `<CODE>.html`,
       `<CODE>.txt`, `<CODE>.json` (the variable list); a Flyway Java migration `V202612070121__SeedAccountEmailTemplates`
       (in the notification module's migration package, added to its Flyway `locations`) inserts each code once
       (`ON CONFLICT (code) DO NOTHING`, so an Administrator's edit survives); `SeededTemplatesTest` (unit, no database)
       runs the check over every file set (derived)
-- [ ] English text, short, the site's tone; no tracking pixel, no remote image (derived)
-- [ ] ARCHITECTURE §4: the line `mail/ # nothing …` becomes `email-templates/ # seed source of
+- [x] English text, short, the site's tone; no tracking pixel, no remote image (derived)
+- [x] ARCHITECTURE §4: the line `mail/ # nothing …` becomes `email-templates/ # seed source of
       notification.email_templates` (derived, gap 10)
 
 ## 4. Data and events
@@ -61,3 +61,26 @@ beans, static methods or files.
 
 ## 7. Result
 
+Built in `com.edgefromzero.notification.email`:
+
+- `domain`: `EmailTemplate`, `TemplateCheck` (the allowlist: `th:text`, `th:href`, `[[${name}]]`, every expression exactly
+  `${name}` of the template's variables plus `siteName`/`siteUrl`; `th:utext`, `th:attr`, `th:with`, `*{}`, `#{}`, `@{}`,
+  `~{}`, `__`, `[(`, `[#`, method calls and `T(` refused), `TemplateInvalidException` (`TEMPLATE_INVALID`, 400),
+  `SeedTemplates` (reads and checks `email-templates/<CODE>.{subject.txt,html,txt,json}`).
+- `infrastructure`: `TemplateRendering` (two Thymeleaf engines over `StringTemplateResolver`, HTML and TEXT; checks again
+  before each render; a missing variable throws `IllegalArgumentException`; the subject is collapsed to one line),
+  `EmailTemplateRenderer` (implements NTF-02's `EmailRenderer` from `notification.email_templates`); the stand-in
+  `UnavailableEmailRenderer` is deleted. `siteName` comes from `platform.site-name` (default `EdgeFromZero`), `siteUrl` from
+  `platform.public-url` (default `APP_PUBLIC_URL`, then localhost); both are read with defaults, no new `application.yml` key.
+- Migrations `V202612070120__notification_email_templates.sql` and the Java migration
+  `db.migration.notification.V202612070121__SeedAccountEmailTemplates` (same classpath folder as the module's SQL, so no
+  `locations` change). Eight seeds under `src/main/resources/email-templates/`, no images and no links beyond the variables.
+- `org.thymeleaf:thymeleaf` added to `pom.xml` (version from Spring Boot; ARCHITECTURE section 2 lists Thymeleaf).
+
+Deviations: the renderer class is `EmailTemplateRenderer`, implementing NTF-02's `EmailRenderer` port. The `__` token is
+refused anywhere in a template, also in plain text.
+
+Checks: `./mvnw clean verify -Dmodule=notification` green (59 unit and architecture tests, among them `TemplateCheckTest`,
+`SeededTemplatesTest`, `TemplateRenderingTest`). `EmailTemplatesIT` (5 tests: seed inserted once, an edit survives,
+rendering, unknown code, missing variable) is written but skipped, no Docker. On the work machine:
+`(cd backend && ./mvnw clean verify -Dmodule=notification -Dit.requireDocker=true)`.

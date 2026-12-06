@@ -169,7 +169,7 @@ Every table carries `user_id` (the owner) and every query filters on it (ADR 002
 
 | Table | Key columns | Constraints and notes |
 |---|---|---|
-| `email_templates` (S, V) | `code`, `subject`, `body_html`, `body_text`, `variables JSONB` | `email_templates_code_uq` |
+| `email_templates` (S, V) | `code`, `subject` (≤ 200), `body_html`, `body_text`, `variables JSONB` (the allowed variable names) | `email_templates_code_uq`; seeded from `email-templates/` with `ON CONFLICT (code) DO NOTHING`. Migrations `V202612070120` (table), `V202612070121` (Java seed) |
 | `email_deliveries` (S) | `to_address`, `user_id` (null; the export and the deletion find a member's rows), `template_code`, `variables JSONB` (null when sensitive), `sensitive`, `priority` (`ACCOUNT`/`NOTIFICATION`/`DIGEST`/`NEWSLETTER`), `status` (`PENDING`/`SENT`/`FAILED`/`DISCARDED`), `attempts`, `next_attempt_at`, `last_error`, `sent_at`, `created_at` | `email_deliveries_due_idx` (`status`, `priority`, `next_attempt_at`), `email_deliveries_user_idx` (`user_id`); check: a sensitive row has no variables; `SENT` rows deleted after 90 days (job `notification.delivery-cleanup`). Migration `V202612070110` |
 | `daily_mail_count` | `day` primary key, `sent` | One upsert per send (UTC day), checked against `MAIL_DAILY_LIMIT` |
 | `notifications` (S) | `user_id`, `type`, `title`, `link`, `read_at`, `source_event_id` | Unique (`user_id`, `source_event_id`, `type`); index (`user_id`, `read_at`, `created_at DESC`); deleted after 180 days |

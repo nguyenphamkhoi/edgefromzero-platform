@@ -1,0 +1,1 @@
+Your [[${siteName}]] email address is being changed

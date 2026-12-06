@@ -1,0 +1,7 @@
+You have been invited to join [[${siteName}]]. Set your password to activate your account.
+
+Set my password: [[${link}]]
+
+This link works for [[${expiresInDays}]] days and only once.
+
+-- [[${siteName}]]

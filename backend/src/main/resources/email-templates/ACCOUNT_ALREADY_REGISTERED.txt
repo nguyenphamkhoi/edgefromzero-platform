@@ -1,0 +1,11 @@
+Hi [[${displayName}]],
+
+Someone, probably you, tried to sign up to [[${siteName}]] with this email address, but it already has an account.
+
+Log in: [[${loginUrl}]]
+
+Forgot your password? Reset it: [[${resetUrl}]]
+
+If this was not you, you can ignore this email.
+
+-- [[${siteName}]]

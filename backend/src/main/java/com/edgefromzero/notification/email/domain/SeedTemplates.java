@@ -1,0 +1,60 @@
+package com.edgefromzero.notification.email.domain;
+
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+
+/**
+ * The seed source of {@code notification.email_templates}: {@code email-templates/<CODE>.subject.txt}, {@code .html},
+ * {@code .txt} and {@code .json} (the variable list) on the classpath. Used by the Flyway seed migration and by
+ * {@code SeededTemplatesTest}, so a seed that fails {@link TemplateCheck} fails the build.
+ */
+public final class SeedTemplates {
+
+    /** The account emails, in the order of the spec. */
+    public static final List<String> CODES = List.of(
+            "ACCOUNT_VERIFY_EMAIL",
+            "ACCOUNT_RESET_PASSWORD",
+            "ACCOUNT_ALREADY_REGISTERED",
+            "ACCOUNT_EMAIL_CHANGE_CONFIRM",
+            "ACCOUNT_EMAIL_CHANGE_NOTICE",
+            "ACCOUNT_EXPORT_READY",
+            "ACCOUNT_DELETION_SCHEDULED",
+            "ACCOUNT_INVITATION");
+
+    private static final TypeReference<List<String>> NAMES = new TypeReference<>() {};
+
+    private SeedTemplates() {}
+
+    /** Reads and checks every seed; throws {@link TemplateInvalidException} for the first that fails. */
+    public static List<EmailTemplate> loadAll() {
+        return CODES.stream().map(SeedTemplates::load).toList();
+    }
+
+    public static EmailTemplate load(String code) {
+        try {
+            var template = new EmailTemplate(
+                    code,
+                    read(code + ".subject.txt").strip(),
+                    read(code + ".html"),
+                    read(code + ".txt"),
+                    new ObjectMapper().readValue(read(code + ".json"), NAMES));
+            TemplateCheck.check(template);
+            return template;
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read the seed of " + code, e);
+        }
+    }
+
+    private static String read(String file) throws IOException {
+        try (var in = SeedTemplates.class.getResourceAsStream("/email-templates/" + file)) {
+            if (in == null) {
+                throw new IOException("Missing seed file email-templates/" + file);
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+}

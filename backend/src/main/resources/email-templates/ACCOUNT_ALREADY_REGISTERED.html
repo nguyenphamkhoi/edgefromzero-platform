@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en">
+<body style="font-family: sans-serif; color: #222;">
+<p>Hi [[${displayName}]],</p>
+<p>Someone, probably you, tried to sign up to [[${siteName}]] with this email address, but it already has an account.</p>
+<p><a th:href="${loginUrl}">Log in</a></p>
+<p><a th:href="${resetUrl}">Forgot your password? Reset it</a></p>
+<p>If this was not you, you can ignore this email.</p>
+<p>[[${siteName}]]</p>
+</body>
+</html>

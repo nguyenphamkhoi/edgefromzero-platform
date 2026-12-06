@@ -1,0 +1,9 @@
+Hi [[${displayName}]],
+
+Your account is scheduled for deletion on [[${deletionDate}]].
+
+If you change your mind, log in before that date and the deletion is cancelled.
+
+Log in: [[${loginUrl}]]
+
+-- [[${siteName}]]

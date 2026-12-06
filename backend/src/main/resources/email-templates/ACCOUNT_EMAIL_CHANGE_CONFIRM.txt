@@ -1,0 +1,9 @@
+Hi [[${displayName}]],
+
+You asked to use [[${newEmail}]] as the email address of your [[${siteName}]] account. Please confirm it.
+
+Confirm this address: [[${link}]]
+
+If you did not ask for this change, ignore this email and your address stays the same.
+
+-- [[${siteName}]]

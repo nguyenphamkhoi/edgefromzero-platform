@@ -1,0 +1,9 @@
+Hi [[${displayName}]],
+
+The export of your data is ready to download.
+
+Download my data: [[${link}]]
+
+The link works for [[${expiresInHours}]] hours. After that you can request a new export.
+
+-- [[${siteName}]]

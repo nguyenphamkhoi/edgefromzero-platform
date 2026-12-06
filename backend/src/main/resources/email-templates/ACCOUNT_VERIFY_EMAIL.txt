@@ -1,0 +1,9 @@
+Hi [[${displayName}]],
+
+Welcome to [[${siteName}]]. Please confirm your email address to finish creating your account.
+
+Verify my email: [[${link}]]
+
+This link works for [[${expiresInHours}]] hours and only once. If you did not sign up, you can ignore this email.
+
+-- [[${siteName}]]
