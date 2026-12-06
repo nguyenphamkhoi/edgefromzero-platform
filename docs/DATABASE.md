@@ -91,16 +91,16 @@ changed). Columns are as listed; timestamps are `TIMESTAMPTZ`; constraint names 
 
 | Table | Key columns | Constraints and notes |
 |---|---|---|
-| `users` (S, V) | `email` (lower-cased), `handle`, `display_name`, `status` (`PENDING_VERIFICATION`/`ACTIVE`/`BANNED`/`DELETION_SCHEDULED`/`DELETED`), `email_verified_at`, `bio`, `website_url`, `avatar_key`, `time_zone`, `trust_level` (0–3), `trust_level_locked`, `handle_changed_at`, `last_login_at`, `deletion_due_at` | `users_email_uq`, `users_handle_uq` (both on live accounts), `users_trust_level_chk` |
-| `user_roles` | (`user_id`, `role`) | `role IN ('ADMIN','MODERATOR','AUTHOR','MEMBER')` |
+| `users` (S, V) | `email` (lower-cased), `handle`, `display_name`, `status` (`PENDING_VERIFICATION`/`ACTIVE`/`DELETION_SCHEDULED`/`DELETED`; a ban is a sanction, plan decision 18), `email_verified_at`, `bio`, `website_url`, `avatar_key`, `time_zone`, `trust_level` (0–3), `trust_level_locked`, `handle_changed_at`, `last_login_at`, `deletion_due_at` | `users_email_live_uq`, `users_handle_live_uq` (partial unique where `status <> 'DELETED'`), `users_live_chk` (email and handle may be NULL only when `DELETED`), `users_status_chk`, `users_trust_level_chk`. Built by IDN-01: `V202612070140__identity_users.sql` (with `user_roles`, `credentials`) |
+| `user_roles` | (`user_id`, `role`) | `role IN ('ADMIN','MODERATOR','AUTHOR','MEMBER')`; `created_at`; foreign key to `users` (IDN-01) |
 | `credentials` | `user_id` primary key, `password_hash` (BCrypt), `changed_at` | Absent for an OAuth-only account |
 | `oauth_links` (S) | `user_id`, `provider` (`google`/`github`/`fake`), `subject`, `email_at_link` | Unique (`provider`, `subject`) |
 | `sessions` (S) | `user_id`, `user_agent`, `ip`, `last_used_at`, `revoked_at`, `mfa_passed` | Index (`user_id`) ; deleted 30 days after the last use |
 | `refresh_tokens` | `token_hash` primary key, `session_id`, `issued_at`, `expires_at`, `used_at`, `replaced_by_hash` | Row-locked on refresh (ADR 0006) |
-| `one_time_tokens` | `token_hash` primary key, `purpose` (`VERIFY_EMAIL`/`RESET_PASSWORD`/`CHANGE_EMAIL`/`MFA_TICKET`/`EXPORT_DOWNLOAD`/`INVITATION`), `user_id`, `data JSONB` (the new email of a change), `expires_at`, `used_at` | Consumed by one conditional `UPDATE` |
+| `one_time_tokens` | `token_hash` primary key, `purpose` (`VERIFY_EMAIL`/`RESET_PASSWORD`/`CHANGE_EMAIL`/`MFA_TICKET`/`EXPORT_DOWNLOAD`/`INVITATION`), `user_id`, `data JSONB` (the new email of a change), `expires_at`, `used_at` | Consumed by one conditional `UPDATE`; `created_at`, index (`user_id`). Built by IDN-01: `V202612070141__identity_tokens_and_counters.sql` |
 | `totp_factors` | `user_id` primary key, `secret_encrypted BYTEA`, `confirmed_at`, `last_used_step BIGINT` | |
 | `recovery_codes` | (`user_id`, `code_hash`), `used_at` | Ten per user |
-| `attempt_counters` | `key` primary key (`login:acct:<id>`, `login:ip:<ip>` …), `window_start`, `count` | One upsert per attempt |
+| `attempt_counters` | `key` primary key (`login:acct:<id>`, `login:ip:<ip>` …), `window_start`, `count` | One upsert per attempt; `count` reset with `window_start` in the same statement. Built by IDN-01 (same migration as `one_time_tokens`); IDN-01 counts `register:ip:<ip>` (5 per hour) |
 | `sanctions` (S) | `user_id`, `kind` (`BAN`/`MUTE`), `reason`, `until` (null = permanent), `lifted_at`, `issued_by` | At most one active sanction per kind and user (partial unique index) |
 | `signing_keys` | `kid` primary key, `status` (`ACTIVE`/`RETIRING`/`RETIRED`), `public_jwk JSONB`, `private_key_file`, `activated_at`, `retire_after` | Exactly one `ACTIVE` (partial unique index `signing_keys_one_active_uq`); `retire_after` is null unless `RETIRING`. Built by IDN-17: `V202612070130__identity_signing_keys.sql` |
 | `data_exports` (S) | `user_id`, `status` (`REQUESTED`/`READY`/`EXPIRED`/`FAILED`), `file_key`, `ready_at`, `expires_at` | One request per user per 24 h (code check) |

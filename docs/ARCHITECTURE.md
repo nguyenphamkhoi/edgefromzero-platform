@@ -197,8 +197,9 @@ subscribers raises `version`.
 
 | Event | Producer | Subscribers | Purpose |
 |---|---|---|---|
-| `identity.user.registered` | identity | notification | Welcome email (after verification) |
-| `identity.user.verification-requested` (sensitive) | identity | notification | Email with the verification link |
+| `identity.user.registered` (v1) | identity | none in Phase 1 | A guest registered. Payload: `userId`, `handle` (no welcome email, plan decision 34) |
+| `identity.user.verification-requested` (sensitive, v1) | identity | notification (`notification.registration-verification-email`: `sendNow` of `ACCOUNT_VERIFY_EMAIL`) | Email with the verification link. Payload: `userId`, `email`, `displayName`, `link` (`APP_PUBLIC_URL/verify-email#token=<raw>`), `expiresAt` |
+| `identity.user.registration-repeated` (sensitive, v1) | identity | notification (`notification.registration-repeated-email`: `sendNow` of `ACCOUNT_ALREADY_REGISTERED`) | "You already have an account" email, sent when a registration names an address that has an account. Payload: `userId` (the existing account), `email`, `displayName` |
 | `identity.user.password-reset-requested` (sensitive) | identity | notification | Email with the reset link |
 | `identity.user.changed` | identity | forum | Display name, handle, avatar, roles, trust level, mute or ban changed (cache eviction, mute enforcement) |
 | `identity.user.banned` | identity | forum, notification | Hide the member's pending content from the queue; stop their emails |

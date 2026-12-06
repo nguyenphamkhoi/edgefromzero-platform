@@ -92,6 +92,9 @@ platform:
   ratelimit:
     per-second: ${PLATFORM_RATELIMIT_PER_SECOND:20}
     burst: ${PLATFORM_RATELIMIT_BURST:40}
+  # Bot check of anonymous forms (ADR 0012): 'none' accepts every request; a provider needs an adapter and its keys.
+  captcha:
+    provider: ${CAPTCHA_PROVIDER:none}
   storage:
     # Root of the uploads volume (ADR 0010): public/ (served at /media) and private/. The local profile maps /media here.
     root: ${FILE_STORAGE_ROOT:./uploads}

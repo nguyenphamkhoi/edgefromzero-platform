@@ -48,6 +48,7 @@ The backups and the deployment do not need any of the VPS secrets inside GitHub:
 | A4 | Cloudflare Turnstile on the platform's forms (the blog already has a site key) | OPS-15: captcha on register, subscribe, forum posts | Honeypot, rate limits and trust levels; the `CaptchaVerifier` port is a no-op | Question |
 | A5 | A vision AI reader for chart images (cost per image) | JRN-18: better reading than OCR | Local OCR with `tesseract`; values only pre-fill | Question |
 | A6 | An uptime monitor (UptimeRobot free, or Cloudflare health checks) | OPS-13: an alert when beta is down | No outside alert; the monthly restore test mail and the dashboard | Question |
+| A7 | `@hookform/resolvers` (the maintained bridge between react-hook-form and zod) | IDN-01 and every later form: validation with the zod schemas | A small local resolver, `frontend/src/shared/forms/zodResolver.ts` | Question |
 
 ## Later phases
 

@@ -33,6 +33,16 @@ A Member's unique public name (3–20 lower-case letters, digits or underscores)
 changeable once per 30 days.
 _Avoid_: Username, nickname, slug
 
+**Reserved handle**:
+A Handle nobody may take (`admin`, `api`, `me`, `login` …) because it would collide with a route, a system name or
+impersonate Staff; the list is in code.
+_Avoid_: Blocked name, banned username
+
+**Common password**:
+A password found in the shipped list of the 10 000 most used passwords; refused at registration and whenever a password is
+set, compared in lower case.
+_Avoid_: Weak password (too broad), blacklisted password
+
 **Display name**:
 The name shown next to a Member's content; free text, not unique.
 _Avoid_: Full name, real name
@@ -50,6 +60,10 @@ _Avoid_: Activation, confirmation
 A link with a random secret emailed to a Member, valid once and for a limited time (verification, password reset, email
 change, Invitation, Data export download).
 _Avoid_: Magic link, token URL
+
+**Honeypot**:
+A form field hidden from people that only bots fill; a filled one is answered as a success and nothing is stored or sent.
+_Avoid_: Trap field
 
 **Role**:
 One of Member, Author, Moderator, Administrator; every Account holds Member, and any of the others can be added.

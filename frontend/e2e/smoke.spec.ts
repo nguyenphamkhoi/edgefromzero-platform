@@ -26,3 +26,16 @@ test('an unknown address shows the 404 page', async ({ page }) => {
   await expect(page).toHaveTitle('Page not found · EdgeFromZero');
   await expect(page.getByRole('link', { name: 'Back to the home page' })).toBeVisible();
 });
+
+test('the register page shows the check-your-email panel after a 202', async ({ page }) => {
+  test.skip(live, 'stub mode only: the live backend would send a real email');
+  await page.route('**/api/v1/auth/register', (route) => route.fulfill({ status: 202 }));
+  await page.goto('/register');
+  await expect(page).toHaveTitle('Register · EdgeFromZero');
+  await page.getByLabel('Email').fill('bob@example.com');
+  await page.getByLabel('Display name').fill('Bob');
+  await page.getByLabel('Handle').fill('bob_1');
+  await page.getByLabel('Password').fill('a-long-password');
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
+});

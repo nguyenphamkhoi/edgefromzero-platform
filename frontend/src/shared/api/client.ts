@@ -1,6 +1,6 @@
 import axios, { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '../auth/authStore';
-import { ApiError } from './ApiError';
+import { ApiError, type FieldError } from './ApiError';
 import { errorMessage } from './errorMessages';
 
 const REFRESH_URL = '/api/v1/auth/refresh';
@@ -42,9 +42,14 @@ apiClient.interceptors.request.use((config) => {
 });
 
 function toApiError(error: AxiosError): ApiError {
-  const data = error.response?.data as { code?: unknown } | undefined;
+  const data = error.response?.data as { code?: unknown; errors?: unknown } | undefined;
   const code = typeof data?.code === 'string' ? data.code : '';
-  return new ApiError(error.response?.status ?? 0, code, errorMessage(code));
+  const fieldErrors = Array.isArray(data?.errors)
+    ? (data.errors as Partial<FieldError>[]).filter(
+        (e): e is FieldError => typeof e?.field === 'string' && typeof e.message === 'string',
+      )
+    : [];
+  return new ApiError(error.response?.status ?? 0, code, errorMessage(code), fieldErrors);
 }
 
 apiClient.interceptors.response.use(

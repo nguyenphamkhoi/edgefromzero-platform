@@ -52,6 +52,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return respond(Problems.of(exception.errorCode(), exception.getMessage()));
     }
 
+    @ExceptionHandler(RateLimitedException.class)
+    ResponseEntity<Object> handleRateLimited(RateLimitedException exception) {
+        var problem = Problems.of(exception.errorCode(), exception.getMessage());
+        return ResponseEntity.status(problem.getStatus())
+                .header(HttpHeaders.RETRY_AFTER, Long.toString(exception.retryAfterSeconds()))
+                .contentType(org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON)
+                .body(problem);
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     ResponseEntity<Object> handleDataIntegrity(DataIntegrityViolationException exception) {
         var violation = findCause(exception, org.hibernate.exception.ConstraintViolationException.class);

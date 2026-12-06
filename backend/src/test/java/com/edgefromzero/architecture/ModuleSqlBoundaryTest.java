@@ -58,6 +58,22 @@ class ModuleSqlBoundaryTest {
                 .contains("journal");
     }
 
+    @Test
+    void plantedViolation_qualifiedColumnAndJoin_areReported() throws IOException {
+        var violations = scan(FIXTURES.resolve("violating-column"));
+
+        assertThat(violations)
+                .singleElement()
+                .asString()
+                .contains("BadColumn.java")
+                .contains("identity");
+    }
+
+    @Test
+    void eventTypeLiterals_ofAnotherModule_areNotReported() throws IOException {
+        assertThat(scan(FIXTURES.resolve("clean-event"))).isEmpty();
+    }
+
     /** Every file under {@code root} that is SQL or Java and names a schema of a module other than its own. */
     private static List<String> scan(Path root) throws IOException {
         var violations = new ArrayList<String>();
@@ -103,10 +119,20 @@ class ModuleSqlBoundaryTest {
         var all = new StringBuilder();
         var matcher = literal.matcher(java);
         while (matcher.find()) {
-            all.append(matcher.group()).append('\n');
+            if (!EVENT_TYPE_LITERAL.matcher(matcher.group()).matches()) {
+                all.append(matcher.group()).append('\n');
+            }
         }
         return all.toString();
     }
+
+    /**
+     * A string literal that is exactly an event type {@code <module>.<aggregate>.<verb>} (CODING_RULES: three lower-case
+     * segments of letters and hyphens, the verb in the past tense, so its last hyphen part ends in "ed"). A qualified
+     * column such as {@code identity.users.email} is not one, and neither is any literal that holds more than the type.
+     */
+    private static final Pattern EVENT_TYPE_LITERAL =
+            Pattern.compile("\"[a-z]+\\.[a-z]+(?:-[a-z]+)*\\.(?:[a-z]+-)*[a-z]+ed\"");
 
     /** {@code other.table} not preceded by a word character or a dot (so not a package name), or {@code schema = "other"}. */
     private static boolean namesSchema(String text, String schema) {

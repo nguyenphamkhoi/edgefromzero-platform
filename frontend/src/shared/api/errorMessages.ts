@@ -16,6 +16,10 @@ const messages: Record<string, string> = {
   IMAGE_TOO_LARGE: 'That image is too large (at most 10 MB).',
   QUOTA_EXCEEDED: 'You have used all your storage space.',
   STORAGE_KEY_INVALID: 'That file location is not valid.',
+  HANDLE_INVALID: 'Use 3 to 20 lowercase letters, digits or underscores.',
+  HANDLE_RESERVED: 'That handle is reserved. Please choose another.',
+  HANDLE_TAKEN: 'That handle is already taken. Please choose another.',
+  PASSWORD_TOO_WEAK: 'That password is too common or too weak. Please choose another.',
   TOO_MANY_REQUESTS: 'Too many attempts. Please wait a moment and try again.',
 };
 

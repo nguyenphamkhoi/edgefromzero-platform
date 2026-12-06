@@ -33,7 +33,7 @@ without them (fakes, skipped deploy job, local checks).
 | 7 | NTF-02 Email delivery | [NTF-02](NTF-02-email-delivery.md) | OPS-02, OPS-04 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 8 | NTF-03 Email templates | [NTF-03](NTF-03-email-templates.md) | NTF-02 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 9 | IDN-17 Signing keys and JWKS | [IDN-17](IDN-17-signing-keys-and-jwks.md) | OPS-01, OPS-04 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 10 | IDN-01 Register | [IDN-01](IDN-01-register.md) | OPS-02, OPS-03, OPS-05, NTF-03 | `feat/phase-1/build` | Planned |
+| 10 | IDN-01 Register | [IDN-01](IDN-01-register.md) | OPS-02, OPS-03, OPS-05, NTF-03 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 11 | IDN-10 Roles and permissions | [IDN-10](IDN-10-roles-and-permissions.md) | IDN-01, IDN-17 | `feat/phase-1/build` | Planned |
 | 12 | IDN-02 Email verification | [IDN-02](IDN-02-email-verification.md) | IDN-01, IDN-10 | `feat/phase-1/build` | Planned |
 | 13 | ADM-02 Audit log | [ADM-02](ADM-02-audit-log.md) | OPS-02, OPS-03, IDN-10 | `feat/phase-1/build` | Planned |
@@ -363,6 +363,9 @@ slice, in this order:
   (`backup.sh` against `fake-s3.mjs` with the local stack, then `restore-test.sh`: equal counts, "Restore test passed"
   in Mailpit); `docker compose -f deploy/prod/compose.prod.yml --profile backup config`; the app image's
   `deploy-files | tar -t` lists `backup/`. The R2 run waits on W6.
+- IDN-01 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` and
+  `-Dmodule=notification` (`RegistrationIT` with the 8-thread same-email race, `AttemptCountersIT`,
+  `RegistrationEmailSubscribersIT`); `cd frontend && npx --yes pnpm@9 test:e2e` (the register case, stub mode).
 - OPS-10 verify on the first `deploy` run on `main`: `image` green with `sha-<7>` and `main` in GHCR, clean-up green or a
   warning (then link the package to the repository, W11), `deploy` green with the `VPS_HOST` notice. The clean-up keeps
   `main` and the newest three `sha-*`. The SSH path runs first after W4 and W11.
@@ -412,6 +415,11 @@ slice, in this order:
 - CI 47683597718 on ff2cdc4 **all green**: backend `clean verify -Pcoverage -Dit.requireDocker=true` (every IT of
   OPS-01, OPS-02, OPS-05, OPS-06, NTF-02, NTF-03, IDN-17 ran), frontend, Playwright smoke against the jar. Evidence for
   the re-verify (decision 4, W12); the statuses stay until the owner answers W12 or the work machine re-verifies.
+- IDN-01 `Done (unverified: Testcontainers)`: four slices in parallel worktrees (A1 domain, A2 register endpoint and
+  events, B notification subscribers + empty `CAPTCHA_PROVIDER` = none, C register page), integrated in the main tree:
+  `@hookform/resolvers` replaced by a local `shared/forms/zodResolver.ts` (question A7), `ModuleSqlBoundaryTest` skips
+  only exact event-type literals (planted column and event fixtures). Not run here: `RegistrationIT`,
+  `AttemptCountersIT`, `RegistrationEmailSubscribersIT`, the Playwright register case.
 - OPS-10 `Done (unverified: CI run)`: `deploy.yml` on `workflow_run` of a green `ci` on `main` (and manual with a tag):
   image `sha-<7>` + `main` to GHCR, clean-up of old versions (warning only), deploy job skipped with a notice while
   `VPS_HOST` is unset (W11). `actionlint` and `jq` not installed here: the clean-up filter is unrun.
