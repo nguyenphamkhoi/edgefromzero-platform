@@ -51,7 +51,7 @@ without them (fakes, skipped deploy job, local checks).
 | 25 | ADM-01 User management | [ADM-01](ADM-01-user-management.md) | IDN-02, IDN-08, IDN-09, IDN-14, IDN-16, ADM-02 | `feat/phase-1/build` | Planned |
 | 26 | IDN-12 Data export | [IDN-12](IDN-12-data-export.md) | IDN-03, OPS-06, NTF-03 | `feat/phase-1/build` | Planned |
 | 27 | IDN-13 Account deletion | [IDN-13](IDN-13-account-deletion.md) | IDN-08, IDN-12, NTF-03 | `feat/phase-1/build` | Planned |
-| 28 | OPS-07 Docker image and production compose | [OPS-07](OPS-07-docker-image-and-production-compose.md) | OPS-03, OPS-04, IDN-17 | `feat/phase-1/build` | Planned |
+| 28 | OPS-07 Docker image and production compose | [OPS-07](OPS-07-docker-image-and-production-compose.md) | OPS-03, OPS-04, IDN-17 | `feat/phase-1/build` | Done (unverified: Docker) |
 | 29 | OPS-08 VPS and Cloudflare runbook | [OPS-08](OPS-08-vps-and-cloudflare-runbook.md) | OPS-07 | `feat/phase-1/build` | Planned |
 | 30 | OPS-10 Deploy to beta | [OPS-10](OPS-10-deploy-to-beta.md) | OPS-07, OPS-08, OPS-09 | `feat/phase-1/build` | Planned |
 | 31 | OPS-11 Backups and restore test | [OPS-11](OPS-11-backups-and-restore-test.md) | OPS-07 | `feat/phase-1/build` | Planned |
@@ -258,6 +258,11 @@ cherry-pick.
 run is fixed in the next commit. Safe while no deploy secret exists (OPS-10's SSH step is skipped without `VPS_HOST`).
 The `Done (unverified: …)` statuses and the close stay as before.
 
+**Integration tests outside `app`.** `PlatformApplication` lives in `com.edgefromzero.app`, which is no parent package of
+the other modules' tests: every `@SpringBootTest` outside `app` names it
+(`@SpringBootTest(classes = com.edgefromzero.app.PlatformApplication.class, …)`), or CI fails with "Unable to find a
+@SpringBootConfiguration" (the Mac skips these tests, so only CI shows it). Every worker prompt says so.
+
 **Slices** (A = backend of one module, migration → domain → application → api → events → tests, `sh scripts/gen-api.sh`
 last when C follows; B = subscriber or change in a second module; C = frontend; D = deploy/CI files). One fresh worker per
 slice, in this order:
@@ -335,7 +340,17 @@ slice, in this order:
 - OPS-05 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=app -Dit.requireDocker=true)` (`RateLimitIT`).
 - OPS-09: read every CI run of the branch; the first run (47681041635) failed only in `ErrorHandlingTest` (web slice
   missing the rate-limit beans), fixed in the integration fix commit.
-- `deploy/prod/.env.example` (OPS-08) must list: `TRUSTED_PROXY_HEADER` (`CF-Connecting-IP`),
+- OPS-07 re-verify (Docker): `docker build -f backend/Dockerfile -t ghcr.io/nguyenphamkhoi/edgefromzero-platform:local .`;
+  `caddy validate` of `deploy/prod/Caddyfile` in `caddy:2.8.4-alpine` with `DOMAIN=localhost SITE_BETA=true`;
+  `docker compose -f deploy/compose.yml --profile app up -d --build --wait`, then
+  `curl -k https://localhost:8443/api/v1/public/auth/providers` and `curl -kI https://localhost:8443/` (`X-Robots-Tag`);
+  the image health check, `copy-web`, `docker run --rm <image> deploy-files | tar -t`; `docker stats --no-stream`
+  numbers into the spec's Result.
+- OPS-07 hand-over: `deploy.sh` (OPS-08) copies the web build with `copy-web` into the volume `platform_web`; OPS-11 adds
+  `deploy/backup/` to the image's `/app/deploy`; IDN-08 uses the variable names `OAUTH_GOOGLE_*` / `OAUTH_GITHUB_*`
+  that `compose.prod.yml` passes (or renames them there).
+- `deploy/prod/.env.example` (OPS-08) must list every variable of the `app` block of `deploy/prod/compose.prod.yml`, plus
+  `POSTGRES_PASSWORD`, `IMAGE_TAG`, `DOMAIN`, `SITE_BETA`, `CERTS_DIR`, `MAIL_HOST`, `MAIL_PORT`, and: `TRUSTED_PROXY_HEADER` (`CF-Connecting-IP`),
   `PLATFORM_RATELIMIT_PER_SECOND`, `PLATFORM_RATELIMIT_BURST`, `FILE_STORAGE_ROOT`, and the variables later features add.
 - A worker changing `SecurityConfig` runs `-Dmodule=app` too.
 - NTF-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=notification -Dit.requireDocker=true)` (delivery ITs
@@ -371,3 +386,6 @@ slice, in this order:
   `BearerAuthenticationTest` and limited `MediaAndUploadWebTest` to its stub controller.
 - NTF-03 `Done (unverified: Testcontainers)`: cherry-picked cleanly; 59 unit tests green, 17 ITs skipped. Owner asked
   for parallel workers and every feature pushed to `main`; IDN-01 A1 and OPS-07 started in worktrees from 2719963.
+- First CI run with the ITs (47682641548): unit tests green; the six ITs outside `app` found no boot configuration
+  (OPS-02, NTF-02, NTF-03, IDN-17), fixed in one test-only commit. OPS-07 `Done (unverified: Docker)`: Dockerfile,
+  entrypoint, `compose.prod.yml`, Caddyfile, compose profile `app`; no Java change.
