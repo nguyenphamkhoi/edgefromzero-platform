@@ -1,0 +1,7 @@
+dist
+node_modules
+openapi
+pnpm-lock.yaml
+src/shared/types/api.ts
+playwright-report
+test-results

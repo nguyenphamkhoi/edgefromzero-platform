@@ -1,0 +1,26 @@
+import { Layout, Menu } from 'antd';
+import { Link, Outlet } from 'react-router-dom';
+import { hasPerm, useAuthStore } from '../../shared/auth/authStore';
+
+// The router wraps these routes in RequirePerm; each menu item shows only with its permission (the rule of <Can>).
+const items = [
+  { key: 'overview', label: <Link to="/admin">Overview</Link>, perm: null },
+  // Later features add their items here with the permission that opens them.
+];
+
+export function AdminLayout() {
+  const user = useAuthStore((s) => s.user);
+  const visible = items
+    .filter((i) => i.perm === null || hasPerm(user, i.perm))
+    .map(({ key, label }) => ({ key, label }));
+  return (
+    <Layout>
+      <Layout.Sider theme="light" breakpoint="md" collapsedWidth={0}>
+        <Menu mode="inline" items={visible} />
+      </Layout.Sider>
+      <Layout.Content style={{ padding: 24 }}>
+        <Outlet />
+      </Layout.Content>
+    </Layout>
+  );
+}

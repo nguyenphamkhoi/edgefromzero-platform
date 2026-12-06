@@ -1,0 +1,35 @@
+/// <reference types="vitest/config" />
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+const backend = 'http://localhost:8180';
+const proxy = { '/api': backend, '/media': backend, '/.well-known': backend };
+
+export default defineConfig({
+  plugins: [react()],
+  server: { port: 5183, proxy },
+  preview: { port: 5183, proxy },
+  build: {
+    manifest: true,
+    // Code of these areas lands in its own named chunk (never absorbing shared dependencies), which the entry and the
+    // public route group must not import statically; scripts/check-bundles.mjs checks that against the manifest.
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'admin', test: /[\\/]src[\\/]features[\\/]admin[\\/]/, includeDependenciesRecursively: false },
+            { name: 'journal', test: /[\\/]src[\\/]features[\\/]journal[\\/]/, includeDependenciesRecursively: false },
+            { name: 'editor', test: /[\\/]node_modules[\\/]@tiptap[\\/]/, includeDependenciesRecursively: false },
+          ],
+        },
+      },
+    },
+  },
+  test: {
+    environment: 'jsdom',
+    globals: true,
+    setupFiles: ['./src/test/setup.ts'],
+    exclude: ['e2e/**', 'node_modules/**'],
+    include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.{ts,mjs}'],
+  },
+});

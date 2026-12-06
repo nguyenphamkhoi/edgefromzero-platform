@@ -24,6 +24,10 @@ spring:
     resources:
       add-mappings: false
 
+springdoc:
+  api-docs:
+    enabled: false # API docs only in the local profile (application-local.yml)
+
 server:
   port: 8080
   shutdown: graceful

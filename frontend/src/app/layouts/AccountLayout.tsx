@@ -1,0 +1,16 @@
+import { Layout, Menu } from 'antd';
+import { Link, Outlet } from 'react-router-dom';
+
+// The router wraps these routes in RequireAuth; menu items grow with the account features.
+export function AccountLayout() {
+  return (
+    <Layout>
+      <Layout.Sider theme="light" breakpoint="md" collapsedWidth={0}>
+        <Menu mode="inline" items={[{ key: 'overview', label: <Link to="/account">Overview</Link> }]} />
+      </Layout.Sider>
+      <Layout.Content style={{ padding: 24 }}>
+        <Outlet />
+      </Layout.Content>
+    </Layout>
+  );
+}

@@ -1,0 +1,69 @@
+import axios, { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
+import { useAuthStore } from '../auth/authStore';
+import { ApiError } from './ApiError';
+import { errorMessage } from './errorMessages';
+
+const REFRESH_URL = '/api/v1/auth/refresh';
+
+export const apiClient = axios.create({ baseURL: '' });
+
+/** What happens when a refresh fails after a request had a 401: the default sends the browser to the login page. */
+let onSessionLost = (): void => {
+  const next = encodeURIComponent(window.location.pathname + window.location.search);
+  window.location.assign(`/login?next=${next}`);
+};
+
+export function setSessionLostHandler(handler: () => void): void {
+  onSessionLost = handler;
+}
+
+let refreshing: Promise<string> | null = null;
+
+/** Exchanges the HttpOnly refresh cookie for a new access token; concurrent callers share one request. */
+export function refreshAccessToken(): Promise<string> {
+  refreshing ??= axios
+    .post<{ accessToken: string }>(REFRESH_URL, undefined, { withCredentials: true })
+    .then((response) => {
+      useAuthStore.getState().setSession(response.data.accessToken);
+      return response.data.accessToken;
+    })
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+type RetryableConfig = InternalAxiosRequestConfig & { _retried?: boolean };
+
+apiClient.interceptors.request.use((config) => {
+  const token = useAuthStore.getState().accessToken;
+  if (token) config.headers.set('Authorization', `Bearer ${token}`);
+  return config;
+});
+
+function toApiError(error: AxiosError): ApiError {
+  const data = error.response?.data as { code?: unknown } | undefined;
+  const code = typeof data?.code === 'string' ? data.code : '';
+  return new ApiError(error.response?.status ?? 0, code, errorMessage(code));
+}
+
+apiClient.interceptors.response.use(
+  (response: AxiosResponse) => response,
+  async (error: unknown) => {
+    if (!(error instanceof AxiosError)) throw error;
+    const config = error.config as RetryableConfig | undefined;
+    const isAuthCall = config?.url?.startsWith('/api/v1/auth/') ?? false;
+    if (error.response?.status === 401 && config && !config._retried && !isAuthCall) {
+      config._retried = true;
+      try {
+        await refreshAccessToken();
+      } catch {
+        useAuthStore.getState().clear();
+        onSessionLost();
+        throw toApiError(error);
+      }
+      return apiClient.request(config);
+    }
+    throw toApiError(error);
+  },
+);

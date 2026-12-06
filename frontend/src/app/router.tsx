@@ -1,0 +1,33 @@
+import { Suspense, type ReactNode } from 'react';
+import { createBrowserRouter, type RouteObject } from 'react-router-dom';
+import { RequireAuth, RequirePerm } from '../shared/auth/guards';
+import { PageSpinner } from '../shared/components/PageSpinner';
+import { AccountGroup, AdminGroup, AuthGroup, PublicGroup } from './groups/lazyGroups';
+import { PublicLayout } from './layouts/PublicLayout';
+
+function lazyGroup(node: ReactNode) {
+  return <Suspense fallback={<PageSpinner />}>{node}</Suspense>;
+}
+
+/** Staff permissions that open the admin area; each page and menu item checks its own permission again. */
+export const ADMIN_ENTRY_PERMS = ['USER_MANAGE', 'POST_PUBLISH', 'FORUM_MODERATE', 'SITE_SETTINGS', 'AUDIT_READ'];
+
+export const routes: RouteObject[] = [
+  {
+    element: <PublicLayout />,
+    children: [
+      { index: true, element: lazyGroup(<PublicGroup page="home" />) },
+      { path: 'login', element: lazyGroup(<AuthGroup page="login" />) },
+      { path: 'register', element: lazyGroup(<AuthGroup page="register" />) },
+      // The guards live in the entry chunk; the groups they protect stay lazy.
+      { element: <RequireAuth />, children: [{ path: 'account/*', element: lazyGroup(<AccountGroup />) }] },
+      {
+        element: <RequirePerm perm={ADMIN_ENTRY_PERMS} />,
+        children: [{ path: 'admin/*', element: lazyGroup(<AdminGroup />) }],
+      },
+      { path: '*', element: lazyGroup(<PublicGroup page="notFound" />) },
+    ],
+  },
+];
+
+export const router = createBrowserRouter(routes);

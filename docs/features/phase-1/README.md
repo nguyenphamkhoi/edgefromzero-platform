@@ -26,7 +26,7 @@ without them (fakes, skipped deploy job, local checks).
 |---|---|---|---|---|---|
 | 1 | OPS-01 Monolith skeleton | [OPS-01](OPS-01-monolith-skeleton.md) | — | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 2 | OPS-02 Events: outbox, relay, inbox, dead letters | [OPS-02](OPS-02-events-outbox-relay-inbox.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 3 | OPS-03 React shell | [OPS-03](OPS-03-react-shell.md) | OPS-01 | `feat/phase-1/build` | Planned |
+| 3 | OPS-03 React shell | [OPS-03](OPS-03-react-shell.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Playwright) |
 | 4 | OPS-09 CI | [OPS-09](OPS-09-ci.md) | OPS-01, OPS-03 | `feat/phase-1/build` | Planned |
 | 5 | OPS-04 Local development | [OPS-04](OPS-04-local-development.md) | OPS-01 | `feat/phase-1/build` | Planned |
 | 6 | OPS-05 Request rate limits and client IP | [OPS-05](OPS-05-rate-limits-and-client-ip.md) | OPS-01 | `feat/phase-1/build` | Planned |
@@ -243,6 +243,14 @@ commit (`git push -u origin feat/phase-1/build`); from OPS-09 on, read the CI re
 (`~/.local/bin/gh run list --branch feat/phase-1/build --limit 1`, `gh run view <id> --log-failed`) before the next
 feature, and fix a red Testcontainers job in the feature that caused it.
 
+**Parallel workers (owner's request, 2026-12-07).** Features whose dependencies are done run at the same time, each in
+its own local git worktree (excluded through `.git/info/exclude`); a worktree starts at `main`, so its worker first runs
+`git merge --ff-only <latest phase commit>`. The worker commits on its worktree branch; the orchestrator cherry-picks the
+commits onto `feat/phase-1/build` in order-table order and alone edits the order table, this section and
+`docs/FEATURES.md`. The main working tree keeps at most one worker. Shared files (`application*.yml`, `pom.xml`,
+`docs/WAITING_ON_USER.md`, `docs/LOCAL_DEVELOPMENT.md`) get separate blocks per feature; conflicts are resolved at the
+cherry-pick.
+
 **Slices** (A = backend of one module, migration → domain → application → api → events → tests, `sh scripts/gen-api.sh`
 last when C follows; B = subscriber or change in a second module; C = frontend; D = deploy/CI files). One fresh worker per
 slice, in this order:
@@ -310,6 +318,16 @@ slice, in this order:
   six Flyway histories before JPA, probes, management port); `-Pcoverage` once domain classes exist.
 - OPS-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=common -Dit.requireDocker=true)` (`OutboxPublisherIT`,
   `EventRelayIT` with two relays, `EventCleanupIT`: 24 ITs).
+- OPS-03 re-verify: `cd frontend && npx --yes pnpm@9 exec playwright install chromium && npx --yes pnpm@9 test:e2e`
+  (Playwright has no Chromium or WebKit for macOS 13; CI runs it from OPS-09 on).
+- OPS-03: the token claims `handle` and `displayName` are read but not in ADR 0005 (IDN-03/IDN-04 adds them or the store
+  drops them); `ADMIN_ENTRY_PERMS` in `router.tsx` lists five staff permissions (IDN-10 confirms); `logout` calls
+  `POST /api/v1/auth/logout` (IDN-05).
+- After the cherry-picks of OPS-04, OPS-05, OPS-06: one fix worker. Key `platform.file-storage.root` (OPS-04) vs
+  `platform.storage.root` (OPS-06), keep OPS-06's; `GET /media/**` permitted anonymously in `SecurityConfig` with a web
+  test, and a test of the 413 handler; `TRUSTED_PROXY_HEADER`, `PLATFORM_RATELIMIT_PER_SECOND`/`_BURST`,
+  `FILE_STORAGE_ROOT` in `docs/LOCAL_DEVELOPMENT.md`; `RATE_LIMITED` and `IMAGE_TOO_LARGE` in
+  `frontend/src/shared/api/errorMessages.ts`.
 - `InProcessEvents` is a test `@Component` loaded in every `@SpringBootTest` context; check it does not slow or disturb
   other modules' ITs at the first Docker run.
 
@@ -322,3 +340,6 @@ slice, in this order:
 - OPS-02 `Done (unverified: Testcontainers)`: 58 unit and boundary tests green, 24 ITs skipped; ShedLock 7.10.1 (named
   in ARCHITECTURE §2's text); event tables in `V202612070020` of every schema; relay claim pushes `next_attempt_at`
   1 min ahead; dead letters live in the producer's schema.
+- OPS-03 `Done (unverified: Playwright)`: springdoc 2.8.17 API-only (local profile), `OpenApiDocumentIT` web layer without
+  Docker, `scripts/gen-api.sh`; Vite + React 18 + antd, four lazy groups, check-bundles; axios single refresh, Zustand
+  store with a `ready` flag, `<Can>`, guards; 23 Vitest tests green; Playwright written, browser not installable here.

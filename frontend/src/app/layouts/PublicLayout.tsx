@@ -1,0 +1,45 @@
+import { Dropdown, Layout, Space } from 'antd';
+import { Link, Outlet } from 'react-router-dom';
+import { useAuthStore } from '../../shared/auth/authStore';
+import { logout } from '../../shared/auth/logout';
+
+export function PublicLayout() {
+  const user = useAuthStore((s) => s.user);
+  const label = user?.handle || user?.displayName || 'Account';
+
+  return (
+    <Layout style={{ minHeight: '100vh' }}>
+      <Layout.Header style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <Link to="/" style={{ color: '#fff', fontWeight: 600 }}>
+          EdgeFromZero
+        </Link>
+        {user ? (
+          <Dropdown
+            menu={{
+              items: [
+                { key: 'account', label: <Link to="/account">My account</Link> },
+                { key: 'logout', label: 'Log out', onClick: () => void logout() },
+              ],
+            }}
+          >
+            <a style={{ color: '#fff' }} href="/account" onClick={(e) => e.preventDefault()}>
+              {label}
+            </a>
+          </Dropdown>
+        ) : (
+          <Space size="middle">
+            <Link to="/login" style={{ color: '#fff' }}>
+              Log in
+            </Link>
+            <Link to="/register" style={{ color: '#fff' }}>
+              Register
+            </Link>
+          </Space>
+        )}
+      </Layout.Header>
+      <Layout.Content style={{ padding: 24 }}>
+        <Outlet />
+      </Layout.Content>
+    </Layout>
+  );
+}
