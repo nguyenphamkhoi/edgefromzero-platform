@@ -136,6 +136,35 @@ Image commands: `docker run --rm <image> deploy-files | tar -t` lists the deploy
 [--if-missing]`, `copy-web <dir>` and `deploy-files` are the entrypoint's other commands. Caddy redirects `http` to
 `https` on the default port 443, so with the profile `app` open `https://localhost:8443` directly.
 
+## Backups locally
+
+The backup scripts (`deploy/backup/`, OPS-11) run against a fake S3 server while no R2 bucket exists (W6). It needs node,
+curl and openssl; no Docker:
+
+```bash
+node deploy/backup/test/fake-s3.mjs --port 9090 --root /tmp/fake-s3 &       # PUT, GET, HEAD, DELETE, list, copy
+export R2_ENDPOINT=http://127.0.0.1:9090 R2_ACCESS_KEY_ID=fake-access-key R2_SECRET_ACCESS_KEY=local-only \
+  R2_BUCKET=edgefromzero-backups BACKUP_PASSPHRASE=local-only
+sh deploy/backup/backup.sh --dry-run          # configuration, listing, retention and the keys it would write; writes nothing
+sh deploy/backup/test/upload-test.sh          # encrypt, put, list, get, decrypt, copy, retention, wrong passphrase
+kill %1                                       # stop the fake server
+```
+
+The full run needs Docker: the stack of "Production stack locally" (profile `app`) must be up, then the backup image
+reaches the fake server on the host:
+
+```bash
+docker build -t efz-backup deploy/backup
+node deploy/backup/test/fake-s3.mjs --port 9090 --root /tmp/fake-s3 &
+B="docker run --rm --network efz-platform_default -e PGPASSWORD=platform -e PGHOST=postgres \
+  -e R2_ENDPOINT=http://host.docker.internal:9090 -e R2_ACCESS_KEY_ID=fake-access-key -e R2_SECRET_ACCESS_KEY=local-only \
+  -e R2_BUCKET=edgefromzero-backups -e BACKUP_PASSPHRASE=local-only -e BACKUP_REPORT_EMAIL=owner@example.test \
+  -e MAIL_HOST=mailpit -e MAIL_PORT=1025 -v efz-keys:/keys:ro -v efz-uploads:/data/uploads:ro -v /tmp/efz-status:/status"
+mkdir -p /tmp/efz-status && chmod 777 /tmp/efz-status
+$B efz-backup backup.sh && cat /tmp/efz-status/backup-status
+$B efz-backup restore-test.sh                  # counts equal; the mail "Restore test passed" is in Mailpit (http://localhost:8035)
+```
+
 ## Mailpit
 
 Open http://localhost:8035 to read every email the app sent (verification, reset, invitation). Messages are kept in

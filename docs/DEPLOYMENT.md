@@ -127,15 +127,30 @@ ports; Compose binds them so ufw applies (the compose file publishes `443` and `
 ## 9. Backups and restores
 
 - **Nightly** (systemd timer `platform-backup.timer`, 03:00 UTC): `docker compose run --rm backup backup.sh` → encrypted
-  `pg_dump`, uploads and keys to R2 (ADR 0018); `/opt/platform/backup-status` updated.
+  `pg_dump`, uploads and keys to R2 (ADR 0018); `/opt/platform/backup-status` updated. Retention: 14 daily, 6 monthly.
 - **Monthly** (`platform-restore-test.timer`, the 1st at 04:00 UTC): `restore-test.sh` restores the latest dump into a
-  throwaway container, compares row counts, mails the result.
-- **Restore after losing the VPS** (target: 2 hours): steps 3–7 on a new server, but before step 7.5: download the latest
-  objects with `docker compose run --rm backup fetch.sh latest`, `pg_restore` into the empty `postgres`, untar uploads and
-  keys into their volumes; then `deploy.sh <last deployed tag>`; then point the `beta` (and later apex) DNS records at the
-  new IP.
-- **Restore one table or a mistake:** restore the dump into a scratch database with `restore-test.sh --keep`, copy the rows
-  by hand, audit the action.
+  throwaway container, compares row counts, mails the result to `BACKUP_REPORT_EMAIL`.
+- **Install the timers** (once, as root, after step 7.5; `deploy.sh` has put `backup/` next to `compose.prod.yml`):
+
+  ```bash
+  cd /opt/platform && touch backup-status && chmod 666 backup-status
+  docker compose -f compose.prod.yml --profile backup build backup
+  cp backup/systemd/platform-*.service backup/systemd/platform-*.timer /etc/systemd/system/
+  systemctl daemon-reload && systemctl enable --now platform-backup.timer platform-restore-test.timer
+  systemctl start platform-backup.service          # first backup now; journalctl -u platform-backup shows the log
+  ```
+
+  Check without writing anything: `docker compose -f compose.prod.yml run --rm backup backup.sh --dry-run`.
+- **Restore after losing the VPS** (target: 2 hours): steps 3–7 on a new server, but before step 7.5:
+  `mkdir -p restore && chmod 777 restore`, then `docker compose -f compose.prod.yml run --rm backup fetch.sh latest`
+  (or `fetch.sh <yyyy-MM-dd>`) writes `restore/db.dump`, `uploads.tar`, `keys.tar`, `counts.tsv` (the passphrase comes
+  from the password manager); `pg_restore --no-owner -d platform` into the empty `postgres`, untar uploads and keys into
+  their volumes; delete `restore/`; then `deploy.sh <last deployed tag>`; then point the `beta` (and later apex) DNS
+  records at the new IP.
+- **Restore one table or a mistake:** `docker compose -f compose.prod.yml run --rm --name restore-keep backup
+  restore-test.sh --keep` restores the latest dump into a scratch database and leaves it running; in a second terminal
+  `docker exec -it restore-keep psql -h /tmp/restore-pg/sock -U platform platform`, copy the rows by hand, then stop the
+  container (`docker stop restore-keep`); audit the action.
 
 ## 10. Cut-over from Cloudflare Pages (Phase 4, owner, about 1 hour)
 

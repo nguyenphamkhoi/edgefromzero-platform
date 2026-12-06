@@ -31,6 +31,7 @@ RUN apt-get update \
 COPY --from=jar /build/backend/target/platform.jar /app/app.jar
 COPY --from=web /build/frontend/dist /app/web
 COPY deploy/prod/ /app/deploy/
+COPY deploy/backup/ /app/deploy/backup/
 COPY backend/docker/entrypoint.sh /app/entrypoint.sh
 RUN chmod 755 /app/entrypoint.sh
 USER app

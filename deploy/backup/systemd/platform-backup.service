@@ -1,0 +1,9 @@
+[Unit]
+Description=EdgeFromZero nightly backup (OPS-11)
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/platform
+ExecStart=/usr/bin/docker compose -f /opt/platform/compose.prod.yml run --rm backup backup.sh

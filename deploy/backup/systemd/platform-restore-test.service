@@ -1,0 +1,9 @@
+[Unit]
+Description=EdgeFromZero monthly restore test (OPS-11)
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/platform
+ExecStart=/usr/bin/docker compose -f /opt/platform/compose.prod.yml run --rm backup restore-test.sh
