@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | common |
-| Status | Planned |
+| Status | Done |
 | Depends on | OPS-01 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, OPS-06 |
 
@@ -61,4 +61,23 @@ never sees an image over the limits.
 —
 
 ## 7. Result
+
+Built in `com.edgefromzero.common.storage`: `FileStorage` + `LocalDiskFileStorage` (temp file in the target directory,
+atomic move, declared size checked), `StorageKey` (`newKey(area, prefix, ext, clock)`, `parse(value, prefix)`, key pattern
+`(public|private)/[a-z0-9-]+(/[a-z0-9-]+)+\.(png|jpg|zip)`, `publicUrl()`), `ImageProcessor` (magic bytes, header
+dimensions before decoding, re-encode with no metadata, `ImageLimits.cropSquare(size)`), `StorageQuota` + `QuotaGuard`,
+`AfterCommitDeletion`, `StorageErrorCode` (`IMAGE_INVALID`, `IMAGE_TOO_LARGE`, `QUOTA_EXCEEDED`, `STORAGE_KEY_INVALID`),
+`StorageConfig` (adapter bean; `local` profile maps `GET /media/**` to `<root>/public/`, one year, `immutable`).
+`GlobalExceptionHandler` answers `MaxUploadSizeExceededException` as `413 IMAGE_TOO_LARGE`; `application.yml` has the
+multipart limits and `platform.storage.root: ${FILE_STORAGE_ROOT:./uploads}`.
+
+- `StorageKey.newKey` takes a `Clock` (rule: never `Instant.now()`), so the spec's three-argument form has a fourth argument.
+- Only the local adapter exists (ADR 0010); no S3/R2 adapter, so no new row in WAITING_ON_USER.md.
+- Tests (`./mvnw clean verify -Dmodule=common`: 100 unit tests green, ITs skipped without Docker, spotless clean): GPS EXIF
+  JPEG out without APP1, PNG text chunk dropped, 50 MP header refused before decoding, GIF / text / truncated / empty
+  refused, traversal and encoded separators refused, prefix mismatch, quota edge and overflow, atomic put, after-commit delete.
+- Not covered by a test: the `local` `/media` resource mapping and the 413 handler need a Spring web context; the `local`
+  profile file (OPS-04) must not override `platform.storage.root`, and the security rules must let `GET /media/**` through.
+- Not done here because the files do not exist on this branch yet: the `FILE_STORAGE_ROOT` line in
+  `docs/LOCAL_DEVELOPMENT.md` (OPS-04) and `deploy/prod/.env.example` (OPS-08/09).
 

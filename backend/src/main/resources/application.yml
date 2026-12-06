@@ -20,6 +20,10 @@ spring:
     scheduling:
       pool:
         size: 4 # a slow job does not hold up the relays of the other schemas
+  servlet:
+    multipart:
+      max-file-size: 10MB # OPS-06: a larger upload is answered 413 IMAGE_TOO_LARGE
+      max-request-size: 11MB
   web:
     resources:
       add-mappings: false
@@ -69,3 +73,6 @@ platform:
   ratelimit:
     per-second: ${PLATFORM_RATELIMIT_PER_SECOND:20}
     burst: ${PLATFORM_RATELIMIT_BURST:40}
+  storage:
+    # Root of the uploads volume (ADR 0010): public/ (served at /media) and private/. The local profile maps /media here.
+    root: ${FILE_STORAGE_ROOT:./uploads}
