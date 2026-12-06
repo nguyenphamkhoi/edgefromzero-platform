@@ -4,7 +4,7 @@ A blog, a community forum and a private trading journal: one Java 21 + Spring Bo
 TypeScript SPA.
 
 **Before any task:** read `docs/ARCHITECTURE.md`, the tables involved in `docs/DATABASE.md`, the feature in
-`docs/FEATURES.md` and its spec in `docs/features/phase-<n>/`. Use the terms of `docs/GLOSSARY.md` (once it exists) in
+`docs/FEATURES.md` and its spec in `docs/features/phase-<n>/`. Use the terms of `docs/GLOSSARY.md` in
 code, documents and UI. Where a request conflicts with these documents: in a `/build-phase` run take the option closest to
 them and record it as a deviation; otherwise ask.
 

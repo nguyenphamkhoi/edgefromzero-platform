@@ -180,7 +180,8 @@ form:
    own transaction, outside the relay's.
 3. A subscriber starts with its inbox check (`<module>.inbox_events`, unique on event id + subscriber name), so a second
    delivery has no effect.
-4. All subscribers succeeded: the row is `PUBLISHED` (a sensitive event, one that carries a single-use link, is deleted).
+4. All subscribers succeeded: the row is `PUBLISHED` (a sensitive event, one that carries a single-use link or an email
+   address ([ADR 0025](adr/0025-account-email-events-carry-the-recipient-and-are-sensitive.md)), is deleted).
    An `IllegalArgumentException` (contract error): a dead letter at once. Another failure: the row stays `PENDING` with a
    backoff (1 s doubling to 5 min); after 3 failed rounds the failing subscriber gets a dead letter
    (`<module>.event_dead_letters`), re-driven by setting its status to `REDRIVE`.

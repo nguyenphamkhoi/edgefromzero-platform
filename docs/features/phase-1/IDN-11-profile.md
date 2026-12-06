@@ -1,0 +1,64 @@
+# IDN-11 — Profile
+
+| | |
+|---|---|
+| Phase | 1 — Foundation, identity, admin core, deploy |
+| Module | identity (+ frontend) |
+| Status | Planned |
+| Depends on | IDN-03, OPS-06 |
+| Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-11 |
+
+## 1. Goal
+
+A member edits display name, handle, bio, website, time zone and avatar; anyone sees the public profile by handle.
+
+## 2. API
+
+| Method | Path | Access | Request | Success | Errors (`code`) |
+|---|---|---|---|---|---|
+| GET | `/api/v1/me` | authenticated | — | `200 {id, email, emailVerified, handle, displayName, bio, websiteUrl, timeZone, avatarUrl, roles, trustLevel, status, handleChangeableAt, createdAt}` | `401` |
+| PATCH | `/api/v1/me` | authenticated | any of `{displayName, handle, bio, websiteUrl, timeZone}` | `200` (as GET) | `400 VALIDATION_FAILED`, `400 HANDLE_INVALID`, `400 HANDLE_RESERVED`, `409 HANDLE_TAKEN`, `409 HANDLE_CHANGE_TOO_SOON` |
+| PUT | `/api/v1/me/avatar` | authenticated | multipart `file` | `200 {avatarUrl}` | `400 IMAGE_INVALID`, `413 IMAGE_TOO_LARGE`, `409 QUOTA_EXCEEDED` |
+| DELETE | `/api/v1/me/avatar` | authenticated | — | `204` | — |
+| GET | `/api/v1/public/members/{handle}` | public | — | `200 {handle, displayName, avatarUrl, bio, websiteUrl, joinedAt, trustLevel, roles}` | `404 NOT_FOUND` (unknown, `DELETED`) |
+
+## 3. Rules and acceptance criteria
+
+- [ ] `GET/PATCH /api/v1/me`: display name, handle (changeable once per 30 days), bio (300 characters, plain text), website
+      link, time zone (IANA), avatar (OPS-06, 256×256 crop); public profile `GET /api/v1/public/members/{handle}` shows
+      name, avatar, bio, join date, trust level, roles
+- [ ] Handle rules of IDN-01; a change sets `handle_changed_at`; another change before +30 days →
+      `409 HANDLE_CHANGE_TOO_SOON`; the old handle is free at once, no redirect (derived)
+- [ ] Bio: plain text ≤ 300 characters, trimmed, control characters except newline removed; website: `http`/`https` URL ≤
+      200 characters; time zone: `ZoneId.of` of an IANA region id (no raw offsets), default `UTC` (derived)
+- [ ] Avatar: `ImageProcessor` (OPS-06), centre square crop scaled to 256×256 with the JDK (plan decision 27), stored
+      public under `identity/avatars/<yyyy>/<uuid>.<ext>`, the old file deleted after commit; quota for identity uploads
+      5 MB per account (avatars only) (derived)
+- [ ] `avatarUrl` = `/media/<key>` or null (derived)
+- [ ] Every change publishes `identity.user.changed` with the changed field names (`displayName`, `handle`, `avatar`,
+      `bio`, …) (derived)
+- [ ] Public profile: roles shown are the staff roles plus MEMBER; a `DELETED` account → `404`; staff-only sanction fields
+      are IDN-16's (derived)
+- [ ] Tests: GET; PATCH each field, validation, taken handle, handle change too soon (clock), reserved handle; avatar
+      success (256×256, no EXIF), wrong type, too large; public profile found / unknown / deleted; another member cannot
+      change this profile (there is no id in the path: only `sub`)
+
+## 4. Data and events
+
+No migration (columns exist from IDN-01: `bio`, `website_url`, `avatar_key`, `time_zone`, `handle_changed_at`). Event
+`identity.user.changed` v1 `{userId, changed: [...]}`.
+
+## 5. Security
+
+Bio and display name are rendered as plain text everywhere. The public profile never shows email, status, sessions or
+sanctions.
+
+## 6. Frontend
+
+`account` chunk: `/account/profile` (`ProfilePage`): form for the fields (time zone as a searchable select of
+`Intl.supportedValuesOf('timeZone')`), avatar upload with preview, "Handle can be changed again on <date>". `public`
+chunk: `/members/:handle` (`MemberPage`): avatar, name, handle, bio as text, website link (`rel="nofollow noopener"`),
+joined date, trust level, role tags. Account menu link "Profile".
+
+## 7. Result
+

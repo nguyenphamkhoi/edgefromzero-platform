@@ -18,7 +18,7 @@
 | [DEPLOYMENT.md](DEPLOYMENT.md) | The VPS and Cloudflare runbook: setup, CI/CD, backups, restores, the cut-over, operations |
 | [adr/](adr/README.md) | Architecture decision records |
 | `LOCAL_DEVELOPMENT.md` | Running the platform on a developer machine (written by Phase 1) |
-| `GLOSSARY.md` | The business terms of each module (created with the first term) |
+| [GLOSSARY.md](GLOSSARY.md) | The business terms of each module (the ubiquitous language) |
 
 ## Architecture decision records
 
@@ -48,3 +48,4 @@
 | [0022](adr/0022-posts-imported-from-the-static-site-html.md) | Posts are imported from the static site's built HTML and the MDX frontmatter, without a Markdown library |
 | [0023](adr/0023-newsletter-in-the-platform-subscribers-imported-from-kit.md) | The newsletter moves into the platform; subscribers are imported from a Kit export |
 | [0024](adr/0024-mt5-report-import-and-journal-privacy.md) | MT5 report import with jsoup and the JDK; the journal is private and leaves only anonymised |
+| [0025](adr/0025-account-email-events-carry-the-recipient-and-are-sensitive.md) | Account-email events carry the recipient's address and are sensitive |

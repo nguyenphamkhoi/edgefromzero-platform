@@ -19,6 +19,7 @@
 | W9 | GitHub OAuth app | The GitHub button is hidden | GitHub → Settings → Developer settings → OAuth Apps → New: callback `https://beta.edgefromzero.com/api/v1/auth/oauth/github/callback` → `OAUTH_GITHUB_CLIENT_ID`, `OAUTH_GITHUB_CLIENT_SECRET` into the VPS `.env` | Open |
 | W10 | Choose the bootstrap Administrator's email | The first account (invitation by email) | Put it into `BOOTSTRAP_ADMIN_EMAIL` in the VPS `.env`; set up TOTP at the first login and keep the recovery codes | Open |
 | W11 | Deploy secrets and the GHCR pull token | The deploy job is skipped until they exist | DEPLOYMENT.md §7 step 4 and §8 | Open, after W1 and W4 |
+| W12 | May a green CI run on the phase branch verify `Done (unverified: Testcontainers)` features? | CI runs every Testcontainers test on GitHub's runners (with Docker) for each push of `feat/phase-<n>/build`. If a green run counted as verification, a phase could close and merge from the home Mac without the work machine. Meanwhile only the work machine verifies (Phase 1 plan, decision 4): a green run is recorded as evidence, the status does not change | Answer yes or no here. Yes: the closing step accepts the CI run of the last push as the Testcontainers check (Docker-only checks such as the image build and the restore test still need the work machine). No: nothing changes | Question |
 
 ### Secrets phase 1 needs, and where each goes
 
