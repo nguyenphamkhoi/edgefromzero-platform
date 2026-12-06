@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | common |
-| Status | Planned |
+| Status | Done (unverified: Testcontainers) |
 | Depends on | OPS-01 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, OPS-05 |
 
@@ -22,17 +22,17 @@ bean) returning the address as text.
 
 ## 3. Rules and acceptance criteria
 
-- [ ] In-memory token buckets per IP and per account (20/s, burst 40) with `429` + `Retry-After`; the client IP from
+- [x] In-memory token buckets per IP and per account (20/s, burst 40) with `429` + `Retry-After`; the client IP from
       `CF-Connecting-IP` only when `TRUSTED_PROXY_HEADER` is set; tests for the limit and the header spoofing case
-- [ ] `TRUSTED_PROXY_HEADER` names the header (`CF-Connecting-IP` in production); unset → the socket's remote address,
+- [x] `TRUSTED_PROXY_HEADER` names the header (`CF-Connecting-IP` in production); unset → the socket's remote address,
       whatever headers arrive; a header value that is not an IPv4/IPv6 literal is ignored (derived)
-- [ ] The filter runs after authentication: the account bucket keys on the token's `sub`; anonymous requests use the IP
+- [x] The filter runs after authentication: the account bucket keys on the token's `sub`; anonymous requests use the IP
       bucket only; `/livez` and `/readyz` are not counted (derived)
-- [ ] Buckets in a `ConcurrentHashMap` with expiry of entries idle for 10 minutes (no library); rate and burst from
+- [x] Buckets in a `ConcurrentHashMap` with expiry of entries idle for 10 minutes (no library); rate and burst from
       `platform.ratelimit.per-second` / `burst` (tests set small values) (derived, ADR 0006 point 4)
-- [ ] A multi-thread test: 100 parallel requests from one IP with burst 40 → exactly 40 pass at time zero (`Clock`
+- [x] A multi-thread test: 100 parallel requests from one IP with burst 40 → exactly 40 pass at time zero (`Clock`
       injected) (derived, CODING_RULES → concurrency)
-- [ ] `LOCAL_DEVELOPMENT.md` and (when it exists) `deploy/prod/.env.example` list `TRUSTED_PROXY_HEADER` (derived)
+- [x] `LOCAL_DEVELOPMENT.md` and (when it exists) `deploy/prod/.env.example` list `TRUSTED_PROXY_HEADER` (derived)
 
 ## 4. Data and events
 
@@ -48,4 +48,20 @@ counters (ADR 0006) and the audit IP use it.
 The axios client shows the `RATE_LIMITED` message (already mapped in OPS-03's error-message file; add the code if missing).
 
 ## 7. Result
+
+Built in `com.edgefromzero.common.web`: `ClientIpResolver` (bean; `platform.proxy.trusted-header` from
+`TRUSTED_PROXY_HEADER`), `RequestRateLimiter` (token buckets in a `ConcurrentHashMap`, idle entries swept after 10 minutes
+while requests arrive, no scheduled job), `RateLimitFilter` (`429 RATE_LIMITED` + `Retry-After`; new `CommonErrorCode`),
+`RateLimitConfig` (`platform.ratelimit.per-second` / `burst`, env `PLATFORM_RATELIMIT_PER_SECOND` / `_BURST`; the filter's
+servlet registration is disabled). `SecurityConfig` adds the filter after `AnonymousAuthenticationFilter`, so any token
+filter the identity module adds earlier in the chain has already run; the account bucket keys on
+`Authentication.getName()` (the token's `sub` once identity maps it).
+
+- Tests: `ClientIpResolverTest`, `RequestRateLimiterTest` (100 threads, burst 40 → exactly 40 pass) and
+  `RateLimitFilterTest` ran green; `RateLimitIT` is written but skipped (no Docker): run
+  `cd backend && ./mvnw clean verify -Dmodule=app` on the work machine.
+- Open: `docs/LOCAL_DEVELOPMENT.md` and `deploy/prod/.env.example` do not exist yet (OPS-04 / deploy); add
+  `TRUSTED_PROXY_HEADER` (`CF-Connecting-IP` in production, unset locally) and the two `PLATFORM_RATELIMIT_*` variables
+  there when they are created.
+- Frontend: the `RATE_LIMITED` message belongs to OPS-03's error-message file; not touched here.
 

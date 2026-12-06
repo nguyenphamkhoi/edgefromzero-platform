@@ -2,6 +2,7 @@ package com.edgefromzero.app;
 
 import com.edgefromzero.common.error.CommonErrorCode;
 import com.edgefromzero.common.error.ProblemResponseWriter;
+import com.edgefromzero.common.web.RateLimitFilter;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
@@ -10,6 +11,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 
 /**
  * Security baseline: everything under {@code /api/**} needs authentication except {@code /api/v1/public/**} and
@@ -21,9 +23,12 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemResponseWriter problems) throws Exception {
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http, ProblemResponseWriter problems, RateLimitFilter rateLimit) throws Exception {
         http.csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
+                // After every authentication filter, so the account bucket can key on the token's sub.
+                .addFilterAfter(rateLimit, AnonymousAuthenticationFilter.class)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth.requestMatchers(
                                 "/livez", "/readyz", "/.well-known/jwks.json", "/api/v1/public/**", "/api/v1/auth/**")

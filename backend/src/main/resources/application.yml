@@ -60,3 +60,12 @@ platform:
     relay-interval: ${PLATFORM_EVENTS_RELAY_INTERVAL:1000}
     # Daily clean-up of published outbox rows and old inbox rows (ARCHITECTURE 11); '-' switches it off (tests).
     cleanup-cron: ${PLATFORM_EVENTS_CLEANUP_CRON:0 30 3 * * *}
+
+  # OPS-05: the header that carries the client IP behind the proxy (CF-Connecting-IP in production); unset = the socket's
+  # remote address. Never set it where clients can reach the app directly.
+  proxy:
+    trusted-header: ${TRUSTED_PROXY_HEADER:}
+  # In-memory token buckets per client IP and per account.
+  ratelimit:
+    per-second: ${PLATFORM_RATELIMIT_PER_SECOND:20}
+    burst: ${PLATFORM_RATELIMIT_BURST:40}
