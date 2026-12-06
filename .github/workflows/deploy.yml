@@ -1,0 +1,194 @@
+# Deploy to beta (ADR 0017, OPS-10): after a green CI run on main, build and push the image to GHCR, then run the forced
+# deploy.sh over SSH. Image tags: sha-<7 hex> and main. Secrets by name only: VPS_HOST, VPS_SSH_KEY, VPS_KNOWN_HOSTS
+# (DEPLOYMENT.md §8). While VPS_HOST is unset the image is still pushed and only the SSH step is skipped (WAITING_ON_USER W11).
+name: deploy
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Redeploy an existing tag (main or sha-<7 to 40 hex digits>); empty builds and deploys the selected ref'
+        required: false
+        type: string
+
+# A deploy is never cut in half.
+concurrency:
+  group: deploy-beta
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  image:
+    # A manual run with a tag redeploys an existing image: nothing to build.
+    if: >-
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+      || (github.event_name == 'workflow_dispatch' && inputs.tag == '')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - name: Image name and tags
+        id: meta
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          image="${REGISTRY}/$(echo "$REPO" | tr '[:upper:]' '[:lower:]')"
+          {
+            echo "image=$image"
+            echo "tag=sha-$(echo "$SHA" | cut -c1-7)"
+          } >> "$GITHUB_OUTPUT"
+      - name: Log in to GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: echo "$TOKEN" | docker login "$REGISTRY" -u "$ACTOR" --password-stdin
+      - name: Build
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          DOCKER_BUILDKIT: '1'
+        run: |
+          # The cache comes from the last main image; a missing one (first run) is not an error.
+          docker pull "$IMAGE:main" || true
+          docker build -f backend/Dockerfile \
+            --build-arg BUILDKIT_INLINE_CACHE=1 \
+            --cache-from "$IMAGE:main" \
+            -t "$IMAGE:$TAG" -t "$IMAGE:main" .
+      - name: Push
+        env:
+          IMAGE: ${{ steps.meta.outputs.image }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          docker push "$IMAGE:$TAG"
+          docker push "$IMAGE:main"
+          {
+            echo "### Image pushed"
+            echo "- \`$IMAGE:$TAG\`"
+            echo "- \`$IMAGE:main\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      # Keep the newest three sha-* versions and the main one; delete the rest and the untagged. A refusal is a warning.
+      - name: Clean up old package versions
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          name="$(echo "${REPO#*/}" | tr '[:upper:]' '[:lower:]')"
+          base="/users/$OWNER/packages/container/$name/versions"
+          if ! versions="$(gh api --paginate "$base?per_page=100" 2>/dev/null | jq -s 'add')"; then
+            echo "::warning::Image clean-up skipped: the API refused the version list (WAITING_ON_USER W11)"
+            exit 0
+          fi
+          ids="$(echo "$versions" | jq -r '
+            sort_by(.created_at) | reverse
+            | (map(select(any(.metadata.container.tags[]?; startswith("sha-")))) | .[0:3] | map(.id)) as $keep
+            | .[]
+            | select((.id as $i | $keep | index($i)) == null)
+            | select(((.metadata.container.tags // []) | index("main")) == null)
+            | .id')"
+          for id in $ids; do
+            gh api -X DELETE "$base/$id" >/dev/null 2>&1 \
+              && echo "Deleted package version $id" \
+              || echo "::warning::Could not delete package version $id (WAITING_ON_USER W11)"
+          done
+
+  deploy:
+    needs: [image]
+    # Runs after a built image, or alone for a redeploy; never after a failed build or a red CI run.
+    if: >-
+      !cancelled() && needs.image.result != 'failure'
+      && ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success')
+          || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Check for VPS_HOST
+        id: gate
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          if [ -z "$VPS_HOST" ]; then
+            echo "::notice::Deploy skipped: VPS_HOST is not set (WAITING_ON_USER W11)"
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+            echo "### Deploy skipped: VPS_HOST is not set" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Choose the tag
+        id: tag
+        if: steps.gate.outputs.deploy == 'true'
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          BUILT_TAG: ${{ needs.image.outputs.tag }}
+        run: |
+          tag="${INPUT_TAG:-$BUILT_TAG}"
+          case "$tag" in
+            main) ;;
+            sha-*)
+              hex="${tag#sha-}"
+              case "$hex" in
+                *[!0-9a-f]* | '') echo "::error::Bad tag: $tag"; exit 2 ;;
+              esac
+              [ "${#hex}" -ge 7 ] && [ "${#hex}" -le 40 ] || { echo "::error::Bad tag: $tag"; exit 2; }
+              ;;
+            *) echo "::error::Bad tag: ${tag:-<empty>}"; exit 2 ;;
+          esac
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Deploy over SSH
+        if: steps.gate.outputs.deploy == 'true'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          umask 077
+          mkdir -p "$RUNNER_TEMP/ssh"
+          printf '%s\n' "$VPS_SSH_KEY" > "$RUNNER_TEMP/ssh/id"
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > "$RUNNER_TEMP/ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/ssh/id"
+          # deploy.sh exits 0 deployed, 1 failed (rolled back when possible), 2 bad tag, 3 another deploy running.
+          set +e
+          ssh -i "$RUNNER_TEMP/ssh/id" -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$RUNNER_TEMP/ssh/known_hosts" -o BatchMode=yes \
+            "deploy@$VPS_HOST" "$TAG" 2> "$RUNNER_TEMP/ssh/stderr"
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/ssh/stderr" >&2
+          case "$code" in
+            0) outcome="deployed" ;;
+            1) outcome="failed" ;;
+            2) outcome="refused (bad tag)" ;;
+            3) outcome="refused (another deploy is running)" ;;
+            *) outcome="failed (ssh exit $code)" ;;
+          esac
+          rolled="$(sed -n 's/.*rolled back to \([^ ]*\).*/\1/p' "$RUNNER_TEMP/ssh/stderr" | tail -n 1)"
+          {
+            echo "### Deploy to beta"
+            echo "- Tag: \`$TAG\`"
+            echo "- Outcome: $outcome"
+            [ -z "$rolled" ] || echo "- Rolled back to: \`$rolled\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$code"
+      - name: Remove the key files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ssh"
