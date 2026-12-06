@@ -26,6 +26,18 @@ ids, SMTP credentials, deploy keys, a paid API). Build it behind a port with a f
 - **How to apply:** a library or outside service outside `docs/ARCHITECTURE.md` §2 is a question for that list too; take
   the option that needs none meanwhile. Never add a secret to the repository or to GitHub yourself.
 
+## Two machines: the home Mac without Docker, the work machine with it
+
+The home Mac has no Docker, by the user's choice (too heavy). There a phase builds what it can: unit tests run, the
+integration tests are written, and features whose checks could not run are committed as `Done (unverified: <check>)`
+and pushed on `feat/phase-<n>/build` after every commit. The phase never closes or merges there. On the work machine
+(with Docker) the same `/build-phase <n>` fetches the branch, re-verifies the unverified features, closes and merges
+(`.claude/skills/build-phase/SKILL.md` §0.2, §2.5, §3).
+
+- **Why:** a push to `main` deploys, so unverified code must not reach it; and the user moves between machines daily.
+- **How to apply:** start every session with `git fetch origin` and `git pull --ff-only` on the branch in use; push
+  before stopping, so the other machine continues from the latest state.
+
 ## Commit follow-ups on the current branch
 
 When a follow-up depends on a branch that is not merged yet, make the change on that branch, commit it and push it, so it

@@ -20,8 +20,11 @@ questions: take every decision yourself and record it. Stop only where this file
 1. Read `CLAUDE.md`, `docs/features/README.md` (the process, §7 lite mode, the templates), `docs/CODING_RULES.md`,
    `docs/WAITING_ON_USER.md` and the Phase $ARGUMENTS section of `docs/FEATURES.md`. If no phase number was given, take the
    first phase of the phase overview table that is not `Done` and say which one.
-2. **Resume.** If `docs/features/phase-$ARGUMENTS/README.md` exists, switch to `feat/phase-$ARGUMENTS/build` and continue at
-   the first step not finished: planning committed → §2 from the first feature that is neither `Done` nor `Blocked`
+2. **Resume.** The phase may have started on another machine: run `git fetch origin` first. If the branch
+   `feat/phase-$ARGUMENTS/build` exists locally or on `origin`, switch to it (`git switch feat/phase-$ARGUMENTS/build`
+   tracks the remote one) and `git pull --ff-only`; the phase plan lives on that branch, not on `main`. Then continue at
+   the first step not finished: **first** re-verify the features marked `Done (unverified: …)` when the missing tool is now
+   present (§2.5); planning committed → §2 from the first feature that is neither `Done` nor `Blocked`
    (uncommitted changes on the branch belong to that feature: dispatch a **new** sub-agent for the unfinished slice and tell
    it to continue from them; never resume an old sub-agent with SendMessage, §2) → §3. In a new session read only the plan's
    order table, §10 Orchestrator notes and `git log --oneline main..HEAD`; do not re-read the specs of features that are
@@ -88,7 +91,13 @@ For each feature of the order table, in order, that is not `Done`:
      the spec's Result, commit the status change, and go on.
    - **Red because a tool is missing on this machine** (no Docker for Testcontainers, no tesseract): the code and its unit
      tests stay; the slice records which checks could not run. Commit the feature as `Done (unverified: <check>)` in the
-     order table, add the check to `docs/WAITING_ON_USER.md` (what to install, the command to run afterwards), and go on.
+     order table, list the exact commands to run later in the plan's §10 Open follow-ups, and go on. Integration tests are
+     still written: they only cannot run here.
+   - After every commit, `git push -u origin feat/phase-$ARGUMENTS/build`, so the run can continue on another machine.
+5. **Re-verify** (at a resume, on a machine that has the missing tool): for each `Done (unverified: …)` feature, in order,
+   dispatch one fresh sub-agent with the feature prompt, "the code is committed; run only its checks and fix what fails",
+   and the commands from §10. Green: status `Done`, commit `fix(<scope>): <FEATURE-ID> verified …` (or
+   `docs: <FEATURE-ID> verified` when nothing changed but the status), push. Red: the usual red path above.
 
 **Feature prompt** (fill the `<…>`):
 
@@ -126,7 +135,11 @@ For each feature of the order table, in order, that is not `Done`:
 
 ## 3. Close
 
-When every feature is `Done` or `Blocked`:
+When every feature is `Done` or `Blocked` (none `Done (unverified)`, §2.5):
+
+**No Docker on this machine** (`docker info` fails): do not close, the close needs the full checks. Stop here with the
+branch pushed; report which features wait for verification and that `/build-phase $ARGUMENTS` continues on a machine with
+Docker (it resumes, re-verifies, closes and merges).
 
 1. **Review.** If the `code-review` skill is available, run it at `medium` on the branch against `main`. Hand the confirmed
    findings to one fix sub-agent (same verify commands), then commit `fix(<scope>): phase $ARGUMENTS review fixes`.
@@ -139,7 +152,8 @@ When every feature is `Done` or `Blocked`:
    §10, this session) and add its proposals to the plan's §9 as open items. Set the phase `Done` in the plan, in
    `docs/features/README.md` and in the phase overview table of `docs/FEATURES.md`.
 4. Commit with the commit procedure: `docs: close phase $ARGUMENTS`.
-5. **Merge** when every check of step 2 that could run is green and no feature is `Blocked`:
+5. **Merge** when every check of step 2 is green, no feature is `Blocked` and none is `Done (unverified)` (unverified code
+   never reaches `main`, because a push to `main` deploys):
    `git push -u origin feat/phase-$ARGUMENTS/build`, `git switch main`, `git pull --ff-only origin main`,
    `git merge --no-ff --no-edit feat/phase-$ARGUMENTS/build`, `git push origin main`. The push of `main` starts CI and, once
    the deploy secrets exist, the deployment to beta (`docs/DEPLOYMENT.md`). Without a remote `origin`, merge locally and say
