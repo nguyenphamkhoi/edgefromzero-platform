@@ -10,13 +10,15 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 
 /**
  * Security baseline: everything under {@code /api/**} needs authentication except {@code /api/v1/public/**} and
  * {@code /api/v1/auth/**}; the probes and the JWKS are public. Stateless, CSRF off (bearer tokens; the refresh cookie is
- * {@code SameSite=Lax} and its endpoints are POST). Token authentication is added by the identity module.
+ * {@code SameSite=Lax} and its endpoints are POST). Bearer tokens are verified by the resource server with identity's JwtDecoder (IDN-17).
  */
 @Configuration(proxyBeanMethods = false)
 @EnableMethodSecurity
@@ -25,6 +27,10 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http, ProblemResponseWriter problems, RateLimitFilter rateLimit) throws Exception {
+        AuthenticationEntryPoint entryPoint = (request, response, exception) ->
+                problems.write(response, CommonErrorCode.UNAUTHENTICATED, "Authentication is required.");
+        AccessDeniedHandler accessDenied = (request, response, exception) ->
+                problems.write(response, CommonErrorCode.FORBIDDEN, "You are not allowed to do this.");
         http.csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 // After every authentication filter, so the account bucket can key on the token's sub.
@@ -37,11 +43,11 @@ public class SecurityConfig {
                         .authenticated()
                         .anyRequest()
                         .permitAll())
-                .exceptionHandling(
-                        handling -> handling.authenticationEntryPoint((request, response, exception) -> problems.write(
-                                        response, CommonErrorCode.UNAUTHENTICATED, "Authentication is required."))
-                                .accessDeniedHandler((request, response, exception) -> problems.write(
-                                        response, CommonErrorCode.FORBIDDEN, "You are not allowed to do this.")));
+                .oauth2ResourceServer(resource -> resource.jwt(Customizer.withDefaults())
+                        .authenticationEntryPoint(entryPoint)
+                        .accessDeniedHandler(accessDenied))
+                .exceptionHandling(handling ->
+                        handling.authenticationEntryPoint(entryPoint).accessDeniedHandler(accessDenied));
         return http.build();
     }
 }

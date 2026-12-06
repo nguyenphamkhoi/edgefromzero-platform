@@ -102,6 +102,11 @@ _Avoid_: Refresh-token family (its technical form), device, login
 A Google or GitHub identity attached to an Account, so the Member can log in through that provider.
 _Avoid_: Social login, OAuth account, connection
 
+**Signing key**:
+The RSA key pair with which Identity signs Access tokens, named by a key id (kid); `ACTIVE` signs, `RETIRING` (a rotated
+key) is still accepted until its last token expired, `RETIRED` is gone. Its public half is published as a JWKS.
+_Avoid_: Secret, certificate, JWT key
+
 **Two-factor authentication**:
 A 6-digit code from an authenticator app asked after the password (or after a Linked login); required for Staff,
 optional for Members.

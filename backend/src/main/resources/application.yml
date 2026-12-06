@@ -95,3 +95,14 @@ platform:
   storage:
     # Root of the uploads volume (ADR 0010): public/ (served at /media) and private/. The local profile maps /media here.
     root: ${FILE_STORAGE_ROOT:./uploads}
+  # Access tokens and signing keys (IDN-17; docs/LOCAL_DEVELOPMENT.md, deploy/prod/.env.example)
+  public-url: ${APP_PUBLIC_URL:http://localhost:5183}
+  identity:
+    access-token-ttl: PT15M
+    # Cron of the job that retires rotated keys; '-' switches it off (tests).
+    signing-key-retire-cron: 0 0 * * * *
+  jwt:
+    signing-keys-dir: ${JWT_SIGNING_KEYS_DIR:/keys}
+    active-kid: ${JWT_ACTIVE_KID:dev-1}
+    # true only in the local profile: a missing key file of the active kid is generated instead of stopping the start.
+    generate-missing-key: false

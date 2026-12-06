@@ -78,11 +78,13 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `PLATFORM_RATELIMIT_PER_SECOND` | `20` | Refill rate of each rate-limit bucket (per client IP and per account), requests per second |
 | `PLATFORM_RATELIMIT_BURST` | `40` | Size of each rate-limit bucket (largest burst) |
 | `JWT_SIGNING_KEYS_DIR` | `./.local/keys` | Folder of the signing keys, relative to `backend/` (ignored by git) |
+| `JWT_ACTIVE_KID` | `dev-1` | Kid of the active signing key; a new kid rotates the previous key to retiring |
 | `PLATFORM_EVENTS_RELAY_INTERVAL` | `1000` | Milliseconds between two outbox relay rounds; `0` switches them off |
 | `PLATFORM_EVENTS_CLEANUP_CRON` | `0 30 3 * * *` | Daily event clean-up; `-` switches it off |
 
-`backend/.local/` is ignored by git. Planned for later features: the development signing key is generated on first start
-into `backend/.local/keys/` (IDN-17); the first Administrator comes from `BOOTSTRAP_ADMIN_EMAIL` with an invitation email
+`backend/.local/` is ignored by git. The development signing key `dev-1` is generated on first start into
+`backend/.local/keys/` (local profile only; any other profile stops the start when the file is missing). Planned for later
+features: the first Administrator comes from `BOOTSTRAP_ADMIN_EMAIL` with an invitation email
 (IDN-06); the compose profile `app` with the app image and Caddy (OPS-07).
 
 ## Mailpit

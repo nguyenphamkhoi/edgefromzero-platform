@@ -24,3 +24,5 @@ platform:
     root: ${FILE_STORAGE_ROOT:./.local/uploads}
   jwt:
     signing-keys-dir: ${JWT_SIGNING_KEYS_DIR:./.local/keys}
+    active-kid: ${JWT_ACTIVE_KID:dev-1}
+    generate-missing-key: true

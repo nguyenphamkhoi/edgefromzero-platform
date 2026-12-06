@@ -30,9 +30,9 @@ without them (fakes, skipped deploy job, local checks).
 | 4 | OPS-09 CI | [OPS-09](OPS-09-ci.md) | OPS-01, OPS-03 | `feat/phase-1/build` | Done (unverified: CI run) |
 | 5 | OPS-04 Local development | [OPS-04](OPS-04-local-development.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Docker) |
 | 6 | OPS-05 Request rate limits and client IP | [OPS-05](OPS-05-rate-limits-and-client-ip.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 7 | NTF-02 Email delivery | [NTF-02](NTF-02-email-delivery.md) | OPS-02, OPS-04 | `feat/phase-1/build` | Planned |
+| 7 | NTF-02 Email delivery | [NTF-02](NTF-02-email-delivery.md) | OPS-02, OPS-04 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 8 | NTF-03 Email templates | [NTF-03](NTF-03-email-templates.md) | NTF-02 | `feat/phase-1/build` | Planned |
-| 9 | IDN-17 Signing keys and JWKS | [IDN-17](IDN-17-signing-keys-and-jwks.md) | OPS-01, OPS-04 | `feat/phase-1/build` | Planned |
+| 9 | IDN-17 Signing keys and JWKS | [IDN-17](IDN-17-signing-keys-and-jwks.md) | OPS-01, OPS-04 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 10 | IDN-01 Register | [IDN-01](IDN-01-register.md) | OPS-02, OPS-03, OPS-05, NTF-03 | `feat/phase-1/build` | Planned |
 | 11 | IDN-10 Roles and permissions | [IDN-10](IDN-10-roles-and-permissions.md) | IDN-01, IDN-17 | `feat/phase-1/build` | Planned |
 | 12 | IDN-02 Email verification | [IDN-02](IDN-02-email-verification.md) | IDN-01, IDN-10 | `feat/phase-1/build` | Planned |
@@ -251,6 +251,13 @@ commits onto `feat/phase-1/build` in order-table order and alone edits the order
 `docs/WAITING_ON_USER.md`, `docs/LOCAL_DEVELOPMENT.md`) get separate blocks per feature; conflicts are resolved at the
 cherry-pick.
 
+**Every feature reaches `main` (owner's request, 2026-12-07).** After each feature commit on `feat/phase-1/build`
+(and its push), the orchestrator fast-forwards `main` to it: `git push origin feat/phase-1/build:main`, then
+`git fetch origin main:main`, so new worktrees start from the latest feature. No force push; a rejected fast-forward means
+`main` moved: merge `origin/main` into the branch first. CI on `main` runs the Testcontainers tests the Mac skips; a red
+run is fixed in the next commit. Safe while no deploy secret exists (OPS-10's SSH step is skipped without `VPS_HOST`).
+The `Done (unverified: …)` statuses and the close stay as before.
+
 **Slices** (A = backend of one module, migration → domain → application → api → events → tests, `sh scripts/gen-api.sh`
 last when C follows; B = subscriber or change in a second module; C = frontend; D = deploy/CI files). One fresh worker per
 slice, in this order:
@@ -330,8 +337,13 @@ slice, in this order:
   missing the rate-limit beans), fixed in the integration fix commit.
 - `deploy/prod/.env.example` (OPS-08) must list: `TRUSTED_PROXY_HEADER` (`CF-Connecting-IP`),
   `PLATFORM_RATELIMIT_PER_SECOND`, `PLATFORM_RATELIMIT_BURST`, `FILE_STORAGE_ROOT`, and the variables later features add.
-- A web-slice test (`@WebMvcTest`) must `@Import` the security beans (`RateLimitConfig`, `ClientIpResolver`,
-  `ClockConfig`, and what IDN-17 adds); a worker changing `SecurityConfig` runs `-Dmodule=app` too.
+- A worker changing `SecurityConfig` runs `-Dmodule=app` too.
+- NTF-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=notification -Dit.requireDocker=true)` (delivery ITs
+  and the Mailpit adapter test).
+- IDN-17 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`SigningKeysIT`, 6
+  tests); `deploy/prod/.env.example` (OPS-08) also lists `JWT_SIGNING_KEYS_DIR`, `JWT_ACTIVE_KID` and `APP_PUBLIC_URL`.
+- A web-slice test imports `common.web.WebSliceSecurityTestConfig` next to `SecurityConfig` and names its controllers
+  (`@WebMvcTest(controllers = …)`), or every controller of the app, with its dependencies, joins the slice.
 - `InProcessEvents` is a test `@Component` loaded in every `@SpringBootTest` context; check it does not slow or disturb
   other modules' ITs at the first Docker run.
 
@@ -351,3 +363,7 @@ slice, in this order:
   built in parallel worktrees and cherry-picked; OPS-09 `Done (unverified: CI run)` 0f3c124. Integration fix: storage
   key `platform.storage.root`, local paths relative to `backend/`, `/media` and 413 web test, variables documented, error
   messages for common and storage codes, rate-limit beans imported in web-slice tests.
+- NTF-02 `Done (unverified: Testcontainers)` 3a2cfd2 (cherry-picked from its worktree). IDN-17 `Done (unverified:
+  Testcontainers)`: cherry-pick conflicts in `SecurityConfig`, `application*.yml`, test properties and
+  LOCAL_DEVELOPMENT resolved; integration added `WebSliceSecurityTestConfig`, removed a duplicate `Clock` bean in
+  `BearerAuthenticationTest` and limited `MediaAndUploadWebTest` to its stub controller.

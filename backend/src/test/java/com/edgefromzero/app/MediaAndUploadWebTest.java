@@ -30,13 +30,11 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
 
 /** Web layer only, no Docker: the local {@code /media} mapping, the security rules for it and the 413 answer. */
-@WebMvcTest
+@WebMvcTest(controllers = MediaAndUploadWebTest.UploadStub.class)
 @ActiveProfiles("local")
 @Import({
     SecurityConfig.class,
-    com.edgefromzero.common.web.RateLimitConfig.class,
-    com.edgefromzero.common.web.ClientIpResolver.class,
-    com.edgefromzero.common.time.ClockConfig.class,
+    com.edgefromzero.common.web.WebSliceSecurityTestConfig.class,
     StorageConfig.class,
     GlobalExceptionHandler.class,
     ProblemResponseWriter.class,

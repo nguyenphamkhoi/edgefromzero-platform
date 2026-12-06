@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity |
-| Status | Planned |
+| Status | Done (unverified: Testcontainers) |
 | Depends on | OPS-01, OPS-04 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-17 |
 
@@ -62,3 +62,22 @@ The private key never enters the database, a log or a response. Key files are re
 
 ## 7. Result
 
+Built in `com.edgefromzero.identity`: `signingkey/` (domain `SigningKey`, application `SigningKeys`, `PemKeyFiles`,
+`SigningKeyStartup`, `SigningKeyRetireJob`, infrastructure `JdbcSigningKeyStore`, `GenerateSigningKey`, api
+`JwksController`) and `token/` (`AccessTokenIssuer`, `AccessTokenClaims`, `TokenConfig` with the `JwtEncoder`,
+`JwtDecoder` and the `perms` authorities converter). Migration `V202612070130__identity_signing_keys.sql`.
+
+- Start: `SigningKeyStartup` (after Flyway) activates `JWT_ACTIVE_KID`; the previous `ACTIVE` row becomes `RETIRING` with
+  `retire_after = now + access-token TTL`. A missing or unparsable file stops the start. Generation of a missing file only
+  where `platform.jwt.generate-missing-key` is true (`application-local.yml` and the test properties).
+- Deviations: (1) `SecurityConfig` now wires `oauth2ResourceServer().jwt()` with problem+json 401/403 (the starter
+  `spring-boot-starter-oauth2-resource-server`, ARCHITECTURE section 2); web-slice tests import the test configuration
+  `common.web.WebSliceSecurityTestConfig` (rate-limit beans and a stub `JwtDecoder`) next to `SecurityConfig`.
+  (2) At integration the local key folder follows the other local paths: `./.local/keys`, relative to `backend/` (no
+  `workingDirectory` in `spring-boot-maven-plugin`). (3) New settings `platform.public-url`, `platform.identity.access-token-ttl`,
+  `platform.identity.signing-key-retire-cron` (`-` switches the job off), `platform.jwt.active-kid`,
+  `platform.jwt.generate-missing-key` in `application.yml`. (4) `deploy/prod/.env.example` does not exist yet (OPS-08):
+  `JWT_SIGNING_KEYS_DIR` and `JWT_ACTIVE_KID` must be added there then.
+- Production key: needs no new WAITING_ON_USER row (the VPS `.env` row already names `JWT_ACTIVE_KID` and the key file).
+- Checks: `./mvnw clean verify -Dmodule=identity` green (65 unit tests); `SigningKeysIT` (6 tests, PostgreSQL) written but
+  skipped here without Docker, so re-run on the work machine.

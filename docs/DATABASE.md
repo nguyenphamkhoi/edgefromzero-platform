@@ -102,7 +102,7 @@ changed). Columns are as listed; timestamps are `TIMESTAMPTZ`; constraint names 
 | `recovery_codes` | (`user_id`, `code_hash`), `used_at` | Ten per user |
 | `attempt_counters` | `key` primary key (`login:acct:<id>`, `login:ip:<ip>` …), `window_start`, `count` | One upsert per attempt |
 | `sanctions` (S) | `user_id`, `kind` (`BAN`/`MUTE`), `reason`, `until` (null = permanent), `lifted_at`, `issued_by` | At most one active sanction per kind and user (partial unique index) |
-| `signing_keys` | `kid` primary key, `status` (`ACTIVE`/`RETIRING`/`RETIRED`), `public_jwk JSONB`, `private_key_file`, `activated_at`, `retire_after` | Exactly one `ACTIVE` (partial unique index) |
+| `signing_keys` | `kid` primary key, `status` (`ACTIVE`/`RETIRING`/`RETIRED`), `public_jwk JSONB`, `private_key_file`, `activated_at`, `retire_after` | Exactly one `ACTIVE` (partial unique index `signing_keys_one_active_uq`); `retire_after` is null unless `RETIRING`. Built by IDN-17: `V202612070130__identity_signing_keys.sql` |
 | `data_exports` (S) | `user_id`, `status` (`REQUESTED`/`READY`/`EXPIRED`/`FAILED`), `file_key`, `ready_at`, `expires_at` | One request per user per 24 h (code check) |
 
 ## 5. content (draft)
