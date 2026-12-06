@@ -5,7 +5,9 @@
 # --- web: the React SPA ---
 FROM node:22.12.0-bookworm-slim AS web
 WORKDIR /build/frontend
-RUN corepack enable
+# The corepack bundled with this Node knows outdated npm signing keys ("Cannot find matching keyid"); 0.31.0 has the
+# current ones.
+RUN npm install -g corepack@0.31.0 && corepack enable
 COPY frontend/package.json frontend/pnpm-lock.yaml ./
 RUN corepack pnpm install --frozen-lockfile
 COPY frontend/ ./
