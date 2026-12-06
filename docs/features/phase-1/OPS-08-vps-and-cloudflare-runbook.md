@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | deploy (+ `docs/DEPLOYMENT.md`) |
-| Status | Planned |
+| Status | Done (unverified: Docker) |
 | Depends on | OPS-07 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, OPS-08 |
 
@@ -71,3 +71,42 @@ Cloudflare's ranges only; 22 key-only.
 —
 
 ## 7. Result
+
+**Built:** `deploy/prod/deploy.sh`, `cloudflare-ips.sh`, `.env.example`, `systemd/cloudflare-ips.service` and `.timer`,
+`test/check-env-example.sh`; `docs/DEPLOYMENT.md` §1, §4, §7, §8 brought in line; WAITING_ON_USER W4, W5, W10, W11 point
+to their steps (no new row: every owner step was already listed).
+
+**Ran on this Mac:**
+- `sh -n` of the three scripts, `bash -n deploy.sh`: ok. YAML parse of `compose.prod.yml` with `ruby`: ok.
+- `sh deploy/prod/test/check-env-example.sh`: 24 variables, all listed, none with a value.
+- `deploy.sh --dry-run main` and `--dry-run` with `SSH_ORIGINAL_COMMAND=sha-0123abc`: every command printed, exit 0.
+  `--dry-run 'x; rm -rf /'` and `sha-abc12` (too short): exit 2 before any action.
+- `deploy.sh` for real against a stub `docker` on `PATH` and a scratch `PLATFORM_DIR`: success wrote `current-tag` and
+  `previous-tag` and `IMAGE_TAG` in `.env`; a tag whose readiness failed (`READY_TIMEOUT=3`) ended with "rolled back to
+  main", exit 1, `.env` and `current-tag` back on `main`. This proves the control flow, not Docker.
+- `cloudflare-ips.sh --dry-run` against the network: 14 IPv4 and 6 IPv6 ranges, ufw and `DOCKER-USER` rules printed;
+  with `CF_IPS_DIR` holding a line that is not a CIDR: exit 1, nothing changed.
+
+**Deviations:**
+- `PLATFORM_RATELIMIT_PER_SECOND` and `PLATFORM_RATELIMIT_BURST` were added to the `app` block of `compose.prod.yml`
+  (defaults 20 and 40) so `.env.example` can list them and the check stays two-way; OPS-07's file otherwise untouched.
+- `.env.example` omits the fixed values compose sets itself (`FILE_STORAGE_ROOT`, `JWT_SIGNING_KEYS_DIR`, the ports),
+  because the check fails on a variable no compose file reads.
+- `check-env-example.sh` also reads `deploy/backup/compose*.yml` when it exists (OPS-11 adds its variables there).
+- `cloudflare-ips.sh` takes `CF_IPS_DIR` (lists from files) and `CF_IFACE` (the public interface, default from
+  `ip route`) for tests and odd hosts; the `DOCKER-USER` rules live in an own chain `CF-WEB` (flushed and refilled on
+  each run, one jump rule). The timer also fires 2 minutes after a boot, since these rules do not survive a reboot.
+- The lock is `PLATFORM_DIR/.deploy.lock` with `flock -n` (exit 3 when held), or `.deploy.lock.d` without `flock`.
+- `deploy.sh` also refreshes `systemd/` (and `backup/` when present) from the image.
+
+**Unverified: Docker or the VPS** (work machine, `PLATFORM_DIR` a scratch folder with a filled `.env`, local tag):
+- Success path: `docker build -f backend/Dockerfile -t ghcr.io/nguyenphamkhoi/edgefromzero-platform:main .`, make a scratch
+  folder with a filled `.env` (LOCAL_DEVELOPMENT.md "Production stack locally" has one) and `current-tag`, and run
+  `PLATFORM_DIR=<folder> sh deploy/prod/deploy.sh main`. `docker pull` of a local-only tag fails without a registry:
+  push the image to a throwaway local registry (`docker run -d -p 5000:5000 registry:2`, `IMAGE=localhost:5000/platform`)
+  and re-tag. Expected: `/readyz` ok, `current-tag` written, `previous-tag` after the second deploy.
+- Rollback: an image tag whose app exits at start (for example `JWT_ACTIVE_KID` pointing at no key) with `READY_TIMEOUT=30`
+  → "rolled back to <tag>", exit 1.
+- `sudo sh cloudflare-ips.sh` on the VPS, then `ufw status` (rules commented `cloudflare`), `iptables -S DOCKER-USER`,
+  and the DEPLOYMENT §7.6 curl test that port 443 times out outside Cloudflare.
+- DEPLOYMENT §7 and §8 on the real VPS wait on W4, W5, W10, W11.

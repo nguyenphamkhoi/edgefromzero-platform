@@ -19,7 +19,9 @@
 ```text
 /opt/platform/
 ├── compose.prod.yml   Caddyfile   .env (mode 600)   deploy.sh   cloudflare-ips.sh
+├── systemd/           (cloudflare-ips.service and .timer; backup timers once OPS-11 exists)
 ├── certs/origin.pem  certs/origin.key   (Cloudflare Origin CA, mode 600)
+├── current-tag  previous-tag   (written by deploy.sh)
 ├── backup-status
 └── (volumes: pgdata, uploads, keys, web, caddy-data)
 ```
@@ -56,7 +58,10 @@ timedatectl set-timezone UTC
 ```
 
 Then `ufw default deny incoming`, `ufw allow 22/tcp`, and `sh /opt/platform/cloudflare-ips.sh` (after step 7) adds 443 and
-80 for Cloudflare's ranges only; `ufw enable`. A weekly systemd timer re-runs `cloudflare-ips.sh`.
+80 for Cloudflare's ranges only (it also mirrors them in Docker's `DOCKER-USER` chain, step 5); `ufw enable`. Install the
+timer once the files are on the server (step 7.1): `cp /opt/platform/systemd/cloudflare-ips.* /etc/systemd/system/ &&
+systemctl daemon-reload && systemctl enable --now cloudflare-ips.timer` (as root). It re-runs `cloudflare-ips.sh` two
+minutes after a boot and weekly; `sh cloudflare-ips.sh --dry-run` prints the rules without changing anything.
 
 ## 5. Install Docker (owner)
 
@@ -82,20 +87,27 @@ ports; Compose binds them so ufw applies (the compose file publishes `443` and `
 
 ## 7. Server files and the first start
 
-1. `mkdir -p /opt/platform/certs && chown -R deploy: /opt/platform`. As `deploy`, copy `deploy/prod/compose.prod.yml`,
-   `Caddyfile`, `deploy.sh`, `cloudflare-ips.sh` from the repository (the first time by `scp`; later `deploy.sh` keeps
-   them current from the image).
+1. `mkdir -p /opt/platform/certs && chown -R deploy: /opt/platform`. From your clone, copy `deploy/prod/compose.prod.yml`,
+   `Caddyfile`, `deploy.sh`, `cloudflare-ips.sh`, `.env.example` and the folder `systemd/` to `/opt/platform` (the first
+   time by `scp -r`); later `deploy.sh` keeps the compose file, Caddyfile, `cloudflare-ips.sh` and `systemd/` current from
+   the image. A changed `deploy.sh` arrives as `deploy.sh.new`: read it and `mv deploy.sh.new deploy.sh`. Run `chmod +x deploy.sh cloudflare-ips.sh`,
+   then `sudo sh cloudflare-ips.sh` and the timer install of §4 now.
 2. `cp .env.example .env && chmod 600 .env` and fill every variable (`deploy/prod/.env.example` lists them with comments):
    `DOMAIN=beta.edgefromzero.com`, `APP_PUBLIC_URL=https://beta.edgefromzero.com`, `SITE_BETA=true`, database password
    (`openssl rand -base64 32`), `TOTP_ENCRYPTION_KEY` (`openssl rand -base64 32`), `JWT_ACTIVE_KID`, the SMTP settings
    (Resend), `MAIL_DAILY_LIMIT=90`, `BOOTSTRAP_ADMIN_EMAIL`, the OAuth client ids and secrets (when they exist), the R2
    settings and `BACKUP_PASSPHRASE` (`openssl rand -base64 48`, also into the password manager).
 3. Signing key: `docker run --rm -v platform_keys:/keys ghcr.io/nguyenphamkhoi/edgefromzero-platform:main
-   generate-signing-key <kid>` (a command of the app image, written by IDN-17) creates `/keys/<kid>.pem`; put the same
-   `<kid>` into `JWT_ACTIVE_KID`.
+   generate-signing-key <kid>` (a command of the app image's entrypoint; add `--if-missing` to make a rerun harmless)
+   creates `/keys/<kid>.pem`; put the same `<kid>` into `JWT_ACTIVE_KID`. Pull the image first (step 4), or run this
+   after `docker login`.
 4. GHCR pull: create a GitHub fine-grained token with *read packages* only, then
    `echo <token> | docker login ghcr.io -u nguyenphamkhoi --password-stdin` as `deploy`.
-5. `sh deploy.sh main`: pulls the image, copies the SPA into the `web` volume, starts the stack, waits for `/readyz`.
+5. `sh deploy.sh main` (add `--dry-run` first to read the commands): pulls the image, refreshes the server files, copies the
+   SPA into the `web` volume (`copy-web`), writes `IMAGE_TAG` into `.env`, starts the stack and waits up to 180 s for
+   `/readyz`. When the new image does not come up, it starts the tag in `current-tag` again and exits 1 with "rolled back
+   to <tag>"; on success it writes `current-tag` and `previous-tag`. Only one run at a time (exit 3 otherwise); a tag
+   other than `main` or `sha-<7 to 40 hex digits>` exits 2 before any action.
 6. Check: `curl -sI https://beta.edgefromzero.com` → 200 through Cloudflare; `curl -sk --resolve
    beta.edgefromzero.com:443:<IPv4> https://beta.edgefromzero.com` from your machine **times out** (only Cloudflare
    reaches 443); the bootstrap Administrator receives the invitation email; log in, set the password, set up TOTP.
@@ -105,7 +117,8 @@ ports; Compose binds them so ufw applies (the compose file publishes `443` and `
 1. On your machine: `ssh-keygen -t ed25519 -f ci_deploy -C ci-deploy -N ""`.
 2. On the VPS, append to `/home/deploy/.ssh/authorized_keys`:
    `command="/opt/platform/deploy.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA… ci-deploy`
-   (`deploy.sh` reads the tag from `SSH_ORIGINAL_COMMAND` and accepts only `sha-[0-9a-f]{7,40}` or `main`).
+   (`deploy.sh` reads the tag from `SSH_ORIGINAL_COMMAND` and accepts only `sha-[0-9a-f]{7,40}` or `main`; anything else
+   exits 2 before any action). The CI key runs nothing else.
 3. GitHub → repository → Settings → Secrets and variables → Actions: `VPS_HOST` (the IPv4), `VPS_SSH_KEY` (the content of
    `ci_deploy`), `VPS_KNOWN_HOSTS` (`ssh-keyscan -t ed25519 <IPv4>`). Delete the local `ci_deploy` file afterwards.
 4. From then on: a push to `main` → `ci.yml` → `deploy.yml` → beta in about 10 minutes. The deploy job writes the tag it

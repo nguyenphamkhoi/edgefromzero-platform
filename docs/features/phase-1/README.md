@@ -52,7 +52,7 @@ without them (fakes, skipped deploy job, local checks).
 | 26 | IDN-12 Data export | [IDN-12](IDN-12-data-export.md) | IDN-03, OPS-06, NTF-03 | `feat/phase-1/build` | Planned |
 | 27 | IDN-13 Account deletion | [IDN-13](IDN-13-account-deletion.md) | IDN-08, IDN-12, NTF-03 | `feat/phase-1/build` | Planned |
 | 28 | OPS-07 Docker image and production compose | [OPS-07](OPS-07-docker-image-and-production-compose.md) | OPS-03, OPS-04, IDN-17 | `feat/phase-1/build` | Done (unverified: Docker) |
-| 29 | OPS-08 VPS and Cloudflare runbook | [OPS-08](OPS-08-vps-and-cloudflare-runbook.md) | OPS-07 | `feat/phase-1/build` | Planned |
+| 29 | OPS-08 VPS and Cloudflare runbook | [OPS-08](OPS-08-vps-and-cloudflare-runbook.md) | OPS-07 | `feat/phase-1/build` | Done (unverified: Docker) |
 | 30 | OPS-10 Deploy to beta | [OPS-10](OPS-10-deploy-to-beta.md) | OPS-07, OPS-08, OPS-09 | `feat/phase-1/build` | Planned |
 | 31 | OPS-11 Backups and restore test | [OPS-11](OPS-11-backups-and-restore-test.md) | OPS-07 | `feat/phase-1/build` | Planned |
 

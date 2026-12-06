@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh the Cloudflare address ranges weekly and after a boot
+
+[Timer]
+OnBootSec=2min
+OnCalendar=weekly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

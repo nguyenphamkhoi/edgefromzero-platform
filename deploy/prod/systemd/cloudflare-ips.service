@@ -1,0 +1,8 @@
+[Unit]
+Description=Refresh the Cloudflare address ranges in ufw and DOCKER-USER
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/platform/cloudflare-ips.sh
