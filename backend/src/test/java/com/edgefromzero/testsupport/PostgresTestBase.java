@@ -42,7 +42,7 @@ public abstract class PostgresTestBase {
         return container;
     }
 
-    static final class DockerCondition implements ExecutionCondition {
+    public static final class DockerCondition implements ExecutionCondition {
 
         @Override
         public ConditionEvaluationResult evaluateExecutionCondition(ExtensionContext context) {

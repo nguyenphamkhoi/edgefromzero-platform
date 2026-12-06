@@ -363,6 +363,7 @@ All with `@SchedulerLock(name = "<module>.<job>")`, idempotent and batched; a cr
 | `content.publish-scheduled` | content | every minute | Publishes posts whose scheduled time passed |
 | `content.view-rollup` | content | hourly | Folds raw view counts into daily totals |
 | `notification.email-sender` | notification | every 10 s | Sends due email deliveries (outside any transaction), retries 1/5/30 min, then `FAILED` |
+| `notification.delivery-cleanup` | notification | daily 03:45 UTC | Deletes `SENT` email deliveries older than 90 days |
 | `notification.digests` | notification | daily 07:00 UTC, weekly Monday | Builds digest emails |
 | `notification.newsletter-sender` | notification | every minute | Sends a newsletter issue within the daily mail cap |
 | `journal.weekly-review` | journal | Monday 06:00 UTC | Creates the week's review draft and publishes `journal.weekly-review.due` |

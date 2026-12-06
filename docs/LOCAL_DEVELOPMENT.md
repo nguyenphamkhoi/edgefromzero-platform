@@ -66,7 +66,12 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `PLATFORM_MANAGEMENT_PORT` | `8181` | Management (actuator) port |
 | `MAIL_HOST` | `localhost` | SMTP host |
 | `MAIL_PORT` | `1035` | SMTP port (Mailpit) |
-| `MAIL_DAILY_LIMIT` | `1000` | Emails per day the app may send |
+| `MAIL_DAILY_LIMIT` | `1000` | Emails per day the app may send; past it only account emails go (production default 90) |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | empty | SMTP credentials (Mailpit needs none; production: `resend` and the API key) |
+| `MAIL_AUTH`, `MAIL_SSL` | `false` | `true` when the provider needs a login and TLS on connect (Resend, port 465) |
+| `MAIL_FROM` | `no-reply@edgefromzero.dev` | `From` address of every email |
+| `PLATFORM_NOTIFICATION_SENDER_INTERVAL` | `10000` | Milliseconds between two rounds of the email sender job; `0` switches it off |
+| `PLATFORM_NOTIFICATION_DELIVERY_CLEANUP_CRON` | `0 45 3 * * *` | Daily clean-up of sent deliveries older than 90 days; `-` switches it off |
 | `APP_PUBLIC_URL` | `http://localhost:5183` | Public base URL used in links and emails |
 | `FILE_STORAGE_ROOT` | `./.local/uploads` | Root of uploaded files (`platform.storage.root`), relative to `backend/`; `public/` is served at `/media`, `private/` never (ignored by git) |
 | `TRUSTED_PROXY_HEADER` | empty | Header that carries the client IP behind a proxy (`CF-Connecting-IP` in production); empty uses the socket address. Never set it where clients reach the app directly |

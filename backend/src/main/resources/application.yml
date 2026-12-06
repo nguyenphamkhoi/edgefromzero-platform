@@ -9,6 +9,17 @@ spring:
     password: ${PLATFORM_DB_PASSWORD:}
   flyway:
     enabled: false # every module has its own Flyway bean (<Module>ModuleConfig)
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_AUTH:false}
+      mail.smtp.ssl.enable: ${MAIL_SSL:false} # true for port 465 (Resend)
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
   jpa:
     open-in-view: false
     hibernate:
@@ -59,6 +70,14 @@ logging:
       console: ecs # JSON; the MDC key requestId is part of every line
 
 platform:
+  mail:
+    from: ${MAIL_FROM:no-reply@edgefromzero.dev} # the From address of every email
+    daily-limit: ${MAIL_DAILY_LIMIT:90} # emails per UTC day (ten under Resend's free 100)
+  notification:
+    # Milliseconds between two rounds of the email sender job (ARCHITECTURE 11); 0 switches it off (tests).
+    sender-interval: ${PLATFORM_NOTIFICATION_SENDER_INTERVAL:10000}
+    # Daily clean-up of sent deliveries older than 90 days; '-' switches it off (tests).
+    delivery-cleanup-cron: ${PLATFORM_NOTIFICATION_DELIVERY_CLEANUP_CRON:0 45 3 * * *}
   events:
     # Milliseconds between two relay rounds of one schema (ARCHITECTURE 6.2); 0 switches the relays off (tests).
     relay-interval: ${PLATFORM_EVENTS_RELAY_INTERVAL:1000}
