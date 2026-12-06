@@ -1,0 +1,42 @@
+package com.edgefromzero.app;
+
+import com.edgefromzero.common.error.CommonErrorCode;
+import com.edgefromzero.common.error.ProblemResponseWriter;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.SecurityFilterChain;
+
+/**
+ * Security baseline: everything under {@code /api/**} needs authentication except {@code /api/v1/public/**} and
+ * {@code /api/v1/auth/**}; the probes and the JWKS are public. Stateless, CSRF off (bearer tokens; the refresh cookie is
+ * {@code SameSite=Lax} and its endpoints are POST). Token authentication is added by the identity module.
+ */
+@Configuration(proxyBeanMethods = false)
+@EnableMethodSecurity
+public class SecurityConfig {
+
+    @Bean
+    SecurityFilterChain securityFilterChain(HttpSecurity http, ProblemResponseWriter problems) throws Exception {
+        http.csrf(AbstractHttpConfigurer::disable)
+                .cors(Customizer.withDefaults())
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth.requestMatchers(
+                                "/livez", "/readyz", "/.well-known/jwks.json", "/api/v1/public/**", "/api/v1/auth/**")
+                        .permitAll()
+                        .requestMatchers("/api/**")
+                        .authenticated()
+                        .anyRequest()
+                        .permitAll())
+                .exceptionHandling(
+                        handling -> handling.authenticationEntryPoint((request, response, exception) -> problems.write(
+                                        response, CommonErrorCode.UNAUTHENTICATED, "Authentication is required."))
+                                .accessDeniedHandler((request, response, exception) -> problems.write(
+                                        response, CommonErrorCode.FORBIDDEN, "You are not allowed to do this.")));
+        return http.build();
+    }
+}

@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: platform
+  datasource:
+    # Values come from the environment (docs/LOCAL_DEVELOPMENT.md, deploy/prod/.env.example); currentSchema=public keeps
+    # the search_path away from the module schemas.
+    url: ${PLATFORM_DB_URL:jdbc:postgresql://localhost:5432/edgefromzero?currentSchema=public}
+    username: ${PLATFORM_DB_USER:}
+    password: ${PLATFORM_DB_PASSWORD:}
+  flyway:
+    enabled: false # every module has its own Flyway bean (<Module>ModuleConfig)
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: false # GlobalExceptionHandler builds every problem document
+  web:
+    resources:
+      add-mappings: false
+
+server:
+  port: 8080
+  shutdown: graceful
+
+management:
+  server:
+    port: ${PLATFORM_MANAGEMENT_PORT:8181}
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+        add-additional-paths: true # /livez and /readyz on the main port
+      show-details: never
+      group:
+        readiness:
+          include: readinessState,db
+
+logging:
+  structured:
+    format:
+      console: ecs # JSON; the MDC key requestId is part of every line

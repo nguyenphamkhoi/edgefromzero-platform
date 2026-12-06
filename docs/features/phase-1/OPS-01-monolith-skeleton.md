@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | common, app, the six module shells |
-| Status | Planned |
+| Status | Done (unverified: Testcontainers) |
 | Depends on | — |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, OPS-01 |
 
@@ -73,4 +73,59 @@ Error answers never contain a stack trace, an exception message of a non-busines
 —
 
 ## 7. Result
+
+**Slice A1 (common + app; A2 completes the feature).** `backend/` holds the Maven project (Spring Boot parent 3.5.16,
+Java 21) and the wrapper (Maven 3.9.11). Spotless (`palantirJavaFormat`, `removeUnusedImports`, 3.10.3) runs `check` in
+`verify`. Surefire runs `*Test`, failsafe runs `*IT` and passes `-Dit.requireDocker` (default `false`). JaCoCo writes its
+report on every `verify` (one `jacoco.exec`, appended by both plugins); `-Pcoverage` adds the line-coverage gate
+(`coverage.minimum` 0.80) over `**/domain/**` and `**/application/**`.
+
+- `common.error`: `ErrorCode`, `CommonErrorCode`, `BusinessException`, `Problems` (RFC 7807 with `code`),
+  `ProblemResponseWriter` (for security filters), `UniqueConstraintErrors` (registry modules fill; an unregistered unique
+  violation gives `409 CONFLICT`), `GlobalExceptionHandler` (all codes of section 3, `errors[{field, message}]`, `Allow`
+  on 405, a 500 answers without message or stack trace). `common.web.RequestIdFilter` (`X-Request-Id`, MDC `requestId`),
+  `common.time.ClockConfig` (UTC `Clock`), `common.id.Ids` (UUID v7, monotonic also when the clock goes back).
+- `app`: `PlatformApplication`, `SecurityConfig` (stateless, CSRF off, `/api/**` authenticated except
+  `/api/v1/public/**` and `/api/v1/auth/**`, 401 and 403 as problem documents). No token authentication yet (identity).
+- `application.yml`: datasource from `PLATFORM_DB_URL`, `PLATFORM_DB_USER`, `PLATFORM_DB_PASSWORD` (`currentSchema=public`),
+  `ddl-auto: validate`, ECS JSON logs, probes on the main port (`add-additional-paths`), readiness includes `db`, actuator
+  on `management.server.port` (8181, `PLATFORM_MANAGEMENT_PORT`) exposing `health,info`.
+- Tests: `IdsTest`, `RequestIdFilterTest`, `UniqueConstraintErrorsTest`, `ErrorHandlingTest` (web layer: every error
+  case, 401, 403, request id), `HealthProbesIT` on `PostgresTestBase` (skipped without Docker).
+
+Checks (home Mac, no Docker): `./mvnw clean verify` 24 unit tests green, 4 `HealthProbesIT` skipped (Testcontainers);
+`-Pcoverage` builds (no domain or application class yet, so the gate has nothing to measure); with
+`-Dit.requireDocker=true` the `IT` fails as intended; `spotless:check` green. Not run: `/livez` and `/readyz` against a
+real database, the management port, JSON log output of a running app (`Done (unverified: Testcontainers)`).
+
+Deviations: the datasource variables have no secret defaults (empty user and password; OPS-04's `application-local.yml`
+supplies local values); `mvc.problemdetails` is off because `GlobalExceptionHandler` builds every document; extra codes
+`METHOD_NOT_ALLOWED` and `UNSUPPORTED_MEDIA_TYPE` (415) beyond the spec's list.
+
+**Slice A2 (module shells, boundary tests, `-Dmodule`).** Six module shells (`identity content forum journal
+notification admin`), each with `<Module>ModuleConfig` (a `Flyway` bean built by `common.db.ModuleFlyway`: schema,
+`createSchemas`, `db/migration/<module>`, history table `<module>.flyway_schema_history`, `initMethod = "migrate"`) and an
+empty `facade` package; `spring.flyway.enabled=false`; baselines `V202612070010__<module>_baseline.sql`
+(`COMMENT ON SCHEMA`). ArchUnit 1.5.1 (in ARCHITECTURE section 2; pinned in `pom.xml`, Boot does not manage it, test scope).
+Tests in `com.edgefromzero.architecture`: `ModuleBoundaryTest` (B2 for every module pair, B5), `ArchitectureTest` (B6, run
+once per module: domain imports no Spring Web, Hibernate, messaging or `common.event`/`common.outbox`; domain depends on
+no api, application or infrastructure; application not on api), `ModuleSqlBoundaryTest` (B1, B3: SQL files and Java string
+literals name only the module's own schema). The rules live in `BoundaryRules` and take a root package, so each is also
+run on `fixtures/violating` (planted: forum uses an identity non-facade class, domain uses Spring Web and application,
+application uses api, common uses a module, a module uses app) and must fail, and on `fixtures/clean` and must pass. The
+SQL fixtures (a forum migration naming `identity`, a forum Java literal naming `journal`) are in
+`src/test/resources/architecture/fixtures/sql`. `pom.xml` profile `module` (active with `-Dmodule=<m>`) limits surefire and
+failsafe to `com/edgefromzero/<m>/**` plus `com/edgefromzero/architecture/**`. `ModuleFlywayIT` checks the six histories,
+no table in `public` and `search_path = public`.
+
+**Summary of OPS-01 (A1 + A2).** Files: `backend/` (Maven project and wrapper, `common`, `app`, six module shells, six
+baseline migrations, `application.yml`, tests above), DATABASE.md section 2.1 note. Migrations: six
+`V202612070010__<module>_baseline.sql`. Commands (home Mac, no Docker): `./mvnw clean verify` 44 unit tests green, 7 IT
+skipped (Testcontainers); `./mvnw clean verify -Dmodule=forum` runs only the 20 architecture tests (green, no IT);
+`spotless:apply` then `spotless:check` green. Deviations (A2): SQL fixtures are test resources, not under `src/test/java`
+(spotless and the compiler would touch them); the B6 domain ban list names `common.event` and `common.outbox` packages
+before OPS-02 creates them; a `facade` package holds only a `package-info` until a module needs a facade (no shape rule for
+facades yet). Not run: all `*IT` (`HealthProbesIT`, `ModuleFlywayIT`: `/livez`, `/readyz`, the six Flyway histories against
+real PostgreSQL, management port, JSON logs of a running app): `Done (unverified: Testcontainers)`; `-Pcoverage` gate has no
+domain or application class to measure.
 

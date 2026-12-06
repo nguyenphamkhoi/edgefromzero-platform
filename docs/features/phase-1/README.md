@@ -24,7 +24,7 @@ without them (fakes, skipped deploy job, local checks).
 
 | # | Feature | Spec | Depends on | Branch | Status |
 |---|---|---|---|---|---|
-| 1 | OPS-01 Monolith skeleton | [OPS-01](OPS-01-monolith-skeleton.md) | — | `feat/phase-1/build` | Planned |
+| 1 | OPS-01 Monolith skeleton | [OPS-01](OPS-01-monolith-skeleton.md) | — | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 2 | OPS-02 Events: outbox, relay, inbox, dead letters | [OPS-02](OPS-02-events-outbox-relay-inbox.md) | OPS-01 | `feat/phase-1/build` | Planned |
 | 3 | OPS-03 React shell | [OPS-03](OPS-03-react-shell.md) | OPS-01 | `feat/phase-1/build` | Planned |
 | 4 | OPS-09 CI | [OPS-09](OPS-09-ci.md) | OPS-01, OPS-03 | `feat/phase-1/build` | Planned |
@@ -306,8 +306,12 @@ slice, in this order:
 ### Open follow-ups
 
 - Re-verify on the work machine every `Done (unverified: …)` feature (build-phase §2.5), then close and merge.
+- OPS-01 re-verify: `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` (`HealthProbesIT`, `ModuleFlywayIT`:
+  six Flyway histories before JPA, probes, management port); `-Pcoverage` once domain classes exist.
 
 ### Log
 
 - Plan written; finished in a second session (IDN-13, OPS-07, OPS-08, OPS-10, OPS-11 specs, ADR 0025, GLOSSARY, W12).
 - ARCHITECTURE §6.4 `identity.user.deletion-scheduled`: only notification subscribes (IDN-13 builder corrects the row).
+- OPS-01 `Done (unverified: Testcontainers)`: 44 unit and boundary tests green, 7 ITs skipped (no Docker); ArchUnit
+  1.5.1 pinned; `common/db/ModuleFlyway` builds one Flyway per module.

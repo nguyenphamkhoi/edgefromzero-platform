@@ -30,6 +30,8 @@
 - Constraints and indexes `<table>_<columns or purpose>_<kind>`, kind `fk`, `uq`, `chk`, `idx`; primary keys keep
   `<table>_pkey`.
 - Migrations `V<yyyyMMddHHmm>__<description>.sql` in the module's folder; never edit an applied one.
+  The six baselines are pre-assigned `V202612070010__<module>_baseline.sql` (OPS-01); each module has its own Flyway
+  history table `<module>.flyway_schema_history`, and Spring Boot's single Flyway is off.
 
 ### 2.2 Standard columns
 
