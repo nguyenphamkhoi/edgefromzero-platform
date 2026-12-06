@@ -82,6 +82,15 @@ One named thing an Account may do (assign roles, ban a Member, read the Audit lo
 platform checks Permissions, never Roles.
 _Avoid_: Right, privilege, scope
 
+**Staff permission**:
+A Permission that is not Member-level (everything except taking part in the forum and using the journal). It is in an
+access token only after the second factor passed; Member-level Permissions need a verified email.
+_Avoid_: Admin right
+
+**Last Administrator**:
+The only live Account holding the Administrator Role; its Role cannot be removed.
+_Avoid_: Sole admin
+
 **Bootstrap Administrator**:
 The first Administrator, created at start-up from a configured email address and sent an Invitation.
 _Avoid_: Root account, seed admin

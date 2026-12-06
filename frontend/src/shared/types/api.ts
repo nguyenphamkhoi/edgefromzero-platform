@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/admin/users/{id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setRoles"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/register": {
         parameters: {
             query?: never;
@@ -40,6 +56,34 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        RolesRequest: {
+            roles: string[];
+        };
+        Jwt: {
+            tokenValue?: string;
+            /** Format: date-time */
+            issuedAt?: string | null;
+            /** Format: date-time */
+            expiresAt?: string | null;
+            headers?: {
+                [key: string]: unknown;
+            };
+            claims?: {
+                [key: string]: unknown;
+            };
+            id?: string;
+            subject?: string;
+            /** Format: url */
+            issuer?: string;
+            audience?: string[];
+            /** Format: date-time */
+            notBefore?: string;
+        };
+        RolesResponse: {
+            /** Format: uuid */
+            userId?: string;
+            roles?: string[];
+        };
         RegisterRequest: {
             email: string;
             password: string;
@@ -57,6 +101,34 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    setRoles: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RolesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RolesResponse"];
+                };
+            };
+        };
+    };
     register: {
         parameters: {
             query?: never;

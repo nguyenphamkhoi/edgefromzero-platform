@@ -92,7 +92,7 @@ changed). Columns are as listed; timestamps are `TIMESTAMPTZ`; constraint names 
 | Table | Key columns | Constraints and notes |
 |---|---|---|
 | `users` (S, V) | `email` (lower-cased), `handle`, `display_name`, `status` (`PENDING_VERIFICATION`/`ACTIVE`/`DELETION_SCHEDULED`/`DELETED`; a ban is a sanction, plan decision 18), `email_verified_at`, `bio`, `website_url`, `avatar_key`, `time_zone`, `trust_level` (0–3), `trust_level_locked`, `handle_changed_at`, `last_login_at`, `deletion_due_at` | `users_email_live_uq`, `users_handle_live_uq` (partial unique where `status <> 'DELETED'`), `users_live_chk` (email and handle may be NULL only when `DELETED`), `users_status_chk`, `users_trust_level_chk`. Built by IDN-01: `V202612070140__identity_users.sql` (with `user_roles`, `credentials`) |
-| `user_roles` | (`user_id`, `role`) | `role IN ('ADMIN','MODERATOR','AUTHOR','MEMBER')`; `created_at`; foreign key to `users` (IDN-01) |
+| `user_roles` | (`user_id`, `role`) | `role IN ('ADMIN','MODERATOR','AUTHOR','MEMBER')`; `created_at`; foreign key to `users` (IDN-01). IDN-10 changes rows with `DELETE`/`INSERT` and locks the `ADMIN` rows (`FOR UPDATE`, in `user_id` order) to keep the last Administrator; no migration |
 | `credentials` | `user_id` primary key, `password_hash` (BCrypt), `changed_at` | Absent for an OAuth-only account |
 | `oauth_links` (S) | `user_id`, `provider` (`google`/`github`/`fake`), `subject`, `email_at_link` | Unique (`provider`, `subject`) |
 | `sessions` (S) | `user_id`, `user_agent`, `ip`, `last_used_at`, `revoked_at`, `mfa_passed` | Index (`user_id`) ; deleted 30 days after the last use |

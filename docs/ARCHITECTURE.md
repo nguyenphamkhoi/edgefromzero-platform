@@ -201,7 +201,7 @@ subscribers raises `version`.
 | `identity.user.verification-requested` (sensitive, v1) | identity | notification (`notification.registration-verification-email`: `sendNow` of `ACCOUNT_VERIFY_EMAIL`) | Email with the verification link. Payload: `userId`, `email`, `displayName`, `link` (`APP_PUBLIC_URL/verify-email#token=<raw>`), `expiresAt` |
 | `identity.user.registration-repeated` (sensitive, v1) | identity | notification (`notification.registration-repeated-email`: `sendNow` of `ACCOUNT_ALREADY_REGISTERED`) | "You already have an account" email, sent when a registration names an address that has an account. Payload: `userId` (the existing account), `email`, `displayName` |
 | `identity.user.password-reset-requested` (sensitive) | identity | notification | Email with the reset link |
-| `identity.user.changed` | identity | forum | Display name, handle, avatar, roles, trust level, mute or ban changed (cache eviction, mute enforcement) |
+| `identity.user.changed` (v1) | identity | forum (Phase 2) | Display name, handle, avatar, roles, trust level, mute or ban changed (cache eviction, mute enforcement). Payload: `userId`, `changed` (names of what changed, for example `["roles"]`); published by IDN-10 on a role change |
 | `identity.user.banned` | identity | forum, notification | Hide the member's pending content from the queue; stop their emails |
 | `identity.user.deletion-scheduled`, `identity.user.deleted` | identity | content, forum, journal, notification | Anonymise or delete the module's personal data |
 | `identity.export.ready` (sensitive) | identity | notification | Email with the download link of a data export |
