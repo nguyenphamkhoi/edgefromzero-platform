@@ -17,7 +17,7 @@
 | [DATABASE.md](DATABASE.md) | Conventions and the tables of each schema (first draft; each phase brings its schemas up to date) |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | The VPS and Cloudflare runbook: setup, CI/CD, backups, restores, the cut-over, operations |
 | [adr/](adr/README.md) | Architecture decision records |
-| `LOCAL_DEVELOPMENT.md` | Running the platform on a developer machine (written by Phase 1) |
+| [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) | Running the platform on a developer machine: compose, commands, ports, variables |
 | [GLOSSARY.md](GLOSSARY.md) | The business terms of each module (the ubiquitous language) |
 
 ## Architecture decision records

@@ -114,6 +114,12 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <!-- spring-boot:run starts with the local profile (application-local.yml). -->
+                    <profiles>
+                        <profile>local</profile>
+                    </profiles>
+                </configuration>
             </plugin>
 
             <!-- Unit tests are *Test (surefire), integration tests are *IT (failsafe). The -Dmodule filter is the

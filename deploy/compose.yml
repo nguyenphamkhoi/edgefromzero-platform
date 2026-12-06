@@ -1,0 +1,36 @@
+# Local development services: PostgreSQL and Mailpit (docs/LOCAL_DEVELOPMENT.md).
+# The password below is local only and is never reused outside this file. The profile "app" (app image and Caddy) is
+# added by OPS-07.
+name: efz-platform
+
+services:
+  postgres:
+    image: postgres:16.4-alpine
+    environment:
+      POSTGRES_DB: platform
+      POSTGRES_USER: platform
+      POSTGRES_PASSWORD: platform
+    ports:
+      - "5442:5432"
+    volumes:
+      - efz-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U platform -d platform"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.20
+    ports:
+      - "1035:1025" # SMTP
+      - "8035:8025" # web UI
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  efz-pgdata:
+    name: efz-pgdata

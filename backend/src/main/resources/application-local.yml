@@ -1,3 +1,25 @@
 springdoc:
   api-docs:
     enabled: true
+
+# Local profile (docs/LOCAL_DEVELOPMENT.md). Every value can be overridden by its environment variable.
+spring:
+  datasource:
+    url: ${PLATFORM_DB_URL:jdbc:postgresql://localhost:5442/platform?currentSchema=public}
+    username: ${PLATFORM_DB_USER:platform}
+    password: ${PLATFORM_DB_PASSWORD:platform}
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1035}
+
+server:
+  port: ${SERVER_PORT:8180}
+
+platform:
+  public-url: ${APP_PUBLIC_URL:http://localhost:5183}
+  mail:
+    daily-limit: ${MAIL_DAILY_LIMIT:1000}
+  file-storage:
+    root: ${FILE_STORAGE_ROOT:backend/.local/uploads}
+  jwt:
+    signing-keys-dir: ${JWT_SIGNING_KEYS_DIR:backend/.local/keys}

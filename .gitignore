@@ -30,3 +30,6 @@ uploads/
 .vscode/*
 !.vscode/extensions.json
 .DS_Store
+
+# Local development data: uploads and the development signing key (OPS-04)
+backend/.local/
