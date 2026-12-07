@@ -183,7 +183,7 @@ Every table carries `user_id` (the owner) and every query filters on it (ADR 002
 
 | Table | Key columns | Constraints and notes |
 |---|---|---|
-| `audit_log` | `id`, `event_id` (unique), `occurred_at`, `actor_id`, `actor_label`, `action`, `target_type`, `target_id`, `ip`, `before JSONB`, `after JSONB`, `module` | Index (`occurred_at DESC`), (`actor_id`), (`target_type`, `target_id`); deleted after 2 years |
+| `audit_log` (built, ADM-02) | `id`, `event_id` (unique `audit_log_event_uq`), `occurred_at`, `actor_id`, `actor_label`, `action`, `target_type`, `target_id`, `ip`, `before JSONB`, `after JSONB`, `module` | Indexes `audit_log_occurred_idx` (`occurred_at DESC`), `audit_log_actor_idx`, `audit_log_target_idx` (`target_type`, `target_id`), `audit_log_action_idx`; deleted after 2 years by `admin.audit-retention` |
 | `site_settings` (S, V) | `key` (unique), `value JSONB` | Keys and their validation defined in code |
 
 ## 10. Open questions

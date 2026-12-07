@@ -205,7 +205,7 @@ subscribers raises `version`.
 | `identity.user.banned` | identity | forum, notification | Hide the member's pending content from the queue; stop their emails |
 | `identity.user.deletion-scheduled`, `identity.user.deleted` | identity | content, forum, journal, notification | Anonymise or delete the module's personal data |
 | `identity.export.ready` (sensitive) | identity | notification | Email with the download link of a data export |
-| `<module>.audit.recorded` (v1) | every module | admin | One audit-log entry. Payload: `actorId` (UUID, null for `system`), `actorLabel` (handle or `system`), `action` (`<aggregate>.<verb>`, e.g. `user.banned`), `targetType`, `targetId`, `ip` (or null), `before`, `after` (JSON objects without secrets, or null), `occurredAt`. Published with `AuditRecorder.record(module, AuditEntry)` in the business transaction |
+| `<module>.audit.recorded` (v1) | every module | admin (`admin.audit-log`: one insert, `event_id` unique) | One audit-log entry. Payload: `actorId` (UUID, null for `system`), `actorLabel` (handle or `system`), `action` (`<aggregate>.<verb>`, e.g. `user.banned`), `targetType`, `targetId`, `ip` (or null), `before`, `after` (JSON objects without secrets, or null), `occurredAt`. Published with `AuditRecorder.record(module, AuditEntry)` in the business transaction |
 | `content.post.published` | content | forum, notification | Create the post's Discussion thread; newsletter draft; notify series followers |
 | `content.post.unpublished`, `content.post.slug-changed` | content | forum | Lock or relink the Discussion thread |
 | `forum.reply.created` | forum | notification | Notify thread subscribers and mentioned members |
@@ -363,6 +363,7 @@ All with `@SchedulerLock(name = "<module>.<job>")`, idempotent and batched; a cr
 | `identity.signing-key-retire` | identity | hourly | Retires a rotated key after the last token it signed expired |
 | `content.publish-scheduled` | content | every minute | Publishes posts whose scheduled time passed |
 | `content.view-rollup` | content | hourly | Folds raw view counts into daily totals |
+| `admin.audit-retention` | admin | daily 04:15 UTC | Deletes audit-log rows older than 2 years (`platform.admin.audit-retention`, `P730D`), in batches of 1000 |
 | `notification.email-sender` | notification | every 10 s | Sends due email deliveries (outside any transaction), retries 1/5/30 min, then `FAILED` |
 | `notification.delivery-cleanup` | notification | daily 03:45 UTC | Deletes `SENT` email deliveries older than 90 days |
 | `notification.digests` | notification | daily 07:00 UTC, weekly Monday | Builds digest emails |

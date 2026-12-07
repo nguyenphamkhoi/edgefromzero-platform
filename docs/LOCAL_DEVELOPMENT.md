@@ -72,6 +72,8 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `MAIL_AUTH`, `MAIL_SSL` | `false` | `true` when the provider needs a login and TLS on connect (Resend, port 465) |
 | `MAIL_FROM` | `no-reply@edgefromzero.dev` | `From` address of every email |
 | `PLATFORM_NOTIFICATION_SENDER_INTERVAL` | `10000` | Milliseconds between two rounds of the email sender job; `0` switches it off |
+| `PLATFORM_ADMIN_AUDIT_RETENTION_CRON` | `0 15 4 * * *` | Daily purge of audit-log rows past retention; `-` switches it off |
+| `PLATFORM_ADMIN_AUDIT_RETENTION` | `P730D` | How long audit-log rows are kept (ISO-8601 duration) |
 | `PLATFORM_NOTIFICATION_DELIVERY_CLEANUP_CRON` | `0 45 3 * * *` | Daily clean-up of sent deliveries older than 90 days; `-` switches it off |
 | `APP_PUBLIC_URL` | `http://localhost:5183` | Public base URL used in links and emails |
 | `CAPTCHA_PROVIDER` | `none` | Bot check of anonymous forms (`platform.captcha.provider`): `none` accepts every request; a provider needs an adapter and its keys (ADR 0012, not built yet) |

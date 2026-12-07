@@ -36,7 +36,7 @@ without them (fakes, skipped deploy job, local checks).
 | 10 | IDN-01 Register | [IDN-01](IDN-01-register.md) | OPS-02, OPS-03, OPS-05, NTF-03 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 11 | IDN-10 Roles and permissions | [IDN-10](IDN-10-roles-and-permissions.md) | IDN-01, IDN-17 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 12 | IDN-02 Email verification | [IDN-02](IDN-02-email-verification.md) | IDN-01, IDN-10 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 13 | ADM-02 Audit log | [ADM-02](ADM-02-audit-log.md) | OPS-02, OPS-03, IDN-10 | `feat/phase-1/build` | Planned |
+| 13 | ADM-02 Audit log | [ADM-02](ADM-02-audit-log.md) | OPS-02, OPS-03, IDN-10 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 14 | IDN-03 Login | [IDN-03](IDN-03-login.md) | IDN-01, IDN-10, IDN-17 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 15 | IDN-04 Refresh rotation | [IDN-04](IDN-04-refresh-rotation.md) | IDN-03 | `feat/phase-1/build` | Planned |
 | 16 | IDN-05 Logout | [IDN-05](IDN-05-logout.md) | IDN-04 | `feat/phase-1/build` | Planned |
@@ -387,6 +387,8 @@ slice, in this order:
   other modules' ITs at the first Docker run.
 - IDN-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`EmailVerificationIT`,
   8 tests incl. the 8-thread single-winner verify); `npx --yes pnpm@9 test:e2e` (the verify-email stub case).
+- ADM-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=admin -Dit.requireDocker=true)` (`AuditLogIT` 4:
+  subscriber insert, duplicate delivery, contract error, retention; first run of `V202612070210__admin_audit_log.sql`).
 - IDN-03 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`LoginIT` 9, two
   `AttemptCountersIT` cases); `npx --yes pnpm@9 test:e2e` (login 401 stub case).
 - IDN-03 hand-overs: IDN-04 reuses `SessionStore`, `RefreshTokenSecret`, `RefreshCookie` and cleans up sessions unused
@@ -453,3 +455,8 @@ slice, in this order:
   before the check, `efz_refresh` HttpOnly cookie, `mfaRequired` branch behind the `MfaRequirement` port), migration
   `V202612071610` (`sessions`, `refresh_tokens`); identity 224 unit + boundary tests green, 43 ITs skipped; login page
   with safe `next` redirect, `Retry-After` in the 429 message; 62 Vitest tests green, build + bundle check green.
+- ADM-02 `Done (unverified: Testcontainers)`: built in a worktree, cherry-picked after IDN-03 (`api.ts` regenerated);
+  subscriber `admin.audit-log` on `*.audit.recorded` (secret keys filtered, `ON CONFLICT` on `event_id`),
+  `GET /api/v1/admin/audit-log` (`AUDIT_READ`), retention job (P730D, 04:15 UTC); admin 43 tests green, `AuditLogIT`
+  skipped; audit-log page in the admin chunk; combined frontend 67 Vitest tests green. `main` not fast-forwarded from
+  IDN-02 on: the session's permission check refused the push to `main` (asked the owner).
