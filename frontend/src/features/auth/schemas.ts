@@ -16,3 +16,10 @@ export const registerSchema = z.object({
 
 export type RegisterFormValues = z.input<typeof registerSchema>;
 export type RegisterFormData = z.output<typeof registerSchema>;
+
+export const resendVerificationSchema = z.object({
+  email: registerSchema.shape.email,
+});
+
+export type ResendVerificationFormValues = z.input<typeof resendVerificationSchema>;
+export type ResendVerificationFormData = z.output<typeof resendVerificationSchema>;

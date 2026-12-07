@@ -24,7 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AccountRegistrar {
 
-    static final Duration VERIFICATION_LIFETIME = Duration.ofHours(24);
+    public static final Duration VERIFICATION_LIFETIME = Duration.ofHours(24);
 
     private final AccountStore accounts;
     private final OneTimeTokenStore tokens;
@@ -73,7 +73,7 @@ public class AccountRegistrar {
                         account.id(),
                         account.email().value(),
                         account.displayName().value(),
-                        publicUrl + "/verify-email#token=" + issued.raw(),
+                        RegistrationEvents.verificationLink(publicUrl, issued.raw()),
                         issued.token().expiresAt()));
     }
 

@@ -10,7 +10,8 @@ public enum IdentityErrorCode implements ErrorCode {
     HANDLE_INVALID(HttpStatus.BAD_REQUEST),
     HANDLE_RESERVED(HttpStatus.BAD_REQUEST),
     PASSWORD_TOO_WEAK(HttpStatus.BAD_REQUEST),
-    HANDLE_TAKEN(HttpStatus.CONFLICT);
+    HANDLE_TAKEN(HttpStatus.CONFLICT),
+    TOKEN_INVALID(HttpStatus.BAD_REQUEST);
 
     private final HttpStatus status;
 

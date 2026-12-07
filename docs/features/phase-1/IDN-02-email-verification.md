@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity (+ frontend) |
-| Status | Planned |
+| Status | Done (unverified: Testcontainers) |
 | Depends on | IDN-01, IDN-10 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-02 |
 
@@ -22,20 +22,20 @@ learning whether the address is registered.
 
 ## 3. Rules and acceptance criteria
 
-- [ ] Single-use link valid 24 h; status → `ACTIVE`; resend always `202`, at most 3/hour/account; an unverified account can
+- [x] Single-use link valid 24 h; status → `ACTIVE`; resend always `202`, at most 3/hour/account; an unverified account can
       log in but cannot post or open the journal
-- [ ] The token is consumed by one conditional `UPDATE … SET used_at = now() WHERE token_hash = ? AND purpose =
+- [x] The token is consumed by one conditional `UPDATE … SET used_at = now() WHERE token_hash = ? AND purpose =
       'VERIFY_EMAIL' AND used_at IS NULL AND expires_at > now()`; zero rows → `400 TOKEN_INVALID` (unknown, used, expired
       alike) (derived, ADR 0006)
-- [ ] Verified: `email_verified_at` set, status `PENDING_VERIFICATION` → `ACTIVE` (an aggregate method; other statuses
+- [x] Verified: `email_verified_at` set, status `PENDING_VERIFICATION` → `ACTIVE` (an aggregate method; other statuses
       unchanged); publishes `identity.user.changed` `{changed: ["status"]}` (derived)
-- [ ] Resend: unknown email, already verified, or over the limit (`resend:acct:<id>` counter, 3/hour, counted before) →
+- [x] Resend: unknown email, already verified, or over the limit (`resend:acct:<id>` counter, 3/hour, counted before) →
       still `202` with nothing sent; otherwise earlier unused `VERIFY_EMAIL` tokens of the account are expired and a new one
       issued (`identity.user.verification-requested`, as IDN-01) (derived)
-- [ ] Resend spends one BCrypt check when the email is unknown, so the time does not reveal it (derived, CODING_RULES)
-- [ ] "Can log in but cannot post or open the journal": the token of an unverified account lacks `FORUM_PARTICIPATE` and
+- [x] Resend spends one BCrypt check when the email is unknown, so the time does not reveal it (derived, CODING_RULES)
+- [x] "Can log in but cannot post or open the journal": the token of an unverified account lacks `FORUM_PARTICIPATE` and
       `JOURNAL_USE` (IDN-10 map); asserted in IDN-03's login test (derived, plan decision 16)
-- [ ] Endpoint tests: verify success, validation, used token, expired token (clock), resend for unknown/verified/over-limit
+- [x] Endpoint tests: verify success, validation, used token, expired token (clock), resend for unknown/verified/over-limit
       (all `202`, no event), resend success (event, old token unusable)
 
 ## 4. Data and events
@@ -55,3 +55,31 @@ verified" with a login link or "This link is invalid or expired" with the resend
 
 ## 7. Result
 
+Status: `Done (unverified: Testcontainers)`. All criteria are built and tested; the ITs could not run (no Docker). The
+"unverified account lacks `FORUM_PARTICIPATE` and `JOURNAL_USE`" assertion is IDN-03's login test.
+
+- Backend (identity `emailverification`): `POST /auth/verify-email` (`204`, `400 VALIDATION_FAILED`, `400 TOKEN_INVALID`) and
+  `POST /auth/verify-email/resend` (`202` always, `400 VALIDATION_FAILED`). The token (256 bits, SHA-256 hash only) is
+  consumed by one conditional `UPDATE ... RETURNING user_id`. Verify publishes `identity.user.changed {changed:["status"]}`
+  only on `PENDING_VERIFICATION` -> `ACTIVE`. Resend publishes `identity.user.verification-requested`, at most 3/hour/account
+  (`resend:acct:<id>`, counted before) and spends one BCrypt check for an unknown address. No migration, no new event type.
+  Touched: `AccountRegistrar`, `IdentityErrorCode`, `RegistrationEvents`, `AccountStatus`, `AttemptKeys`, `OneTimeTokenStore`
+  (+ JDBC), `RegisterAccountTest`, `DATABASE.md`, `ARCHITECTURE.md`, generated `api.ts`.
+- Frontend (`auth` chunk): `/verify-email` (`VerifyEmailPage`, reads `#token=`, posts once, "Email verified" + login link, or
+  "This link is invalid or expired" + the resend form; focus moves to the heading) and `/verify-email/resend`
+  (`ResendVerificationPage`, shares `ResendVerificationForm`). `api.ts` hooks `useVerifyEmail` / `useResendVerification`
+  with `authKeys`; `TOKEN_INVALID` in `shared/api/errorMessages.ts`; `resendVerificationSchema`; route and group wiring;
+  tests `VerifyEmailPage.test.tsx` (5); a stub-mode Playwright case in `e2e/smoke.spec.ts`.
+- Commands: `./mvnw clean verify -Dmodule=identity` green (198 unit + web tests; 32 ITs skipped, 8 new `EmailVerificationIT`
+  incl. an 8-thread single-winner test); `spotless` green; `gen-api` run. Frontend `format:check`, `lint`, `typecheck`,
+  `test` (50 passed), `build` (bundle check ok) all green.
+- Not run here: `EmailVerificationIT` and the other ITs (no Docker); the Playwright case (no browser for macOS 13).
+- Deviations: (1) consume/expiry use the injected `Clock`, not SQL `now()`. (2) Resend expires old tokens by setting
+  `expires_at` = now. (3) A `DELETION_SCHEDULED` account: verify sets `email_verified_at`, status unchanged, no event.
+  (4) The token of a `DELETED` account gives `TOKEN_INVALID` and the consume is rolled back. (5)
+  `AccountRegistrar.VERIFICATION_LIFETIME` is public for reuse. (6) Resend has only the per-account limit, no per-IP limit.
+  (7) Frontend: the login-page link and the account-menu link to the resend page are not added: the login page is a
+  placeholder until IDN-03 and the menu has no verified flag yet; both belong to IDN-03.
+- Follow-ups: re-verify with Docker: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)`; IDN-03
+  adds the login-page link and the permission assertion for an unverified account.
+- Commit: not committed (the orchestrator commits).

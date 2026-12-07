@@ -20,6 +20,7 @@ const messages: Record<string, string> = {
   HANDLE_RESERVED: 'That handle is reserved. Please choose another.',
   HANDLE_TAKEN: 'That handle is already taken. Please choose another.',
   PASSWORD_TOO_WEAK: 'That password is too common or too weak. Please choose another.',
+  TOKEN_INVALID: 'This link is invalid or expired.',
   TOO_MANY_REQUESTS: 'Too many attempts. Please wait a moment and try again.',
 };
 

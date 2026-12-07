@@ -1,3 +1,5 @@
 import type { components } from '../../shared/types/api';
 
 export type RegisterRequest = components['schemas']['RegisterRequest'];
+export type VerifyEmailRequest = components['schemas']['VerifyEmailRequest'];
+export type ResendVerificationRequest = components['schemas']['ResendVerificationRequest'];

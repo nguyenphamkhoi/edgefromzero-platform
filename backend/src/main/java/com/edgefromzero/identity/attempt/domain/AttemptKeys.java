@@ -8,4 +8,8 @@ public final class AttemptKeys {
     public static String registerByIp(String ip) {
         return "register:ip:" + ip;
     }
+
+    public static String resendVerificationByAccount(java.util.UUID accountId) {
+        return "resend:acct:" + accountId;
+    }
 }

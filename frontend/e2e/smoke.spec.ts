@@ -27,6 +27,14 @@ test('an unknown address shows the 404 page', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Back to the home page' })).toBeVisible();
 });
 
+test('the verify-email page shows Email verified after a 204', async ({ page }) => {
+  test.skip(live, 'stub mode only: the live backend has no known token');
+  await page.route('**/api/v1/auth/verify-email', (route) => route.fulfill({ status: 204 }));
+  await page.goto('/verify-email#token=abc123');
+  await expect(page).toHaveTitle('Verify your email · EdgeFromZero');
+  await expect(page.getByRole('heading', { name: 'Email verified' })).toBeVisible();
+});
+
 test('the register page shows the check-your-email panel after a 202', async ({ page }) => {
   test.skip(live, 'stub mode only: the live backend would send a real email');
   await page.route('**/api/v1/auth/register', (route) => route.fulfill({ status: 202 }));

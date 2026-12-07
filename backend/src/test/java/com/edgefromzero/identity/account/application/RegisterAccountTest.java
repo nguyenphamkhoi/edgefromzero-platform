@@ -25,6 +25,7 @@ import com.edgefromzero.identity.account.domain.PasswordPolicy;
 import com.edgefromzero.identity.account.domain.Role;
 import com.edgefromzero.identity.attempt.application.AttemptCounters;
 import com.edgefromzero.identity.attempt.domain.AttemptState;
+import com.edgefromzero.identity.onetimetoken.FakeOneTimeTokens;
 import com.edgefromzero.identity.onetimetoken.application.OneTimeTokenStore;
 import com.edgefromzero.identity.onetimetoken.domain.OneTimeToken;
 import com.edgefromzero.identity.onetimetoken.domain.TokenPurpose;
@@ -50,7 +51,8 @@ class RegisterAccountTest {
 
     private final Map<String, AttemptState> attempts = new HashMap<>();
     private final FakeAccounts accounts = new FakeAccounts();
-    private final List<OneTimeToken> savedTokens = new ArrayList<>();
+    private final FakeOneTimeTokens fakeTokens = new FakeOneTimeTokens();
+    private final List<OneTimeToken> savedTokens = fakeTokens.tokens;
     private final OutboxPublisher outbox = mock(OutboxPublisher.class);
     private final CaptchaVerifier captcha = mock(CaptchaVerifier.class);
     private final List<String> hashed = new ArrayList<>();
@@ -60,7 +62,7 @@ class RegisterAccountTest {
     void setUp() {
         AttemptCounters counters = (key, window, now) -> attempts.merge(
                 key, new AttemptState(1, now), (old, ignored) -> new AttemptState(old.count() + 1, old.windowStart()));
-        OneTimeTokenStore tokens = savedTokens::add;
+        OneTimeTokenStore tokens = fakeTokens;
         var clock = Clock.fixed(NOW, ZoneOffset.UTC);
         var registrar = new AccountRegistrar(accounts, tokens, outbox, clock, PUBLIC_URL + "/");
         PasswordHasher hasher = raw -> {

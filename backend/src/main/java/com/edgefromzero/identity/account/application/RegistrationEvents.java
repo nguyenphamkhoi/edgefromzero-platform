@@ -12,6 +12,12 @@ public final class RegistrationEvents {
 
     private RegistrationEvents() {}
 
+    /** The link of a verification email; the token travels in the fragment, so no server log or Referer holds it. */
+    public static String verificationLink(String publicUrl, String rawToken) {
+        var base = publicUrl.endsWith("/") ? publicUrl.substring(0, publicUrl.length() - 1) : publicUrl;
+        return base + "/verify-email#token=" + rawToken;
+    }
+
     /** Ids only (no subscriber in Phase 1). */
     public record UserRegistered(UUID userId, String handle) {}
 
