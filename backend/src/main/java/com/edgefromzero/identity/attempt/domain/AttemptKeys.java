@@ -18,6 +18,10 @@ public final class AttemptKeys {
         return "resend:acct:" + accountId;
     }
 
+    public static String resetByAccount(java.util.UUID accountId) {
+        return "reset:acct:" + accountId;
+    }
+
     /** {@code email} is the normalised (trimmed, lower-cased) address; only its SHA-256 goes into the key. */
     public static String loginByAccount(String email) {
         try {

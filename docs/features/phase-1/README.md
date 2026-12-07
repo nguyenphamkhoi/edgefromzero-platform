@@ -40,7 +40,7 @@ without them (fakes, skipped deploy job, local checks).
 | 14 | IDN-03 Login | [IDN-03](IDN-03-login.md) | IDN-01, IDN-10, IDN-17 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 15 | IDN-04 Refresh rotation | [IDN-04](IDN-04-refresh-rotation.md) | IDN-03 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 16 | IDN-05 Logout | [IDN-05](IDN-05-logout.md) | IDN-04 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 17 | IDN-06 Forgot and reset password (+ bootstrap Administrator) | [IDN-06](IDN-06-forgot-and-reset-password.md) | IDN-04, IDN-10, NTF-03 | `feat/phase-1/build` | Planned |
+| 17 | IDN-06 Forgot and reset password (+ bootstrap Administrator) | [IDN-06](IDN-06-forgot-and-reset-password.md) | IDN-04, IDN-10, NTF-03 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 18 | IDN-07 Change password and email | [IDN-07](IDN-07-change-password-and-email.md) | IDN-04, NTF-03 | `feat/phase-1/build` | Planned |
 | 19 | IDN-09 Two-factor (TOTP) | [IDN-09](IDN-09-two-factor-totp.md) | IDN-03, IDN-10 | `feat/phase-1/build` | Planned |
 | 20 | IDN-08 OAuth login (Google, GitHub) | [IDN-08](IDN-08-oauth-login.md) | IDN-03, IDN-09 | `feat/phase-1/build` | Planned |
@@ -396,6 +396,10 @@ slice, in this order:
 - IDN-05 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`LogoutIT` 4).
   Hand-overs: IDN-14 adds `GET` and `DELETE /{id}` to `MySessionsController`; IDN-07 extends the `/account/security`
   page; the "Log out" menu lives only in `PublicLayout` (account and admin layouts have no header menu yet).
+- IDN-06 re-verify: `-Dmodule=identity` and `-Dmodule=notification` with `-Dit.requireDocker=true` (`PasswordResetIT` 8,
+  `BootstrapAdministratorIT` 1, 4 new `RegistrationEmailSubscribersIT` cases). The bootstrap runs on
+  `ApplicationReadyEvent` in every Spring context: harmless while `BOOTSTRAP_ADMIN_EMAIL` is empty in tests; it re-issues
+  the invitation while no live Administrator exists even if the account has a password (spec wording, kept).
 - IDN-03 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`LoginIT` 9, two
   `AttemptCountersIT` cases); `npx --yes pnpm@9 test:e2e` (login 401 stub case).
 - IDN-04 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`RefreshIT` 7: rotation, race,
@@ -485,3 +489,8 @@ slice, in this order:
 - IDN-05 `Done (unverified: Testcontainers)`: `POST /api/v1/auth/logout` (public, always `204`, clears the cookie),
   `DELETE /api/v1/me/sessions` (audit `session.all-revoked`); shared `queryClient`, `forgetSession()`, `/account/security`
   page with "Log out everywhere"; identity 287 unit + web tests green, 58 ITs skipped; 93 Vitest tests green.
+- IDN-06 `Done (unverified: Testcontainers)`: `POST /api/v1/auth/password/forgot` (always `202`), `/password/reset`,
+  `/invitation/accept` (single-use token, sessions revoked, account activated), bootstrap Administrator from
+  `BOOTSTRAP_ADMIN_EMAIL` (7-day invitation, audit `user.bootstrapped`), new event `identity.user.invited` (sensitive),
+  notification subscribers `password-reset-email` and `invitation-email`; identity 321 unit + web tests green, ITs
+  skipped; forgot, reset, accept-invitation pages and the login page link; 101 Vitest tests green.

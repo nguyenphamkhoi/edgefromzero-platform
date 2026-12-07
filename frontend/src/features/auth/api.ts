@@ -2,10 +2,13 @@ import { useMutation } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
 import { useAuthStore } from '../../shared/auth/authStore';
 import type {
+  AcceptInvitationRequest,
+  ForgotPasswordRequest,
   LoginRequest,
   LoginResponse,
   RegisterRequest,
   ResendVerificationRequest,
+  ResetPasswordRequest,
   VerifyEmailRequest,
 } from './types';
 
@@ -15,6 +18,9 @@ export const authKeys = {
   register: () => [...authKeys.all, 'register'] as const,
   verifyEmail: () => [...authKeys.all, 'verify-email'] as const,
   resendVerification: () => [...authKeys.all, 'resend-verification'] as const,
+  forgotPassword: () => [...authKeys.all, 'forgot-password'] as const,
+  resetPassword: () => [...authKeys.all, 'reset-password'] as const,
+  acceptInvitation: () => [...authKeys.all, 'accept-invitation'] as const,
 };
 
 /**
@@ -48,6 +54,36 @@ export function useVerifyEmail() {
     mutationKey: authKeys.verifyEmail(),
     mutationFn: async (request: VerifyEmailRequest): Promise<void> => {
       await apiClient.post('/api/v1/auth/verify-email', request);
+    },
+  });
+}
+
+/** `POST /api/v1/auth/password/forgot` answers 202 whether or not the address has an account. */
+export function useForgotPassword() {
+  return useMutation({
+    mutationKey: authKeys.forgotPassword(),
+    mutationFn: async (request: ForgotPasswordRequest): Promise<void> => {
+      await apiClient.post('/api/v1/auth/password/forgot', request);
+    },
+  });
+}
+
+/** `POST /api/v1/auth/password/reset` answers 204; `400 TOKEN_INVALID` or `400 PASSWORD_TOO_WEAK` otherwise. */
+export function useResetPassword() {
+  return useMutation({
+    mutationKey: authKeys.resetPassword(),
+    mutationFn: async (request: ResetPasswordRequest): Promise<void> => {
+      await apiClient.post('/api/v1/auth/password/reset', request);
+    },
+  });
+}
+
+/** `POST /api/v1/auth/invitation/accept` answers 204; the same errors as the reset. */
+export function useAcceptInvitation() {
+  return useMutation({
+    mutationKey: authKeys.acceptInvitation(),
+    mutationFn: async (request: AcceptInvitationRequest): Promise<void> => {
+      await apiClient.post('/api/v1/auth/invitation/accept', request);
     },
   });
 }

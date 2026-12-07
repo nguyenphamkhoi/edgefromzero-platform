@@ -200,12 +200,13 @@ subscribers raises `version`.
 | `identity.user.registered` (v1) | identity | none in Phase 1 | A guest registered. Payload: `userId`, `handle` (no welcome email, plan decision 34) |
 | `identity.user.verification-requested` (sensitive, v1) | identity | notification (`notification.registration-verification-email`: `sendNow` of `ACCOUNT_VERIFY_EMAIL`) | Email with the verification link. Payload: `userId`, `email`, `displayName`, `link` (`APP_PUBLIC_URL/verify-email#token=<raw>`), `expiresAt`; published by IDN-01 on registration and by IDN-02 on a resend |
 | `identity.user.registration-repeated` (sensitive, v1) | identity | notification (`notification.registration-repeated-email`: `sendNow` of `ACCOUNT_ALREADY_REGISTERED`) | "You already have an account" email, sent when a registration names an address that has an account. Payload: `userId` (the existing account), `email`, `displayName` |
-| `identity.user.password-reset-requested` (sensitive) | identity | notification | Email with the reset link |
+| `identity.user.password-reset-requested` (sensitive, v1) | identity | notification (`notification.password-reset-email`: `sendNow` of `ACCOUNT_RESET_PASSWORD`) | Email with the reset link. Payload: `userId`, `email`, `displayName`, `link` (`APP_PUBLIC_URL/reset-password#token=<raw>`), `expiresAt` (30 minutes); published by IDN-06 |
+| `identity.user.invited` (sensitive, v1) | identity | notification (`notification.invitation-email`: `sendNow` of `ACCOUNT_INVITATION`) | Email with the set-password link of the bootstrap Administrator. Payload: `userId`, `email`, `link` (`APP_PUBLIC_URL/accept-invitation#token=<raw>`), `expiresAt` (7 days); published by IDN-06 at start-up |
 | `identity.user.changed` (v1) | identity | forum (Phase 2) | Display name, handle, avatar, roles, trust level, mute or ban changed (cache eviction, mute enforcement). Payload: `userId`, `changed` (names of what changed, for example `["roles"]`); published by IDN-10 on a role change (`["roles"]`) by IDN-11 on a profile change (`["displayName","handle","bio","websiteUrl","timeZone","avatar"]`, only the names that changed; one event per request) and by IDN-02 when an address is verified and the status becomes `ACTIVE` (`["status"]`) |
 | `identity.user.banned` | identity | forum, notification | Hide the member's pending content from the queue; stop their emails |
 | `identity.user.deletion-scheduled`, `identity.user.deleted` | identity | content, forum, journal, notification | Anonymise or delete the module's personal data |
 | `identity.export.ready` (sensitive) | identity | notification | Email with the download link of a data export |
-| `<module>.audit.recorded` (v1) | every module | admin (`admin.audit-log`: one insert, `event_id` unique) | One audit-log entry. Payload: `actorId` (UUID, null for `system`), `actorLabel` (handle or `system`), `action` (`<aggregate>.<verb>`, e.g. `user.banned`), `targetType`, `targetId`, `ip` (or null), `before`, `after` (JSON objects without secrets, or null), `occurredAt`. Published with `AuditRecorder.record(module, AuditEntry)` in the business transaction. IDN-04 adds the action `session.token-reused` (actor `system`, target `user`/id, `after {sessionId}`) |
+| `<module>.audit.recorded` (v1) | every module | admin (`admin.audit-log`: one insert, `event_id` unique) | One audit-log entry. Payload: `actorId` (UUID, null for `system`), `actorLabel` (handle or `system`), `action` (`<aggregate>.<verb>`, e.g. `user.banned`), `targetType`, `targetId`, `ip` (or null), `before`, `after` (JSON objects without secrets, or null), `occurredAt`. Published with `AuditRecorder.record(module, AuditEntry)` in the business transaction. IDN-04 adds the action `session.token-reused` (actor `system`, target `user`/id, `after {sessionId}`); IDN-06 adds `user.password-reset` and `user.invitation-accepted` (actor = the account, `after {status}`) and `user.bootstrapped` (actor `system`, `after {roles, existingAccount}`) |
 | `content.post.published` | content | forum, notification | Create the post's Discussion thread; newsletter draft; notify series followers |
 | `content.post.unpublished`, `content.post.slug-changed` | content | forum | Lock or relink the Discussion thread |
 | `forum.reply.created` | forum | notification | Notify thread subscribers and mentioned members |
@@ -229,8 +230,8 @@ subscribers raises `version`.
   Stored as a SHA-256 hash in `identity.refresh_tokens`; a session is a token family. Rotation is single use under a row
   lock; a reuse within 10 seconds of the rotation is a race (`401`, nothing revoked), later the whole family is revoked
   (`401 TOKEN_REUSED`) ([ADR 0006](adr/0006-sessions-and-rate-limits-in-postgresql.md)).
-- **Single-use tokens** (email verification 24 h, password reset 30 min, data export download 24 h, newsletter
-  confirmation 7 days): 256 random bits, SHA-256 hash stored with an expiry.
+- **Single-use tokens** (email verification 24 h, password reset 30 min, invitation 7 days, data export download 24 h,
+  newsletter confirmation 7 days): 256 random bits, SHA-256 hash stored with an expiry.
 - **Passwords:** BCrypt; at least 10 characters, checked against a list of 10 000 common passwords shipped as a resource.
 
 ### 7.2 Flows

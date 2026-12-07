@@ -26,6 +26,27 @@ export const loginSchema = z.object({
 export type LoginFormValues = z.input<typeof loginSchema>;
 export type LoginFormData = z.output<typeof loginSchema>;
 
+export const forgotPasswordSchema = z.object({
+  email: registerSchema.shape.email,
+});
+
+export type ForgotPasswordFormValues = z.input<typeof forgotPasswordSchema>;
+export type ForgotPasswordFormData = z.output<typeof forgotPasswordSchema>;
+
+/** A new password typed twice (reset and invitation); the policy limits mirror the backend (10 to 128). */
+export const setPasswordSchema = z
+  .object({
+    password: registerSchema.shape.password,
+    confirm: z.string().min(1, 'Type the password again.'),
+  })
+  .refine((values) => values.password === values.confirm, {
+    path: ['confirm'],
+    message: 'The two passwords do not match.',
+  });
+
+export type SetPasswordFormValues = z.input<typeof setPasswordSchema>;
+export type SetPasswordFormData = z.output<typeof setPasswordSchema>;
+
 export const resendVerificationSchema = z.object({
   email: registerSchema.shape.email,
 });

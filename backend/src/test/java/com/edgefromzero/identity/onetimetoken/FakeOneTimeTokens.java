@@ -41,6 +41,11 @@ public final class FakeOneTimeTokens implements OneTimeTokenStore {
     }
 
     @Override
+    public boolean hasUsable(UUID userId, TokenPurpose purpose, Instant now) {
+        return tokens.stream().anyMatch(t -> t.userId().equals(userId) && t.purpose() == purpose && t.isUsableAt(now));
+    }
+
+    @Override
     public void expireUnused(UUID userId, TokenPurpose purpose, Instant now) {
         for (var i = 0; i < tokens.size(); i++) {
             var t = tokens.get(i);

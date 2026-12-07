@@ -111,6 +111,8 @@ export function LoginPage() {
       <Typography.Paragraph style={{ marginTop: 16 }}>
         No account yet? <Link to="/register">Register</Link>
         <br />
+        <Link to="/forgot-password">Forgot password?</Link>
+        <br />
         <Link to="/verify-email/resend">Send a new verification link</Link>
       </Typography.Paragraph>
     </div>

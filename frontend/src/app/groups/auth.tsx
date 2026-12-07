@@ -1,10 +1,23 @@
+import { ForgotPasswordPage } from '../../features/auth/pages/ForgotPasswordPage';
 import { LoginPage } from '../../features/auth/pages/LoginPage';
 import { RegisterPage } from '../../features/auth/pages/RegisterPage';
 import { ResendVerificationPage } from '../../features/auth/pages/ResendVerificationPage';
+import { AcceptInvitationPage, ResetPasswordPage } from '../../features/auth/pages/SetPasswordPage';
 import { VerifyEmailPage } from '../../features/auth/pages/VerifyEmailPage';
 
-// Route group `auth`: login, registration, verification pages; password reset joins here.
-export default function AuthGroup({ page }: { page: 'login' | 'register' | 'verify-email' | 'resend-verification' }) {
+// Route group `auth`: login, registration, verification, password reset and invitation pages.
+export default function AuthGroup({
+  page,
+}: {
+  page:
+    | 'login'
+    | 'register'
+    | 'verify-email'
+    | 'resend-verification'
+    | 'forgot-password'
+    | 'reset-password'
+    | 'accept-invitation';
+}) {
   switch (page) {
     case 'login':
       return <LoginPage />;
@@ -14,5 +27,11 @@ export default function AuthGroup({ page }: { page: 'login' | 'register' | 'veri
       return <VerifyEmailPage />;
     case 'resend-verification':
       return <ResendVerificationPage />;
+    case 'forgot-password':
+      return <ForgotPasswordPage />;
+    case 'reset-password':
+      return <ResetPasswordPage />;
+    case 'accept-invitation':
+      return <AcceptInvitationPage />;
   }
 }

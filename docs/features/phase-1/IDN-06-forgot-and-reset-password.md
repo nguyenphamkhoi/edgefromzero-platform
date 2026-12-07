@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity (+ notification subscriber, + frontend) |
-| Status | Planned |
+| Status | Done (unverified: Testcontainers) |
 | Depends on | IDN-04, IDN-10, NTF-03 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-06; OPS-04 (bootstrap Administrator, plan decision 12) |
 
@@ -70,3 +70,34 @@ form, then to `/login`). "Forgot password?" link on the login page.
 
 ## 7. Result
 
+- Backend (identity): `passwordreset` (`ForgotPassword` counts `reset:acct:<id>` 3/hour before the work, always `202`,
+  one BCrypt check for an unknown address or an over-limit account; `ResetIssuer` expires old links, saves a
+  `RESET_PASSWORD` token and publishes the sensitive `identity.user.password-reset-requested`; `SetPassword` checks the
+  password policy and hashes outside any transaction, then `PasswordSetter` in one transaction consumes the token, upserts
+  the credential, activates a pending account (and publishes `identity.user.changed ["status"]`), revokes every session
+  (`RefreshTokenStore.revokeAllSessions`), clears `login:acct:<hash>` and audits; `PasswordResetController` with
+  `/password/forgot`, `/password/reset`, `/invitation/accept`). `bootstrap` (`BootstrapAdministrator` runs in one
+  transaction from `BootstrapRunner` on `ApplicationReadyEvent`, only while no live ADMIN exists; creates `efz_admin` or
+  adds ADMIN to the live account with the address; issues one 7-day `INVITATION` unless a live one exists; sensitive
+  `identity.user.invited`; audit `user.bootstrapped`). Small changes elsewhere: `OneTimeTokenStore.hasUsable`,
+  `AccountStore.insert` accepts a null hash (no credential), `AttemptKeys.resetByAccount`.
+- Notification: two more subscribers in `RegistrationEmailSubscribers` (`notification.password-reset-email`,
+  `notification.invitation-email`), `sendNow` of `ACCOUNT_RESET_PASSWORD` and `ACCOUNT_INVITATION`; the lifetimes in the
+  email are computed from `expiresAt`.
+- Frontend: `/forgot-password`, `/reset-password`, `/accept-invitation` (`ForgotPasswordPage`, `ResetPasswordPage`,
+  `AcceptInvitationPage` over one `SetPasswordPage`; token from the fragment, password typed twice, success panel with a
+  link to `/login`), "Forgot password?" on the login page, `tokenFromHash` shared with the verify page.
+- Variable: `BOOTSTRAP_ADMIN_EMAIL` (`platform.identity.bootstrap-admin-email`) in `application.yml`, LOCAL_DEVELOPMENT.md,
+  `deploy/prod/.env.example` and `compose.prod.yml` (`check-env-example.sh` passes). Waiting row W10 already exists.
+- Tests: identity unit tests `PasswordResetTest` (forgot known/unknown/deleted/over-limit/other account/invalid, reset
+  success/active/OAuth-only/used/expired/other purpose/weak/deleted, invitation accept/other purpose/twice), `PasswordResetControllerTest`
+  (web slice, the five cases per endpoint), `BootstrapAdministratorTest` (empty, second start, existing ADMIN, existing
+  member, live invitation, blank); ITs written and skipped without Docker: `PasswordResetIT` 8, `BootstrapAdministratorIT` 1,
+  and 4 more in `RegistrationEmailSubscribersIT` (duplicate delivery sends once). Frontend `PasswordResetPages.test.tsx` 8.
+- Deviations: (1) subscriber names `notification.password-reset-email` and `notification.invitation-email` instead of the
+  spec's single `notification.account-email`, following the one-name-per-event convention of IDN-01. (2) The accepted
+  invitation writes the audit action `user.invitation-accepted` (the spec names only `user.password-reset`). (3) The
+  bootstrap failure is logged and does not stop the start. (4) Accept shows a success panel with a link to `/login`
+  instead of redirecting at once. (5) No concurrency test for two parallel resets (the token is consumed by one
+  conditional `UPDATE`, as in IDN-02).
+- Unverified: the Testcontainers ITs could not run (no Docker on this machine).

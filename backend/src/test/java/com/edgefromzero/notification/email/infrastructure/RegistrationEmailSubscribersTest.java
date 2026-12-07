@@ -84,4 +84,48 @@ class RegistrationEmailSubscribersTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageNotContaining("ada@example.test");
     }
+
+    @Test
+    void onPasswordResetRequested_payload_sendsResetTemplateWithLinkAndMinutes() throws Exception {
+        var json = "{\"userId\":\"" + USER
+                + "\",\"email\":\"ada@example.test\",\"displayName\":\"Ada\","
+                + "\"link\":\"https://beta.example.test/reset-password#token=abc\",\"expiresAt\":\"2026-12-07T10:30:00Z\"}";
+
+        subscribers.onPasswordResetRequested(event("identity.user.password-reset-requested", json));
+
+        verify(emails)
+                .sendNow(
+                        "ada@example.test",
+                        USER,
+                        "ACCOUNT_RESET_PASSWORD",
+                        Map.of(
+                                "displayName", "Ada",
+                                "link", "https://beta.example.test/reset-password#token=abc",
+                                "expiresInMinutes", 30L));
+    }
+
+    @Test
+    void onInvited_payload_sendsInvitationTemplateWithLinkAndDays() throws Exception {
+        var json = "{\"userId\":\"" + USER
+                + "\",\"email\":\"admin@example.test\","
+                + "\"link\":\"https://beta.example.test/accept-invitation#token=abc\",\"expiresAt\":\"2026-12-14T10:00:00Z\"}";
+
+        subscribers.onInvited(event("identity.user.invited", json));
+
+        verify(emails)
+                .sendNow(
+                        "admin@example.test",
+                        USER,
+                        "ACCOUNT_INVITATION",
+                        Map.of("link", "https://beta.example.test/accept-invitation#token=abc", "expiresInDays", 7L));
+    }
+
+    @Test
+    void onInvited_unreadablePayload_failsWithoutLeakingTheAddress() throws Exception {
+        var event = event("identity.user.invited", "{\"userId\":\"not-a-uuid\",\"email\":\"ada@example.test\"}");
+
+        assertThatThrownBy(() -> subscribers.onInvited(event))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageNotContaining("ada@example.test");
+    }
 }

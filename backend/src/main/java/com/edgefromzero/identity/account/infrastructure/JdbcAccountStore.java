@@ -62,11 +62,13 @@ class JdbcAccountStore implements AccountStore {
                     role.name(),
                     now);
         }
-        jdbc.update(
-                "INSERT INTO identity.credentials (user_id, password_hash, changed_at) VALUES (?, ?, ?)",
-                account.id(),
-                passwordHash,
-                now);
+        if (passwordHash != null) {
+            jdbc.update(
+                    "INSERT INTO identity.credentials (user_id, password_hash, changed_at) VALUES (?, ?, ?)",
+                    account.id(),
+                    passwordHash,
+                    now);
+        }
     }
 
     private static AccountConflictException.Field fieldOf(DuplicateKeyException duplicate) {

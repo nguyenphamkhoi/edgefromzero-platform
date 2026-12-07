@@ -76,6 +76,7 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `PLATFORM_ADMIN_AUDIT_RETENTION` | `P730D` | How long audit-log rows are kept (ISO-8601 duration) |
 | `PLATFORM_NOTIFICATION_DELIVERY_CLEANUP_CRON` | `0 45 3 * * *` | Daily clean-up of sent deliveries older than 90 days; `-` switches it off |
 | `APP_PUBLIC_URL` | `http://localhost:5183` | Public base URL used in links and emails |
+| `BOOTSTRAP_ADMIN_EMAIL` | empty | Address of the first Administrator (`platform.identity.bootstrap-admin-email`, IDN-06). Used only while no live account holds ADMIN; creates the account `efz_admin` and an invitation link valid 7 days (`/accept-invitation`), sent by email. Empty switches it off |
 | `CAPTCHA_PROVIDER` | `none` | Bot check of anonymous forms (`platform.captcha.provider`): `none` accepts every request; a provider needs an adapter and its keys (ADR 0012, not built yet) |
 | `FILE_STORAGE_ROOT` | `./.local/uploads` | Root of uploaded files (`platform.storage.root`), relative to `backend/`; `public/` is served at `/media`, `private/` never (ignored by git) |
 | `TRUSTED_PROXY_HEADER` | empty | Header that carries the client IP behind a proxy (`CF-Connecting-IP` in production); empty uses the socket address. Never set it where clients reach the app directly |
@@ -89,9 +90,10 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `PLATFORM_EVENTS_CLEANUP_CRON` | `0 30 3 * * *` | Daily event clean-up; `-` switches it off |
 
 `backend/.local/` is ignored by git. The development signing key `dev-1` is generated on first start into
-`backend/.local/keys/` (local profile only; any other profile stops the start when the file is missing). Planned for later
-features: the first Administrator comes from `BOOTSTRAP_ADMIN_EMAIL` with an invitation email
-(IDN-06).
+`backend/.local/keys/` (local profile only; any other profile stops the start when the file is missing). The first
+Administrator comes from `BOOTSTRAP_ADMIN_EMAIL` (see the table): at the start, while no Administrator exists, the app
+creates the account `efz_admin` (or adds ADMIN to the live account with that address) and emails an invitation link;
+Mailpit shows it locally.
 
 ## Production stack locally
 

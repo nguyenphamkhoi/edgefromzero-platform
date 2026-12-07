@@ -5,17 +5,13 @@ import { ApiError } from '../../../shared/api/ApiError';
 import { errorMessage } from '../../../shared/api/errorMessages';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
 import { useVerifyEmail } from '../api';
+import { tokenFromHash } from '../tokenFromHash';
 import { ResendVerificationForm } from './ResendVerificationPage';
-
-/** The emailed link is `/verify-email#token=<token>`: the fragment never reaches a server log. */
-function tokenFrom(hash: string): string {
-  return new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash).get('token') ?? '';
-}
 
 export function VerifyEmailPage() {
   usePageTitle('Verify your email');
   const { hash } = useLocation();
-  const token = tokenFrom(hash);
+  const token = tokenFromHash(hash);
   const verify = useVerifyEmail();
   const { mutate } = verify;
   const sent = useRef(false);

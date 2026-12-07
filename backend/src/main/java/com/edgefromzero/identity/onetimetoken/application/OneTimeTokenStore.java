@@ -19,4 +19,7 @@ public interface OneTimeTokenStore {
 
     /** Expires the account's unused tokens of this purpose, so an older link stops working. */
     void expireUnused(UUID userId, TokenPurpose purpose, Instant now);
+
+    /** Whether the account holds an unused, unexpired token of this purpose. */
+    boolean hasUsable(UUID userId, TokenPurpose purpose, Instant now);
 }
