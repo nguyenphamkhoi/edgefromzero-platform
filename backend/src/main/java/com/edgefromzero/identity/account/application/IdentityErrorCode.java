@@ -14,7 +14,11 @@ public enum IdentityErrorCode implements ErrorCode {
     TOKEN_INVALID(HttpStatus.BAD_REQUEST),
     INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED),
     REFRESH_TOKEN_INVALID(HttpStatus.UNAUTHORIZED),
-    TOKEN_REUSED(HttpStatus.UNAUTHORIZED);
+    TOKEN_REUSED(HttpStatus.UNAUTHORIZED),
+    CURRENT_PASSWORD_INVALID(HttpStatus.BAD_REQUEST),
+    PASSWORD_NOT_SET(HttpStatus.CONFLICT),
+    EMAIL_UNCHANGED(HttpStatus.BAD_REQUEST),
+    EMAIL_TAKEN(HttpStatus.CONFLICT);
 
     private final HttpStatus status;
 

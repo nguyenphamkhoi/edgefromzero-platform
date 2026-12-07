@@ -49,6 +49,21 @@ class JdbcOneTimeTokenStore implements OneTimeTokenStore {
     }
 
     @Override
+    public Optional<Consumed> consumeWithData(String tokenHash, TokenPurpose purpose, Instant now) {
+        return jdbc
+                .query(
+                        "UPDATE identity.one_time_tokens SET used_at = ? WHERE token_hash = ? AND purpose = ?"
+                                + " AND used_at IS NULL AND expires_at > ? RETURNING user_id, data::text AS data",
+                        (rs, row) -> new Consumed(rs.getObject("user_id", UUID.class), rs.getString("data")),
+                        Timestamp.from(now),
+                        tokenHash,
+                        purpose.name(),
+                        Timestamp.from(now))
+                .stream()
+                .findFirst();
+    }
+
+    @Override
     public boolean hasUsable(UUID userId, TokenPurpose purpose, Instant now) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
                 "SELECT EXISTS (SELECT 1 FROM identity.one_time_tokens WHERE user_id = ? AND purpose = ?"

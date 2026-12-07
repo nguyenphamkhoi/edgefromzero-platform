@@ -17,6 +17,12 @@ public interface OneTimeTokenStore {
      */
     Optional<UUID> consume(String tokenHash, TokenPurpose purpose, Instant now);
 
+    /** A consumed token's account and its {@code data} (JSON text, null when the token has none). */
+    record Consumed(UUID userId, String dataJson) {}
+
+    /** Like {@link #consume}, and returns the token's {@code data} as well. */
+    Optional<Consumed> consumeWithData(String tokenHash, TokenPurpose purpose, Instant now);
+
     /** Expires the account's unused tokens of this purpose, so an older link stops working. */
     void expireUnused(UUID userId, TokenPurpose purpose, Instant now);
 

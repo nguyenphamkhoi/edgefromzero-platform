@@ -75,6 +75,15 @@ class JdbcRefreshTokens implements RefreshTokenStore {
     }
 
     @Override
+    public int revokeOtherSessions(UUID userId, UUID keepSessionId, Instant now) {
+        return jdbc.update(
+                "UPDATE identity.sessions SET revoked_at = ? WHERE user_id = ? AND id <> ? AND revoked_at IS NULL",
+                Timestamp.from(now),
+                userId,
+                keepSessionId);
+    }
+
+    @Override
     public int revokeAllSessions(UUID userId, Instant now) {
         return jdbc.update(
                 "UPDATE identity.sessions SET revoked_at = ? WHERE user_id = ? AND revoked_at IS NULL",

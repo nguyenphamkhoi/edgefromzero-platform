@@ -32,6 +32,11 @@ public final class AttemptKeys {
         }
     }
 
+    /** Wrong current passwords of the signed-in member, for a password change and an email change (IDN-07). */
+    public static String passwordByAccount(java.util.UUID accountId) {
+        return "password:acct:" + accountId;
+    }
+
     public static String loginByIp(String ip) {
         return "login:ip:" + ip;
     }

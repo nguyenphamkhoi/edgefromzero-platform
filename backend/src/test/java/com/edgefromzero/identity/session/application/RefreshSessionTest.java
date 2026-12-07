@@ -240,6 +240,11 @@ class RefreshSessionTest {
         }
 
         @Override
+        public int revokeOtherSessions(UUID userId, UUID keepSessionId, Instant now) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public int revokeAllSessions(UUID userId, Instant now) {
             throw new UnsupportedOperationException();
         }
