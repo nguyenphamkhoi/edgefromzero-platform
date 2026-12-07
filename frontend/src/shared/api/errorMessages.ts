@@ -22,6 +22,13 @@ const messages: Record<string, string> = {
   HANDLE_CHANGE_TOO_SOON: 'You changed your handle recently. You can change it again 30 days after the last change.',
   PASSWORD_TOO_WEAK: 'That password is too common or too weak. Please choose another.',
   INVALID_CREDENTIALS: 'The email or password is not correct.',
+  MFA_CODE_INVALID: 'That code is not valid. Check the code in your authenticator app and try again.',
+  MFA_TICKET_INVALID: 'Your login step has expired. Please log in again.',
+  MFA_REQUIRED: 'Set up two-factor authentication to continue.',
+  TOTP_ALREADY_ENABLED: 'Two-factor authentication is already on.',
+  TOTP_NOT_PENDING: 'Start the setup again to get a new secret.',
+  TOTP_NOT_ENABLED: 'Two-factor authentication is not on.',
+  TOTP_REQUIRED_FOR_STAFF: 'Two-factor authentication is required for staff accounts and cannot be turned off.',
   TOKEN_INVALID: 'This link is invalid or expired.',
   TOO_MANY_REQUESTS: 'Too many attempts. Please wait a moment and try again.',
 };

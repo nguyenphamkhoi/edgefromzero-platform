@@ -17,6 +17,15 @@ export function setSessionLostHandler(handler: () => void): void {
   onSessionLost = handler;
 }
 
+/** A `403 MFA_REQUIRED` means the staff account has no second factor yet: the default goes to the setup page. */
+let onMfaRequired = (): void => {
+  if (window.location.pathname !== '/account/totp-setup') window.location.assign('/account/totp-setup');
+};
+
+export function setMfaRequiredHandler(handler: () => void): void {
+  onMfaRequired = handler;
+}
+
 let refreshing: Promise<string> | null = null;
 
 /** Exchanges the HttpOnly refresh cookie for a new access token; concurrent callers share one request. */
@@ -76,6 +85,8 @@ apiClient.interceptors.response.use(
       }
       return apiClient.request(config);
     }
-    throw toApiError(error);
+    const problem = toApiError(error);
+    if (problem.status === 403 && problem.code === 'MFA_REQUIRED') onMfaRequired();
+    throw problem;
   },
 );

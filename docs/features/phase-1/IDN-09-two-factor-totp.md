@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity (+ frontend) |
-| Status | Planned |
+| Status | Done (unverified: Testcontainers) |
 | Depends on | IDN-03, IDN-10 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-09 |
 
@@ -25,32 +25,32 @@ recovery code, and staff permissions need a token that passed it.
 
 ## 3. Rules and acceptance criteria
 
-- [ ] ADR 0008: setup with Base32 secret and `otpauth://` link, confirmed by one code; 10 recovery codes shown once; RFC 6238
+- [x] ADR 0008: setup with Base32 secret and `otpauth://` link, confirmed by one code; 10 recovery codes shown once; RFC 6238
       vectors pass; a step is used once; required for staff (`mfa: false` tokens reach only `/me` and setup); disable needs
       a code
-- [ ] TOTP on `javax.crypto.Mac` (HmacSHA1, 6 digits, 30 s, ±1 step); the RFC 6238 SHA-1 vectors as a unit test; the step
+- [x] TOTP on `javax.crypto.Mac` (HmacSHA1, 6 digits, 30 s, ±1 step); the RFC 6238 SHA-1 vectors as a unit test; the step
       check is one conditional `UPDATE … SET last_used_step = ? WHERE user_id = ? AND (last_used_step IS NULL OR
       last_used_step < ?)` (derived)
-- [ ] Secret: 160 bits from `SecureRandom`, stored AES-256-GCM encrypted (random 12-byte IV prefixed) with
+- [x] Secret: 160 bits from `SecureRandom`, stored AES-256-GCM encrypted (random 12-byte IV prefixed) with
       `TOTP_ENCRYPTION_KEY` (Base64, 32 bytes); missing key outside the `local` profile stops the start; with `local` and no
       variable, a key is generated into `backend/.local/totp.key` (plan decision 15) (derived)
-- [ ] `otpauth://totp/EdgeFromZero:<handle>?secret=…&issuer=EdgeFromZero&algorithm=SHA1&digits=6&period=30`; no QR code
+- [x] `otpauth://totp/EdgeFromZero:<handle>?secret=…&issuer=EdgeFromZero&algorithm=SHA1&digits=6&period=30`; no QR code
       (A2) (derived)
-- [ ] Setup replaces an unconfirmed factor; confirm sets `confirmed_at`, creates 10 recovery codes (`xxxxx-xxxxx`, Base32,
+- [x] Setup replaces an unconfirmed factor; confirm sets `confirmed_at`, creates 10 recovery codes (`xxxxx-xxxxx`, Base32,
       BCrypt hashes, old ones deleted) and sets the current session's `mfa_passed = true`, so the next refresh gives
       `mfa: true`; audit `user.totp-enabled` (derived)
-- [ ] Login branch (completes IDN-03, gap 13): an account with a confirmed factor gets `{mfaRequired: true, mfaTicket}`
+- [x] Login branch (completes IDN-03, gap 13): an account with a confirmed factor gets `{mfaRequired: true, mfaTicket}`
       (an `MFA_TICKET` one-time token, 5 min) instead of a session; `login/totp` checks the code or an unused recovery code
       (marked used), consumes the ticket, starts the session with `mfa_passed = true` (derived)
-- [ ] Limits: 5 code attempts per ticket (`totp:ticket:<hash>`) and 10 per account per 15 min (`totp:acct:<id>`), counted
+- [x] Limits: 5 code attempts per ticket (`totp:ticket:<hash>`) and 10 per account per 15 min (`totp:acct:<id>`), counted
       before the check, also for confirm and disable (derived, ADR 0008 point 5)
-- [ ] Disable: a valid code or recovery code; an account holding a staff role → `409 TOTP_REQUIRED_FOR_STAFF`; deletes the
+- [x] Disable: a valid code or recovery code; an account holding a staff role → `409 TOTP_REQUIRED_FOR_STAFF`; deletes the
       factor and the codes; audit `user.totp-disabled` (derived)
-- [ ] Staff gate: the `MfaRequiredFilter` and `PermissionsFor` of IDN-10 apply; tests: a staff `mfa: false` token reaches
+- [x] Staff gate: the `MfaRequiredFilter` and `PermissionsFor` of IDN-10 apply; tests: a staff `mfa: false` token reaches
       `/api/v1/me/totp/setup` and gets `403 MFA_REQUIRED` on an admin endpoint (derived)
-- [ ] ARCHITECTURE §7.1: add the MFA ticket (5 min) (derived, gap 3); `TOTP_ENCRYPTION_KEY` in LOCAL_DEVELOPMENT.md and
+- [x] ARCHITECTURE §7.1: add the MFA ticket (5 min) (derived, gap 3); `TOTP_ENCRYPTION_KEY` in LOCAL_DEVELOPMENT.md and
       `.env.example` (derived)
-- [ ] Tests: RFC vectors, ±1 step, step reuse refused, encryption round trip; each endpoint's success, validation,
+- [x] Tests: RFC vectors, ±1 step, step reuse refused, encryption round trip; each endpoint's success, validation,
       invalid code, conflict, limit; login with ticket: code, recovery code (once only), expired ticket, sixth attempt on a
       ticket → `429`
 
@@ -75,4 +75,47 @@ saved them". Security page section "Two-factor authentication" (status, disable 
 or "Use a recovery code"; the ticket is kept in memory only.
 
 ## 7. Result
+
+Built in slices A1 (core), A2 (endpoints, login step), C (frontend). Verified: `./mvnw clean verify -Dmodule=identity` (unit tests
+green: RFC 6238 vectors, +-1 step, step reuse, AES-GCM round trip, key resolution, services with in-memory stores, web slices),
+`TotpIT` (8 cases, real PostgreSQL) written but skipped: this machine has no Docker. Frontend: `format:check`, `lint`,
+`typecheck`, `test` (116), `build` (bundle check ok). `sh scripts/gen-api.sh` regenerated `api.ts`.
+
+- **Backend** (`identity/totp`): `domain` (`Totp`, `Base32`, `RecoveryCodes`), `application` (`TwoFactor` setup/confirm/disable/status,
+  `LoginTotp`, `CodeChecker`, `TotpAttempts`, `TotpChanges`), `infrastructure` (`AesGcmSecretCipher`, `JdbcTotpStore`, `TotpConfig`
+  with the real `MfaRequirement`, replacing `LoginConfig`), `api` (`TotpController`, `LoginTotpController`). Migration
+  `V202612071910__identity_totp.sql` (the spec's `V202612070310` is below the applied versions, so a new one). Events: only
+  `identity.audit.recorded` (`user.totp-enabled`, `user.totp-disabled`).
+- **Endpoints**: the five of §2, plus `identity` error codes `TOTP_ALREADY_ENABLED`, `TOTP_NOT_PENDING`, `TOTP_NOT_ENABLED`,
+  `TOTP_REQUIRED_FOR_STAFF`, `MFA_CODE_INVALID` (400 on `/me/totp`, 401 on `login/totp`, one code with two statuses), `MFA_TICKET_INVALID`.
+- **Key**: `platform.totp.encryption-key` from `TOTP_ENCRYPTION_KEY` (already in `compose.prod.yml` and `.env.example`); `local`
+  generates `backend/.local/totp.key` (`TOTP_KEY_FILE`); tests generate one under `target/`. Row W13 in `WAITING_ON_USER.md`.
+- **Frontend**: `/login/totp` (`LoginTotpPage`, ticket in an in-memory store), `/account/totp-setup` (`TotpSetupPage`), `/account/security`
+  (`SecurityPage` with the two-factor section; IDN-14 adds its sections), `StaffMfaGate` (staff with `mfa: false` go to the setup
+  from every route), `403 MFA_REQUIRED` goes to the setup (`setMfaRequiredHandler`). No QR code (ADR 0008, `WAITING_ON_USER.md` A2): secret
+  in groups of four, copy button, `otpauth://` link.
+
+### Deviations and decisions (derived)
+
+- Limits: a valid code gives the attempt back (`release`), so only failures count, like the login; confirm and disable share
+  `totp:acct:<id>`, and the account counter is incremented by every second-factor attempt (login step, confirm, disable).
+- `login/totp` looks the ticket up without consuming it (new `OneTimeTokenStore.findUsable`), counts, checks the code, then consumes
+  the ticket in one conditional UPDATE: a wrong code leaves the ticket usable until the 5-attempt limit; two parallel requests with
+  different recovery codes on one ticket burn both codes but start one session.
+- A recovery code is checked with up to ten BCrypt comparisons (cost 12, about 2.5 s worst case); the 10-per-15-minutes limit bounds it.
+- Disable of a member without a confirmed factor is `409 TOTP_NOT_ENABLED` even when a setup is pending; staff are refused
+  (`TOTP_REQUIRED_FOR_STAFF`) before a code is asked, so staff never spend attempts there.
+- Using a recovery code writes no audit entry (the spec asks for enabled and disabled only); suggested as a follow-up.
+- The setup page asks for a button press before creating a secret (a mount-time `POST` would replace the pending secret twice in React strict mode).
+- After confirm the SPA calls the refresh endpoint at once, so the next token has `mfa: true` and a staff member's permissions.
+
+### Hand-overs
+
+- IDN-08 (OAuth): an OAuth login of an account where `MfaRequirement.requiredFor(userId)` is true issues `MfaTickets.issue(userId, now)` and
+  redirects to `/login/totp` with the ticket held by the SPA (`useMfaTicketStore.set`); `LoginTotp.login` is the same exchange (a
+  one-time `mfaTicket` hand-off instead of a cookie, as ARCHITECTURE §7 sequence shows).
+- ADM-01 (reset TOTP): `TotpStore.delete(userId)` removes the factor and the codes; the admin action writes its own audit entry
+  (`user.totp-reset`) and must also end the member's sessions' `mfa_passed` if needed. Reuse `TotpChanges`-style transaction.
+- IDN-14 adds its sections to `SecurityPage`; IDN-05 and IDN-14 read `sessions.mfa_passed` unchanged.
+- Re-verify on the work machine: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`TotpIT` 8).
 

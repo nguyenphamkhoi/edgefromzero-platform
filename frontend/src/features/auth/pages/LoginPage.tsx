@@ -8,6 +8,7 @@ import { useAuthStore } from '../../../shared/auth/authStore';
 import { zodResolver } from '../../../shared/forms/zodResolver';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
 import { useLogin } from '../api';
+import { useMfaTicketStore } from '../mfaTicketStore';
 import { safeNext } from '../safeNext';
 import { loginSchema, type LoginFormData, type LoginFormValues } from '../schemas';
 
@@ -39,22 +40,25 @@ export function LoginPage() {
   function submit(values: LoginFormData) {
     login.mutate(values, {
       onSuccess: (response) => {
-        if (response.accessToken) void navigate(safeNext(params.get('next')), { replace: true });
+        if (response.accessToken) {
+          void navigate(safeNext(params.get('next')), { replace: true });
+        } else if (response.mfaRequired && response.mfaTicket) {
+          useMfaTicketStore.getState().set(response.mfaTicket);
+          const next = params.get('next');
+          void navigate(next ? `/login/totp?next=${encodeURIComponent(next)}` : '/login/totp', { replace: true });
+        }
       },
     });
   }
 
   const sessionEnded = useAuthStore((state) => state.sessionEnded);
-  const mfaPending = login.isSuccess && login.data.mfaRequired === true;
   const banner = login.isError
     ? login.error instanceof ApiError
       ? login.error.message
       : errorMessage(undefined)
-    : mfaPending
-      ? 'This account needs a second step to log in. It is not available yet.'
-      : sessionEnded
-        ? errorMessage('TOKEN_REUSED')
-        : undefined;
+    : sessionEnded
+      ? errorMessage('TOKEN_REUSED')
+      : undefined;
 
   return (
     <div style={{ maxWidth: 420, margin: '0 auto' }}>
@@ -62,7 +66,7 @@ export function LoginPage() {
       <div ref={bannerRef} tabIndex={-1} style={{ outline: 'none' }}>
         {banner && (
           <Alert
-            type={mfaPending || (sessionEnded && !login.isError) ? 'info' : 'error'}
+            type={sessionEnded && !login.isError ? 'info' : 'error'}
             role="alert"
             showIcon
             title={banner}

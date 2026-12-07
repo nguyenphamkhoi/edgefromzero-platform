@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router-dom';
-import { RequireAuth, RequirePerm } from '../shared/auth/guards';
+import { RequireAuth, RequirePerm, StaffMfaGate } from '../shared/auth/guards';
 import { PageSpinner } from '../shared/components/PageSpinner';
 import { AccountGroup, AdminGroup, AuthGroup, PublicGroup } from './groups/lazyGroups';
 import { PublicLayout } from './layouts/PublicLayout';
@@ -14,21 +14,27 @@ export const ADMIN_ENTRY_PERMS = ['USER_MANAGE', 'POST_PUBLISH', 'FORUM_MODERATE
 
 export const routes: RouteObject[] = [
   {
-    element: <PublicLayout />,
+    element: <StaffMfaGate />,
     children: [
-      { index: true, element: lazyGroup(<PublicGroup page="home" />) },
-      { path: 'members/:handle', element: lazyGroup(<PublicGroup page="member" />) },
-      { path: 'login', element: lazyGroup(<AuthGroup page="login" />) },
-      { path: 'register', element: lazyGroup(<AuthGroup page="register" />) },
-      { path: 'verify-email', element: lazyGroup(<AuthGroup page="verify-email" />) },
-      { path: 'verify-email/resend', element: lazyGroup(<AuthGroup page="resend-verification" />) },
-      // The guards live in the entry chunk; the groups they protect stay lazy.
-      { element: <RequireAuth />, children: [{ path: 'account/*', element: lazyGroup(<AccountGroup />) }] },
       {
-        element: <RequirePerm perm={ADMIN_ENTRY_PERMS} />,
-        children: [{ path: 'admin/*', element: lazyGroup(<AdminGroup />) }],
+        element: <PublicLayout />,
+        children: [
+          { index: true, element: lazyGroup(<PublicGroup page="home" />) },
+          { path: 'members/:handle', element: lazyGroup(<PublicGroup page="member" />) },
+          { path: 'login', element: lazyGroup(<AuthGroup page="login" />) },
+          { path: 'login/totp', element: lazyGroup(<AuthGroup page="login-totp" />) },
+          { path: 'register', element: lazyGroup(<AuthGroup page="register" />) },
+          { path: 'verify-email', element: lazyGroup(<AuthGroup page="verify-email" />) },
+          { path: 'verify-email/resend', element: lazyGroup(<AuthGroup page="resend-verification" />) },
+          // The guards live in the entry chunk; the groups they protect stay lazy.
+          { element: <RequireAuth />, children: [{ path: 'account/*', element: lazyGroup(<AccountGroup />) }] },
+          {
+            element: <RequirePerm perm={ADMIN_ENTRY_PERMS} />,
+            children: [{ path: 'admin/*', element: lazyGroup(<AdminGroup />) }],
+          },
+          { path: '*', element: lazyGroup(<PublicGroup page="notFound" />) },
+        ],
       },
-      { path: '*', element: lazyGroup(<PublicGroup page="notFound" />) },
     ],
   },
 ];

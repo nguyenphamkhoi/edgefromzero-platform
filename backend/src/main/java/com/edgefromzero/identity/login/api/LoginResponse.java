@@ -12,7 +12,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record LoginResponse(String accessToken, Long expiresIn, boolean mfaRequired, String mfaTicket) {
 
-    static LoginResponse tokens(String accessToken, long expiresIn) {
+    public static LoginResponse tokens(String accessToken, long expiresIn) {
         return new LoginResponse(accessToken, expiresIn, false, null);
     }
 

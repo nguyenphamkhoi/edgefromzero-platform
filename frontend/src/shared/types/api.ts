@@ -36,6 +36,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/totp/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["setup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/totp/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/verify-email": {
         parameters: {
             query?: never;
@@ -116,6 +148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/login/totp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["login_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -143,6 +191,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/totp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["status"];
+        put?: never;
+        post?: never;
+        delete: operations["disable"];
         options?: never;
         head?: never;
         patch?: never;
@@ -215,6 +279,16 @@ export interface components {
             userId?: string;
             roles?: string[];
         };
+        SetupResponse: {
+            secret?: string;
+            otpauthUrl?: string;
+        };
+        CodeRequest: {
+            code: string;
+        };
+        RecoveryCodesResponse: {
+            recoveryCodes?: string[];
+        };
         VerifyEmailRequest: {
             token: string;
         };
@@ -244,6 +318,10 @@ export interface components {
             expiresIn?: number;
             mfaRequired?: boolean;
             mfaTicket?: string;
+        };
+        LoginTotpRequest: {
+            mfaTicket: string;
+            code: string;
         };
         UpdateProfileRequest: {
             displayName?: string;
@@ -283,6 +361,13 @@ export interface components {
             /** Format: int32 */
             trustLevel?: number;
             roles?: string[];
+        };
+        TotpStatusResponse: {
+            enabled?: boolean;
+            /** Format: date-time */
+            confirmedAt?: string;
+            /** Format: int32 */
+            recoveryCodesLeft?: number;
         };
         AuditLogItem: {
             /** Format: uuid */
@@ -390,6 +475,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RolesResponse"];
+                };
+            };
+        };
+    };
+    setup: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SetupResponse"];
+                };
+            };
+        };
+    };
+    confirm: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecoveryCodesResponse"];
                 };
             };
         };
@@ -506,6 +639,30 @@ export interface operations {
             };
         };
     };
+    login_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginTotpRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LoginResponse"];
+                };
+            };
+        };
+    };
     get: {
         parameters: {
             query: {
@@ -573,6 +730,52 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["PublicProfile"];
                 };
+            };
+        };
+    };
+    status: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TotpStatusResponse"];
+                };
+            };
+        };
+    };
+    disable: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

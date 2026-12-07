@@ -1,5 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { AccountHomePage } from '../../features/account/pages/AccountHomePage';
+import { SecurityPage } from '../../features/totp/pages/SecurityPage';
+import { TotpSetupPage } from '../../features/totp/pages/TotpSetupPage';
 import { ProfilePage } from '../../features/profile/pages/ProfilePage';
 import { AccountLayout } from '../layouts/AccountLayout';
 
@@ -10,6 +12,8 @@ export default function AccountGroup() {
       <Route element={<AccountLayout />}>
         <Route index element={<AccountHomePage />} />
         <Route path="profile" element={<ProfilePage />} />
+        <Route path="security" element={<SecurityPage />} />
+        <Route path="totp-setup" element={<TotpSetupPage />} />
       </Route>
     </Routes>
   );
