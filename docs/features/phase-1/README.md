@@ -466,3 +466,6 @@ slice, in this order:
   skipped; audit-log page in the admin chunk; combined frontend 67 Vitest tests green. `main` not fast-forwarded from
   IDN-02 on: the session's permission check refused the push to `main` (asked the owner).
 - IDN-04 `Done (unverified: Testcontainers)`: refresh rotation, reuse detection, `identity.token-cleanup`, silent refresh `sessionEnded` message; no migration.
+- CI 47722490935 on a57ad92 red: `LoginIT` (correct password) got empty `perms` for a verified Member:
+  `JdbcSessionStore.findSubject` read the boolean `verified` with `getString` (PostgreSQL gives `t`) and
+  `Boolean.parseBoolean` → always unverified, at login and refresh. Fixed by reading it with `getBoolean`.

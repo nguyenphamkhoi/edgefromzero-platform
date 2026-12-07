@@ -25,9 +25,8 @@ class JdbcSessionStore implements SessionStore {
                 .query(
                         "SELECT handle, display_name, email_verified_at IS NOT NULL AS verified FROM identity.users"
                                 + " WHERE id = ? AND status <> 'DELETED'",
-                        (rs, row) -> new String[] {
-                            rs.getString("handle"), rs.getString("display_name"), rs.getString("verified")
-                        },
+                        (rs, row) -> new UserRow(
+                                rs.getString("handle"), rs.getString("display_name"), rs.getBoolean("verified")),
                         userId)
                 .stream()
                 .findFirst();
@@ -42,7 +41,7 @@ class JdbcSessionStore implements SessionStore {
                 },
                 userId);
         var row = user.get();
-        return Optional.of(new Subject(row[0], row[1], roles, Boolean.parseBoolean(row[2])));
+        return Optional.of(new Subject(row.handle(), row.displayName(), roles, row.verified()));
     }
 
     @Override
@@ -75,4 +74,6 @@ class JdbcSessionStore implements SessionStore {
     public void markLogin(UUID userId, Instant now) {
         jdbc.update("UPDATE identity.users SET last_login_at = ? WHERE id = ?", Timestamp.from(now), userId);
     }
+
+    private record UserRow(String handle, String displayName, boolean verified) {}
 }
