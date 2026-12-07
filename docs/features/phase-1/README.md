@@ -326,6 +326,18 @@ slice, in this order:
 
 ### Open follow-ups
 
+- **Resume here (stopped by the owner, 2026-12-07).** Two features wait on their own branches, pushed, not merged into
+  `feat/phase-1/build` because their checks did not run:
+  - IDN-07 on `feat/IDN-07-change-password-and-email` (e526bd6, on top of 2cb2df8): slice A (`identity/accountchange`)
+    and slice B (`EmailChangeSubscribers`) partly built, unverified; slice C not started; spec Result empty. Resume:
+    merge `feat/phase-1/build` into it, a fresh worker finishes A/B (identity + notification module checks), then C, then
+    merge the branch into `feat/phase-1/build` and set the status.
+  - IDN-09 on `feat/IDN-09-two-factor-totp` (0f67209, on top of 35f42ef): all slices written (migration
+    `V202612071910`, `identity/totp`, login TOTP step, setup page), the worker stopped while filling the spec; checks
+    unconfirmed. Resume: merge `feat/phase-1/build` into it (conflicts likely in `IdentityErrorCode`, `AttemptKeys`,
+    `OneTimeTokenStore`, `FakeOneTimeTokens`, `errorMessages.ts`, `router.tsx`, `api.ts` → regenerate), a fresh worker
+    runs the identity, spotless and frontend checks and fixes, then merge it into `feat/phase-1/build`.
+  - CI of ff97d8f (the `BootstrapAdministratorIT` fix) was not read: read it first.
 - Re-verify on the work machine every `Done (unverified: …)` feature (build-phase §2.5), then close and merge.
 - OPS-01 re-verify: `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` (`HealthProbesIT`, `ModuleFlywayIT`:
   six Flyway histories before JPA, probes, management port); `-Pcoverage` once domain classes exist.
@@ -494,3 +506,8 @@ slice, in this order:
   `BOOTSTRAP_ADMIN_EMAIL` (7-day invitation, audit `user.bootstrapped`), new event `identity.user.invited` (sensitive),
   notification subscribers `password-reset-email` and `invitation-email`; identity 321 unit + web tests green, ITs
   skipped; forgot, reset, accept-invitation pages and the login page link; 101 Vitest tests green.
+- CI 47726351248 on 2cb2df8 red: `BootstrapAdministratorIT` counted every `INVITATION` token of the shared database
+  (PasswordResetIT writes some); the IT now filters by the bootstrapped account (ff97d8f).
+- Stopped by the owner during IDN-07 and IDN-09: both committed as work in progress on their own branches (see Open
+  follow-ups, first item). `main` stays at 1e510b4: the fast-forward pushes to `main` were refused by this session's
+  permission check from IDN-02 on.
