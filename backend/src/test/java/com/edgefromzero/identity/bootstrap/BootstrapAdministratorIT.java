@@ -38,18 +38,25 @@ class BootstrapAdministratorIT extends PostgresTestBase {
                                 + " WHERE u.handle = 'efz_admin'",
                         Integer.class))
                 .isZero();
+        // Other tests write invitations and events too: count only those of this Administrator.
+        var adminId = jdbc.queryForObject("SELECT id FROM identity.users WHERE handle = 'efz_admin'", String.class);
         assertThat(jdbc.queryForObject(
-                        "SELECT count(*) FROM identity.one_time_tokens WHERE purpose = 'INVITATION'", Integer.class))
+                        "SELECT count(*) FROM identity.one_time_tokens WHERE purpose = 'INVITATION'"
+                                + " AND user_id = ?::uuid",
+                        Integer.class,
+                        adminId))
                 .isEqualTo(1);
         assertThat(jdbc.queryForObject(
                         "SELECT count(*) FROM identity.outbox_events WHERE event_type = 'identity.user.invited'"
-                                + " AND sensitive = true",
-                        Integer.class))
+                                + " AND sensitive = true AND payload ->> 'userId' = ?",
+                        Integer.class,
+                        adminId))
                 .isEqualTo(1);
         assertThat(jdbc.queryForObject(
                         "SELECT count(*) FROM identity.outbox_events WHERE event_type = 'identity.audit.recorded'"
-                                + " AND payload ->> 'action' = 'user.bootstrapped'",
-                        Integer.class))
+                                + " AND payload ->> 'action' = 'user.bootstrapped' AND payload ->> 'targetId' = ?",
+                        Integer.class,
+                        adminId))
                 .isEqualTo(1);
     }
 }
