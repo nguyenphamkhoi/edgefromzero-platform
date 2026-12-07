@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity (+ frontend) |
-| Status | Planned |
+| Status | Done (unverified: Testcontainers) |
 | Depends on | IDN-04 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-05 |
 
@@ -21,16 +21,16 @@ A member ends the session of this browser, or every session of the account at on
 
 ## 3. Rules and acceptance criteria
 
-- [ ] Ends the current session (family) and clears the cookie; "log out everywhere" ends every session
-- [ ] Logout: the cookie's token → its session `revoked_at = now`; clearing = the same cookie name, path and attributes with
+- [x] Ends the current session (family) and clears the cookie; "log out everywhere" ends every session
+- [x] Logout: the cookie's token → its session `revoked_at = now`; clearing = the same cookie name, path and attributes with
       `Max-Age=0` (derived)
-- [ ] Log out everywhere: every non-revoked session of `sub` revoked in one statement; the response clears this browser's
+- [x] Log out everywhere: every non-revoked session of `sub` revoked in one statement; the response clears this browser's
       cookie (a cookie with `Path=/api/v1/auth` may be set from any path) (derived)
-- [ ] The access tokens already issued stay valid until they expire (≤ 15 min, ADR 0005); the SPA drops its token at once
+- [x] The access tokens already issued stay valid until they expire (≤ 15 min, ADR 0005); the SPA drops its token at once
       (derived)
-- [ ] Audit: log out everywhere writes `identity.audit.recorded` action `session.all-revoked` (actor = the member)
+- [x] Audit: log out everywhere writes `identity.audit.recorded` action `session.all-revoked` (actor = the member)
       (derived)
-- [ ] Endpoint tests: logout success (session revoked, cookie cleared, a later refresh with that cookie →
+- [x] Endpoint tests: logout success (session revoked, cookie cleared, a later refresh with that cookie →
       `401 REFRESH_TOKEN_INVALID`), logout without cookie (`204`), logout everywhere with two sessions (both revoked), the
       other member's sessions untouched, unauthenticated (`401`)
 
@@ -50,3 +50,18 @@ cookie it holds.
 
 ## 7. Result
 
+- Backend: `EndSession` (`logout(rawCookie)`: lock the token row, `RefreshTokenStore.revokeSession`, idempotent, a used or
+  already revoked token still answers `204`; `logoutEverywhere(userId, ip)`: new `RefreshTokenStore.revokeAllSessions`, one
+  `UPDATE ... WHERE user_id = ? AND revoked_at IS NULL`, then `AuditRecorder` action `session.all-revoked`, actor = the
+  member's handle, `after {revokedSessions}`). `LogoutController` (`POST /api/v1/auth/logout`, public, always `204`, cookie
+  cleared) and `MySessionsController` (`DELETE /api/v1/me/sessions`, `204`, cookie cleared; IDN-14 adds `GET` and
+  `DELETE /{id}` to it). No migration; no new event type (ARCHITECTURE 6.4 row of `audit.recorded` already covers it).
+- Tests: `EndSessionTest` 4, `LogoutControllerTest` 5 (web slice, real security chain), `LogoutIT` 4 (written, skipped
+  without Docker: revoke + later refresh `401`, no cookie / unknown / twice `204`, two sessions revoked + other member
+  untouched + audit row, `401`). Frontend: `logout.test.ts`, `SecurityPage.test.tsx` (cancel, confirm, error).
+- Frontend: `logout()` drops the token, clears the shared `queryClient` (`shared/api/queryClient.ts`) and posts the logout;
+  the user menu navigates to `/`. `/account/security` (`SecurityPage`, modal confirmation, `useLogoutEverywhere`) is a
+  stub section IDN-07 and IDN-14 extend.
+- Deviations: (1) The "Log out" menu exists only in `PublicLayout`'s header; `AccountLayout` and `AdminLayout` have no user
+  menu yet, so there is no second place to add it (add it when a layout gets a header). (2) `after` of the audit entry
+  holds the count of revoked sessions (the spec names no payload).

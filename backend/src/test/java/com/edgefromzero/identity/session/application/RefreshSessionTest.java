@@ -240,6 +240,11 @@ class RefreshSessionTest {
         }
 
         @Override
+        public int revokeAllSessions(UUID userId, Instant now) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
         public Optional<Subject> findSubject(UUID userId) {
             return Optional.ofNullable(subjects.get(userId));
         }

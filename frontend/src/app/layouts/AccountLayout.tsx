@@ -11,6 +11,7 @@ export function AccountLayout() {
           items={[
             { key: 'overview', label: <Link to="/account">Overview</Link> },
             { key: 'profile', label: <Link to="/account/profile">Profile</Link> },
+            { key: 'security', label: <Link to="/account/security">Security</Link> },
           ]}
         />
       </Layout.Sider>
