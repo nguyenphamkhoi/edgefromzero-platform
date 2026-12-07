@@ -4,6 +4,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/ApiError';
 import { errorMessage } from '../../../shared/api/errorMessages';
+import { useAuthStore } from '../../../shared/auth/authStore';
 import { zodResolver } from '../../../shared/forms/zodResolver';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
 import { useLogin } from '../api';
@@ -43,6 +44,7 @@ export function LoginPage() {
     });
   }
 
+  const sessionEnded = useAuthStore((state) => state.sessionEnded);
   const mfaPending = login.isSuccess && login.data.mfaRequired === true;
   const banner = login.isError
     ? login.error instanceof ApiError
@@ -50,7 +52,9 @@ export function LoginPage() {
       : errorMessage(undefined)
     : mfaPending
       ? 'This account needs a second step to log in. It is not available yet.'
-      : undefined;
+      : sessionEnded
+        ? errorMessage('TOKEN_REUSED')
+        : undefined;
 
   return (
     <div style={{ maxWidth: 420, margin: '0 auto' }}>
@@ -58,7 +62,7 @@ export function LoginPage() {
       <div ref={bannerRef} tabIndex={-1} style={{ outline: 'none' }}>
         {banner && (
           <Alert
-            type={mfaPending ? 'info' : 'error'}
+            type={mfaPending || (sessionEnded && !login.isError) ? 'info' : 'error'}
             role="alert"
             showIcon
             title={banner}

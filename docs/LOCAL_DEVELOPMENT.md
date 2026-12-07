@@ -83,6 +83,8 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `PLATFORM_RATELIMIT_BURST` | `40` | Size of each rate-limit bucket (largest burst) |
 | `JWT_SIGNING_KEYS_DIR` | `./.local/keys` | Folder of the signing keys, relative to `backend/` (ignored by git) |
 | `JWT_ACTIVE_KID` | `dev-1` | Kid of the active signing key; a new kid rotates the previous key to retiring |
+| `platform.identity.refresh-race-window` | `PT10S` | Property in `application.yml`: a used refresh token shown again within this time is a second tab (`401 REFRESH_TOKEN_INVALID`); later it ends the session (`TOKEN_REUSED`) |
+| `platform.identity.token-cleanup-cron` | `0 15 * * * *` | Property in `application.yml`: hourly job `identity.token-cleanup`; `-` switches it off (tests) |
 | `PLATFORM_EVENTS_RELAY_INTERVAL` | `1000` | Milliseconds between two outbox relay rounds; `0` switches them off |
 | `PLATFORM_EVENTS_CLEANUP_CRON` | `0 30 3 * * *` | Daily event clean-up; `-` switches it off |
 

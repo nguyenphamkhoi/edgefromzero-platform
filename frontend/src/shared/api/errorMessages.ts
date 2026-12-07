@@ -3,7 +3,7 @@ const messages: Record<string, string> = {
   VALIDATION_FAILED: 'Please check the highlighted fields.',
   UNAUTHENTICATED: 'Please log in to continue.',
   REFRESH_TOKEN_INVALID: 'Your session has expired. Please log in again.',
-  TOKEN_REUSED: 'Your session was closed for safety. Please log in again.',
+  TOKEN_REUSED: 'Your session ended; log in again.',
   FORBIDDEN: 'You do not have permission to do that.',
   NOT_FOUND: 'We could not find what you asked for.',
   MALFORMED_REQUEST: 'We could not read that request. Please try again.',

@@ -38,6 +38,7 @@ async function fillAndSubmit() {
 afterEach(() => {
   vi.restoreAllMocks();
   useAuthStore.getState().clear();
+  useAuthStore.setState({ sessionEnded: false });
 });
 
 describe('LoginPage', () => {
@@ -92,6 +93,14 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The email or password is not correct.');
     expect(screen.getByRole('alert').parentElement).toHaveFocus();
     expect(useAuthStore.getState().accessToken).toBeNull();
+  });
+
+  it('tells the member the session ended when the server closed it after a token reuse', () => {
+    useAuthStore.getState().endSession();
+
+    renderPage();
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Your session ended; log in again.');
   });
 
   it('shows the wait from Retry-After when the answer is 429', async () => {

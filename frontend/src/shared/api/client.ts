@@ -27,6 +27,11 @@ export function refreshAccessToken(): Promise<string> {
       useAuthStore.getState().setSession(response.data.accessToken);
       return response.data.accessToken;
     })
+    .catch((error: unknown) => {
+      const data = error instanceof AxiosError ? (error.response?.data as { code?: unknown } | undefined) : undefined;
+      if (data?.code === 'TOKEN_REUSED') useAuthStore.getState().endSession();
+      throw error;
+    })
     .finally(() => {
       refreshing = null;
     });

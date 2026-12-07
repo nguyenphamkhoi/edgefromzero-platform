@@ -26,4 +26,16 @@ public final class RefreshCookie {
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
     }
+
+    /** Expires the cookie in the browser (token reuse, logout). */
+    public static void clear(HttpServletResponse response) {
+        var cookie = ResponseCookie.from(NAME, "")
+                .httpOnly(true)
+                .secure(true)
+                .sameSite("Lax")
+                .path(PATH)
+                .maxAge(0)
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    }
 }

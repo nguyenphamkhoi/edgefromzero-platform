@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity (+ frontend) |
-| Status | Planned |
+| Status | Done (unverified: Testcontainers) |
 | Depends on | IDN-03 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-04 |
 
@@ -56,3 +56,22 @@ silent refresh at start, and on `TOKEN_REUSED` clear the store and show "Your se
 
 ## 7. Result
 
+Status: `Done (unverified: Testcontainers)`. All criteria are built and unit-tested; the ITs could not run (no Docker).
+
+- Backend (identity `session`): `POST /api/v1/auth/refresh` (`200 {accessToken, expiresIn}` + rotated cookie; `401
+  REFRESH_TOKEN_INVALID` without `Set-Cookie`; `401 TOKEN_REUSED` with the cookie cleared). `RefreshSession` runs in one
+  transaction under `SELECT ... FOR UPDATE OF` the token row and returns a sealed result (`Rotated`, `Invalid`, `Reused`)
+  so the revocation and the audit outbox row commit. Setting `platform.identity.refresh-race-window` (`PT10S`). Audit
+  `session.token-reused` through `AuditRecorder`. `RefreshCookie.clear`. Job `identity.token-cleanup` (`TokenCleanup`,
+  `TokenCleanupJob`, cron `platform.identity.token-cleanup-cron`, off in tests), batches of 1000. No migration.
+- Frontend: the shell client already shared one refresh and restored the session at start; added `sessionEnded` to the
+  auth store (set when a refresh answers `TOKEN_REUSED`), the message "Your session ended; log in again." on the login page,
+  `restoreSession.test.ts`.
+- Commands: `./mvnw clean verify -Dmodule=identity` green (239 unit and boundary tests; 50 ITs skipped, 7 new in
+  `RefreshIT` incl. the 20-thread case and the clean-up); new unit tests `RefreshSessionTest` 8, `TokenCleanupTest` 3,
+  `RefreshControllerTest` 4; spotless green; `gen-api` run. Frontend `format:check`, `lint`, `typecheck`, `test` (73),
+  `build` green.
+- Deviations: (1) Sessions are deleted when revoked more than a day ago (not at once), so a replay right after a revocation
+  still answers `TOKEN_REUSED`; spec said "revoked or unused for 30 days". (2) Attempt counters are cleaned when their window
+  started over a day ago (the table keeps no window length; all windows are at most an hour). (3) The banned-account refusal
+  waits for IDN-16.

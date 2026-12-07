@@ -121,6 +121,11 @@ One logged-in browser or device of an Account, from login until logout, revocati
 list and end their Sessions.
 _Avoid_: Refresh-token family (its technical form), device, login
 
+**Token reuse**:
+A refresh token that was already exchanged is shown again more than 10 seconds later (a second tab within 10 seconds is a
+race, not reuse). The platform treats it as theft: the Session ends and the event is audited as `session.token-reused`.
+_Avoid_: Replay, token theft
+
 **Linked login**:
 A Google or GitHub identity attached to an Account, so the Member can log in through that provider.
 _Avoid_: Social login, OAuth account, connection

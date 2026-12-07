@@ -108,6 +108,10 @@ platform:
     access-token-ttl: PT15M
     # Cron of the job that retires rotated keys; '-' switches it off (tests).
     signing-key-retire-cron: 0 0 * * * *
+    # Cron of the token clean-up job (IDN-04); '-' switches it off (tests).
+    token-cleanup-cron: 0 15 * * * *
+    # A used refresh token shown again within this time is a second tab, not theft (ADR 0006).
+    refresh-race-window: PT10S
   jwt:
     signing-keys-dir: ${JWT_SIGNING_KEYS_DIR:/keys}
     active-kid: ${JWT_ACTIVE_KID:dev-1}

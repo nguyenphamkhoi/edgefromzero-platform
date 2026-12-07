@@ -65,21 +65,23 @@ public class SessionStarter {
         var refresh = RefreshTokenSecret.generate();
         store.insertRefreshToken(refresh.hash(), sessionId, now, now.plus(REFRESH_LIFETIME));
         store.markLogin(request.userId(), now);
-        var roles = subject.roles().stream().map(Enum::name).sorted().toList();
-        var permissions =
-                RolePermissions.permissionNames(subject.roles(), subject.emailVerified(), request.mfaPassed());
-        var access = accessTokens.issue(new AccessTokenClaims(
-                request.userId(),
-                sessionId,
-                roles,
-                permissions,
-                request.mfaPassed(),
-                subject.handle(),
-                subject.displayName()));
-        return new Started(sessionId, access, accessTokens.ttl().toSeconds(), refresh.raw());
+        var access = accessToken(request.userId(), sessionId, subject, request.mfaPassed());
+        return new Started(sessionId, access, accessTokenTtlSeconds(), refresh.raw());
     }
 
-    private static String truncate(String value, int maxCharacters) {
+    long accessTokenTtlSeconds() {
+        return accessTokens.ttl().toSeconds();
+    }
+
+    /** An access token from the account's current state (roles, verification) and the session's second-factor flag. */
+    String accessToken(UUID userId, UUID sessionId, SessionStore.Subject subject, boolean mfaPassed) {
+        var roles = subject.roles().stream().map(Enum::name).sorted().toList();
+        var permissions = RolePermissions.permissionNames(subject.roles(), subject.emailVerified(), mfaPassed);
+        return accessTokens.issue(new AccessTokenClaims(
+                userId, sessionId, roles, permissions, mfaPassed, subject.handle(), subject.displayName()));
+    }
+
+    static String truncate(String value, int maxCharacters) {
         if (value == null || value.codePointCount(0, value.length()) <= maxCharacters) {
             return value;
         }
