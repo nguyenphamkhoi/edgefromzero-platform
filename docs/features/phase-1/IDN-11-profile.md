@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity (+ frontend) |
-| Status | Planned |
+| Status | Done (unverified: Testcontainers) |
 | Depends on | IDN-03, OPS-06 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-11 |
 
@@ -61,4 +61,30 @@ chunk: `/members/:handle` (`MemberPage`): avatar, name, handle, bio as text, web
 joined date, trust level, role tags. Account menu link "Profile".
 
 ## 7. Result
+
+Slices A (backend) and C (frontend) done.
+
+- Backend `identity.profile.{api,application,domain,infrastructure}`: `ProfileController` (`GET/PATCH /api/v1/me`,
+  `PUT/DELETE /api/v1/me/avatar`), `PublicMemberController` (`GET /api/v1/public/members/{handle}`), `ManageProfile`
+  (one transaction per call: row lock, change, `identity.user.changed` v1 `{userId, changed}` with only the names that
+  changed), `PublicProfiles`, `ProfileStore` + `JdbcProfileStore`, domain `Bio`, `WebsiteUrl`, `TimeZoneId`. The account
+  is always the token's subject (no id in any path), so another member's profile cannot be reached. No migration.
+- Avatar: `ImageProcessor` with `cropSquare(256)`, key `public/identity/avatars/<yyyy>/<uuid>.<ext>` (module prefix
+  `identity`), the old file deleted after commit (`AfterCommitDeletion`), `/media/<key>` as `avatarUrl`.
+- Frontend `features/profile`: `ProfilePage` (`/account/profile`, account chunk; searchable time-zone select, avatar
+  upload with preview, "Handle can be changed again on <date>"), `MemberPage` (`/members/:handle`, public chunk); menu
+  links "Profile" in the account sidebar and the user dropdown; `HANDLE_CHANGE_TOO_SOON` message added.
+- Tests: `ProfileValuesTest`, `ManageProfileTest` (every field, validation, taken, too soon with the clock, avatar 256x256
+  and old file removal, wrong type, too large, public found/unknown/deleted), `ProfileControllerTest` (real chain and
+  tokens: 200, 400, 401, 404, 409), `ProfileIT` (rows, event, unique handle, avatar file; skipped without Docker);
+  frontend `schemas.test.ts`, `MemberPage.test.tsx`, `ProfilePage.test.tsx`.
+- Deviations: (1) `HANDLE_CHANGE_TOO_SOON` is in `ProfileErrorCode` (identity.profile), not `IdentityErrorCode`, to
+  keep clear of IDN-04's edits. (2) The 5 MB avatar quota is checked as `QuotaGuard.check(0, size, 5 MB)`: avatars are
+  the only identity upload and the old one is replaced, so the bytes in use are nil. (3) PATCH: an absent field is left
+  as it is, a blank `bio` or `websiteUrl` clears it; `handleChangeableAt` is null until the handle was changed once.
+  (4) A change that sets a field to its current value writes no event. (5) No audit entry (the spec asks for none).
+  (6) The generated types mark every field optional, so `features/profile/types.ts` narrows them.
+  (7) The avatar file is written inside the transaction; if the commit itself fails the file stays as an orphan (the
+  insert failing before commit deletes it).
+- Not run here (no Docker): `ProfileIT`. `sh scripts/gen-api.sh` regenerated `frontend/src/shared/types/api.ts`.
 

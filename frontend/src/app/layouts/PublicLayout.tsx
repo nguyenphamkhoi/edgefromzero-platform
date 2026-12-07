@@ -18,6 +18,7 @@ export function PublicLayout() {
             menu={{
               items: [
                 { key: 'account', label: <Link to="/account">My account</Link> },
+                { key: 'profile', label: <Link to="/account/profile">Profile</Link> },
                 { key: 'logout', label: 'Log out', onClick: () => void logout() },
               ],
             }}

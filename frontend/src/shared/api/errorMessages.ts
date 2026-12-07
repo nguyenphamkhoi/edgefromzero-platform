@@ -19,6 +19,7 @@ const messages: Record<string, string> = {
   HANDLE_INVALID: 'Use 3 to 20 lowercase letters, digits or underscores.',
   HANDLE_RESERVED: 'That handle is reserved. Please choose another.',
   HANDLE_TAKEN: 'That handle is already taken. Please choose another.',
+  HANDLE_CHANGE_TOO_SOON: 'You changed your handle recently. You can change it again 30 days after the last change.',
   PASSWORD_TOO_WEAK: 'That password is too common or too weak. Please choose another.',
   INVALID_CREDENTIALS: 'The email or password is not correct.',
   TOKEN_INVALID: 'This link is invalid or expired.',

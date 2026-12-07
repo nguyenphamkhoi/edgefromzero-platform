@@ -46,7 +46,7 @@ without them (fakes, skipped deploy job, local checks).
 | 20 | IDN-08 OAuth login (Google, GitHub) | [IDN-08](IDN-08-oauth-login.md) | IDN-03, IDN-09 | `feat/phase-1/build` | Planned |
 | 21 | IDN-14 Sessions | [IDN-14](IDN-14-sessions.md) | IDN-04 | `feat/phase-1/build` | Planned |
 | 22 | OPS-06 File storage and images | [OPS-06](OPS-06-file-storage-and-images.md) | OPS-01 | `feat/phase-1/build` | Done |
-| 23 | IDN-11 Profile | [IDN-11](IDN-11-profile.md) | IDN-03, OPS-06 | `feat/phase-1/build` | Planned |
+| 23 | IDN-11 Profile | [IDN-11](IDN-11-profile.md) | IDN-03, OPS-06 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 24 | IDN-16 Ban and mute | [IDN-16](IDN-16-ban-and-mute.md) | IDN-04, IDN-10, IDN-11 | `feat/phase-1/build` | Planned |
 | 25 | ADM-01 User management | [ADM-01](ADM-01-user-management.md) | IDN-02, IDN-08, IDN-09, IDN-14, IDN-16, ADM-02 | `feat/phase-1/build` | Planned |
 | 26 | IDN-12 Data export | [IDN-12](IDN-12-data-export.md) | IDN-03, OPS-06, NTF-03 | `feat/phase-1/build` | Planned |
@@ -389,6 +389,10 @@ slice, in this order:
   8 tests incl. the 8-thread single-winner verify); `npx --yes pnpm@9 test:e2e` (the verify-email stub case).
 - ADM-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=admin -Dit.requireDocker=true)` (`AuditLogIT` 4:
   subscriber insert, duplicate delivery, contract error, retention; first run of `V202612070210__admin_audit_log.sql`).
+- IDN-11 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`ProfileIT`).
+  Avatar file written inside the transaction: orphaned if the commit itself fails (accepted, spec §7).
+- The OpenAPI document has no `required` lists, so every generated field is optional and features narrow them in
+  `types.ts`; a springdoc schema customiser marking non-null fields required is a close-time item.
 - IDN-03 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`LoginIT` 9, two
   `AttemptCountersIT` cases); `npx --yes pnpm@9 test:e2e` (login 401 stub case).
 - IDN-04 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`RefreshIT` 7: rotation, race,
@@ -469,3 +473,7 @@ slice, in this order:
 - CI 47722490935 on a57ad92 red: `LoginIT` (correct password) got empty `perms` for a verified Member:
   `JdbcSessionStore.findSubject` read the boolean `verified` with `getString` (PostgreSQL gives `t`) and
   `Boolean.parseBoolean` → always unverified, at login and refresh. Fixed by reading it with `getBoolean`.
+- IDN-04 `Done (unverified: Testcontainers)` 713f2cb. IDN-11 `Done (unverified: Testcontainers)`: built in a worktree,
+  cherry-picked after the fix (`api.ts` regenerated); `GET/PATCH /api/v1/me`, `PUT/DELETE /api/v1/me/avatar`,
+  `GET /api/v1/public/members/{handle}`, `identity.user.changed` with the changed fields, new `ProfileErrorCode`
+  (`HANDLE_CHANGE_TOO_SOON`); combined: identity unit + boundary green (54 ITs skipped), 88 Vitest tests, build green.

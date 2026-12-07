@@ -4,6 +4,22 @@
  */
 
 export interface paths {
+    "/api/v1/me/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["replaceAvatar"];
+        post?: never;
+        delete: operations["removeAvatar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{id}/roles": {
         parameters: {
             query?: never;
@@ -100,6 +116,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["update"];
+        trace?: never;
+    };
+    "/api/v1/public/members/{handle}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/audit-log": {
         parameters: {
             query?: never;
@@ -136,9 +184,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        RolesRequest: {
-            roles: string[];
-        };
         Jwt: {
             tokenValue?: string;
             /** Format: date-time */
@@ -158,6 +203,12 @@ export interface components {
             audience?: string[];
             /** Format: date-time */
             notBefore?: string;
+        };
+        AvatarResponse: {
+            avatarUrl?: string;
+        };
+        RolesRequest: {
+            roles: string[];
         };
         RolesResponse: {
             /** Format: uuid */
@@ -193,6 +244,45 @@ export interface components {
             expiresIn?: number;
             mfaRequired?: boolean;
             mfaTicket?: string;
+        };
+        UpdateProfileRequest: {
+            displayName?: string;
+            handle?: string;
+            bio?: string;
+            websiteUrl?: string;
+            timeZone?: string;
+        };
+        ProfileView: {
+            /** Format: uuid */
+            id?: string;
+            email?: string;
+            emailVerified?: boolean;
+            handle?: string;
+            displayName?: string;
+            bio?: string;
+            websiteUrl?: string;
+            timeZone?: string;
+            avatarUrl?: string;
+            roles?: string[];
+            /** Format: int32 */
+            trustLevel?: number;
+            status?: string;
+            /** Format: date-time */
+            handleChangeableAt?: string;
+            /** Format: date-time */
+            createdAt?: string;
+        };
+        PublicProfile: {
+            handle?: string;
+            displayName?: string;
+            avatarUrl?: string;
+            bio?: string;
+            websiteUrl?: string;
+            /** Format: date-time */
+            joinedAt?: string;
+            /** Format: int32 */
+            trustLevel?: number;
+            roles?: string[];
         };
         AuditLogItem: {
             /** Format: uuid */
@@ -232,6 +322,50 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    replaceAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": components["schemas"]["Jwt"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AvatarResponse"];
+                };
+            };
+        };
+    };
+    removeAvatar: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     setRoles: {
         parameters: {
             query: {
@@ -368,6 +502,76 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["LoginResponse"];
+                };
+            };
+        };
+    };
+    get: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProfileView"];
+                };
+            };
+        };
+    };
+    update: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProfileView"];
+                };
+            };
+        };
+    };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicProfile"];
                 };
             };
         };

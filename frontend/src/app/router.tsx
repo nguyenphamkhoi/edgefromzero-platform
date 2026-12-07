@@ -17,6 +17,7 @@ export const routes: RouteObject[] = [
     element: <PublicLayout />,
     children: [
       { index: true, element: lazyGroup(<PublicGroup page="home" />) },
+      { path: 'members/:handle', element: lazyGroup(<PublicGroup page="member" />) },
       { path: 'login', element: lazyGroup(<AuthGroup page="login" />) },
       { path: 'register', element: lazyGroup(<AuthGroup page="register" />) },
       { path: 'verify-email', element: lazyGroup(<AuthGroup page="verify-email" />) },

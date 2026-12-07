@@ -30,7 +30,8 @@ _Avoid_: Anonymous user, visitor
 
 **Handle**:
 A Member's unique public name (3–20 lower-case letters, digits or underscores), used in profile addresses and mentions;
-changeable once per 30 days.
+changeable once per 30 days (the old Handle is free at once, with no redirect). A Member's profile is shown by Handle at
+`/members/<handle>`; its bio is plain text.
 _Avoid_: Username, nickname, slug
 
 **Reserved handle**:
