@@ -20,12 +20,20 @@ const messages: Record<string, string> = {
   HANDLE_RESERVED: 'That handle is reserved. Please choose another.',
   HANDLE_TAKEN: 'That handle is already taken. Please choose another.',
   PASSWORD_TOO_WEAK: 'That password is too common or too weak. Please choose another.',
+  INVALID_CREDENTIALS: 'The email or password is not correct.',
   TOKEN_INVALID: 'This link is invalid or expired.',
   TOO_MANY_REQUESTS: 'Too many attempts. Please wait a moment and try again.',
 };
 
 export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';
 
-export function errorMessage(code: string | undefined): string {
+/** `retryAfterSeconds` (the `Retry-After` of a 429) makes the rate-limit message name the wait. */
+export function errorMessage(code: string | undefined, retryAfterSeconds?: number): string {
+  if (code === 'RATE_LIMITED' && retryAfterSeconds) {
+    const minutes = Math.ceil(retryAfterSeconds / 60);
+    const wait =
+      retryAfterSeconds < 60 ? `${retryAfterSeconds} seconds` : `${minutes} minute${minutes === 1 ? '' : 's'}`;
+    return `Too many attempts. Please wait ${wait} and try again.`;
+  }
   return (code && messages[code]) || GENERIC_ERROR_MESSAGE;
 }

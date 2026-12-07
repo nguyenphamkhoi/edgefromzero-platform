@@ -49,7 +49,9 @@ function toApiError(error: AxiosError): ApiError {
         (e): e is FieldError => typeof e?.field === 'string' && typeof e.message === 'string',
       )
     : [];
-  return new ApiError(error.response?.status ?? 0, code, errorMessage(code), fieldErrors);
+  const header = Number(error.response?.headers?.['retry-after']);
+  const retryAfter = Number.isFinite(header) && header > 0 ? header : undefined;
+  return new ApiError(error.response?.status ?? 0, code, errorMessage(code, retryAfter), fieldErrors, retryAfter);
 }
 
 apiClient.interceptors.response.use(

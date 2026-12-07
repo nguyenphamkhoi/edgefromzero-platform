@@ -3,6 +3,7 @@ package com.edgefromzero.identity.account.infrastructure;
 import com.edgefromzero.common.error.UniqueConstraintErrors;
 import com.edgefromzero.identity.account.application.IdentityErrorCode;
 import com.edgefromzero.identity.account.application.PasswordHasher;
+import com.edgefromzero.identity.account.application.PasswordVerifier;
 import com.edgefromzero.identity.account.domain.CommonPasswords;
 import com.edgefromzero.identity.account.domain.PasswordPolicy;
 import org.springframework.beans.factory.InitializingBean;
@@ -25,6 +26,19 @@ class AccountConfig {
     PasswordHasher passwordHasher() {
         var encoder = new BCryptPasswordEncoder(BCRYPT_COST);
         return encoder::encode;
+    }
+
+    /** One BCrypt comparison; a hash or password BCrypt cannot read is a mismatch, never an error. */
+    @Bean
+    PasswordVerifier passwordVerifier() {
+        var encoder = new BCryptPasswordEncoder(BCRYPT_COST);
+        return (raw, hash) -> {
+            try {
+                return encoder.matches(raw, hash);
+            } catch (IllegalArgumentException unreadable) {
+                return false;
+            }
+        };
     }
 
     /** A handle taken by a concurrent request is answered like a taken handle; the safety net of the JDBC adapter. */

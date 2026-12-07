@@ -77,6 +77,19 @@ class AccessTokenTest {
     }
 
     @Test
+    void issue_withHandleAndDisplayName_putsThemInTheTokenAndWithoutThemOmitsTheClaims() {
+        var withNames = new AccessTokenClaims(
+                claims.userId(), claims.sessionId(), List.of("MEMBER"), List.of(), false, "ann", "Ann");
+
+        var named = decoder.decode(issuer.issue(withNames));
+        var plain = decoder.decode(issuer.issue(claims));
+
+        assertThat(named.getClaimAsString("handle")).isEqualTo("ann");
+        assertThat(named.getClaimAsString("displayName")).isEqualTo("Ann");
+        assertThat(plain.getClaims()).doesNotContainKeys("handle", "displayName");
+    }
+
+    @Test
     void issue_twice_givesDistinctTokenIds() {
         var first = decoder.decode(issuer.issue(claims)).getId();
         var second = decoder.decode(issuer.issue(claims)).getId();

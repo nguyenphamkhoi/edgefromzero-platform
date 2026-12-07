@@ -1,5 +1,10 @@
 package com.edgefromzero.identity.attempt.domain;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
+
 /** Keys of {@code identity.attempt_counters} (at most 200 characters). */
 public final class AttemptKeys {
 
@@ -11,5 +16,19 @@ public final class AttemptKeys {
 
     public static String resendVerificationByAccount(java.util.UUID accountId) {
         return "resend:acct:" + accountId;
+    }
+
+    /** {@code email} is the normalised (trimmed, lower-cased) address; only its SHA-256 goes into the key. */
+    public static String loginByAccount(String email) {
+        try {
+            var sum = MessageDigest.getInstance("SHA-256").digest(email.getBytes(StandardCharsets.UTF_8));
+            return "login:acct:" + HexFormat.of().formatHex(sum);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 is required by every Java runtime", e);
+        }
+    }
+
+    public static String loginByIp(String ip) {
+        return "login:ip:" + ip;
     }
 }

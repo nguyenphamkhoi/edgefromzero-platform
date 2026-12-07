@@ -17,6 +17,15 @@ export const registerSchema = z.object({
 export type RegisterFormValues = z.input<typeof registerSchema>;
 export type RegisterFormData = z.output<typeof registerSchema>;
 
+/** Login does not check the password's strength, only that it is present and within the backend's limit. */
+export const loginSchema = z.object({
+  email: registerSchema.shape.email,
+  password: z.string().min(1, 'Enter your password.').max(128, 'Use at most 128 characters.'),
+});
+
+export type LoginFormValues = z.input<typeof loginSchema>;
+export type LoginFormData = z.output<typeof loginSchema>;
+
 export const resendVerificationSchema = z.object({
   email: registerSchema.shape.email,
 });

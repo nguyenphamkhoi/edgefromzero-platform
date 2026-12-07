@@ -37,7 +37,7 @@ without them (fakes, skipped deploy job, local checks).
 | 11 | IDN-10 Roles and permissions | [IDN-10](IDN-10-roles-and-permissions.md) | IDN-01, IDN-17 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 12 | IDN-02 Email verification | [IDN-02](IDN-02-email-verification.md) | IDN-01, IDN-10 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 13 | ADM-02 Audit log | [ADM-02](ADM-02-audit-log.md) | OPS-02, OPS-03, IDN-10 | `feat/phase-1/build` | Planned |
-| 14 | IDN-03 Login | [IDN-03](IDN-03-login.md) | IDN-01, IDN-10, IDN-17 | `feat/phase-1/build` | Planned |
+| 14 | IDN-03 Login | [IDN-03](IDN-03-login.md) | IDN-01, IDN-10, IDN-17 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
 | 15 | IDN-04 Refresh rotation | [IDN-04](IDN-04-refresh-rotation.md) | IDN-03 | `feat/phase-1/build` | Planned |
 | 16 | IDN-05 Logout | [IDN-05](IDN-05-logout.md) | IDN-04 | `feat/phase-1/build` | Planned |
 | 17 | IDN-06 Forgot and reset password (+ bootstrap Administrator) | [IDN-06](IDN-06-forgot-and-reset-password.md) | IDN-04, IDN-10, NTF-03 | `feat/phase-1/build` | Planned |
@@ -387,8 +387,13 @@ slice, in this order:
   other modules' ITs at the first Docker run.
 - IDN-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`EmailVerificationIT`,
   8 tests incl. the 8-thread single-winner verify); `npx --yes pnpm@9 test:e2e` (the verify-email stub case).
-- IDN-02 hand-over to IDN-03: a link from the login page to `/verify-email/resend`; the login test asserts an unverified
-  account's token lacks `FORUM_PARTICIPATE` and `JOURNAL_USE`.
+- IDN-03 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`LoginIT` 9, two
+  `AttemptCountersIT` cases); `npx --yes pnpm@9 test:e2e` (login 401 stub case).
+- IDN-03 hand-overs: IDN-04 reuses `SessionStore`, `RefreshTokenSecret`, `RefreshCookie` and cleans up sessions unused
+  30 days; IDN-06 adds the "forgot password" link to the login page; IDN-09 replaces the `MfaRequirement` stub bean,
+  consumes the `MFA_TICKET` and replaces the login page's `mfaRequired` placeholder; IDN-16 adds the ban check to login;
+  IDN-13 cancels a scheduled deletion on login. Token claims `handle` and `displayName` are outside ADR 0005 (recorded
+  as a deviation in the IDN-03 spec).
 
 ### Log
 
@@ -444,3 +449,7 @@ slice, in this order:
   `TOKEN_INVALID`), `…/verify-email/resend` (always `202`, 3/hour/account, BCrypt on unknown); no migration, no new event
   type; identity 198 unit + web tests green, 8 ITs skipped; verify-email and resend pages (token in the URL fragment),
   50 Vitest tests green, build + bundle check green.
+- IDN-03 `Done (unverified: Testcontainers)`: `POST /api/v1/auth/login` (one BCrypt check always, account + IP counters
+  before the check, `efz_refresh` HttpOnly cookie, `mfaRequired` branch behind the `MfaRequirement` port), migration
+  `V202612071610` (`sessions`, `refresh_tokens`); identity 224 unit + boundary tests green, 43 ITs skipped; login page
+  with safe `next` redirect, `Retry-After` in the 429 message; 62 Vitest tests green, build + bundle check green.

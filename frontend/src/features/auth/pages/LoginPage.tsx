@@ -1,8 +1,114 @@
-import { Typography } from 'antd';
+import { Alert, Button, Form, Input, Typography } from 'antd';
+import { useEffect, useRef } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { ApiError } from '../../../shared/api/ApiError';
+import { errorMessage } from '../../../shared/api/errorMessages';
+import { zodResolver } from '../../../shared/forms/zodResolver';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
+import { useLogin } from '../api';
+import { safeNext } from '../safeNext';
+import { loginSchema, type LoginFormData, type LoginFormValues } from '../schemas';
 
-// Placeholder: the login form arrives with IDN-03.
 export function LoginPage() {
   usePageTitle('Log in');
-  return <Typography.Title level={2}>Log in</Typography.Title>;
+  const login = useLogin();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const bannerRef = useRef<HTMLDivElement>(null);
+  const {
+    control,
+    handleSubmit,
+    setFocus,
+    formState: { errors },
+  } = useForm<LoginFormValues, unknown, LoginFormData>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: { email: '', password: '' },
+  });
+
+  const invalid = errors.email ? 'email' : errors.password ? 'password' : undefined;
+  useEffect(() => {
+    if (invalid) setFocus(invalid);
+  }, [invalid, errors, setFocus]);
+
+  useEffect(() => {
+    if (login.isError) bannerRef.current?.focus();
+  }, [login.isError, login.failureCount, login.submittedAt]);
+
+  function submit(values: LoginFormData) {
+    login.mutate(values, {
+      onSuccess: (response) => {
+        if (response.accessToken) void navigate(safeNext(params.get('next')), { replace: true });
+      },
+    });
+  }
+
+  const mfaPending = login.isSuccess && login.data.mfaRequired === true;
+  const banner = login.isError
+    ? login.error instanceof ApiError
+      ? login.error.message
+      : errorMessage(undefined)
+    : mfaPending
+      ? 'This account needs a second step to log in. It is not available yet.'
+      : undefined;
+
+  return (
+    <div style={{ maxWidth: 420, margin: '0 auto' }}>
+      <Typography.Title level={2}>Log in</Typography.Title>
+      <div ref={bannerRef} tabIndex={-1} style={{ outline: 'none' }}>
+        {banner && (
+          <Alert
+            type={mfaPending ? 'info' : 'error'}
+            role="alert"
+            showIcon
+            title={banner}
+            style={{ marginBottom: 16 }}
+          />
+        )}
+      </div>
+      <Form layout="vertical" noValidate onSubmitCapture={(e) => void handleSubmit(submit)(e)}>
+        <Controller
+          name="email"
+          control={control}
+          render={({ field }) => (
+            <Form.Item
+              label="Email"
+              htmlFor="login-email"
+              validateStatus={errors.email ? 'error' : ''}
+              help={errors.email?.message}
+            >
+              <Input {...field} id="login-email" type="email" autoComplete="email" aria-invalid={!!errors.email} />
+            </Form.Item>
+          )}
+        />
+        <Controller
+          name="password"
+          control={control}
+          render={({ field }) => (
+            <Form.Item
+              label="Password"
+              htmlFor="login-password"
+              validateStatus={errors.password ? 'error' : ''}
+              help={errors.password?.message}
+            >
+              <Input.Password
+                {...field}
+                id="login-password"
+                autoComplete="current-password"
+                aria-invalid={!!errors.password}
+              />
+            </Form.Item>
+          )}
+        />
+        <Button type="primary" htmlType="submit" loading={login.isPending} block>
+          Log in
+        </Button>
+      </Form>
+      <Typography.Paragraph style={{ marginTop: 16 }}>
+        No account yet? <Link to="/register">Register</Link>
+        <br />
+        <Link to="/verify-email/resend">Send a new verification link</Link>
+      </Typography.Paragraph>
+    </div>
+  );
 }

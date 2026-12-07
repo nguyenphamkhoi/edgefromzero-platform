@@ -1,13 +1,36 @@
 import { useMutation } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
-import type { RegisterRequest, ResendVerificationRequest, VerifyEmailRequest } from './types';
+import { useAuthStore } from '../../shared/auth/authStore';
+import type {
+  LoginRequest,
+  LoginResponse,
+  RegisterRequest,
+  ResendVerificationRequest,
+  VerifyEmailRequest,
+} from './types';
 
 export const authKeys = {
   all: ['auth'] as const,
+  login: () => [...authKeys.all, 'login'] as const,
   register: () => [...authKeys.all, 'register'] as const,
   verifyEmail: () => [...authKeys.all, 'verify-email'] as const,
   resendVerification: () => [...authKeys.all, 'resend-verification'] as const,
 };
+
+/**
+ * `POST /api/v1/auth/login` answers 200 with an access token (the refresh cookie is set by the server), or with
+ * `mfaRequired` and a ticket for the TOTP step (IDN-09). The token goes to the in-memory store only.
+ */
+export function useLogin() {
+  return useMutation({
+    mutationKey: authKeys.login(),
+    mutationFn: async (request: LoginRequest): Promise<LoginResponse> => {
+      const response = await apiClient.post<LoginResponse>('/api/v1/auth/login', request, { withCredentials: true });
+      if (response.data.accessToken) useAuthStore.getState().setSession(response.data.accessToken);
+      return response.data;
+    },
+  });
+}
 
 /** `POST /api/v1/auth/register` answers 202 with an empty body, whether or not the address is already registered. */
 export function useRegister() {

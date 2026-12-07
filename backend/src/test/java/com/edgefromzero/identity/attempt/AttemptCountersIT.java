@@ -3,6 +3,7 @@ package com.edgefromzero.identity.attempt;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.edgefromzero.identity.attempt.application.AttemptCounterReset;
 import com.edgefromzero.identity.attempt.application.AttemptCounters;
 import com.edgefromzero.testsupport.PostgresTestBase;
 import java.time.Duration;
@@ -28,7 +29,36 @@ class AttemptCountersIT extends PostgresTestBase {
     private AttemptCounters counters;
 
     @Autowired
+    private AttemptCounterReset reset;
+
+    @Autowired
     private JdbcTemplate jdbc;
+
+    @Test
+    void release_takesOneOffAndNeverGoesBelowZero() {
+        var key = "login:ip:" + UUID.randomUUID();
+        counters.hit(key, HOUR, T0);
+        counters.hit(key, HOUR, T0);
+
+        reset.release(key);
+        assertThat(counters.hit(key, HOUR, T0).count()).isEqualTo(2);
+        reset.release(key);
+        reset.release(key);
+        reset.release(key);
+
+        assertThat(counters.hit(key, HOUR, T0).count()).isEqualTo(1);
+    }
+
+    @Test
+    void clear_deletesTheCounterSoTheNextHitIsTheFirst() {
+        var key = "login:acct:" + UUID.randomUUID();
+        counters.hit(key, HOUR, T0);
+        counters.hit(key, HOUR, T0);
+
+        reset.clear(key);
+
+        assertThat(counters.hit(key, HOUR, T0).count()).isEqualTo(1);
+    }
 
     @Test
     void hit_insideTheWindow_countsUpAndKeepsTheWindowStart() {
