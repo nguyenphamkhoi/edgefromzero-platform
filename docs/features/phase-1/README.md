@@ -48,7 +48,7 @@ without them (fakes, skipped deploy job, local checks).
 | 22 | OPS-06 File storage and images | [OPS-06](OPS-06-file-storage-and-images.md) | OPS-01 | `feat/phase-1/build` | Done |
 | 23 | IDN-11 Profile | [IDN-11](IDN-11-profile.md) | IDN-03, OPS-06 | `feat/phase-1/build` | Done |
 | 24 | IDN-16 Ban and mute | [IDN-16](IDN-16-ban-and-mute.md) | IDN-04, IDN-10, IDN-11 | `feat/phase-1/build` | Done |
-| 25 | ADM-01 User management | [ADM-01](ADM-01-user-management.md) | IDN-02, IDN-08, IDN-09, IDN-14, IDN-16, ADM-02 | `feat/phase-1/build` | Planned |
+| 25 | ADM-01 User management | [ADM-01](ADM-01-user-management.md) | IDN-02, IDN-08, IDN-09, IDN-14, IDN-16, ADM-02 | `feat/phase-1/build` | Done |
 | 26 | IDN-12 Data export | [IDN-12](IDN-12-data-export.md) | IDN-03, OPS-06, NTF-03 | `feat/phase-1/build` | Done |
 | 27 | IDN-13 Account deletion | [IDN-13](IDN-13-account-deletion.md) | IDN-08, IDN-12, NTF-03 | `feat/phase-1/build` | Planned |
 | 28 | OPS-07 Docker image and production compose | [OPS-07](OPS-07-docker-image-and-production-compose.md) | OPS-03, OPS-04, IDN-17 | `feat/phase-1/build` | Done |
@@ -510,3 +510,7 @@ slice, in this order:
 - IDN-12 `Done`: squash-merged after IDN-16 (6 conflicts, both sides kept, `api.ts` regenerated); the export's identity
   section gains `totpEnabled` and `sanctions`; identity 535 unit + 122 ITs, notification 75 + 32, content, forum,
   journal 23 each, app 36 + 10, spotless, 165 Vitest, build green. IDN-13 starts in a worktree from this commit.
+- ADM-01 `Done`: `identity.useradmin` (search, detail, resend verification, reset TOTP with audit `user.totp-reset`,
+  revoke a member's sessions, all `USER_MANAGE`), users list and detail pages with the role, ban, mute and confirm
+  dialogs; no migration; `oauthLinks` empty until IDN-08 lands. Squash-merged after IDN-12 (ARCHITECTURE §6.4 audit row
+  joined, `api.ts` regenerated); identity 549 unit + 135 ITs, spotless, 183 Vitest, build green.

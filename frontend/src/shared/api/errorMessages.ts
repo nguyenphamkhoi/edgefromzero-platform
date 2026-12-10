@@ -37,6 +37,8 @@ const messages: Record<string, string> = {
   EMAIL_TAKEN: 'That email address is already in use.',
   ALREADY_BANNED: 'This account is already banned.',
   ALREADY_MUTED: 'This account is already muted.',
+  ALREADY_VERIFIED: 'This email address is already verified.',
+  LAST_ADMINISTRATOR: 'You cannot remove the last Administrator. Give the role to someone else first.',
   SANCTION_TARGET_PROTECTED: 'You cannot ban or mute this account.',
   EXPORT_TOO_SOON: 'You can request one data export every 24 hours. Please try again later.',
 };

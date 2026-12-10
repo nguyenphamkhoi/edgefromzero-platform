@@ -308,6 +308,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{id}/verification-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resendVerificationEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{id}/mute": {
         parameters: {
             query?: never;
@@ -404,6 +420,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["searchUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["userDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/audit-log": {
         parameters: {
             query?: never;
@@ -452,6 +500,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{id}/totp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["resetTotp"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["revokeUserSessions"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -468,13 +548,13 @@ export interface components {
             claims?: {
                 [key: string]: unknown;
             };
-            /** Format: url */
-            issuer?: string;
             id?: string;
             subject?: string;
             audience?: string[];
             /** Format: date-time */
             notBefore?: string;
+            /** Format: url */
+            issuer?: string;
         };
         ChangePasswordRequest: {
             currentPassword: string;
@@ -648,6 +728,79 @@ export interface components {
             readyAt?: string;
             /** Format: date-time */
             expiresAt?: string;
+        };
+        UserListItem: {
+            /** Format: uuid */
+            id?: string;
+            email?: string;
+            handle?: string;
+            displayName?: string;
+            roles?: string[];
+            status?: string;
+            banned?: boolean;
+            muted?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            lastLoginAt?: string;
+        };
+        UserPage: {
+            items?: components["schemas"]["UserListItem"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        OauthLinkInfo: {
+            provider?: string;
+            /** Format: date-time */
+            linkedAt?: string;
+        };
+        SanctionEntry: {
+            /** Format: uuid */
+            id?: string;
+            kind?: string;
+            reason?: string;
+            /** Format: date-time */
+            until?: string;
+            issuedBy?: string;
+            /** Format: date-time */
+            issuedAt?: string;
+            /** Format: date-time */
+            liftedAt?: string;
+            liftedBy?: string;
+            active?: boolean;
+        };
+        SessionInfo: {
+            /** Format: uuid */
+            id?: string;
+            device?: string;
+            ip?: string;
+            /** Format: date-time */
+            lastUsedAt?: string;
+        };
+        UserDetail: {
+            /** Format: uuid */
+            id?: string;
+            email?: string;
+            handle?: string;
+            displayName?: string;
+            roles?: string[];
+            status?: string;
+            banned?: boolean;
+            muted?: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            lastLoginAt?: string;
+            /** Format: date-time */
+            emailVerifiedAt?: string;
+            sessions?: components["schemas"]["SessionInfo"][];
+            oauthLinks?: components["schemas"]["OauthLinkInfo"][];
+            totpEnabled?: boolean;
+            sanctions?: components["schemas"]["SanctionEntry"][];
         };
         AuditLogItem: {
             /** Format: uuid */
@@ -1167,6 +1320,28 @@ export interface operations {
             };
         };
     };
+    resendVerificationEmail: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     mute: {
         parameters: {
             query: {
@@ -1425,6 +1600,55 @@ export interface operations {
             };
         };
     };
+    searchUsers: {
+        parameters: {
+            query?: {
+                q?: string;
+                role?: string;
+                status?: string;
+                sanction?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserPage"];
+                };
+            };
+        };
+    };
+    userDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UserDetail"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: {
@@ -1477,6 +1701,50 @@ export interface operations {
         };
     };
     revokeMySession: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resetTotp: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    revokeUserSessions: {
         parameters: {
             query: {
                 jwt: components["schemas"]["Jwt"];

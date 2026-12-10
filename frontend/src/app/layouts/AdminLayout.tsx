@@ -5,6 +5,7 @@ import { hasPerm, useAuthStore } from '../../shared/auth/authStore';
 // The router wraps these routes in RequirePerm; each menu item shows only with its permission (the rule of <Can>).
 const items = [
   { key: 'overview', label: <Link to="/admin">Overview</Link>, perm: null },
+  { key: 'users', label: <Link to="/admin/users">Users</Link>, perm: 'USER_MANAGE' },
   { key: 'audit-log', label: <Link to="/admin/audit-log">Audit log</Link>, perm: 'AUDIT_READ' },
   // Later features add their items here with the permission that opens them.
 ];
