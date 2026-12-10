@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | deploy, platform (configuration), docs |
-| Status | Done (unverified: Docker) |
+| Status | Done |
 | Depends on | OPS-01 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, OPS-04 |
 
@@ -69,3 +69,5 @@ no Docker); spotless green.
 Not run (no Docker on this machine): `docker compose -f deploy/compose.yml up -d --wait` (both services healthy), then
 `(cd backend && ./mvnw spring-boot:run)` and `curl localhost:8180/readyz`. The Mailpit health command
 (`/mailpit readyz`) and the image tags are unverified.
+
+- Verified 2026-12-10 on the work machine (Windows, Docker): `docker compose -f deploy/compose.yml up -d --wait` (postgres 16.4-alpine and mailpit v1.20 both `healthy`, so the `/mailpit readyz` check and the image tags work); `(cd backend && ./mvnw spring-boot:run)` started with profile `local` in 11 s, `curl localhost:8180/readyz` and `/livez` answer `{"status":"UP"}` 200 (management port 8181 `/actuator/health` UP).

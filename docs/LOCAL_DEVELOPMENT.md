@@ -110,7 +110,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=localhost" -addex
 
 ```bash
 docker compose -f deploy/compose.yml --profile app up -d --build --wait   # keys-init, web-init, app, caddy
-curl -k https://localhost:8443/api/v1/public/auth/providers                # the API through Caddy
+curl -k https://localhost:8443/api/v1/public/auth/providers                # the API through Caddy (404 ProblemDetail until IDN-08)
 docker compose -f deploy/compose.yml --profile app down                    # -v also deletes the volumes
 ```
 
@@ -130,7 +130,7 @@ MAIL_HOST=localhost
 MAIL_PORT=1025
 EOF2
 P="docker compose -f deploy/prod/compose.prod.yml --env-file deploy/prod/.env"
-$P run --rm --no-deps app generate-signing-key local-1                    # once, into the keys volume
+$P run --rm --no-deps -v platform_keys:/keys app generate-signing-key local-1   # once; the service mounts keys read-only, so -v
 $P run --rm --no-deps -v platform_web:/srv/web app copy-web /srv/web      # the SPA into the web volume
 $P up -d --wait
 curl -kI https://localhost/            # the SPA, with X-Robots-Tag: noindex, nofollow
@@ -138,6 +138,10 @@ curl -k https://localhost/api/v1/public/auth/providers
 docker stats --no-stream               # memory after the first page load
 $P down
 ```
+
+On Windows with Git Bash, set `MSYS_NO_PATHCONV=1` before these commands: otherwise Git Bash rewrites container paths such as
+`/srv/web` or `/keys` into `C:/...`. `curl -k https://localhost/api/v1/public/auth/providers` answers `404` until IDN-08; any
+other `/api/v1/public/...` URL (for example `/api/v1/public/members/nobody`) shows that Caddy reaches the app.
 
 Image commands: `docker run --rm <image> deploy-files | tar -t` lists the deploy files; `generate-signing-key <kid>
 [--if-missing]`, `copy-web <dir>` and `deploy-files` are the entrypoint's other commands. Caddy redirects `http` to

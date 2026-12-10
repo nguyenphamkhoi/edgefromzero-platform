@@ -28,7 +28,7 @@ without them (fakes, skipped deploy job, local checks).
 | 2 | OPS-02 Events: outbox, relay, inbox, dead letters | [OPS-02](OPS-02-events-outbox-relay-inbox.md) | OPS-01 | `feat/phase-1/build` | Done |
 | 3 | OPS-03 React shell | [OPS-03](OPS-03-react-shell.md) | OPS-01 | `feat/phase-1/build` | Done |
 | 4 | OPS-09 CI | [OPS-09](OPS-09-ci.md) | OPS-01, OPS-03 | `feat/phase-1/build` | Done |
-| 5 | OPS-04 Local development | [OPS-04](OPS-04-local-development.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Docker) |
+| 5 | OPS-04 Local development | [OPS-04](OPS-04-local-development.md) | OPS-01 | `feat/phase-1/build` | Done |
 | 6 | OPS-05 Request rate limits and client IP | [OPS-05](OPS-05-rate-limits-and-client-ip.md) | OPS-01 | `feat/phase-1/build` | Done |
 | 7 | NTF-02 Email delivery | [NTF-02](NTF-02-email-delivery.md) | OPS-02, OPS-04 | `feat/phase-1/build` | Done |
 | 8 | NTF-03 Email templates | [NTF-03](NTF-03-email-templates.md) | NTF-02 | `feat/phase-1/build` | Done |
@@ -51,7 +51,7 @@ without them (fakes, skipped deploy job, local checks).
 | 25 | ADM-01 User management | [ADM-01](ADM-01-user-management.md) | IDN-02, IDN-08, IDN-09, IDN-14, IDN-16, ADM-02 | `feat/phase-1/build` | Planned |
 | 26 | IDN-12 Data export | [IDN-12](IDN-12-data-export.md) | IDN-03, OPS-06, NTF-03 | `feat/phase-1/build` | Planned |
 | 27 | IDN-13 Account deletion | [IDN-13](IDN-13-account-deletion.md) | IDN-08, IDN-12, NTF-03 | `feat/phase-1/build` | Planned |
-| 28 | OPS-07 Docker image and production compose | [OPS-07](OPS-07-docker-image-and-production-compose.md) | OPS-03, OPS-04, IDN-17 | `feat/phase-1/build` | Done (unverified: Docker) |
+| 28 | OPS-07 Docker image and production compose | [OPS-07](OPS-07-docker-image-and-production-compose.md) | OPS-03, OPS-04, IDN-17 | `feat/phase-1/build` | Done |
 | 29 | OPS-08 VPS and Cloudflare runbook | [OPS-08](OPS-08-vps-and-cloudflare-runbook.md) | OPS-07 | `feat/phase-1/build` | Done (unverified: Docker) |
 | 30 | OPS-10 Deploy to beta | [OPS-10](OPS-10-deploy-to-beta.md) | OPS-07, OPS-08, OPS-09 | `feat/phase-1/build` | Done |
 | 31 | OPS-11 Backups and restore test | [OPS-11](OPS-11-backups-and-restore-test.md) | OPS-07 | `feat/phase-1/build` | Done (unverified: Docker) |
@@ -344,19 +344,11 @@ slice, in this order:
     unconfirmed. Resume: merge `feat/phase-1/build` into it (conflicts likely in `IdentityErrorCode`, `AttemptKeys`,
     `OneTimeTokenStore`, `FakeOneTimeTokens`, `errorMessages.ts`, `router.tsx`, `api.ts` → regenerate), a fresh worker
     runs the identity, spotless and frontend checks and fixes, then merge it into `feat/phase-1/build`.
-- Re-verify on the work machine the `Done (unverified: Docker)` features OPS-04, OPS-07, OPS-08, OPS-11 (build-phase
+- Re-verify on the work machine the `Done (unverified: Docker)` features OPS-08, OPS-11 (build-phase
   §2.5), then close and merge.
 - OPS-03: the token claims `handle` and `displayName` are read but not in ADR 0005 (IDN-03/IDN-04 adds them or the store
   drops them); `ADMIN_ENTRY_PERMS` in `router.tsx` lists five staff permissions (IDN-10 confirms); `logout` calls
   `POST /api/v1/auth/logout` (IDN-05).
-- OPS-04 re-verify: `docker compose -f deploy/compose.yml up -d --wait` (both healthy; mailpit health check and image
-  tags unverified), `(cd backend && ./mvnw spring-boot:run)` then `curl localhost:8180/readyz`.
-- OPS-07 re-verify (Docker): `docker build -f backend/Dockerfile -t ghcr.io/nguyenphamkhoi/edgefromzero-platform:local .`;
-  `caddy validate` of `deploy/prod/Caddyfile` in `caddy:2.8.4-alpine` with `DOMAIN=localhost SITE_BETA=true`;
-  `docker compose -f deploy/compose.yml --profile app up -d --build --wait`, then
-  `curl -k https://localhost:8443/api/v1/public/auth/providers` and `curl -kI https://localhost:8443/` (`X-Robots-Tag`);
-  the image health check, `copy-web`, `docker run --rm <image> deploy-files | tar -t`; `docker stats --no-stream`
-  numbers into the spec's Result.
 - OPS-07 hand-over: `deploy.sh` (OPS-08) copies the web build with `copy-web` into the volume `platform_web`; OPS-11 adds
   `deploy/backup/` to the image's `/app/deploy`; IDN-08 uses the variable names `OAUTH_GOOGLE_*` / `OAUTH_GITHUB_*`
   that `compose.prod.yml` passes (or renames them there).
@@ -400,6 +392,9 @@ slice, in this order:
   consumes the `MFA_TICKET` and replaces the login page's `mfaRequired` placeholder; IDN-16 adds the ban check to login;
   IDN-13 cancels a scheduled deletion on login. Token claims `handle` and `displayName` are outside ADR 0005 (recorded
   as a deviation in the IDN-03 spec).
+
+- `sh deploy/prod/test/check-env-example.sh` breaks on a repository path with spaces (unquoted path): OPS-08 re-verify.
+- The web build's `.vite/` folder is copied into `/srv/web` and served publicly (minor): close-time item.
 
 ### Log
 
@@ -492,3 +487,6 @@ slice, in this order:
   (`EventRelayIT`, `EmailDeliveryIT`, `EmailVerificationIT`), fixed in tests (cf55aab); then green, 504 unit + 131 ITs.
   Frontend build + bundle check + Playwright 5/5 green. Verified → `Done`: OPS-01, OPS-02, OPS-03, OPS-05, OPS-09,
   NTF-02, NTF-03, IDN-17, IDN-01, IDN-10, IDN-02, ADM-02, IDN-03, IDN-04, IDN-05, IDN-06, IDN-11.
+- OPS-04 and OPS-07 verified with Docker → `Done`: compose `caddy` waits for `web-init` (completed) and `app` (healthy);
+  `compose.prod.yml` had `BOOTSTRAP_ADMIN_EMAIL` twice since IDN-06 (invalid YAML), fixed; LOCAL_DEVELOPMENT notes
+  for Git Bash (`MSYS_NO_PATHCONV=1`) and the signing-key volume.
