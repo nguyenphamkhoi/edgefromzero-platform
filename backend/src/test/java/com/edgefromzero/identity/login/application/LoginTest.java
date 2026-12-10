@@ -2,10 +2,12 @@ package com.edgefromzero.identity.login.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 import com.edgefromzero.common.error.BusinessException;
 import com.edgefromzero.common.error.CommonErrorCode;
 import com.edgefromzero.common.error.RateLimitedException;
+import com.edgefromzero.common.event.AuditRecorder;
 import com.edgefromzero.identity.account.application.IdentityErrorCode;
 import com.edgefromzero.identity.account.application.PasswordHasher;
 import com.edgefromzero.identity.account.application.PasswordVerifier;
@@ -15,6 +17,8 @@ import com.edgefromzero.identity.attempt.application.AttemptCounterReset;
 import com.edgefromzero.identity.attempt.application.AttemptCounters;
 import com.edgefromzero.identity.attempt.domain.AttemptKeys;
 import com.edgefromzero.identity.attempt.domain.AttemptState;
+import com.edgefromzero.identity.deletion.FakeDeletionStore;
+import com.edgefromzero.identity.deletion.application.CancelDeletionOnLogin;
 import com.edgefromzero.identity.onetimetoken.FakeOneTimeTokens;
 import com.edgefromzero.identity.onetimetoken.domain.TokenPurpose;
 import com.edgefromzero.identity.session.application.SessionStarter;
@@ -72,6 +76,7 @@ class LoginTest {
     private final FakeOneTimeTokens ticketStore = new FakeOneTimeTokens();
     private final Set<UUID> totpAccounts = new HashSet<>();
     private final Set<UUID> bannedAccounts = new HashSet<>();
+    private final FakeDeletionStore deletionStore = new FakeDeletionStore();
     private final UUID annId = UUID.randomUUID();
     private Login login;
 
@@ -96,7 +101,8 @@ class LoginTest {
                 new MfaTickets(ticketStore),
                 starter,
                 clock,
-                (id, now) -> bannedAccounts.contains(id));
+                (id, now) -> bannedAccounts.contains(id),
+                new CancelDeletionOnLogin(deletionStore, mock(AuditRecorder.class)));
         accounts.add("ann@example.com", annId, bcrypt.encode(PASSWORD));
         sessions.subjects.put(annId, new SessionStore.Subject("ann", "Ann", Set.of(Role.MEMBER), true));
     }
@@ -333,6 +339,50 @@ class LoginTest {
     }
 
     @Test
+    void login_scheduledDeletion_isCancelledAndTheSessionStarts() {
+        deletionStore.add(
+                annId,
+                "ann",
+                com.edgefromzero.identity.account.domain.AccountStatus.DELETION_SCHEDULED,
+                clock.instant().plus(Duration.ofDays(3)));
+
+        var result = success().session();
+
+        assertThat(result.accessToken()).isNotBlank();
+        assertThat(deletionStore.rows.get(annId).status)
+                .isEqualTo(com.edgefromzero.identity.account.domain.AccountStatus.ACTIVE);
+        assertThat(deletionStore.rows.get(annId).dueAt).isNull();
+    }
+
+    @Test
+    void login_scheduledDeletionButSecondFactorStillOwed_cancelsNothing() {
+        totpAccounts.add(annId);
+        deletionStore.add(
+                annId,
+                "ann",
+                com.edgefromzero.identity.account.domain.AccountStatus.DELETION_SCHEDULED,
+                clock.instant().plus(Duration.ofDays(3)));
+
+        assertThat(login.login(attempt(EMAIL, PASSWORD))).isInstanceOf(Login.MfaRequired.class);
+
+        assertThat(deletionStore.rows.get(annId).status)
+                .isEqualTo(com.edgefromzero.identity.account.domain.AccountStatus.DELETION_SCHEDULED);
+    }
+
+    @Test
+    void login_graceOverButTheJobNotRunYet_isTheSameRefusalAndStartsNoSession() {
+        deletionStore.add(
+                annId,
+                "ann",
+                com.edgefromzero.identity.account.domain.AccountStatus.DELETION_SCHEDULED,
+                clock.instant().minusSeconds(1));
+
+        assertThat(refusal(attempt(EMAIL, PASSWORD)).errorCode()).isEqualTo(IdentityErrorCode.INVALID_CREDENTIALS);
+
+        assertThat(sessions.sessions).isEmpty();
+    }
+
+    @Test
     void login_twentyParallelWrongLogins_atMostFiveReachThePasswordCheck() throws Exception {
         var pool = Executors.newFixedThreadPool(20);
         var start = new CountDownLatch(1);
@@ -409,7 +459,7 @@ class LoginTest {
         }
 
         @Override
-        public Optional<Credentialed> findByEmail(EmailAddress email) {
+        public Optional<Credentialed> findByEmail(EmailAddress email, Instant now) {
             return Optional.ofNullable(byEmail.get(email.value()));
         }
     }

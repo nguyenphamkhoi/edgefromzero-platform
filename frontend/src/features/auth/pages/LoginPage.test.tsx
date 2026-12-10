@@ -20,7 +20,7 @@ function Step2() {
   );
 }
 
-function renderPage(url = '/login') {
+function renderPage(url: string | { pathname: string; state: unknown } = '/login') {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
@@ -55,6 +55,20 @@ afterEach(() => {
 });
 
 describe('LoginPage', () => {
+  it('shows the deletion notice with the due date when the member comes from the deletion request', () => {
+    renderPage({ pathname: '/login', state: { deletionDueAt: '2026-12-17T10:00:00Z' } });
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      /Your account will be deleted on 17 December 2026.*Log in before then to cancel\./,
+    );
+  });
+
+  it('shows no deletion notice for a missing or invalid date', () => {
+    renderPage({ pathname: '/login', state: { deletionDueAt: 'not a date' } });
+
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
   it('sets the page title when it renders', () => {
     renderPage();
 

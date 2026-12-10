@@ -26,7 +26,8 @@ public enum IdentityErrorCode implements ErrorCode {
     CURRENT_PASSWORD_INVALID(HttpStatus.BAD_REQUEST),
     PASSWORD_NOT_SET(HttpStatus.CONFLICT),
     EMAIL_UNCHANGED(HttpStatus.BAD_REQUEST),
-    EMAIL_TAKEN(HttpStatus.CONFLICT);
+    EMAIL_TAKEN(HttpStatus.CONFLICT),
+    RECENT_LOGIN_REQUIRED(HttpStatus.FORBIDDEN);
 
     private final HttpStatus status;
     private final String code;

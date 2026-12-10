@@ -23,3 +23,11 @@ export const changeEmailSchema = z.object({
 
 export type ChangeEmailFormValues = z.input<typeof changeEmailSchema>;
 export type ChangeEmailFormData = z.output<typeof changeEmailSchema>;
+
+/** The password is optional: an account that signs in only with Google or GitHub has none (IDN-13). */
+export const deleteAccountSchema = z.object({
+  password: z.string().max(1024, 'Use at most 1024 characters.'),
+});
+
+export type DeleteAccountFormValues = z.input<typeof deleteAccountSchema>;
+export type DeleteAccountFormData = z.output<typeof deleteAccountSchema>;

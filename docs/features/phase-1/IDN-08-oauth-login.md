@@ -101,7 +101,7 @@ otherwise refresh then home. `account` chunk: "Linked logins" section on the sec
   opaque Bearer token with `401` even on a public path. (2) The MFA ticket goes through `/auth/complete#mfaTicket=…` as the
   spec says; the SPA moves it into `useMfaTicketStore` and replaces the URL, so it is not kept in the history. (3) Controller
   methods are named `providers` and `listLinks`: a generic `list` renames the audit log's generated operation id.
-- Follow-ups: the orchestrator adds `oauthLinks` (`provider`, `linkedAt`, `emailAtLink`) to IDN-12's `AccountData` export
-  section once both features are merged (not touched here); IDN-13 deletes `oauth_links` rows with the account; the
+- Follow-ups: `oauthLinks` (`provider`, `linkedAt`, `emailAtLink`) in IDN-12's `AccountData` export section (done at
+  the integration, with the admin detail's `oauthLinks`); IDN-13 deletes `oauth_links` rows with the account (done: `JdbcDeletionStore.deleteAccountRows`; `OAuthSignIn` also cancels a scheduled deletion on a completed login and refuses an account past its due date); the
   provider buttons ignore `?next=` (a login through a provider always lands on the home page).
 - Verified 2026-12-10 on the work machine: `(cd backend && ./mvnw -B clean verify -Dit.requireDocker=true -Dmodule=identity)` green (522 unit tests, 145 integration tests) and `-Dmodule=app` green (36 + 10); spotless check clean; `check-env-example.sh` green; frontend `format:check`, `lint`, `typecheck`, `test` (166) and `build` (bundle check) green.

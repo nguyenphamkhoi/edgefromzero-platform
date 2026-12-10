@@ -5,8 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.edgefromzero.common.error.BusinessException;
 import com.edgefromzero.common.error.RateLimitedException;
+import com.edgefromzero.common.event.AuditRecorder;
 import com.edgefromzero.identity.account.application.IdentityErrorCode;
 import com.edgefromzero.identity.account.domain.Role;
+import com.edgefromzero.identity.deletion.FakeDeletionStore;
+import com.edgefromzero.identity.deletion.application.CancelDeletionOnLogin;
 import com.edgefromzero.identity.login.application.MfaTickets;
 import com.edgefromzero.identity.onetimetoken.FakeOneTimeTokens;
 import com.edgefromzero.identity.session.application.SessionStarter;
@@ -58,6 +61,7 @@ class LoginTotpTest {
     private byte[] secret;
     private List<String> recoveryCodes;
     private final Set<UUID> banned = new java.util.HashSet<>();
+    private final FakeDeletionStore deletionStore = new FakeDeletionStore();
     private MfaTickets tickets;
     private LoginTotp loginTotp;
 
@@ -75,7 +79,14 @@ class LoginTotpTest {
         var attempts = new TotpAttempts(counters, counters);
         var checker = new CodeChecker(store, cipher, bcrypt::matches);
         tickets = new MfaTickets(ticketStore);
-        loginTotp = new LoginTotp(ticketStore, attempts, checker, starter, clock, (id, now) -> banned.contains(id));
+        loginTotp = new LoginTotp(
+                ticketStore,
+                attempts,
+                checker,
+                starter,
+                clock,
+                (id, now) -> banned.contains(id),
+                new CancelDeletionOnLogin(deletionStore, org.mockito.Mockito.mock(AuditRecorder.class)));
 
         store.addMember(ann, "ann", false);
         var twoFactor = new TwoFactor(
@@ -115,6 +126,51 @@ class LoginTotpTest {
         assertThat(claims.getSubject()).isEqualTo(ann.toString());
         assertThat(claims.getBooleanClaim("mfa")).isTrue();
         assertThat(sessionMfa).containsExactly(true);
+    }
+
+    @Test
+    void login_validCodeOnAScheduledDeletion_cancelsIt() {
+        deletionStore.add(
+                ann,
+                "ann",
+                com.edgefromzero.identity.account.domain.AccountStatus.DELETION_SCHEDULED,
+                clock.instant().plus(Duration.ofDays(3)));
+        var ticket = tickets.issue(ann, clock.instant());
+
+        loginTotp.login(ticket, code(), "UA", "ip");
+
+        assertThat(deletionStore.rows.get(ann).status)
+                .isEqualTo(com.edgefromzero.identity.account.domain.AccountStatus.ACTIVE);
+    }
+
+    @Test
+    void login_wrongCodeOnAScheduledDeletion_cancelsNothing() {
+        deletionStore.add(
+                ann,
+                "ann",
+                com.edgefromzero.identity.account.domain.AccountStatus.DELETION_SCHEDULED,
+                clock.instant().plus(Duration.ofDays(3)));
+        var ticket = tickets.issue(ann, clock.instant());
+
+        refusal(() -> loginTotp.login(ticket, "000000", "UA", "ip"));
+
+        assertThat(deletionStore.rows.get(ann).status)
+                .isEqualTo(com.edgefromzero.identity.account.domain.AccountStatus.DELETION_SCHEDULED);
+    }
+
+    @Test
+    void login_validCodeAfterTheGraceEnded_isRefusedAsInvalidCredentials() {
+        deletionStore.add(
+                ann,
+                "ann",
+                com.edgefromzero.identity.account.domain.AccountStatus.DELETION_SCHEDULED,
+                clock.instant().minusSeconds(1));
+        var ticket = tickets.issue(ann, clock.instant());
+
+        var refused = refusal(() -> loginTotp.login(ticket, code(), "UA", "ip"));
+
+        assertThat(refused.errorCode()).isEqualTo(IdentityErrorCode.INVALID_CREDENTIALS);
+        assertThat(sessionMfa).isEmpty();
     }
 
     @Test

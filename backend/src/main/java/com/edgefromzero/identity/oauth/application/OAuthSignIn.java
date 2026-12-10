@@ -1,12 +1,15 @@
 package com.edgefromzero.identity.oauth.application;
 
+import com.edgefromzero.common.error.BusinessException;
 import com.edgefromzero.identity.account.application.AccountConflictException;
+import com.edgefromzero.identity.deletion.application.CancelDeletionOnLogin;
 import com.edgefromzero.identity.login.application.MfaRequirement;
 import com.edgefromzero.identity.login.application.MfaTickets;
 import com.edgefromzero.identity.oauth.domain.ProviderProfile;
 import com.edgefromzero.identity.sanction.application.ActiveBans;
 import com.edgefromzero.identity.session.application.SessionStarter;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -40,6 +43,7 @@ public class OAuthSignIn {
     private final SessionStarter sessions;
     private final Clock clock;
     private final ActiveBans bans;
+    private final CancelDeletionOnLogin deletions;
 
     public OAuthSignIn(
             OAuthAccountLinker linker,
@@ -47,13 +51,15 @@ public class OAuthSignIn {
             MfaTickets tickets,
             SessionStarter sessions,
             Clock clock,
-            ActiveBans bans) {
+            ActiveBans bans,
+            CancelDeletionOnLogin deletions) {
         this.linker = linker;
         this.mfa = mfa;
         this.tickets = tickets;
         this.sessions = sessions;
         this.clock = clock;
         this.bans = bans;
+        this.deletions = deletions;
     }
 
     /**
@@ -69,7 +75,21 @@ public class OAuthSignIn {
         if (mfa.requiredFor(userId)) {
             return new MfaRequired(tickets.issue(userId, now));
         }
+        cancelScheduledDeletion(userId, now);
         return new Authenticated(sessions.start(new SessionStarter.Request(userId, userAgent, ip, false)));
+    }
+
+    /**
+     * IDN-13: a completed login cancels a scheduled deletion, as {@code Login} does. With a second factor the ticket
+     * path leaves that to {@code LoginTotp}, which cancels once the factor is proven. An account past its due date is
+     * refused like a deleted one.
+     */
+    private void cancelScheduledDeletion(UUID userId, Instant now) {
+        try {
+            deletions.cancelIfScheduled(userId, now);
+        } catch (BusinessException gone) {
+            throw new OAuthRefusedException(OAuthRefusedException.Reason.ACCOUNT_DELETED);
+        }
     }
 
     private UUID resolve(ProviderProfile profile, String ip) {

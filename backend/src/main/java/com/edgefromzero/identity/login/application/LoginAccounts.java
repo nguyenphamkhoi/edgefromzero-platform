@@ -1,6 +1,7 @@
 package com.edgefromzero.identity.login.application;
 
 import com.edgefromzero.identity.account.domain.EmailAddress;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -16,6 +17,10 @@ public interface LoginAccounts {
         }
     }
 
-    /** Empty for an unknown address, a {@code DELETED} account and an account without a password (OAuth only). */
-    Optional<Credentialed> findByEmail(EmailAddress email);
+    /**
+     * Empty for an unknown address, a {@code DELETED} account, an account whose deletion grace period is over
+     * ({@code DELETION_SCHEDULED} with {@code deletion_due_at <= now}, IDN-13) and an account without a password (OAuth
+     * only).
+     */
+    Optional<Credentialed> findByEmail(EmailAddress email, Instant now);
 }

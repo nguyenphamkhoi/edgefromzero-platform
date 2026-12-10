@@ -21,7 +21,7 @@ public interface RoleStore {
      */
     void lockAdministratorRows();
 
-    /** Accounts that hold ADMIN and are not {@code DELETED}. */
+    /** Accounts that hold ADMIN and are neither {@code DELETED} nor {@code DELETION_SCHEDULED} (IDN-13). */
     int countLiveAdministrators();
 
     void replaceRoles(UUID userId, Set<Role> from, Set<Role> to, String actor);

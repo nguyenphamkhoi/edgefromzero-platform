@@ -112,6 +112,23 @@ class RoleChangeIT extends PostgresTestBase {
     }
 
     @Test
+    void setRoles_theOtherAdministratorIsScheduledForDeletion_theLastLiveOneKeepsTheRole() throws Exception {
+        jdbc.update("UPDATE identity.users SET status = 'DELETED', email = NULL, handle = NULL"
+                + " WHERE id IN (SELECT user_id FROM identity.user_roles WHERE role = 'ADMIN')");
+        var live = account("adl" + suffix(), Role.MEMBER, Role.ADMIN);
+        var leaving = account("adx" + suffix(), Role.MEMBER, Role.ADMIN);
+        jdbc.update(
+                "UPDATE identity.users SET status = 'DELETION_SCHEDULED', deletion_due_at = ? WHERE id = ?",
+                Timestamp.from(Instant.now().plusSeconds(3600)),
+                leaving);
+
+        assertThat(status(live, live, "{\"roles\":[\"MEMBER\"]}")).isEqualTo(409);
+
+        assertThat(jdbc.queryForList("SELECT role FROM identity.user_roles WHERE user_id = ?", String.class, live))
+                .contains("ADMIN");
+    }
+
+    @Test
     void setRoles_twoAdministratorsRemoveEachOtherAtOnce_exactlyOneSucceeds() throws Exception {
         // Other tests leave Administrators behind: make the two below the only live ones for this check.
         jdbc.update("UPDATE identity.users SET status = 'DELETED', email = NULL, handle = NULL"

@@ -1,7 +1,7 @@
 import { Alert, Button, Form, Input, Typography } from 'antd';
 import { useEffect, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/ApiError';
 import { errorMessage } from '../../../shared/api/errorMessages';
 import { useAuthStore } from '../../../shared/auth/authStore';
@@ -13,11 +13,19 @@ import { useMfaTicketStore } from '../mfaTicketStore';
 import { safeNext } from '../safeNext';
 import { loginSchema, type LoginFormData, type LoginFormValues } from '../schemas';
 
+/** The due date that the deletion request (IDN-13) hands over in the router state, if it is a valid date. */
+function deletionNoticeOf(state: unknown): string | undefined {
+  const due = (state as { deletionDueAt?: unknown } | null)?.deletionDueAt;
+  if (typeof due !== 'string' || Number.isNaN(new Date(due).getTime())) return undefined;
+  return `Your account will be deleted on ${new Date(due).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}. Log in before then to cancel.`;
+}
+
 export function LoginPage() {
   usePageTitle('Log in');
   const login = useLogin();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  const deletionNotice = deletionNoticeOf(useLocation().state);
   const bannerRef = useRef<HTMLDivElement>(null);
   const {
     control,
@@ -64,6 +72,9 @@ export function LoginPage() {
   return (
     <div style={{ maxWidth: 420, margin: '0 auto' }}>
       <Typography.Title level={2}>Log in</Typography.Title>
+      {deletionNotice && (
+        <Alert type="info" role="status" showIcon title={deletionNotice} style={{ marginBottom: 16 }} />
+      )}
       <div ref={bannerRef} tabIndex={-1} style={{ outline: 'none' }}>
         {banner && (
           <Alert

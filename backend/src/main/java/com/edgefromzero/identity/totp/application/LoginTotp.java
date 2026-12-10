@@ -2,6 +2,7 @@ package com.edgefromzero.identity.totp.application;
 
 import com.edgefromzero.common.error.BusinessException;
 import com.edgefromzero.identity.account.application.IdentityErrorCode;
+import com.edgefromzero.identity.deletion.application.CancelDeletionOnLogin;
 import com.edgefromzero.identity.onetimetoken.application.OneTimeTokenStore;
 import com.edgefromzero.identity.onetimetoken.domain.OneTimeToken;
 import com.edgefromzero.identity.onetimetoken.domain.TokenPurpose;
@@ -25,6 +26,7 @@ public class LoginTotp {
     private final SessionStarter sessions;
     private final Clock clock;
     private final ActiveBans bans;
+    private final CancelDeletionOnLogin deletions;
 
     public LoginTotp(
             OneTimeTokenStore tickets,
@@ -32,13 +34,15 @@ public class LoginTotp {
             CodeChecker checker,
             SessionStarter sessions,
             Clock clock,
-            ActiveBans bans) {
+            ActiveBans bans,
+            CancelDeletionOnLogin deletions) {
         this.tickets = tickets;
         this.attempts = attempts;
         this.checker = checker;
         this.sessions = sessions;
         this.clock = clock;
         this.bans = bans;
+        this.deletions = deletions;
     }
 
     public SessionStarter.Started login(String ticket, String code, String userAgent, String ip) {
@@ -58,6 +62,7 @@ public class LoginTotp {
             throw new BusinessException(IdentityErrorCode.MFA_TICKET_INVALID, "Sign in again to continue.");
         }
         attempts.succeeded(userId, hash);
+        deletions.cancelIfScheduled(userId, now); // IDN-13: a completed login cancels a scheduled deletion
         return sessions.start(new SessionStarter.Request(userId, userAgent, ip, true));
     }
 }

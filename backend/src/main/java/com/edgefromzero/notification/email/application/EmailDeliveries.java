@@ -154,6 +154,11 @@ class EmailDeliveries {
                 id);
     }
 
+    /** Deletes every delivery of the member (IDN-13: the account is deleted); returns how many. */
+    int deleteOfUser(UUID userId) {
+        return jdbc.update("DELETE FROM notification.email_deliveries WHERE user_id = ?", userId);
+    }
+
     int deleteSentBefore(Instant cutoff) {
         return jdbc.update(
                 "DELETE FROM notification.email_deliveries WHERE status = 'SENT' AND sent_at < ?",

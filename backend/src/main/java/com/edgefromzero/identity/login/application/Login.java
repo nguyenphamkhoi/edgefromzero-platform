@@ -12,6 +12,7 @@ import com.edgefromzero.identity.attempt.application.AttemptCounterReset;
 import com.edgefromzero.identity.attempt.application.AttemptCounters;
 import com.edgefromzero.identity.attempt.domain.AttemptKeys;
 import com.edgefromzero.identity.attempt.domain.AttemptState;
+import com.edgefromzero.identity.deletion.application.CancelDeletionOnLogin;
 import com.edgefromzero.identity.sanction.application.ActiveBans;
 import com.edgefromzero.identity.session.application.SessionStarter;
 import java.time.Clock;
@@ -21,7 +22,7 @@ import org.springframework.stereotype.Service;
 /**
  * IDN-03: email and password. Not transactional itself: both attempt counters (per account and per IP) are counted and
  * committed before the check (ADR 0006), the session is started in its own transaction. Every refusal (unknown address,
- * deleted account, no password, wrong password, active ban (IDN-16)) is the same {@code INVALID_CREDENTIALS} after exactly one BCrypt check,
+ * deleted account or one past its deletion grace period (IDN-13), no password, wrong password, active ban (IDN-16)) is the same {@code INVALID_CREDENTIALS} after exactly one BCrypt check,
  * against a dummy hash when there is nothing to compare. A success gives the attempt back, so only failures remain.
  */
 @Service
@@ -62,6 +63,7 @@ public class Login {
     private final SessionStarter sessions;
     private final Clock clock;
     private final ActiveBans bans;
+    private final CancelDeletionOnLogin deletions;
     private final String dummyHash;
 
     public Login(
@@ -74,7 +76,8 @@ public class Login {
             MfaTickets tickets,
             SessionStarter sessions,
             Clock clock,
-            ActiveBans bans) {
+            ActiveBans bans,
+            CancelDeletionOnLogin deletions) {
         this.accounts = accounts;
         this.counters = counters;
         this.reset = reset;
@@ -84,6 +87,7 @@ public class Login {
         this.sessions = sessions;
         this.clock = clock;
         this.bans = bans;
+        this.deletions = deletions;
         this.dummyHash = hasher.hash(DUMMY_PASSWORD);
     }
 
@@ -104,7 +108,7 @@ public class Login {
             throw new RateLimitedException(Math.max(wait(byAccount, now), wait(byIp, now)));
         }
 
-        var account = accounts.findByEmail(email);
+        var account = accounts.findByEmail(email, now);
         var hash = account.map(LoginAccounts.Credentialed::passwordHash).orElse(dummyHash);
         var matches = verifier.matches(command.password(), hash); // the one BCrypt check, whatever the account is
         if (account.isEmpty() || !matches || bans.isBanned(account.get().id(), now)) {
@@ -117,6 +121,7 @@ public class Login {
         if (mfa.requiredFor(userId)) {
             return new MfaRequired(tickets.issue(userId, clock.instant()));
         }
+        deletions.cancelIfScheduled(userId, clock.instant()); // IDN-13: a completed login cancels a scheduled deletion
         return new Authenticated(sessions.start(new SessionStarter.Request(userId, command.userAgent(), ip, false)));
     }
 

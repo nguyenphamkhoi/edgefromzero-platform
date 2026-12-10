@@ -1,7 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
 import { forgetSession } from '../../shared/auth/logout';
-import type { ChangePasswordRequest, EmailChangeRequest, LinkedLogin, MySession } from './types';
+import type {
+  ChangePasswordRequest,
+  DeletionRequest,
+  DeletionScheduled,
+  EmailChangeRequest,
+  LinkedLogin,
+  MySession,
+} from './types';
 
 export const accountKeys = {
   all: ['account'] as const,
@@ -10,6 +17,7 @@ export const accountKeys = {
   changePassword: () => [...accountKeys.all, 'change-password'] as const,
   changeEmail: () => [...accountKeys.all, 'change-email'] as const,
   oauthLinks: () => [...accountKeys.all, 'oauth-links'] as const,
+  deletion: () => [...accountKeys.all, 'deletion'] as const,
 };
 
 /**
@@ -97,5 +105,22 @@ export function useUnlinkOAuth() {
       await apiClient.delete(`/api/v1/me/oauth-links/${encodeURIComponent(provider)}`);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: accountKeys.oauthLinks() }),
+  });
+}
+
+/**
+ * `POST /api/v1/me/deletion` answers 202 with the due date, ends every session and clears this browser's cookie; the
+ * caller then leaves the page and calls `forgetSession()` (in that order, so a route guard does not redirect first). Errors: `400 CURRENT_PASSWORD_INVALID`, `403 RECENT_LOGIN_REQUIRED`,
+ * `409 LAST_ADMINISTRATOR`, `429 RATE_LIMITED`. A login before the due date cancels the deletion.
+ */
+export function useRequestDeletion() {
+  return useMutation({
+    mutationKey: accountKeys.deletion(),
+    mutationFn: async (request: DeletionRequest): Promise<DeletionScheduled> => {
+      const { data } = await apiClient.post<DeletionScheduled>('/api/v1/me/deletion', request, {
+        withCredentials: true,
+      });
+      return data;
+    },
   });
 }

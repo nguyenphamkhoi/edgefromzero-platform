@@ -50,7 +50,7 @@ without them (fakes, skipped deploy job, local checks).
 | 24 | IDN-16 Ban and mute | [IDN-16](IDN-16-ban-and-mute.md) | IDN-04, IDN-10, IDN-11 | `feat/phase-1/build` | Done |
 | 25 | ADM-01 User management | [ADM-01](ADM-01-user-management.md) | IDN-02, IDN-08, IDN-09, IDN-14, IDN-16, ADM-02 | `feat/phase-1/build` | Done |
 | 26 | IDN-12 Data export | [IDN-12](IDN-12-data-export.md) | IDN-03, OPS-06, NTF-03 | `feat/phase-1/build` | Done |
-| 27 | IDN-13 Account deletion | [IDN-13](IDN-13-account-deletion.md) | IDN-08, IDN-12, NTF-03 | `feat/phase-1/build` | Planned |
+| 27 | IDN-13 Account deletion | [IDN-13](IDN-13-account-deletion.md) | IDN-08, IDN-12, NTF-03 | `feat/phase-1/build` | Done |
 | 28 | OPS-07 Docker image and production compose | [OPS-07](OPS-07-docker-image-and-production-compose.md) | OPS-03, OPS-04, IDN-17 | `feat/phase-1/build` | Done |
 | 29 | OPS-08 VPS and Cloudflare runbook | [OPS-08](OPS-08-vps-and-cloudflare-runbook.md) | OPS-07 | `feat/phase-1/build` | Done |
 | 30 | OPS-10 Deploy to beta | [OPS-10](OPS-10-deploy-to-beta.md) | OPS-07, OPS-08, OPS-09 | `feat/phase-1/build` | Done |
@@ -387,9 +387,9 @@ slice, in this order:
 - IDN-14 hand-over to ADM-01: `/api/v1/me/sessions` acts on the token's subject only; the admin view of a member's
   sessions needs its own endpoint reusing `ManageSessions.revoke` and `MySessionStore` behind an admin permission.
   Controllers avoid generic method names (`list`, `revoke`): springdoc renames clashing operation ids (`list_1`).
-- IDN-13 integration (after IDN-08): the OAuth callback (`OAuthSignIn`) calls IDN-13's cancel-on-login method, the
-  deletion job deletes `identity.oauth_links` rows, and the spec's OAuth-path tests (cancel by OAuth login through the
-  fake provider, OAuth-only account with a fresh and a stale session).
+- IDN-13: the deletion job and a role change (IDN-10) on the same Administrator at the same moment may deadlock;
+  PostgreSQL aborts one side and the job retries the next hour (accepted, close-time item: one lock order).
+- IDN-08: the provider buttons ignore `?next=` (a provider login lands on the home page).
 
 ### Log
 
@@ -520,3 +520,10 @@ slice, in this order:
   filter rejects an opaque bearer token). Squash-merged after ADM-01 (ARCHITECTURE and committed markers in DATABASE
   resolved, `api.ts` regenerated) with the hand-overs closed: `oauthLinks` in the export and in the admin detail;
   identity 576 unit + 168 ITs, app 36 + 10, spotless, env check, 195 Vitest, build green.
+- IDN-13 `Done`: `POST /api/v1/me/deletion` (password, or a session under 10 minutes for an account without one), 7-day
+  grace cancelled by any login (password, TOTP step, OAuth callback), hourly job `identity.deletions` anonymising the
+  row and deleting sessions, credentials, OAuth links and files; notification deletion-scheduled email and delivery
+  erasure on `identity.user.deleted`; deletion section on the privacy page. Squash-merged after IDN-08 (ARCHITECTURE,
+  account `api.ts`, a doubled `LAST_ADMINISTRATOR` message resolved) with the OAuth hand-overs and `OAuthDeletionIT` (5);
+  identity 612 unit + 185 ITs, notification 80 + 37, app 36 + 10, spotless, 204 Vitest (a few 5 s timeouts under
+  parallel load, green on rerun), build green. Every feature of the phase is `Done`: the close starts.

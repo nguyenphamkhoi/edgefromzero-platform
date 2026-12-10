@@ -55,7 +55,7 @@ class JdbcRoleStore implements RoleStore {
     public int countLiveAdministrators() {
         return jdbc.queryForObject(
                 "SELECT count(*) FROM identity.user_roles r JOIN identity.users u ON u.id = r.user_id"
-                        + " WHERE r.role = 'ADMIN' AND u.status <> 'DELETED'",
+                        + " WHERE r.role = 'ADMIN' AND u.status NOT IN ('DELETED', 'DELETION_SCHEDULED')",
                 Integer.class);
     }
 

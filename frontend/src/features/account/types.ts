@@ -12,3 +12,6 @@ export type LinkedLogin = Required<Schemas['LinkedLoginResponse']>;
 
 export type ChangePasswordRequest = Schemas['ChangePasswordRequest'];
 export type EmailChangeRequest = Schemas['EmailChangeRequest'];
+
+export type DeletionRequest = Schemas['DeletionRequest'];
+export type DeletionScheduled = Required<Schemas['DeletionScheduledResponse']>;
