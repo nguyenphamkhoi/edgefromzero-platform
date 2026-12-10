@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity (+ frontend) |
-| Status | Done (unverified: Testcontainers) |
+| Status | Done |
 | Depends on | IDN-01, IDN-10, IDN-17 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-03 |
 
@@ -93,3 +93,4 @@ Status: `Done (unverified: Testcontainers)`. All criteria are built and tested; 
   reuses `SessionStore`, `RefreshTokenSecret`, `RefreshCookie` and builds the session clean-up (30 days) with its token
   clean-up job; IDN-05 adds the forgot-password link.
 - Commit: not committed (the orchestrator commits).
+- Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.

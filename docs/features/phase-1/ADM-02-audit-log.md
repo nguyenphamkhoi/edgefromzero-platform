@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | admin (+ frontend) |
-| Status | Done (unverified: Testcontainers) |
+| Status | Done |
 | Depends on | OPS-02, OPS-03, IDN-10 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, ADM-02 |
 
@@ -80,3 +80,4 @@ Deviations:
 - The test setup gained a `ResizeObserver` stub (Ant Design's table needs it in jsdom).
 - Settings `platform.admin.audit-retention` and `platform.admin.audit-retention-cron` (env `PLATFORM_ADMIN_AUDIT_RETENTION*`)
   are documented in `docs/LOCAL_DEVELOPMENT.md`; none is a secret, so `.env.example` is unchanged.
+- Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.

@@ -24,29 +24,29 @@ without them (fakes, skipped deploy job, local checks).
 
 | # | Feature | Spec | Depends on | Branch | Status |
 |---|---|---|---|---|---|
-| 1 | OPS-01 Monolith skeleton | [OPS-01](OPS-01-monolith-skeleton.md) | — | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 2 | OPS-02 Events: outbox, relay, inbox, dead letters | [OPS-02](OPS-02-events-outbox-relay-inbox.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 3 | OPS-03 React shell | [OPS-03](OPS-03-react-shell.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Playwright) |
-| 4 | OPS-09 CI | [OPS-09](OPS-09-ci.md) | OPS-01, OPS-03 | `feat/phase-1/build` | Done (unverified: CI run) |
+| 1 | OPS-01 Monolith skeleton | [OPS-01](OPS-01-monolith-skeleton.md) | — | `feat/phase-1/build` | Done |
+| 2 | OPS-02 Events: outbox, relay, inbox, dead letters | [OPS-02](OPS-02-events-outbox-relay-inbox.md) | OPS-01 | `feat/phase-1/build` | Done |
+| 3 | OPS-03 React shell | [OPS-03](OPS-03-react-shell.md) | OPS-01 | `feat/phase-1/build` | Done |
+| 4 | OPS-09 CI | [OPS-09](OPS-09-ci.md) | OPS-01, OPS-03 | `feat/phase-1/build` | Done |
 | 5 | OPS-04 Local development | [OPS-04](OPS-04-local-development.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Docker) |
-| 6 | OPS-05 Request rate limits and client IP | [OPS-05](OPS-05-rate-limits-and-client-ip.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 7 | NTF-02 Email delivery | [NTF-02](NTF-02-email-delivery.md) | OPS-02, OPS-04 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 8 | NTF-03 Email templates | [NTF-03](NTF-03-email-templates.md) | NTF-02 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 9 | IDN-17 Signing keys and JWKS | [IDN-17](IDN-17-signing-keys-and-jwks.md) | OPS-01, OPS-04 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 10 | IDN-01 Register | [IDN-01](IDN-01-register.md) | OPS-02, OPS-03, OPS-05, NTF-03 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 11 | IDN-10 Roles and permissions | [IDN-10](IDN-10-roles-and-permissions.md) | IDN-01, IDN-17 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 12 | IDN-02 Email verification | [IDN-02](IDN-02-email-verification.md) | IDN-01, IDN-10 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 13 | ADM-02 Audit log | [ADM-02](ADM-02-audit-log.md) | OPS-02, OPS-03, IDN-10 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 14 | IDN-03 Login | [IDN-03](IDN-03-login.md) | IDN-01, IDN-10, IDN-17 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 15 | IDN-04 Refresh rotation | [IDN-04](IDN-04-refresh-rotation.md) | IDN-03 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 16 | IDN-05 Logout | [IDN-05](IDN-05-logout.md) | IDN-04 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 17 | IDN-06 Forgot and reset password (+ bootstrap Administrator) | [IDN-06](IDN-06-forgot-and-reset-password.md) | IDN-04, IDN-10, NTF-03 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
+| 6 | OPS-05 Request rate limits and client IP | [OPS-05](OPS-05-rate-limits-and-client-ip.md) | OPS-01 | `feat/phase-1/build` | Done |
+| 7 | NTF-02 Email delivery | [NTF-02](NTF-02-email-delivery.md) | OPS-02, OPS-04 | `feat/phase-1/build` | Done |
+| 8 | NTF-03 Email templates | [NTF-03](NTF-03-email-templates.md) | NTF-02 | `feat/phase-1/build` | Done |
+| 9 | IDN-17 Signing keys and JWKS | [IDN-17](IDN-17-signing-keys-and-jwks.md) | OPS-01, OPS-04 | `feat/phase-1/build` | Done |
+| 10 | IDN-01 Register | [IDN-01](IDN-01-register.md) | OPS-02, OPS-03, OPS-05, NTF-03 | `feat/phase-1/build` | Done |
+| 11 | IDN-10 Roles and permissions | [IDN-10](IDN-10-roles-and-permissions.md) | IDN-01, IDN-17 | `feat/phase-1/build` | Done |
+| 12 | IDN-02 Email verification | [IDN-02](IDN-02-email-verification.md) | IDN-01, IDN-10 | `feat/phase-1/build` | Done |
+| 13 | ADM-02 Audit log | [ADM-02](ADM-02-audit-log.md) | OPS-02, OPS-03, IDN-10 | `feat/phase-1/build` | Done |
+| 14 | IDN-03 Login | [IDN-03](IDN-03-login.md) | IDN-01, IDN-10, IDN-17 | `feat/phase-1/build` | Done |
+| 15 | IDN-04 Refresh rotation | [IDN-04](IDN-04-refresh-rotation.md) | IDN-03 | `feat/phase-1/build` | Done |
+| 16 | IDN-05 Logout | [IDN-05](IDN-05-logout.md) | IDN-04 | `feat/phase-1/build` | Done |
+| 17 | IDN-06 Forgot and reset password (+ bootstrap Administrator) | [IDN-06](IDN-06-forgot-and-reset-password.md) | IDN-04, IDN-10, NTF-03 | `feat/phase-1/build` | Done |
 | 18 | IDN-07 Change password and email | [IDN-07](IDN-07-change-password-and-email.md) | IDN-04, NTF-03 | `feat/phase-1/build` | Planned |
 | 19 | IDN-09 Two-factor (TOTP) | [IDN-09](IDN-09-two-factor-totp.md) | IDN-03, IDN-10 | `feat/phase-1/build` | Planned |
 | 20 | IDN-08 OAuth login (Google, GitHub) | [IDN-08](IDN-08-oauth-login.md) | IDN-03, IDN-09 | `feat/phase-1/build` | Planned |
 | 21 | IDN-14 Sessions | [IDN-14](IDN-14-sessions.md) | IDN-04 | `feat/phase-1/build` | Planned |
 | 22 | OPS-06 File storage and images | [OPS-06](OPS-06-file-storage-and-images.md) | OPS-01 | `feat/phase-1/build` | Done |
-| 23 | IDN-11 Profile | [IDN-11](IDN-11-profile.md) | IDN-03, OPS-06 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
+| 23 | IDN-11 Profile | [IDN-11](IDN-11-profile.md) | IDN-03, OPS-06 | `feat/phase-1/build` | Done |
 | 24 | IDN-16 Ban and mute | [IDN-16](IDN-16-ban-and-mute.md) | IDN-04, IDN-10, IDN-11 | `feat/phase-1/build` | Planned |
 | 25 | ADM-01 User management | [ADM-01](ADM-01-user-management.md) | IDN-02, IDN-08, IDN-09, IDN-14, IDN-16, ADM-02 | `feat/phase-1/build` | Planned |
 | 26 | IDN-12 Data export | [IDN-12](IDN-12-data-export.md) | IDN-03, OPS-06, NTF-03 | `feat/phase-1/build` | Planned |
@@ -243,6 +243,13 @@ commit (`git push -u origin feat/phase-1/build`); from OPS-09 on, read the CI re
 (`~/.local/bin/gh run list --branch feat/phase-1/build --limit 1`, `gh run view <id> --log-failed`) before the next
 feature, and fix a red Testcontainers job in the feature that caused it.
 
+**Machine (work machine, Windows 11, from 2026-12-10).** Docker Desktop 25 (WSL2), Java 21, Node 22, corepack (run
+`corepack pnpm <x>` in `frontend/`), `gh` on the PATH; Git Bash shell. Every check runs here, so features are committed
+`Done`, not `Done (unverified)`. The Docker VM clock runs 1–2 s ahead of the JVM: integration tests take times from the
+application clock, never PostgreSQL's `now()` (cf55aab); resyncing the VM clock is not allowed from the session. Tests
+that read POSIX file modes skip where the file system has none. Features run one at a time in the main working tree (no
+worktrees this session).
+
 **Parallel workers (owner's request, 2026-12-07).** Features whose dependencies are done run at the same time, each in
 its own local git worktree (excluded through `.git/info/exclude`); a worktree starts at `main`, so its worker first runs
 `git merge --ff-only <latest phase commit>`. The worker commits on its worktree branch; the orchestrator cherry-picks the
@@ -337,22 +344,13 @@ slice, in this order:
     unconfirmed. Resume: merge `feat/phase-1/build` into it (conflicts likely in `IdentityErrorCode`, `AttemptKeys`,
     `OneTimeTokenStore`, `FakeOneTimeTokens`, `errorMessages.ts`, `router.tsx`, `api.ts` → regenerate), a fresh worker
     runs the identity, spotless and frontend checks and fixes, then merge it into `feat/phase-1/build`.
-  - CI of ff97d8f (the `BootstrapAdministratorIT` fix) was not read: read it first.
-- Re-verify on the work machine every `Done (unverified: …)` feature (build-phase §2.5), then close and merge.
-- OPS-01 re-verify: `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` (`HealthProbesIT`, `ModuleFlywayIT`:
-  six Flyway histories before JPA, probes, management port); `-Pcoverage` once domain classes exist.
-- OPS-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=common -Dit.requireDocker=true)` (`OutboxPublisherIT`,
-  `EventRelayIT` with two relays, `EventCleanupIT`: 24 ITs).
-- OPS-03 re-verify: `cd frontend && npx --yes pnpm@9 exec playwright install chromium && npx --yes pnpm@9 test:e2e`
-  (Playwright has no Chromium or WebKit for macOS 13; CI runs it from OPS-09 on).
+- Re-verify on the work machine the `Done (unverified: Docker)` features OPS-04, OPS-07, OPS-08, OPS-11 (build-phase
+  §2.5), then close and merge.
 - OPS-03: the token claims `handle` and `displayName` are read but not in ADR 0005 (IDN-03/IDN-04 adds them or the store
   drops them); `ADMIN_ENTRY_PERMS` in `router.tsx` lists five staff permissions (IDN-10 confirms); `logout` calls
   `POST /api/v1/auth/logout` (IDN-05).
 - OPS-04 re-verify: `docker compose -f deploy/compose.yml up -d --wait` (both healthy; mailpit health check and image
   tags unverified), `(cd backend && ./mvnw spring-boot:run)` then `curl localhost:8180/readyz`.
-- OPS-05 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=app -Dit.requireDocker=true)` (`RateLimitIT`).
-- OPS-09: read every CI run of the branch; the first run (47681041635) failed only in `ErrorHandlingTest` (web slice
-  missing the rate-limit beans), fixed in the integration fix commit.
 - OPS-07 re-verify (Docker): `docker build -f backend/Dockerfile -t ghcr.io/nguyenphamkhoi/edgefromzero-platform:local .`;
   `caddy validate` of `deploy/prod/Caddyfile` in `caddy:2.8.4-alpine` with `DOMAIN=localhost SITE_BETA=true`;
   `docker compose -f deploy/compose.yml --profile app up -d --build --wait`, then
@@ -375,11 +373,6 @@ slice, in this order:
   (`backup.sh` against `fake-s3.mjs` with the local stack, then `restore-test.sh`: equal counts, "Restore test passed"
   in Mailpit); `docker compose -f deploy/prod/compose.prod.yml --profile backup config`; the app image's
   `deploy-files | tar -t` lists `backup/`. The R2 run waits on W6.
-- IDN-01 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` and
-  `-Dmodule=notification` (`RegistrationIT` with the 8-thread same-email race, `AttemptCountersIT`,
-  `RegistrationEmailSubscribersIT`); `cd frontend && npx --yes pnpm@9 test:e2e` (the register case, stub mode).
-- IDN-10 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`RoleChangeIT`:
-  rows, outbox rows, two Administrators removing each other at once → one 200, one 409).
 - IDN-10 hand-over: IDN-03 fills the token's `perms` with `RolePermissions.permissionNames(roles, emailVerified, mfa)`;
   the frontend message and redirect for `MFA_REQUIRED` come with IDN-09 (spec §6). Authors hold none of the five
   `ADMIN_ENTRY_PERMS`: Phase 2 adds the editor entry for them.
@@ -387,35 +380,18 @@ slice, in this order:
   warning (then link the package to the repository, W11), `deploy` green with the `VPS_HOST` notice. The clean-up keeps
   `main` and the newest three `sha-*`. The SSH path runs first after W4 and W11.
 - A worker changing `SecurityConfig` runs `-Dmodule=app` too.
-- NTF-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=notification -Dit.requireDocker=true)` (delivery ITs
-  and the Mailpit adapter test).
-- NTF-03 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=notification -Dit.requireDocker=true)`
-  (`EmailTemplatesIT`: the Java seed migration over PostgreSQL).
-- IDN-17 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`SigningKeysIT`, 6
-  tests); `deploy/prod/.env.example` (OPS-08) also lists `JWT_SIGNING_KEYS_DIR`, `JWT_ACTIVE_KID` and `APP_PUBLIC_URL`.
+- `deploy/prod/.env.example` (OPS-08) also lists `JWT_SIGNING_KEYS_DIR`, `JWT_ACTIVE_KID` and `APP_PUBLIC_URL` (IDN-17).
 - A web-slice test imports `common.web.WebSliceSecurityTestConfig` next to `SecurityConfig` and names its controllers
   (`@WebMvcTest(controllers = …)`), or every controller of the app, with its dependencies, joins the slice.
-- `InProcessEvents` is a test `@Component` loaded in every `@SpringBootTest` context; check it does not slow or disturb
-  other modules' ITs at the first Docker run.
-- IDN-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`EmailVerificationIT`,
-  8 tests incl. the 8-thread single-winner verify); `npx --yes pnpm@9 test:e2e` (the verify-email stub case).
-- ADM-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=admin -Dit.requireDocker=true)` (`AuditLogIT` 4:
-  subscriber insert, duplicate delivery, contract error, retention; first run of `V202612070210__admin_audit_log.sql`).
-- IDN-11 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`ProfileIT`).
-  Avatar file written inside the transaction: orphaned if the commit itself fails (accepted, spec §7).
+- IDN-11: avatar file written inside the transaction: orphaned if the commit itself fails (accepted, spec §7).
 - The OpenAPI document has no `required` lists, so every generated field is optional and features narrow them in
   `types.ts`; a springdoc schema customiser marking non-null fields required is a close-time item.
-- IDN-05 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`LogoutIT` 4).
-  Hand-overs: IDN-14 adds `GET` and `DELETE /{id}` to `MySessionsController`; IDN-07 extends the `/account/security`
+- IDN-05 hand-overs: IDN-14 adds `GET` and `DELETE /{id}` to `MySessionsController`; IDN-07 extends the `/account/security`
   page; the "Log out" menu lives only in `PublicLayout` (account and admin layouts have no header menu yet).
-- IDN-06 re-verify: `-Dmodule=identity` and `-Dmodule=notification` with `-Dit.requireDocker=true` (`PasswordResetIT` 8,
-  `BootstrapAdministratorIT` 1, 4 new `RegistrationEmailSubscribersIT` cases). The bootstrap runs on
+- IDN-06: The bootstrap runs on
   `ApplicationReadyEvent` in every Spring context: harmless while `BOOTSTRAP_ADMIN_EMAIL` is empty in tests; it re-issues
   the invitation while no live Administrator exists even if the account has a password (spec wording, kept).
-- IDN-03 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`LoginIT` 9, two
-  `AttemptCountersIT` cases); `npx --yes pnpm@9 test:e2e` (login 401 stub case).
-- IDN-04 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`RefreshIT` 7: rotation, race,
-  reuse + audit row, 20-thread single winner, clean-up). Hand-overs: IDN-05 reads the cookie with `RefreshCookie.NAME`,
+- IDN-04 hand-overs: IDN-05 reads the cookie with `RefreshCookie.NAME`,
   revokes the session by `RefreshTokenStore.revokeSession` and clears it with `RefreshCookie.clear`; IDN-14 lists
   `sessions` rows with `revoked_at IS NULL` (`last_used_at` and `ip` are updated on each refresh); IDN-16 adds the ban
   refusal to `RefreshSession`.
@@ -511,3 +487,8 @@ slice, in this order:
 - Stopped by the owner during IDN-07 and IDN-09: both committed as work in progress on their own branches (see Open
   follow-ups, first item). `main` stays at 1e510b4: the fast-forward pushes to `main` were refused by this session's
   permission check from IDN-02 on.
+- Resumed on the work machine (Windows, Docker), 2026-12-10. CI 47726956203 on 0b10a23 green. Full
+  `clean verify -Dit.requireDocker=true` red on Windows only: `PemKeyFilesTest` (POSIX modes) and clock-skew ITs
+  (`EventRelayIT`, `EmailDeliveryIT`, `EmailVerificationIT`), fixed in tests (cf55aab); then green, 504 unit + 131 ITs.
+  Frontend build + bundle check + Playwright 5/5 green. Verified → `Done`: OPS-01, OPS-02, OPS-03, OPS-05, OPS-09,
+  NTF-02, NTF-03, IDN-17, IDN-01, IDN-10, IDN-02, ADM-02, IDN-03, IDN-04, IDN-05, IDN-06, IDN-11.

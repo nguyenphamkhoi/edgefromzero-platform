@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity |
-| Status | Done (unverified: Testcontainers) |
+| Status | Done |
 | Depends on | OPS-01, OPS-04 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-17 |
 
@@ -81,3 +81,4 @@ Built in `com.edgefromzero.identity`: `signingkey/` (domain `SigningKey`, applic
 - Production key: needs no new WAITING_ON_USER row (the VPS `.env` row already names `JWT_ACTIVE_KID` and the key file).
 - Checks: `./mvnw clean verify -Dmodule=identity` green (65 unit tests); `SigningKeysIT` (6 tests, PostgreSQL) written but
   skipped here without Docker, so re-run on the work machine.
+- Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.

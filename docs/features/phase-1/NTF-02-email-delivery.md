@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | notification |
-| Status | Done (unverified: Testcontainers) |
+| Status | Done |
 | Depends on | OPS-02, OPS-04 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, NTF-02 |
 
@@ -102,3 +102,4 @@ Deviations and notes:
 Checks: `./mvnw clean verify -Dmodule=notification` green (unit tests and architecture tests run); `EmailDeliveryIT` (11
 tests) and `SmtpEmailSenderIT` written but skipped, no Docker. On the work machine:
 `(cd backend && ./mvnw clean verify -Dmodule=notification -Dit.requireDocker=true)`.
+- Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.

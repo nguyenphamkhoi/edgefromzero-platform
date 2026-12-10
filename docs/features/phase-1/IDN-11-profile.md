@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity (+ frontend) |
-| Status | Done (unverified: Testcontainers) |
+| Status | Done |
 | Depends on | IDN-03, OPS-06 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-11 |
 
@@ -87,4 +87,4 @@ Slices A (backend) and C (frontend) done.
   (7) The avatar file is written inside the transaction; if the commit itself fails the file stays as an orphan (the
   insert failing before commit deletes it).
 - Not run here (no Docker): `ProfileIT`. `sh scripts/gen-api.sh` regenerated `frontend/src/shared/types/api.ts`.
-
+- Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.

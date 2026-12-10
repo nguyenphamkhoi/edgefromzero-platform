@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity (+ frontend) |
-| Status | Done (unverified: Testcontainers) |
+| Status | Done |
 | Depends on | IDN-03 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-04 |
 
@@ -75,3 +75,4 @@ Status: `Done (unverified: Testcontainers)`. All criteria are built and unit-tes
   still answers `TOKEN_REUSED`; spec said "revoked or unused for 30 days". (2) Attempt counters are cleaned when their window
   started over a day ago (the table keeps no window length; all windows are at most an hour). (3) The banned-account refusal
   waits for IDN-16.
+- Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.

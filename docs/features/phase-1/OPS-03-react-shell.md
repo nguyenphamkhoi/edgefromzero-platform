@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | frontend (+ the OpenAPI document test in the backend) |
-| Status | Done (unverified: Playwright) |
+| Status | Done |
 | Depends on | OPS-01 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, OPS-03 |
 
@@ -124,3 +124,4 @@ antd `Menu` item cannot be wrapped in a component. (4) `logout` calls `POST /api
 Checks (in `frontend/`, `npx --yes pnpm@9`): `install`, `format:check`, `lint`, `typecheck`, `test` (23 tests in 7
 files), `build` (bundle check ok) green. `playwright install chromium` (and webkit) failed: "Playwright does not support
 chromium on mac13", so `test:e2e` did not run: `Done (unverified: Playwright)`; run it on the work machine or in CI.
+- Verified 2026-12-10 on the work machine: `corepack pnpm build` (bundle check) and `corepack pnpm test:e2e` green, 5 Playwright tests in Chromium. Status `Done`.

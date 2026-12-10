@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity (+ frontend) |
-| Status | Done (unverified: Testcontainers) |
+| Status | Done |
 | Depends on | IDN-04 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-05 |
 
@@ -65,3 +65,4 @@ cookie it holds.
 - Deviations: (1) The "Log out" menu exists only in `PublicLayout`'s header; `AccountLayout` and `AdminLayout` have no user
   menu yet, so there is no second place to add it (add it when a layout gets a header). (2) `after` of the audit entry
   holds the count of revoked sessions (the spec names no payload).
+- Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.

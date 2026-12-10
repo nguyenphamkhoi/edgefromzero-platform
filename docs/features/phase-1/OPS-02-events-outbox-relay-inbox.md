@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | common (+ an infrastructure migration in each of the six schemas) |
-| Status | Done (unverified: Testcontainers) |
+| Status | Done |
 | Depends on | OPS-01 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, OPS-02 |
 
@@ -116,3 +116,4 @@ policy, jobs, cleanup, audit) and `common/lock/`; migrations `V202612070020__<mo
 `pom.xml`; events: only the contract `<module>.audit.recorded` v1. Commands: `./mvnw clean verify -Dmodule=common` (58 unit and
 architecture tests green, 24 ITs skipped without Docker), `spotless:apply` + `spotless:check` green. Not run: every
 integration test (`OutboxPublisherIT`, `EventRelayIT`, `EventCleanupIT`) for lack of Docker; JaCoCo coverage not measured.
+- Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.

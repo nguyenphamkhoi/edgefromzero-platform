@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | common, app, the six module shells |
-| Status | Done (unverified: Testcontainers) |
+| Status | Done |
 | Depends on | — |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, OPS-01 |
 
@@ -128,4 +128,4 @@ before OPS-02 creates them; a `facade` package holds only a `package-info` until
 facades yet). Not run: all `*IT` (`HealthProbesIT`, `ModuleFlywayIT`: `/livez`, `/readyz`, the six Flyway histories against
 real PostgreSQL, management port, JSON logs of a running app): `Done (unverified: Testcontainers)`; `-Pcoverage` gate has no
 domain or application class to measure.
-
+- Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.

@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity (+ notification subscriber, + frontend) |
-| Status | Done (unverified: Testcontainers) |
+| Status | Done |
 | Depends on | IDN-04, IDN-10, NTF-03 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-06; OPS-04 (bootstrap Administrator, plan decision 12) |
 
@@ -101,3 +101,4 @@ form, then to `/login`). "Forgot password?" link on the login page.
   instead of redirecting at once. (5) No concurrency test for two parallel resets (the token is consumed by one
   conditional `UPDATE`, as in IDN-02).
 - Unverified: the Testcontainers ITs could not run (no Docker on this machine).
+- Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.

@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | common |
-| Status | Done (unverified: Testcontainers) |
+| Status | Done |
 | Depends on | OPS-01 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, OPS-05 |
 
@@ -64,4 +64,4 @@ filter the identity module adds earlier in the chain has already run; the accoun
   (`CF-Connecting-IP` in production, unset locally), `PLATFORM_RATELIMIT_PER_SECOND` (default 20) and
   `PLATFORM_RATELIMIT_BURST` (default 40).
 - Frontend: the `RATE_LIMITED` message is in `frontend/src/shared/api/errorMessages.ts`.
-
+- Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.

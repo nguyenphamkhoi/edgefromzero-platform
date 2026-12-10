@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity (+ notification subscriber, + frontend) |
-| Status | Done (unverified: Testcontainers) |
+| Status | Done |
 | Depends on | OPS-02, OPS-03, OPS-05, NTF-03 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-01 |
 
@@ -163,3 +163,4 @@ Slice C (frontend):
   of the form state and the schema. (3) The server's field messages are shown as the API gives them.
 - Not run here: the Playwright case (`test:e2e`: no browser installed, macOS 13 has no Chromium build). Run: `format:check`,
   `lint`, `typecheck`, `test` (42 passed), `build` (bundle check ok).
+- Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.
