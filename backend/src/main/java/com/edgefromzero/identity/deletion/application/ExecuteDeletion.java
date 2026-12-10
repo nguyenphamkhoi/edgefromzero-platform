@@ -19,7 +19,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 /**
  * IDN-13: executes the deletion of one account whose grace period is over (job {@code identity.deletions}). Not
  * transactional itself: one short transaction takes the account ({@code FOR UPDATE SKIP LOCKED}, the status checked under
- * the lock), anonymises its row (plan decision 24), deletes the other identity rows and writes {@code identity.user.deleted}
+ * the lock; an account under an active ban waits for the end of the ban), anonymises its row (plan decision 24), deletes the other identity rows and writes {@code identity.user.deleted}
  * and the audit entry; the files (avatar, export ZIPs) are deleted after the commit, so a rolled-back run loses nothing.
  */
 @Service

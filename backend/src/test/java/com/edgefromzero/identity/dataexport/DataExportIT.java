@@ -341,6 +341,14 @@ class DataExportIT extends PostgresTestBase {
         downloadRefused(token);
         assertThat(statusOf(exportId)).isEqualTo("EXPIRED");
 
+        cleanup.cleanUp();
+        assertThat(storage.exists(new StorageKey(key)))
+                .as("kept for the hour after the download")
+                .isTrue();
+        jdbc.update(
+                "UPDATE identity.data_exports SET expires_at = ? WHERE id = ?",
+                Timestamp.from(Instant.now().minus(Duration.ofHours(2))),
+                exportId);
         var deleted = cleanup.cleanUp();
         assertThat(deleted.files()).isGreaterThanOrEqualTo(1);
         assertThat(storage.exists(new StorageKey(key))).isFalse();
@@ -358,7 +366,10 @@ class DataExportIT extends PostgresTestBase {
         var key =
                 jdbc.queryForObject("SELECT file_key FROM identity.data_exports WHERE id = ?", String.class, exportId);
         var past = Timestamp.from(Instant.now().minus(Duration.ofMinutes(5)));
-        jdbc.update("UPDATE identity.data_exports SET expires_at = ? WHERE id = ?", past, exportId);
+        jdbc.update(
+                "UPDATE identity.data_exports SET expires_at = ? WHERE id = ?",
+                Timestamp.from(Instant.now().minus(Duration.ofHours(2))),
+                exportId);
         jdbc.update("UPDATE identity.one_time_tokens SET expires_at = ? WHERE user_id = ?", past, user);
 
         downloadRefused(token);

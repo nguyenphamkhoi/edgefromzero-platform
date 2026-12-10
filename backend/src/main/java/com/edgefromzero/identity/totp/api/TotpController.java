@@ -38,9 +38,16 @@ class TotpController {
     }
 
     @PostMapping("/setup")
-    SetupResponse setup(@AuthenticationPrincipal Jwt jwt, HttpServletResponse response) {
+    SetupResponse setup(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody(required = false) SetupRequest request,
+            HttpServletResponse response) {
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
-        var setup = twoFactor.setup(subject(jwt));
+        var sessionId = jwt.getClaimAsString("sid");
+        var setup = twoFactor.setup(
+                subject(jwt),
+                sessionId == null ? null : UUID.fromString(sessionId),
+                request == null ? null : request.password());
         return new SetupResponse(setup.secret(), setup.otpauthUrl());
     }
 

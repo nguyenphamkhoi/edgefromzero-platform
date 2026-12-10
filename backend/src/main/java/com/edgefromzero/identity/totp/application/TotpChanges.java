@@ -5,6 +5,7 @@ import com.edgefromzero.common.event.AuditEntry;
 import com.edgefromzero.common.event.AuditRecorder;
 import com.edgefromzero.identity.IdentityModuleConfig;
 import com.edgefromzero.identity.account.application.IdentityErrorCode;
+import com.edgefromzero.identity.session.application.RefreshTokenStore;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
@@ -20,16 +21,21 @@ public class TotpChanges {
     static final String DISABLED = "user.totp-disabled";
 
     private final TotpStore store;
+    private final RefreshTokenStore sessions;
     private final AuditRecorder audit;
     private final Clock clock;
 
-    public TotpChanges(TotpStore store, AuditRecorder audit, Clock clock) {
+    public TotpChanges(TotpStore store, RefreshTokenStore sessions, AuditRecorder audit, Clock clock) {
         this.store = store;
+        this.sessions = sessions;
         this.audit = audit;
         this.clock = clock;
     }
 
-    /** Confirms the pending factor, stores the recovery-code hashes and lets the current session pass the second factor. */
+    /**
+     * Confirms the pending factor, stores the recovery-code hashes, lets the current session pass the second factor and
+     * ends every other session, so a session that did not turn the factor on cannot keep running beside it.
+     */
     @Transactional
     public void enable(TotpStore.Member member, UUID sessionId, long step, List<String> recoveryHashes, String ip) {
         var now = clock.instant();
@@ -38,10 +44,12 @@ public class TotpChanges {
                     IdentityErrorCode.TOTP_NOT_PENDING, "Two-factor setup is not waiting for a code.");
         }
         store.replaceRecoveryCodes(member.id(), recoveryHashes, now);
+        var revoked = 0;
         if (sessionId != null) {
             store.markSessionMfaPassed(sessionId, member.id());
+            revoked = sessions.revokeOtherSessions(member.id(), sessionId, now);
         }
-        record(member, ENABLED, Map.of("totp", false), Map.of("totp", true), ip);
+        record(member, ENABLED, Map.of("totp", false), Map.of("totp", true, "revokedSessions", revoked), ip);
     }
 
     @Transactional

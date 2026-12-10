@@ -613,12 +613,12 @@ export interface components {
                 [key: string]: unknown;
             };
             id?: string;
+            audience?: string[];
+            /** Format: date-time */
+            notBefore?: string;
             /** Format: url */
             issuer?: string;
             subject?: string;
-            /** Format: date-time */
-            notBefore?: string;
-            audience?: string[];
         };
         ChangePasswordRequest: {
             currentPassword: string;
@@ -637,6 +637,9 @@ export interface components {
         };
         DownloadExportRequest: {
             token: string;
+        };
+        SetupRequest: {
+            password?: string;
         };
         SetupResponse: {
             secret?: string;
@@ -1049,7 +1052,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SetupRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

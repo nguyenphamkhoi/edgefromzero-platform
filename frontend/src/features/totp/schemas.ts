@@ -17,6 +17,14 @@ export const disableSchema = z.object({
     .regex(/^(\d{6}|[A-Z2-7]{5}-[A-Z2-7]{5})$/, 'Enter a 6-digit code or a recovery code like ABCDE-FGHIJ.'),
 });
 
+/** The password is optional: an account that signs in only with Google or GitHub has none. */
+export const setupSchema = z.object({
+  password: z.string().max(1024, 'Use at most 1024 characters.'),
+});
+
+export type SetupFormValues = z.input<typeof setupSchema>;
+export type SetupFormData = z.output<typeof setupSchema>;
+
 export type CodeFormValues = z.input<typeof confirmSchema>;
 export type CodeFormData = z.output<typeof confirmSchema>;
 

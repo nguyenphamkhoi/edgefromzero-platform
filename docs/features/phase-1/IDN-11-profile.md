@@ -88,3 +88,4 @@ Slices A (backend) and C (frontend) done.
   insert failing before commit deletes it).
 - Not run here (no Docker): `ProfileIT`. `sh scripts/gen-api.sh` regenerated `frontend/src/shared/types/api.ts`.
 - Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.
+- Review fix: the website link on a member page has `rel="nofollow ugc noopener noreferrer"` (`MemberPage.test.tsx`).

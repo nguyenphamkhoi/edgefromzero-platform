@@ -82,6 +82,46 @@ describe('TotpSetupPage', () => {
     expect(await screen.findByText('Security page')).toBeInTheDocument();
   });
 
+  it('sends the current password with the setup request when one is typed', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue(off);
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue(setup);
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText('Current password'), 'my-passphrase');
+    await user.click(screen.getByRole('button', { name: 'Start setup' }));
+
+    expect(await screen.findByLabelText('Secret')).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith('/api/v1/me/totp/setup', { password: 'my-passphrase' });
+  });
+
+  it('sends an empty body when no password is typed, for an account that signs in with a provider', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue(off);
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue(setup);
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Start setup' }));
+
+    expect(await screen.findByLabelText('Secret')).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith('/api/v1/me/totp/setup', {});
+  });
+
+  it('shows the wrong-password message and no secret when the server refuses the password', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue(off);
+    vi.spyOn(apiClient, 'post').mockRejectedValue(
+      new ApiError(400, 'CURRENT_PASSWORD_INVALID', errorMessage('CURRENT_PASSWORD_INVALID')),
+    );
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.type(await screen.findByLabelText('Current password'), 'wrong');
+    await user.click(screen.getByRole('button', { name: 'Start setup' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('The current password is not correct.');
+    expect(screen.queryByLabelText('Secret')).not.toBeInTheDocument();
+  });
+
   it('shows a field message and sends no confirm when the code is not 6 digits', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue(off);
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue(setup);

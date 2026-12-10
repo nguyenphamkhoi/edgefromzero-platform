@@ -24,6 +24,7 @@ function renderPage(url: string) {
         <Route path="/auth/complete" element={<OAuthCompletePage />} />
         <Route path="/login/totp" element={<Where label="Second step" />} />
         <Route path="/login" element={<Where label="Log in" />} />
+        <Route path="/forum/threads/7" element={<p>Forum thread</p>} />
         <Route path="/" element={<p>Home</p>} />
       </Routes>
     </MemoryRouter>,
@@ -31,6 +32,7 @@ function renderPage(url: string) {
 }
 
 beforeEach(() => {
+  sessionStorage.clear();
   useAuthStore.getState().clear();
   useMfaTicketStore.getState().clear();
 });
@@ -57,6 +59,34 @@ describe('OAuthCompletePage', () => {
     expect(await screen.findByText('Home')).toBeInTheDocument();
     expect(post).toHaveBeenCalledWith('/api/v1/auth/refresh', undefined, { withCredentials: true });
     expect(useAuthStore.getState().accessToken).toBe(token);
+  });
+
+  it('goes to the page kept before the provider round trip when the session is refreshed', async () => {
+    sessionStorage.setItem('efz.oauthNext', '/forum/threads/7');
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: { accessToken: fakeToken({ sub: 'u1' }) } });
+
+    renderPage('/auth/complete');
+
+    expect(await screen.findByText('Forum thread')).toBeInTheDocument();
+    expect(sessionStorage.getItem('efz.oauthNext')).toBeNull();
+  });
+
+  it('carries the page kept before the round trip to the second step when a ticket arrives', async () => {
+    sessionStorage.setItem('efz.oauthNext', '/forum/threads/7');
+
+    renderPage('/auth/complete#mfaTicket=abc123');
+
+    expect(await screen.findByText(/Second step/)).toHaveTextContent('?next=%2Fforum%2Fthreads%2F7');
+    expect(sessionStorage.getItem('efz.oauthNext')).toBeNull();
+  });
+
+  it('ignores a kept page that is not a path inside the site when the session is refreshed', async () => {
+    sessionStorage.setItem('efz.oauthNext', '//evil.example');
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: { accessToken: fakeToken({ sub: 'u1' }) } });
+
+    renderPage('/auth/complete');
+
+    expect(await screen.findByText('Home')).toBeInTheDocument();
   });
 
   it('shows the sign-in failure and a way back when the server reports an error', async () => {

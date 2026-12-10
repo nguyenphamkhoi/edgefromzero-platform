@@ -56,6 +56,9 @@ public interface TotpStore {
 
     int unusedRecoveryCount(UUID userId);
 
+    /** When this live session of the member was created; empty when it is revoked or not theirs. */
+    Optional<Instant> liveSessionCreatedAt(UUID userId, UUID sessionId);
+
     /** Sets {@code mfa_passed} on a live session of this member; false when there is none. */
     boolean markSessionMfaPassed(UUID sessionId, UUID userId);
 }

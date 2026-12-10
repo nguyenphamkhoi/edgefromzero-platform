@@ -9,6 +9,9 @@ public final class ExportRules {
     public static final Duration REQUEST_INTERVAL = Duration.ofHours(24);
     public static final Duration LINK_LIFETIME = Duration.ofHours(24);
 
+    /** How long the file of an export stays after it expired or was downloaded: the time a slow download may take. */
+    public static final Duration FILE_GRACE = Duration.ofHours(1);
+
     private ExportRules() {}
 
     /** Whether a request made at {@code lastRequestedAt} still blocks a new one at {@code now}. */

@@ -21,6 +21,7 @@ public final class FakeTotpStore implements TotpStore {
     private final Map<UUID, Row> factors = new HashMap<>();
     private final Map<UUID, Map<String, Boolean>> recovery = new HashMap<>(); // hash -> used
     public final Set<UUID> passedSessions = new HashSet<>();
+    public final Map<UUID, Instant> sessionCreatedAt = new HashMap<>();
 
     public void addMember(UUID id, String handle, boolean staff) {
         members.put(id, new Member(id, handle, staff));
@@ -106,6 +107,11 @@ public final class FakeTotpStore implements TotpStore {
     @Override
     public synchronized int unusedRecoveryCount(UUID userId) {
         return unusedRecoveryHashes(userId).size();
+    }
+
+    @Override
+    public synchronized Optional<Instant> liveSessionCreatedAt(UUID userId, UUID sessionId) {
+        return Optional.ofNullable(sessionCreatedAt.get(sessionId));
     }
 
     @Override

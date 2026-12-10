@@ -34,6 +34,20 @@ describe('OAuthButtons', () => {
     expect(get).toHaveBeenCalledWith('/api/v1/public/auth/providers');
   });
 
+  it('keeps the safe next path of the page when a provider button is clicked', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [{ id: 'google', name: 'Google' }] });
+    window.history.replaceState(null, '', '/login?next=%2Fforum%2Fthreads%2F7');
+    sessionStorage.clear();
+    renderButtons();
+    const link = await screen.findByRole('link', { name: 'Continue with Google' });
+    link.addEventListener('click', (event) => event.preventDefault());
+
+    link.click();
+
+    expect(sessionStorage.getItem('efz.oauthNext')).toBe('/forum/threads/7');
+    window.history.replaceState(null, '', '/');
+  });
+
   it('shows nothing when no provider is configured', async () => {
     const get = vi.spyOn(apiClient, 'get').mockResolvedValue({ data: [] });
 

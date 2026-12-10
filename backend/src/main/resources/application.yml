@@ -119,6 +119,8 @@ platform:
     deletion-grace: ${PLATFORM_IDENTITY_DELETION_GRACE:P7D}
     deletion-recent-login: PT10M
     deletions-cron: 0 0 * * * *
+    # Two-factor setup (IDN-09): how recent a session must be to start it for an account that has no password.
+    totp-recent-login: PT10M
     # A used refresh token shown again within this time is a second tab, not theft (ADR 0006).
     refresh-race-window: PT10S
   # TOTP secrets are encrypted with this key (IDN-09; Base64 of 32 bytes); a missing key stops the start outside `local`.

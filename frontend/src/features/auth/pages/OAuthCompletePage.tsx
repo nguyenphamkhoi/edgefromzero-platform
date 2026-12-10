@@ -6,6 +6,7 @@ import { refreshAccessToken } from '../../../shared/api/client';
 import { PageSpinner } from '../../../shared/components/PageSpinner';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
 import { useMfaTicketStore } from '../mfaTicketStore';
+import { forgetNext, recallNext } from '../oauthNext';
 
 /** The ticket of an account with two-factor, handed over in the URL fragment (it never reaches a server). */
 function ticketFromHash(hash: string): string {
@@ -14,7 +15,8 @@ function ticketFromHash(hash: string): string {
 
 /**
  * IDN-08: where the server sends the browser after the provider. `#mfaTicket=…` goes on to the second step;
- * `?error=…` shows the refusal; otherwise the refresh cookie the server just set becomes an access token.
+ * `?error=…` shows the refusal; otherwise the refresh cookie the server just set becomes an access token. The safe `next` the login page kept before
+ * the round trip to the provider decides where to go (home when there is none).
  */
 export function OAuthCompletePage() {
   usePageTitle('Signing you in');
@@ -26,18 +28,26 @@ export function OAuthCompletePage() {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    if (error) return;
+    if (error) {
+      forgetNext();
+      return;
+    }
     if (ticket) {
       useMfaTicketStore.getState().set(ticket);
-      void navigate('/login/totp', { replace: true });
+      const next = recallNext();
+      forgetNext();
+      void navigate(next === '/' ? '/login/totp' : `/login/totp?next=${encodeURIComponent(next)}`, { replace: true });
       return;
     }
     let active = true;
     refreshAccessToken().then(
       () => {
-        if (active) void navigate('/', { replace: true });
+        const next = recallNext();
+        forgetNext();
+        if (active) void navigate(next, { replace: true });
       },
       () => {
+        forgetNext();
         if (active) setFailed(true);
       },
     );

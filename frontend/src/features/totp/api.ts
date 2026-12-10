@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, refreshAccessToken } from '../../shared/api/client';
-import type { CodeRequest, RecoveryCodesResponse, SetupResponse, TotpStatus } from './types';
+import type { CodeRequest, RecoveryCodesResponse, SetupRequest, SetupResponse, TotpStatus } from './types';
 
 export const totpKeys = {
   all: ['totp'] as const,
@@ -18,11 +18,15 @@ export function useTotpStatus() {
   });
 }
 
-/** `POST /api/v1/me/totp/setup`: a new secret (replacing an unconfirmed one); shown once, never fetched again. */
+/**
+ * `POST /api/v1/me/totp/setup`: a new secret (replacing an unconfirmed one); shown once, never fetched again. The body
+ * holds the current password; an account without one (Google or GitHub only) sends none and needs a recent login.
+ */
 export function useTotpSetup() {
   return useMutation({
     mutationKey: totpKeys.setup(),
-    mutationFn: async (): Promise<SetupResponse> => (await apiClient.post<SetupResponse>('/api/v1/me/totp/setup')).data,
+    mutationFn: async (request: SetupRequest): Promise<SetupResponse> =>
+      (await apiClient.post<SetupResponse>('/api/v1/me/totp/setup', request)).data,
   });
 }
 

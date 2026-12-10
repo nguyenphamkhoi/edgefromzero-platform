@@ -43,7 +43,7 @@ const messages: Record<string, string> = {
   LAST_ADMINISTRATOR: 'This would leave no Administrator. Give the role to another member first.',
   SANCTION_TARGET_PROTECTED: 'You cannot ban or mute this account.',
   EXPORT_TOO_SOON: 'You can request one data export every 24 hours. Please try again later.',
-  RECENT_LOGIN_REQUIRED: 'Log out, log in again with Google or GitHub, then delete your account within 10 minutes.',
+  RECENT_LOGIN_REQUIRED: 'Log out, log in again with Google or GitHub, then try again within 10 minutes.',
 };
 
 export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';

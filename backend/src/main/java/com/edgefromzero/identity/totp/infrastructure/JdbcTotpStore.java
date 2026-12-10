@@ -134,6 +134,18 @@ class JdbcTotpStore implements TotpStore {
     }
 
     @Override
+    public Optional<Instant> liveSessionCreatedAt(UUID userId, UUID sessionId) {
+        return jdbc
+                .query(
+                        "SELECT created_at FROM identity.sessions WHERE id = ? AND user_id = ? AND revoked_at IS NULL",
+                        (rs, row) -> rs.getTimestamp("created_at").toInstant(),
+                        sessionId,
+                        userId)
+                .stream()
+                .findFirst();
+    }
+
+    @Override
     public boolean markSessionMfaPassed(UUID sessionId, UUID userId) {
         return jdbc.update(
                         "UPDATE identity.sessions SET mfa_passed = TRUE WHERE id = ? AND user_id = ? AND revoked_at IS NULL",

@@ -30,9 +30,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * IDN-12: builds the ZIP of one {@code REQUESTED} export (job {@code identity.exports}). Not transactional itself: a
- * short transaction takes the row ({@code FOR UPDATE SKIP LOCKED}), the ZIP is built into a temp file and stored with no
- * transaction open, and a second short transaction marks the row {@code READY}, issues the single-use token and writes
- * the sensitive event and the audit entry together. Any failure marks the row {@code FAILED}, so the member may ask again.
+ * short transaction reads the oldest row, the ZIP is built into a temp file and stored with no transaction open, and a
+ * second short transaction marks the row {@code READY}, issues the single-use token and writes the sensitive event and
+ * the audit entry together. Any failure marks the row {@code FAILED}, so the member may ask again.
+ *
+ * <p>No row lock is held during the build: the job's ShedLock lock keeps two runs apart, and should two ever build the
+ * same row, only one {@code markReady} (a conditional {@code UPDATE}) wins and the other run deletes its file.
  */
 @Service
 public class BuildExport {

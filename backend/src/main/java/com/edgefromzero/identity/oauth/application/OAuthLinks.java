@@ -34,14 +34,18 @@ public class OAuthLinks {
         return store.findLinks(userId);
     }
 
-    /** {@code 404} when the member has no such link, {@code 409 PASSWORD_REQUIRED} when it is the way in (no password). */
+    /**
+     * {@code 404} when the member has no such link, {@code 409 PASSWORD_REQUIRED} when it is the last way in: no password
+     * and no other linked login.
+     */
     @Transactional
     public void unlink(UUID userId, String providerId, String ip) {
         var provider = OAuthProvider.fromId(providerId).orElseThrow(OAuthLinks::notFound);
-        if (store.findLinks(userId).stream().noneMatch(link -> link.provider() == provider)) {
+        var links = store.findLinks(userId);
+        if (links.stream().noneMatch(link -> link.provider() == provider)) {
             throw notFound();
         }
-        if (!store.hasPassword(userId)) {
+        if (links.size() == 1 && !store.hasPassword(userId)) {
             throw new BusinessException(
                     OAuthErrorCode.PASSWORD_REQUIRED, "Set a password before you remove your last way to log in.");
         }

@@ -17,7 +17,7 @@ recovery code, and staff permissions need a token that passed it.
 
 | Method | Path | Access | Request | Success | Errors (`code`) |
 |---|---|---|---|---|---|
-| POST | `/api/v1/me/totp/setup` | authenticated (also `mfa: false` staff) | — | `200 {secret, otpauthUrl}` | `409 TOTP_ALREADY_ENABLED` |
+| POST | `/api/v1/me/totp/setup` | authenticated (also `mfa: false` staff) | `{password?}` | `200 {secret, otpauthUrl}` | `400 CURRENT_PASSWORD_INVALID`, `403 RECENT_LOGIN_REQUIRED`, `409 TOTP_ALREADY_ENABLED`, `429 RATE_LIMITED` |
 | POST | `/api/v1/me/totp/confirm` | authenticated | `{code}` | `200 {recoveryCodes: [10]}` | `400 VALIDATION_FAILED`, `400 MFA_CODE_INVALID`, `409 TOTP_NOT_PENDING`, `429 RATE_LIMITED` |
 | DELETE | `/api/v1/me/totp` | authenticated | `{code}` (TOTP or recovery code) | `204` | `400 MFA_CODE_INVALID`, `409 TOTP_NOT_ENABLED`, `409 TOTP_REQUIRED_FOR_STAFF`, `429 RATE_LIMITED` |
 | GET | `/api/v1/me/totp` | authenticated | — | `200 {enabled, confirmedAt, recoveryCodesLeft}` | — |
@@ -118,3 +118,12 @@ filter and `SecurityConfig`), `spotless:check`. Frontend: `format:check`, `lint`
 - ADM-01 (reset TOTP): `TotpStore.delete(userId)` removes the factor and the codes; the admin action writes its own audit entry
   (`user.totp-reset`) and must also end the member's sessions' `mfa_passed` if needed. Reuse `TotpChanges`-style transaction.
 - IDN-14 adds its sections to `SecurityPage`; IDN-05 and IDN-14 read `sessions.mfa_passed` unchanged.
+
+### Review fixes
+
+- Review fix: `setup` now proves the owner, like IDN-13's deletion: an account with a password sends it in `{password}` (IDN-07's
+  `CurrentPasswordGate`, 5 wrong per 15 min, `400 CURRENT_PASSWORD_INVALID`), an account without one (OAuth only) needs a session
+  younger than `platform.identity.totp-recent-login` (`PT10M`, `403 RECENT_LOGIN_REQUIRED`); new `TotpReauth`. `confirm` ends every
+  other session of the member (`revokeOtherSessions`, count in the audit `after`), so a stolen token cannot keep running beside the
+  new factor. `TotpSetupPage` asks for the password (empty for a provider-only account). Tests: `TwoFactorTest`, `TotpControllerTest`,
+  `TotpIT`, `TotpSetupPage.test.tsx`.

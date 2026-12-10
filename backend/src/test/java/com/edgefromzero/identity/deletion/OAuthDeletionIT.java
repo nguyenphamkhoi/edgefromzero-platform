@@ -65,6 +65,8 @@ class OAuthDeletionIT extends PostgresTestBase {
     void clean() {
         var mine = "SELECT id FROM identity.users WHERE created_by = 'oauth-it' OR email LIKE '%@fake.test'";
         jdbc.update("DELETE FROM identity.oauth_links WHERE user_id IN (" + mine + ")");
+        jdbc.update("DELETE FROM identity.one_time_tokens WHERE user_id IN (" + mine + ")");
+        jdbc.update("DELETE FROM identity.totp_factors WHERE user_id IN (" + mine + ")");
         jdbc.update("DELETE FROM identity.refresh_tokens WHERE session_id IN"
                 + " (SELECT id FROM identity.sessions WHERE user_id IN (" + mine + "))");
         jdbc.update("DELETE FROM identity.sessions WHERE user_id IN (" + mine + ")");
@@ -230,6 +232,29 @@ class OAuthDeletionIT extends PostgresTestBase {
         assertThat(count("SELECT count(*) FROM identity.sessions WHERE user_id = ?", id))
                 .isEqualTo(sessionsBefore);
         assertThat(audits(id, "user.deletion-cancelled")).isZero();
+    }
+
+    @Test
+    void oauthLogin_totpAccountAfterTheDueDate_getsNoMfaTicket() throws Exception {
+        signIn("alice");
+        var id = alice();
+        jdbc.update(
+                "INSERT INTO identity.totp_factors (user_id, secret_encrypted, confirmed_at, created_at)"
+                        + " VALUES (?, ?, ?, ?)",
+                id,
+                new byte[] {1, 2, 3},
+                Timestamp.from(clock.instant()),
+                Timestamp.from(clock.instant()));
+        schedule(id, clock.instant().minus(Duration.ofHours(1)));
+
+        var result = signIn("alice");
+
+        assertThat(location(result)).isEqualTo(COMPLETE_ERROR);
+        assertThat(count(
+                        "SELECT count(*) FROM identity.one_time_tokens WHERE user_id = ? AND purpose = 'MFA_TICKET'",
+                        id))
+                .isZero();
+        assertThat(statusOf(id)).isEqualTo("DELETION_SCHEDULED");
     }
 
     @Test

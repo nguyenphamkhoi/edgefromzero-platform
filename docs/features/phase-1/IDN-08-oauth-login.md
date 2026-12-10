@@ -105,3 +105,10 @@ otherwise refresh then home. `account` chunk: "Linked logins" section on the sec
   the integration, with the admin detail's `oauthLinks`); IDN-13 deletes `oauth_links` rows with the account (done: `JdbcDeletionStore.deleteAccountRows`; `OAuthSignIn` also cancels a scheduled deletion on a completed login and refuses an account past its due date); the
   provider buttons ignore `?next=` (a login through a provider always lands on the home page).
 - Verified 2026-12-10 on the work machine: `(cd backend && ./mvnw -B clean verify -Dit.requireDocker=true -Dmodule=identity)` green (522 unit tests, 145 integration tests) and `-Dmodule=app` green (36 + 10); spotless check clean; `check-env-example.sh` green; frontend `format:check`, `lint`, `typecheck`, `test` (166) and `build` (bundle check) green.
+- Review fix: for an account with TOTP whose deletion grace is over, `OAuthSignIn` no longer issues an MFA ticket (it checks
+  `CancelDeletionOnLogin.requireNotPastDue` first and answers `OAUTH_FAILED`); test in `OAuthDeletionIT`.
+- Review fix: unlink answers `409 PASSWORD_REQUIRED` only when the account has no password and this is its last linked login
+  (`OAuthLinks.unlink`); with another provider linked it succeeds. Test: `OAuthLoginIT`.
+- Review fix: deviation "provider buttons ignore `?next=`" is closed: `OAuthButtons` keeps the safe `next` of the login page in
+  `sessionStorage` (`oauthNext.ts`, a path only) before leaving; `OAuthCompletePage` uses it after the refresh and passes it to
+  `/login/totp?next=` for a ticket, then forgets it. Tests: `OAuthCompletePage.test.tsx`, `OAuthButtons.test.tsx`.

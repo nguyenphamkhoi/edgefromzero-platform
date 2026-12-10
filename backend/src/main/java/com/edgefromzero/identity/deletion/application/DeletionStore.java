@@ -45,7 +45,9 @@ public interface DeletionStore {
 
     /**
      * The oldest account with {@code status = 'DELETION_SCHEDULED' AND deletion_due_at <= now}, taken
-     * {@code FOR UPDATE SKIP LOCKED}: the status is checked under the lock, a row another worker holds is skipped.
+     * {@code FOR UPDATE SKIP LOCKED}: the status is checked under the lock, a row another worker holds is skipped. An
+     * account under an active ban is skipped too: executing its deletion would erase the sanction and free the address,
+     * so the ban would end with the account. It is taken once the ban is lifted or over.
      */
     Optional<Due> claimNextDue(Instant now);
 

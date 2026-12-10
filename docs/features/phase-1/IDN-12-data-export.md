@@ -35,7 +35,7 @@ by a single-use emailed link.
       journal criterion is checked in Phase 3) (derived, gap 15)
 - [ ] One request per account per 24 h, counted from the last `REQUESTED`/`READY` row → `409 EXPORT_TOO_SOON` (derived,
       DATABASE §4)
-- [ ] Job `identity.exports` every minute: one `REQUESTED` row at a time (`FOR UPDATE SKIP LOCKED`); builds the ZIP
+- [ ] Job `identity.exports` every minute: one `REQUESTED` row at a time (ShedLock keeps runs apart, no row lock); builds the ZIP
       streaming into `private/identity/exports/<yyyy>/<uuid>.zip` (files `<section>.json`, uploads under `files/`);
       marks `READY` with `expires_at` = +24 h, an `EXPORT_DOWNLOAD` token (24 h, `data {exportId}`) and
       `identity.export.ready`; a failure → `FAILED` (the member may ask again) (derived)
@@ -127,3 +127,12 @@ Slices A (identity), B1 (notification), B2 (content, forum, journal) and C (fron
   unit, 1 skipped as before, + 122 integration), notification (75 + 32), content, forum, journal (23 each, the
   boundary tests; the exporters are empty) and app (36 + 10); `spotless:check`; frontend `format:check`, `lint`,
   `typecheck`, `test` (165 tests) and `build`.
+
+- Review fix: the clean-up job deletes a file only one hour (`ExportRules.FILE_GRACE`) after `expires_at` (a download sets it to the
+  download time), so a slow download is not cut by the job; a download stream closed before its last byte marks the export `FAILED`
+  (`ExportStore.markDownloadFailed`, one statement), which the 24-hour rule does not count, so a dropped connection does not block a
+  new request for a day (the file of such a row is deleted by the same clean-up). Tests: `ExportCleanupTest`, `DownloadExportTest`.
+- Review fix: `BuildExport` no longer claims the row with `FOR UPDATE SKIP LOCKED` (the lock ended with its transaction, so it
+  protected nothing); ShedLock keeps two runs apart and the conditional `markReady` lets only one run publish if two ever built the
+  same row (the other deletes its file). No new status, no migration.
+- Review fix: `saveFile` revokes the object URL 10 s after the click instead of at once (`saveFile.test.ts`).

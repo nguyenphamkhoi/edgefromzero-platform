@@ -35,7 +35,7 @@ public interface ExportStore {
     /** The account's newest exports first. */
     List<DataExport> newest(UUID userId, int limit);
 
-    /** The oldest {@code REQUESTED} row, taken {@code FOR UPDATE SKIP LOCKED} (the lock ends with the transaction). */
+    /** The oldest {@code REQUESTED} row; no lock is kept (see {@link BuildExport}). */
     Optional<Claimed> claimNextRequested();
 
     Optional<Recipient> findRecipient(UUID userId);
@@ -55,11 +55,20 @@ public interface ExportStore {
     /** {@code READY} to {@code EXPIRED} right now (the file was downloaded). */
     void expireNow(UUID exportId, Instant now);
 
+    /**
+     * {@code EXPIRED} to {@code FAILED} when the stream of a download ended before the last byte, so the 24-hour rule does
+     * not count it and the member may ask again; the file stays for the clean-up. False when the row was not {@code EXPIRED}.
+     */
+    boolean markDownloadFailed(UUID exportId, Instant now);
+
     /** {@code READY} rows past their {@code expires_at} become {@code EXPIRED}; returns how many. */
     int expireDue(Instant now);
 
-    /** {@code EXPIRED} rows whose file may still exist, at most {@code limit}. */
-    List<DataExport> withFilesToDelete(int limit);
+    /**
+     * {@code EXPIRED} rows (and {@code FAILED} ones whose download was cut) whose file may still exist and whose
+     * {@code expires_at} is at or before {@code expiredBy}, at most {@code limit}.
+     */
+    List<DataExport> withFilesToDelete(int limit, Instant expiredBy);
 
     void clearFileKey(UUID exportId, Instant now);
 }

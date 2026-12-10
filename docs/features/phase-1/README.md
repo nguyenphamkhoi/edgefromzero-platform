@@ -389,7 +389,12 @@ slice, in this order:
   Controllers avoid generic method names (`list`, `revoke`): springdoc renames clashing operation ids (`list_1`).
 - IDN-13: the deletion job and a role change (IDN-10) on the same Administrator at the same moment may deadlock;
   PostgreSQL aborts one side and the job retries the next hour (accepted, close-time item: one lock order).
-- IDN-08: the provider buttons ignore `?next=` (a provider login lands on the home page).
+- Review (medium, whole branch): 9 findings, all fixed (TOTP setup needs the password or a fresh session and ends other
+  sessions; export download no longer lost mid-stream or by a dropped connection; deletion skips a banned account
+  (W14); OAuth refuses a past-due TOTP account before the ticket; export claim relies on ShedLock; `revokeObjectURL`
+  delayed; unlink refused only for the last way to log in; safe `next` kept across the provider round trip;
+  `rel="nofollow ugc noopener noreferrer"`). Left open: an `IN_PROGRESS` export status (a duplicate build is only
+  wasted work), and two parallel unlinks on an account without a password could both pass the last-link check (no lock).
 
 ### Log
 

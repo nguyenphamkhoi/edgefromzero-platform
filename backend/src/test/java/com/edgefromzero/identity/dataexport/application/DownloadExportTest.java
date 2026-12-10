@@ -65,6 +65,26 @@ class DownloadExportTest {
     }
 
     @Test
+    void open_streamClosedBeforeTheEnd_marksTheExportFailedSoTheMemberCanAskAgain() throws IOException {
+        var content = download.open("raw").content();
+        content.read(); // one byte of three, then the connection drops
+        content.close();
+        content.close();
+
+        assertThat(store.row(exportId).status()).isEqualTo(ExportStatus.FAILED);
+        assertThat(store.lastCountedRequestAt(user)).isEmpty();
+    }
+
+    @Test
+    void open_streamReadToTheEnd_staysExpired() throws IOException {
+        try (var content = download.open("raw").content()) {
+            content.transferTo(java.io.OutputStream.nullOutputStream());
+        }
+
+        assertThat(store.row(exportId).status()).isEqualTo(ExportStatus.EXPIRED);
+    }
+
+    @Test
     void open_returnsSizeAndTheReadyDate() throws IOException {
         var file = download.open("raw");
         file.content().close();

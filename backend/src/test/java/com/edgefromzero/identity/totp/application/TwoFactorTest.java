@@ -15,9 +15,13 @@ import com.edgefromzero.common.event.AuditRecorder;
 import com.edgefromzero.identity.account.application.IdentityErrorCode;
 import com.edgefromzero.identity.account.application.PasswordHasher;
 import com.edgefromzero.identity.account.application.PasswordVerifier;
+import com.edgefromzero.identity.account.domain.AccountStatus;
+import com.edgefromzero.identity.accountchange.application.ChangeAccounts;
+import com.edgefromzero.identity.accountchange.application.CurrentPasswordGate;
 import com.edgefromzero.identity.attempt.application.AttemptCounterReset;
 import com.edgefromzero.identity.attempt.application.AttemptCounters;
 import com.edgefromzero.identity.attempt.domain.AttemptState;
+import com.edgefromzero.identity.session.application.RefreshTokenStore;
 import com.edgefromzero.identity.signingkey.SigningKeyFixtures.MutableClock;
 import com.edgefromzero.identity.totp.FakeTotpStore;
 import com.edgefromzero.identity.totp.domain.Base32;
@@ -29,6 +33,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -41,6 +46,8 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 /** IDN-09 application rules without Spring or a database. */
 class TwoFactorTest {
 
+    static final String PASSWORD = "the-current-passphrase";
+
     private final MutableClock clock = new MutableClock(Instant.parse("2026-12-07T10:00:10Z"));
     private final BCryptPasswordEncoder bcrypt = new BCryptPasswordEncoder(4);
     private final FakeTotpStore store = new FakeTotpStore();
@@ -49,6 +56,8 @@ class TwoFactorTest {
     private final AesGcmSecretCipher cipher = new AesGcmSecretCipher(new byte[32]);
     private final UUID ann = UUID.randomUUID();
     private final UUID session = UUID.randomUUID();
+    private final Map<UUID, String> passwordHashes = new HashMap<>();
+    private final RefreshTokenStore sessions = mock(RefreshTokenStore.class);
     private TwoFactor twoFactor;
     private CodeChecker checker;
 
@@ -62,14 +71,49 @@ class TwoFactorTest {
                 cipher,
                 new TotpAttempts(counters, counters),
                 checker,
-                new TotpChanges(store, audit, clock),
+                new TotpChanges(store, sessions, audit, clock),
                 hasher,
+                reauth(store, clock, counters, passwordHashes),
                 clock);
         store.addMember(ann, "ann", false);
+        passwordHashes.put(ann, "hash-of-" + PASSWORD);
+        store.sessionCreatedAt.put(session, clock.instant());
+    }
+
+    /** The proof setup asks for, on in-memory parts: a password per account ({@code null} = none), session ages. */
+    static TotpReauth reauth(
+            FakeTotpStore store, MutableClock clock, FakeCounters counters, Map<UUID, String> passwordHashes) {
+        var accounts = new ChangeAccounts() {
+            @Override
+            public Optional<Subject> findLive(UUID id) {
+                return passwordHashes.containsKey(id)
+                        ? Optional.of(new Subject(
+                                id, "ann@example.test", "ann", "Ann", AccountStatus.ACTIVE, passwordHashes.get(id)))
+                        : Optional.empty();
+            }
+
+            @Override
+            public Optional<Subject> lockLive(UUID id) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void replacePasswordHash(UUID id, String passwordHash, Instant now) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void changeEmail(UUID id, String email, AccountStatus status, Instant now) {
+                throw new UnsupportedOperationException();
+            }
+        };
+        var gate = new CurrentPasswordGate(
+                accounts, counters, counters, (raw, hash) -> hash.equals("hash-of-" + raw), clock);
+        return new TotpReauth(accounts, gate, store, clock, Duration.ofMinutes(10));
     }
 
     private byte[] setUpSecret() {
-        var setup = twoFactor.setup(ann);
+        var setup = twoFactor.setup(ann, session, PASSWORD);
         return Base32.decode(setup.secret());
     }
 
@@ -93,7 +137,7 @@ class TwoFactorTest {
 
     @Test
     void setup_newSecretIsEncryptedAtRestAndTheLinkNamesTheHandle() {
-        var setup = twoFactor.setup(ann);
+        var setup = twoFactor.setup(ann, session, PASSWORD);
 
         assertThat(setup.secret()).hasSize(32);
         assertThat(setup.otpauthUrl()).startsWith("otpauth://totp/EdgeFromZero:ann?secret=" + setup.secret());
@@ -105,8 +149,8 @@ class TwoFactorTest {
 
     @Test
     void setup_pendingFactor_isReplacedByANewSecret() {
-        var first = twoFactor.setup(ann);
-        var second = twoFactor.setup(ann);
+        var first = twoFactor.setup(ann, session, PASSWORD);
+        var second = twoFactor.setup(ann, session, PASSWORD);
 
         assertThat(second.secret()).isNotEqualTo(first.secret());
     }
@@ -115,12 +159,46 @@ class TwoFactorTest {
     void setup_alreadyEnabled_isAConflict() {
         enable();
 
-        assertThat(refusal(() -> twoFactor.setup(ann)).errorCode()).isEqualTo(IdentityErrorCode.TOTP_ALREADY_ENABLED);
+        assertThat(refusal(() -> twoFactor.setup(ann, session, PASSWORD)).errorCode())
+                .isEqualTo(IdentityErrorCode.TOTP_ALREADY_ENABLED);
+    }
+
+    @Test
+    void setup_wrongOrMissingPassword_isRefusedAndStartsNothing() {
+        assertThat(refusal(() -> twoFactor.setup(ann, session, "wrong")).errorCode())
+                .isEqualTo(IdentityErrorCode.CURRENT_PASSWORD_INVALID);
+        assertThat(refusal(() -> twoFactor.setup(ann, session, null)).errorCode())
+                .isEqualTo(IdentityErrorCode.CURRENT_PASSWORD_INVALID);
+
+        assertThat(store.findFactor(ann)).isEmpty();
+    }
+
+    @Test
+    void setup_accountWithoutPassword_needsASessionYoungerThanTenMinutes() {
+        passwordHashes.put(ann, null);
+
+        assertThat(twoFactor.setup(ann, session, null).secret()).hasSize(32);
+
+        clock.advance(Duration.ofMinutes(11));
+        assertThat(refusal(() -> twoFactor.setup(ann, session, null)).errorCode())
+                .isEqualTo(IdentityErrorCode.RECENT_LOGIN_REQUIRED);
+        assertThat(refusal(() -> twoFactor.setup(ann, UUID.randomUUID(), null)).errorCode())
+                .isEqualTo(IdentityErrorCode.RECENT_LOGIN_REQUIRED);
+        assertThat(refusal(() -> twoFactor.setup(ann, null, null)).errorCode())
+                .isEqualTo(IdentityErrorCode.RECENT_LOGIN_REQUIRED);
+    }
+
+    @Test
+    void confirm_endsEveryOtherSessionAndKeepsTheOneThatEnabledIt() {
+        enable();
+
+        verify(sessions).revokeOtherSessions(ann, session, clock.instant());
     }
 
     @Test
     void setup_unknownAccount_isNotFound() {
-        assertThat(refusal(() -> twoFactor.setup(UUID.randomUUID())).errorCode())
+        assertThat(refusal(() -> twoFactor.setup(UUID.randomUUID(), session, PASSWORD))
+                        .errorCode())
                 .isEqualTo(CommonErrorCode.NOT_FOUND);
     }
 
@@ -191,7 +269,7 @@ class TwoFactorTest {
 
     @Test
     void disable_validTotpCode_removesFactorAndCodesAndAudits() {
-        var secret = Base32.decode(twoFactor.setup(ann).secret());
+        var secret = Base32.decode(twoFactor.setup(ann, session, PASSWORD).secret());
         twoFactor.confirm(ann, session, codeNow(secret), "ip");
         clock.advance(Duration.ofSeconds(60));
 
@@ -228,7 +306,7 @@ class TwoFactorTest {
     void disable_notEnabled_isAConflict() {
         assertThat(refusal(() -> twoFactor.disable(ann, "000000", "ip")).errorCode())
                 .isEqualTo(IdentityErrorCode.TOTP_NOT_ENABLED);
-        twoFactor.setup(ann); // a pending factor is not enabled either
+        twoFactor.setup(ann, session, PASSWORD); // a pending factor is not enabled either
         assertThat(refusal(() -> twoFactor.disable(ann, "000000", "ip")).errorCode())
                 .isEqualTo(IdentityErrorCode.TOTP_NOT_ENABLED);
     }
@@ -245,7 +323,7 @@ class TwoFactorTest {
 
     @Test
     void check_totpStepAlreadyUsed_isRefused() {
-        var secret = Base32.decode(twoFactor.setup(ann).secret());
+        var secret = Base32.decode(twoFactor.setup(ann, session, PASSWORD).secret());
         twoFactor.confirm(ann, session, codeNow(secret), "ip"); // uses this step
         clock.advance(Duration.ofSeconds(30));
 
@@ -267,7 +345,7 @@ class TwoFactorTest {
 
     @Test
     void check_sameTotpCodeFromManyThreads_isAcceptedOnce() throws Exception {
-        var secret = Base32.decode(twoFactor.setup(ann).secret());
+        var secret = Base32.decode(twoFactor.setup(ann, session, PASSWORD).secret());
         twoFactor.confirm(ann, session, codeNow(secret), "ip");
         clock.advance(Duration.ofSeconds(60));
         var code = codeNow(secret);

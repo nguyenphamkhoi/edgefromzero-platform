@@ -54,7 +54,7 @@ export function MemberPage() {
       )}
       {profile.websiteUrl && (
         <Typography.Paragraph>
-          <a href={profile.websiteUrl} rel="nofollow noopener" target="_blank">
+          <a href={profile.websiteUrl} rel="nofollow ugc noopener noreferrer" target="_blank">
             {profile.websiteUrl}
           </a>
         </Typography.Paragraph>

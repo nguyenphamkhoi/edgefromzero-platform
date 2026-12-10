@@ -114,7 +114,10 @@ class TotpIT extends PostgresTestBase {
     /** Sets up and confirms TOTP, as the member with {@code auth}. */
     private Enabled enable(Account a) throws Exception {
         var auth = accessToken(a);
-        var setup = mvc.perform(post("/api/v1/me/totp/setup").header("Authorization", auth))
+        var setup = mvc.perform(post("/api/v1/me/totp/setup")
+                        .header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"%s\"}".formatted(PASSWORD)))
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()
@@ -167,7 +170,10 @@ class TotpIT extends PostgresTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.enabled").value(true))
                 .andExpect(jsonPath("$.recoveryCodesLeft").value(10));
-        mvc.perform(post("/api/v1/me/totp/setup").header("Authorization", enabled.auth()))
+        mvc.perform(post("/api/v1/me/totp/setup")
+                        .header("Authorization", enabled.auth())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"%s\"}".formatted(PASSWORD)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("TOTP_ALREADY_ENABLED"));
     }
@@ -320,6 +326,39 @@ class TotpIT extends PostgresTestBase {
     }
 
     @Test
+    void setup_withoutTheRightPassword_isRefusedAndStartsNothing() throws Exception {
+        var a = account("MEMBER");
+        var auth = accessToken(a);
+
+        mvc.perform(post("/api/v1/me/totp/setup").header("Authorization", auth))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("CURRENT_PASSWORD_INVALID"));
+        mvc.perform(post("/api/v1/me/totp/setup")
+                        .header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"not the password\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("CURRENT_PASSWORD_INVALID"));
+
+        assertThat(count("SELECT count(*) FROM identity.totp_factors WHERE user_id = ?", a.id()))
+                .isZero();
+    }
+
+    @Test
+    void confirm_endsTheOtherSessionsOfTheMemberAndKeepsTheCurrentOne() throws Exception {
+        var a = account("MEMBER");
+        var otherDevice = accessToken(a); // a second session, which a thief with its token could be holding
+        var enabled = enable(a);
+
+        assertThat(count("SELECT count(*) FROM identity.sessions WHERE user_id = ? AND revoked_at IS NULL", a.id()))
+                .isEqualTo(1);
+        assertThat(otherDevice).isNotEqualTo(enabled.auth());
+        mvc.perform(get("/api/v1/me/totp").header("Authorization", enabled.auth()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.enabled").value(true));
+    }
+
+    @Test
     void confirm_withoutSetupOrUnauthenticated_isRefused() throws Exception {
         var a = account("MEMBER");
 
@@ -340,7 +379,11 @@ class TotpIT extends PostgresTestBase {
         var staff = account("ADMIN");
         var auth = accessToken(staff);
 
-        mvc.perform(post("/api/v1/me/totp/setup").header("Authorization", auth)).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/me/totp/setup")
+                        .header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"%s\"}".formatted(PASSWORD)))
+                .andExpect(status().isOk());
         mvc.perform(get("/api/v1/admin/audit").header("Authorization", auth))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("MFA_REQUIRED"));

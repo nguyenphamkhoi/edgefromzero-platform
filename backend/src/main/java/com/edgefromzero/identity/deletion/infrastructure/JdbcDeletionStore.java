@@ -95,11 +95,14 @@ class JdbcDeletionStore implements DeletionStore, DeletionCancelStore {
     public Optional<Due> claimNextDue(Instant now) {
         return jdbc
                 .query(
-                        "SELECT id, email, avatar_key FROM identity.users WHERE status = 'DELETION_SCHEDULED'"
-                                + " AND deletion_due_at <= ? ORDER BY deletion_due_at, id LIMIT 1"
-                                + " FOR UPDATE SKIP LOCKED",
+                        "SELECT id, email, avatar_key FROM identity.users u WHERE u.status = 'DELETION_SCHEDULED'"
+                                + " AND u.deletion_due_at <= ? AND NOT EXISTS (SELECT 1 FROM identity.sanctions s"
+                                + " WHERE s.user_id = u.id AND s.kind = 'BAN' AND s.lifted_at IS NULL"
+                                + " AND (s.until IS NULL OR s.until > ?))"
+                                + " ORDER BY u.deletion_due_at, u.id LIMIT 1 FOR UPDATE OF u SKIP LOCKED",
                         (rs, row) -> new Due(
                                 rs.getObject("id", UUID.class), rs.getString("email"), rs.getString("avatar_key")),
+                        Timestamp.from(now),
                         Timestamp.from(now))
                 .stream()
                 .findFirst();

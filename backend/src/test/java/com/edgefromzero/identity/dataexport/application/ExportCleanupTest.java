@@ -38,7 +38,7 @@ class ExportCleanupTest {
     @Test
     void cleanUp_expiredExport_deletesTheFileAndClearsTheKey() {
         var storage = new LocalDiskFileStorage(dir);
-        var expired = ready(storage, "old", NOW.minusSeconds(1));
+        var expired = ready(storage, "old", NOW.minus(Duration.ofHours(2)));
         var live = ready(storage, "live", NOW.plus(Duration.ofHours(1)));
 
         var deleted = new ExportCleanup(store, storage, clock).cleanUp();
@@ -54,9 +54,25 @@ class ExportCleanupTest {
     }
 
     @Test
+    void cleanUp_exportDownloadedWithinTheLastHour_keepsTheFileUntilTheGraceIsOver() {
+        var storage = new LocalDiskFileStorage(dir);
+        var key = ready(storage, "streaming", NOW.plus(Duration.ofHours(5)));
+        store.expireNow(store.rows.get(0).id(), NOW.minus(Duration.ofMinutes(5)));
+        var cleanup = new ExportCleanup(store, storage, clock);
+
+        assertThat(cleanup.cleanUp()).isEqualTo(new ExportCleanup.Deleted(0, 0));
+        assertThat(storage.exists(key)).isTrue();
+
+        clock.advance(Duration.ofMinutes(56));
+
+        assertThat(cleanup.cleanUp()).isEqualTo(new ExportCleanup.Deleted(0, 1));
+        assertThat(storage.exists(key)).isFalse();
+    }
+
+    @Test
     void cleanUp_isIdempotent() {
         var storage = new LocalDiskFileStorage(dir);
-        ready(storage, "old", NOW.minusSeconds(1));
+        ready(storage, "old", NOW.minus(Duration.ofHours(2)));
         var cleanup = new ExportCleanup(store, storage, clock);
         cleanup.cleanUp();
 

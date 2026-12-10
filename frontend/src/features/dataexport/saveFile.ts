@@ -1,5 +1,7 @@
 import type { ExportFile } from './types';
 
+const REVOKE_DELAY_MS = 10_000;
+
 /** Hands the ZIP to the browser as a file download. */
 export function saveFile(file: ExportFile): void {
   const url = URL.createObjectURL(new Blob([file.data], { type: 'application/zip' }));
@@ -9,5 +11,6 @@ export function saveFile(file: ExportFile): void {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  // Some browsers start reading the blob after click() returns; revoking at once can cancel the download.
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_DELAY_MS);
 }

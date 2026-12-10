@@ -97,6 +97,11 @@ public final class FakeExportStore implements ExportStore {
     }
 
     @Override
+    public boolean markDownloadFailed(UUID exportId, Instant now) {
+        return replace(exportId, ExportStatus.EXPIRED, r -> with(r, ExportStatus.FAILED, r.fileKey(), r.expiresAt()));
+    }
+
+    @Override
     public int expireDue(Instant now) {
         var due = rows.stream()
                 .filter(r -> r.status() == ExportStatus.READY && !r.expiresAt().isAfter(now))
@@ -108,9 +113,11 @@ public final class FakeExportStore implements ExportStore {
     }
 
     @Override
-    public List<DataExport> withFilesToDelete(int limit) {
+    public List<DataExport> withFilesToDelete(int limit, Instant expiredBy) {
         return rows.stream()
-                .filter(r -> r.status() == ExportStatus.EXPIRED && r.fileKey() != null)
+                .filter(r -> (r.status() == ExportStatus.EXPIRED || r.status() == ExportStatus.FAILED)
+                        && r.fileKey() != null
+                        && !r.expiresAt().isAfter(expiredBy))
                 .limit(limit)
                 .toList();
     }

@@ -90,6 +90,7 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `platform.identity.token-cleanup-cron` | `0 15 * * * *` | Property in `application.yml`: hourly job `identity.token-cleanup`; `-` switches it off (tests) |
 | `platform.identity.exports-cron` | `0 * * * * *` | Property in `application.yml`: every-minute job `identity.exports` that builds requested data exports; `-` switches it off (tests). The ZIP is built into a temp file in the JVM temp directory, then stored under `private/identity/exports/` |
 | `PLATFORM_IDENTITY_DELETION_GRACE` | `P7D` | Property `platform.identity.deletion-grace`: how long an account waits between the deletion request and its deletion (ISO-8601 duration); a login in that time cancels it |
+| `platform.identity.totp-recent-login` | `PT10M` | Property in `application.yml` (IDN-09): the newest session an account without a password (OAuth only) may have to start two-factor setup; an older one answers `403 RECENT_LOGIN_REQUIRED` |
 | `platform.identity.deletion-recent-login` | `PT10M` | Property in `application.yml` (IDN-13): the newest session an account without a password (OAuth only) may have to request its deletion; an older one answers `403 RECENT_LOGIN_REQUIRED` |
 | `platform.identity.deletions-cron` | `0 0 * * * *` | Property in `application.yml`: hourly job `identity.deletions` that executes due account deletions (50 per run); `-` switches it off (tests) |
 | `PLATFORM_EVENTS_RELAY_INTERVAL` | `1000` | Milliseconds between two outbox relay rounds; `0` switches them off |

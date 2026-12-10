@@ -39,7 +39,10 @@ describe('MemberPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Bob' })).toBeInTheDocument();
     expect(screen.getByText('<b>not bold</b>')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'https://example.com' })).toHaveAttribute('rel', 'nofollow noopener');
+    expect(screen.getByRole('link', { name: 'https://example.com' })).toHaveAttribute(
+      'rel',
+      'nofollow ugc noopener noreferrer',
+    );
     expect(screen.getByText('MEMBER')).toBeInTheDocument();
     expect(screen.getByText(/Joined 5 January 2026/)).toBeInTheDocument();
     expect(document.title).toBe('Bob · EdgeFromZero');

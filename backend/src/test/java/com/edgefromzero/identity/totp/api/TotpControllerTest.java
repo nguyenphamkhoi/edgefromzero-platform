@@ -83,13 +83,46 @@ class TotpControllerTest {
 
     @Test
     void setup_authenticated_returnsSecretAndLinkWithoutCaching() throws Exception {
-        when(twoFactor.setup(ann)).thenReturn(new TwoFactor.Setup("ABCDEFGH", "otpauth://totp/x"));
+        when(twoFactor.setup(eq(ann), eq(sessionId), any()))
+                .thenReturn(new TwoFactor.Setup("ABCDEFGH", "otpauth://totp/x"));
 
         mvc.perform(post("/api/v1/me/totp/setup").header("Authorization", auth))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Cache-Control", "no-store"))
                 .andExpect(jsonPath("$.secret").value("ABCDEFGH"))
                 .andExpect(jsonPath("$.otpauthUrl").value("otpauth://totp/x"));
+    }
+
+    @Test
+    void setup_withThePasswordInTheBody_passesItWithTheSession() throws Exception {
+        when(twoFactor.setup(ann, sessionId, "the-password"))
+                .thenReturn(new TwoFactor.Setup("ABCDEFGH", "otpauth://totp/x"));
+
+        mvc.perform(post("/api/v1/me/totp/setup")
+                        .header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"the-password\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.secret").value("ABCDEFGH"));
+    }
+
+    @Test
+    void setup_wrongPassword_is400AndPasswordTooLong_isValidationFailed() throws Exception {
+        when(twoFactor.setup(ann, sessionId, "wrong"))
+                .thenThrow(new BusinessException(IdentityErrorCode.CURRENT_PASSWORD_INVALID, "no"));
+
+        mvc.perform(post("/api/v1/me/totp/setup")
+                        .header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"wrong\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("CURRENT_PASSWORD_INVALID"));
+        mvc.perform(post("/api/v1/me/totp/setup")
+                        .header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"" + "x".repeat(1025) + "\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
     }
 
     @Test
@@ -101,7 +134,8 @@ class TotpControllerTest {
 
     @Test
     void setup_alreadyEnabled_is409() throws Exception {
-        when(twoFactor.setup(ann)).thenThrow(new BusinessException(IdentityErrorCode.TOTP_ALREADY_ENABLED, "on"));
+        when(twoFactor.setup(eq(ann), eq(sessionId), any()))
+                .thenThrow(new BusinessException(IdentityErrorCode.TOTP_ALREADY_ENABLED, "on"));
 
         mvc.perform(post("/api/v1/me/totp/setup").header("Authorization", auth))
                 .andExpect(status().isConflict())
@@ -111,7 +145,7 @@ class TotpControllerTest {
     @Test
     void setup_staffTokenWithoutMfa_reachesSetupButNotAdminEndpoints() throws Exception {
         var staff = "Bearer " + new TestTokens(issuer).of(ann, true, false, Role.ADMIN);
-        when(twoFactor.setup(ann)).thenReturn(new TwoFactor.Setup("ABCDEFGH", "otpauth://totp/x"));
+        when(twoFactor.setup(eq(ann), any(), any())).thenReturn(new TwoFactor.Setup("ABCDEFGH", "otpauth://totp/x"));
 
         mvc.perform(post("/api/v1/me/totp/setup").header("Authorization", staff))
                 .andExpect(status().isOk());

@@ -5,6 +5,8 @@ import com.edgefromzero.common.storage.FileStorage;
 import com.edgefromzero.common.storage.StorageKey;
 import com.edgefromzero.identity.account.application.IdentityErrorCode;
 import com.edgefromzero.identity.onetimetoken.domain.OneTimeToken;
+import java.io.FilterInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -15,8 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * IDN-12: the emailed link is opened. One transaction consumes the token (one conditional {@code UPDATE}, so two
  * parallel requests cannot both win), finds the account's own {@code READY} export and marks it {@code EXPIRED}; the
- * clean-up job deletes the file. An unknown, used or expired token, a missing export and a missing file all get the same
- * {@code TOKEN_INVALID}, and then the token is not consumed.
+ * clean-up job deletes the file an hour later. An unknown, used or expired token, a missing export and a missing file
+ * all get the same {@code TOKEN_INVALID}, and then the token is not consumed.
+ *
+ * <p>The returned stream notices a download that was cut: closed before its last byte was read, it marks the export
+ * {@code FAILED} (one statement, no transaction), so the 24-hour rule does not count it and the member can ask again.
  */
 @Service
 public class DownloadExport {
@@ -48,9 +53,50 @@ public class DownloadExport {
         }
         store.expireNow(export.id(), now);
         return new ExportFile(
-                storage.open(key),
+                new CutDetectingStream(storage.open(key), () -> store.markDownloadFailed(export.id(), clock.instant())),
                 storage.size(key),
                 export.readyAt().atZone(ZoneOffset.UTC).toLocalDate());
+    }
+
+    /** Runs {@code onCut} once when closed before the end of the stream was reached. */
+    private static final class CutDetectingStream extends FilterInputStream {
+
+        private final Runnable onCut;
+        private boolean ended;
+        private boolean closed;
+
+        CutDetectingStream(InputStream in, Runnable onCut) {
+            super(in);
+            this.onCut = onCut;
+        }
+
+        @Override
+        public int read() throws IOException {
+            var value = super.read();
+            ended |= value < 0;
+            return value;
+        }
+
+        @Override
+        public int read(byte[] buffer, int offset, int length) throws IOException {
+            var count = super.read(buffer, offset, length);
+            ended |= count < 0;
+            return count;
+        }
+
+        @Override
+        public void close() throws IOException {
+            try {
+                super.close();
+            } finally {
+                if (!closed) {
+                    closed = true;
+                    if (!ended) {
+                        onCut.run();
+                    }
+                }
+            }
+        }
     }
 
     private static BusinessException invalid() {

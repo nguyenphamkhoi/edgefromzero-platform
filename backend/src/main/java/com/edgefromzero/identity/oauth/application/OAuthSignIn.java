@@ -73,6 +73,7 @@ public class OAuthSignIn {
             throw new OAuthRefusedException(OAuthRefusedException.Reason.ACCOUNT_BANNED);
         }
         if (mfa.requiredFor(userId)) {
+            requireNotPastDue(userId, now);
             return new MfaRequired(tickets.issue(userId, now));
         }
         cancelScheduledDeletion(userId, now);
@@ -81,12 +82,20 @@ public class OAuthSignIn {
 
     /**
      * IDN-13: a completed login cancels a scheduled deletion, as {@code Login} does. With a second factor the ticket
-     * path leaves that to {@code LoginTotp}, which cancels once the factor is proven. An account past its due date is
-     * refused like a deleted one.
+     * path leaves that to {@code LoginTotp}, which cancels once the factor is proven, but an account past its due date
+     * gets no ticket ({@link #requireNotPastDue}). Such an account is refused like a deleted one.
      */
     private void cancelScheduledDeletion(UUID userId, Instant now) {
         try {
             deletions.cancelIfScheduled(userId, now);
+        } catch (BusinessException gone) {
+            throw new OAuthRefusedException(OAuthRefusedException.Reason.ACCOUNT_DELETED);
+        }
+    }
+
+    private void requireNotPastDue(UUID userId, Instant now) {
+        try {
+            deletions.requireNotPastDue(userId, now);
         } catch (BusinessException gone) {
             throw new OAuthRefusedException(OAuthRefusedException.Reason.ACCOUNT_DELETED);
         }

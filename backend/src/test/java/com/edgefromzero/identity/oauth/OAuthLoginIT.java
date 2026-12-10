@@ -103,14 +103,19 @@ class OAuthLoginIT extends PostgresTestBase {
     }
 
     private void linkRow(UUID userId, String subject) {
+        linkRow(userId, "fake", subject);
+    }
+
+    private void linkRow(UUID userId, String provider, String subject) {
         var now = Timestamp.from(clock.instant());
         jdbc.update(
                 "INSERT INTO identity.oauth_links (id, created_at, updated_at, created_by, updated_by, user_id,"
-                        + " provider, subject, email_at_link) VALUES (?, ?, ?, 'oauth-it', 'oauth-it', ?, 'fake', ?, ?)",
+                        + " provider, subject, email_at_link) VALUES (?, ?, ?, 'oauth-it', 'oauth-it', ?, ?, ?, ?)",
                 UUID.randomUUID(),
                 now,
                 now,
                 userId,
+                provider,
                 subject,
                 "x@fake.test");
     }
@@ -593,6 +598,22 @@ class OAuthLoginIT extends PostgresTestBase {
 
         assertThat(count("SELECT COUNT(*) FROM identity.oauth_links WHERE user_id = ?", id))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void unlink_accountWithoutPasswordButAnotherLink_removesOnlyThisLink() throws Exception {
+        var id = insertAccount("twolinks@example.com", "twolinks_it", "ACTIVE", false);
+        linkRow(id, "fake-alice");
+        linkRow(id, "google", "google-alice");
+
+        mvc.perform(delete("/api/v1/me/oauth-links/fake").header("Authorization", accessTokenOf(id)))
+                .andExpect(status().isNoContent());
+
+        assertThat(count("SELECT COUNT(*) FROM identity.oauth_links WHERE user_id = ? AND provider = 'google'", id))
+                .isEqualTo(1);
+        mvc.perform(delete("/api/v1/me/oauth-links/google").header("Authorization", accessTokenOf(id)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("PASSWORD_REQUIRED"));
     }
 
     @Test

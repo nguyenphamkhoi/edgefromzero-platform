@@ -40,6 +40,7 @@ public class TwoFactor {
     private final CodeChecker checker;
     private final TotpChanges changes;
     private final PasswordHasher hasher;
+    private final TotpReauth reauth;
     private final Clock clock;
 
     public TwoFactor(
@@ -49,6 +50,7 @@ public class TwoFactor {
             CodeChecker checker,
             TotpChanges changes,
             PasswordHasher hasher,
+            TotpReauth reauth,
             Clock clock) {
         this.store = store;
         this.cipher = cipher;
@@ -56,12 +58,17 @@ public class TwoFactor {
         this.checker = checker;
         this.changes = changes;
         this.hasher = hasher;
+        this.reauth = reauth;
         this.clock = clock;
     }
 
-    /** Starts (or restarts) setup: a new unconfirmed secret. */
-    public Setup setup(UUID userId) {
+    /**
+     * Starts (or restarts) setup: a new unconfirmed secret. The member proves who they are first ({@link TotpReauth}),
+     * so a stolen access token cannot enrol its own authenticator; {@code sessionId} is the token's {@code sid}.
+     */
+    public Setup setup(UUID userId, UUID sessionId, String password) {
         var member = member(userId);
+        reauth.require(userId, sessionId, password);
         var secret = Totp.newSecret();
         if (!store.replacePending(userId, cipher.encrypt(secret), clock.instant())) {
             throw new BusinessException(

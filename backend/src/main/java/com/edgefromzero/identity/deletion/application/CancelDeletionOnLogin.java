@@ -29,6 +29,17 @@ public class CancelDeletionOnLogin {
     }
 
     /**
+     * For a path that issues a second-factor ticket before the login completes: throws {@code INVALID_CREDENTIALS} when
+     * the grace period is over or the account is gone, so no ticket is issued for it. Changes nothing.
+     */
+    @Transactional(readOnly = true)
+    public void requireNotPastDue(UUID userId, Instant now) {
+        if (store.graceOver(userId, now)) {
+            throw new BusinessException(IdentityErrorCode.INVALID_CREDENTIALS, "Email or password is wrong.");
+        }
+    }
+
+    /**
      * Returns true when a scheduled deletion was cancelled, false when there was none. Throws
      * {@code INVALID_CREDENTIALS} when the grace period is over or the account is gone.
      */

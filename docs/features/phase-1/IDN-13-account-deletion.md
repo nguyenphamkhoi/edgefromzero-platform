@@ -159,4 +159,11 @@ ADM-01's user list and detail already handle `DELETION_SCHEDULED` (status filter
 no change needed. Integration run: identity 612 unit (1 skipped) and 185 integration tests, notification 80 and 37, app 36
 and 10, all green. The export of the OAuth links in IDN-12's `AccountData` stays with the orchestrator (IDN-08 follow-up).
 
+- Review fix: the job skips an account under an active ban (`lifted_at IS NULL AND (until IS NULL OR until > now)`) and takes it
+  once the ban is lifted or over: executing it deleted the `sanctions` rows and freed the address, so a ban ended with the account.
+  The account stays `DELETION_SCHEDULED` (login refused, address held) meanwhile; a permanently banned member's data therefore stays
+  until a moderator lifts the ban, which is an open point for the owner (a privacy-policy decision). Test: `DeletionIT`.
+- Review fix: `OAuthSignIn` refuses a past-due account before issuing an MFA ticket too (`CancelDeletionOnLogin.requireNotPastDue`,
+  `OAUTH_FAILED`), see IDN-08.
+
 **Checks that could not run.** None.

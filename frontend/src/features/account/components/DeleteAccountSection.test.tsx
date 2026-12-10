@@ -105,7 +105,7 @@ describe('DeleteAccountSection', () => {
       new ApiError(
         403,
         'RECENT_LOGIN_REQUIRED',
-        'Log out, log in again with Google or GitHub, then delete your account within 10 minutes.',
+        'Log out, log in again with Google or GitHub, then try again within 10 minutes.',
       ),
     );
     renderSection();

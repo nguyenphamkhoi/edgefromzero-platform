@@ -346,7 +346,10 @@ class DeletionIT extends PostgresTestBase {
                         .getResponse()
                         .getContentAsString(),
                 "$.accessToken");
-        var setup = mvc.perform(post("/api/v1/me/totp/setup").header("Authorization", "Bearer " + setupToken))
+        var setup = mvc.perform(post("/api/v1/me/totp/setup")
+                        .header("Authorization", "Bearer " + setupToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"password\":\"%s\"}".formatted(PASSWORD)))
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()
@@ -415,11 +418,13 @@ class DeletionIT extends PostgresTestBase {
                 "INSERT INTO identity.recovery_codes (user_id, code_hash, created_at) VALUES (?, 'h', ?)", a.id(), now);
         jdbc.update(
                 "INSERT INTO identity.sanctions (id, created_at, updated_at, created_by, updated_by, user_id, kind,"
-                        + " reason, issued_by) VALUES (?, ?, ?, 'it', 'it', ?, 'BAN', 'r', 'it')",
+                        + " reason, lifted_at, lifted_by, issued_by) VALUES (?, ?, ?, 'it', 'it', ?, 'BAN', 'r', ?, 'it',"
+                        + " 'it')",
                 UUID.randomUUID(),
                 now,
                 now,
-                a.id());
+                a.id(),
+                now);
         jdbc.update(
                 "INSERT INTO identity.data_exports (id, created_at, updated_at, created_by, updated_by, user_id,"
                         + " status, file_key) VALUES (?, ?, ?, 'it', 'it', ?, 'READY', ?)",
@@ -516,6 +521,35 @@ class DeletionIT extends PostgresTestBase {
                 .andExpect(status().isAccepted());
         assertThat(count("SELECT count(*) FROM identity.users WHERE email = ? AND status <> 'DELETED'", a.email()))
                 .isEqualTo(1);
+    }
+
+    @Test
+    void job_dueAccountUnderAnActiveBan_waitsUntilTheBanEndsSoTheBanIsNotErased() throws Exception {
+        var a = account(true);
+        var now = Timestamp.from(clock.instant());
+        jdbc.update(
+                "INSERT INTO identity.sanctions (id, created_at, updated_at, created_by, updated_by, user_id, kind,"
+                        + " reason, issued_by) VALUES (?, ?, ?, 'it', 'it', ?, 'BAN', 'r', 'it')",
+                UUID.randomUUID(),
+                now,
+                now,
+                a.id());
+        scheduleDirectly(a.id(), clock.instant().minusSeconds(1));
+
+        runJob();
+
+        assertThat(statusOf(a.id())).isEqualTo("DELETION_SCHEDULED");
+        assertThat(jdbc.queryForObject("SELECT email FROM identity.users WHERE id = ?", String.class, a.id()))
+                .isEqualTo(a.email());
+        assertThat(count("SELECT count(*) FROM identity.sanctions WHERE user_id = ?", a.id()))
+                .isEqualTo(1);
+
+        jdbc.update("UPDATE identity.sanctions SET lifted_at = ?, lifted_by = 'it' WHERE user_id = ?", now, a.id());
+        runJob();
+
+        assertThat(statusOf(a.id())).isEqualTo("DELETED");
+        assertThat(count("SELECT count(*) FROM identity.sanctions WHERE user_id = ?", a.id()))
+                .isZero();
     }
 
     @Test

@@ -69,7 +69,7 @@ class JdbcExportStore implements ExportStore {
         return jdbc
                 .query(
                         "SELECT id, user_id FROM identity.data_exports WHERE status = 'REQUESTED'"
-                                + " ORDER BY created_at, id LIMIT 1 FOR UPDATE SKIP LOCKED",
+                                + " ORDER BY created_at, id LIMIT 1",
                         (rs, n) -> new Claimed(rs.getObject("id", UUID.class), rs.getObject("user_id", UUID.class)))
                 .stream()
                 .findFirst();
@@ -150,6 +150,16 @@ class JdbcExportStore implements ExportStore {
     }
 
     @Override
+    public boolean markDownloadFailed(UUID exportId, Instant now) {
+        return jdbc.update(
+                        "UPDATE identity.data_exports SET status = 'FAILED', updated_at = ?, updated_by = 'system'"
+                                + " WHERE id = ? AND status = 'EXPIRED' AND file_key IS NOT NULL",
+                        Timestamp.from(now),
+                        exportId)
+                == 1;
+    }
+
+    @Override
     public int expireDue(Instant now) {
         return jdbc.update(
                 "UPDATE identity.data_exports SET status = 'EXPIRED', updated_at = ?, updated_by = 'system'"
@@ -159,11 +169,12 @@ class JdbcExportStore implements ExportStore {
     }
 
     @Override
-    public List<DataExport> withFilesToDelete(int limit) {
+    public List<DataExport> withFilesToDelete(int limit, Instant expiredBy) {
         return jdbc.query(
-                "SELECT " + COLUMNS + " FROM identity.data_exports WHERE status = 'EXPIRED' AND file_key IS NOT NULL"
-                        + " ORDER BY created_at LIMIT ?",
+                "SELECT " + COLUMNS + " FROM identity.data_exports WHERE status IN ('EXPIRED', 'FAILED')"
+                        + " AND file_key IS NOT NULL AND expires_at <= ? ORDER BY created_at LIMIT ?",
                 JdbcExportStore::row,
+                Timestamp.from(expiredBy),
                 limit);
     }
 

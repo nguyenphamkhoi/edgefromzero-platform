@@ -89,16 +89,24 @@ class LoginTotpTest {
                 new CancelDeletionOnLogin(deletionStore, org.mockito.Mockito.mock(AuditRecorder.class)));
 
         store.addMember(ann, "ann", false);
+        var session = UUID.randomUUID();
+        store.sessionCreatedAt.put(session, clock.instant());
         var twoFactor = new TwoFactor(
                 store,
                 cipher,
                 attempts,
                 checker,
                 new TotpChanges(
-                        store, org.mockito.Mockito.mock(com.edgefromzero.common.event.AuditRecorder.class), clock),
+                        store,
+                        org.mockito.Mockito.mock(com.edgefromzero.identity.session.application.RefreshTokenStore.class),
+                        org.mockito.Mockito.mock(com.edgefromzero.common.event.AuditRecorder.class),
+                        clock),
                 bcrypt::encode,
+                TwoFactorTest.reauth(
+                        store, clock, counters, java.util.Map.of(ann, "hash-of-" + TwoFactorTest.PASSWORD)),
                 clock);
-        secret = Base32.decode(twoFactor.setup(ann).secret());
+        secret = Base32.decode(
+                twoFactor.setup(ann, session, TwoFactorTest.PASSWORD).secret());
         recoveryCodes = twoFactor.confirm(ann, null, code(), "ip");
         clock.advance(Duration.ofSeconds(60));
     }

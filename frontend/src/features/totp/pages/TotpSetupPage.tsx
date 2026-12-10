@@ -1,13 +1,15 @@
-import { Alert, Button, Checkbox, Space, Typography } from 'antd';
+import { Alert, Button, Checkbox, Form, Input, Space, Typography } from 'antd';
 import { useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/ApiError';
 import { errorMessage } from '../../../shared/api/errorMessages';
+import { zodResolver } from '../../../shared/forms/zodResolver';
 import { PageSpinner } from '../../../shared/components/PageSpinner';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
 import { useTotpConfirm, useTotpSetup, useTotpStatus } from '../api';
 import { CodeForm } from '../components/CodeForm';
-import { confirmSchema, groupSecret } from '../schemas';
+import { confirmSchema, groupSecret, setupSchema, type SetupFormData, type SetupFormValues } from '../schemas';
 import type { SetupResponse } from '../types';
 
 function download(text: string) {
@@ -101,6 +103,68 @@ function SecretStep({ setup }: { setup: SetupResponse }) {
   );
 }
 
+/** The "Start setup" form: the current password proves it is the owner, not a stolen session, who enrols the app. */
+function StartForm({
+  pending,
+  error,
+  onStart,
+}: {
+  pending: boolean;
+  error: unknown;
+  onStart: (password: string) => void;
+}) {
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<SetupFormValues, unknown, SetupFormData>({
+    resolver: zodResolver(setupSchema),
+    defaultValues: { password: '' },
+  });
+
+  return (
+    <>
+      <Typography.Paragraph>
+        You will need an authenticator app on your phone. You get a secret to add to it, then confirm with one code.
+      </Typography.Paragraph>
+      {error !== null && error !== undefined && (
+        <Alert
+          type="error"
+          role="alert"
+          showIcon
+          title={error instanceof ApiError ? error.message : errorMessage(undefined)}
+          style={{ marginBottom: 16 }}
+        />
+      )}
+      <Form layout="vertical" noValidate onSubmitCapture={(e) => void handleSubmit((v) => onStart(v.password))(e)}>
+        <Controller
+          name="password"
+          control={control}
+          render={({ field }) => (
+            <Form.Item
+              label="Current password"
+              htmlFor="totp-setup-password"
+              extra="Leave empty if you sign in only with Google or GitHub (you must have logged in within the last 10 minutes)."
+              validateStatus={errors.password ? 'error' : ''}
+              help={errors.password?.message}
+            >
+              <Input.Password
+                {...field}
+                id="totp-setup-password"
+                autoComplete="current-password"
+                aria-invalid={!!errors.password}
+              />
+            </Form.Item>
+          )}
+        />
+        <Button type="primary" htmlType="submit" loading={pending}>
+          Start setup
+        </Button>
+      </Form>
+    </>
+  );
+}
+
 /** IDN-09: turning two-factor authentication on. A staff account without it is sent here from every other page. */
 export function TotpSetupPage() {
   usePageTitle('Set up two-factor authentication');
@@ -123,23 +187,11 @@ export function TotpSetupPage() {
     body = <SecretStep setup={setup.data} />;
   } else {
     body = (
-      <>
-        <Typography.Paragraph>
-          You will need an authenticator app on your phone. You get a secret to add to it, then confirm with one code.
-        </Typography.Paragraph>
-        {setup.isError && (
-          <Alert
-            type="error"
-            role="alert"
-            showIcon
-            title={setup.error instanceof ApiError ? setup.error.message : errorMessage(undefined)}
-            style={{ marginBottom: 16 }}
-          />
-        )}
-        <Button type="primary" loading={setup.isPending} onClick={() => setup.mutate()}>
-          Start setup
-        </Button>
-      </>
+      <StartForm
+        pending={setup.isPending}
+        error={setup.error}
+        onStart={(password) => setup.mutate(password === '' ? {} : { password })}
+      />
     );
   }
 
