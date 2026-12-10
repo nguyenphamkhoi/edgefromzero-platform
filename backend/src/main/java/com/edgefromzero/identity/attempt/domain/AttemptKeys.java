@@ -35,4 +35,14 @@ public final class AttemptKeys {
     public static String loginByIp(String ip) {
         return "login:ip:" + ip;
     }
+
+    /** Second-factor attempts per MFA ticket; {@code ticketHash} is the SHA-256 of the ticket, never the ticket. */
+    public static String totpByTicket(String ticketHash) {
+        return "totp:ticket:" + ticketHash;
+    }
+
+    /** Second-factor attempts per account: the login step, confirm and disable share it. */
+    public static String totpByAccount(java.util.UUID accountId) {
+        return "totp:acct:" + accountId;
+    }
 }

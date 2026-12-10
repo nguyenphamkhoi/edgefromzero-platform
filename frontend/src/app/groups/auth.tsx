@@ -1,5 +1,6 @@
 import { ForgotPasswordPage } from '../../features/auth/pages/ForgotPasswordPage';
 import { LoginPage } from '../../features/auth/pages/LoginPage';
+import { LoginTotpPage } from '../../features/auth/pages/LoginTotpPage';
 import { RegisterPage } from '../../features/auth/pages/RegisterPage';
 import { ResendVerificationPage } from '../../features/auth/pages/ResendVerificationPage';
 import { AcceptInvitationPage, ResetPasswordPage } from '../../features/auth/pages/SetPasswordPage';
@@ -11,6 +12,7 @@ export default function AuthGroup({
 }: {
   page:
     | 'login'
+    | 'login-totp'
     | 'register'
     | 'verify-email'
     | 'resend-verification'
@@ -21,6 +23,8 @@ export default function AuthGroup({
   switch (page) {
     case 'login':
       return <LoginPage />;
+    case 'login-totp':
+      return <LoginTotpPage />;
     case 'register':
       return <RegisterPage />;
     case 'verify-email':

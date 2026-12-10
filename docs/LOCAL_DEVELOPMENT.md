@@ -83,6 +83,8 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `PLATFORM_RATELIMIT_PER_SECOND` | `20` | Refill rate of each rate-limit bucket (per client IP and per account), requests per second |
 | `PLATFORM_RATELIMIT_BURST` | `40` | Size of each rate-limit bucket (largest burst) |
 | `JWT_SIGNING_KEYS_DIR` | `./.local/keys` | Folder of the signing keys, relative to `backend/` (ignored by git) |
+| `TOTP_ENCRYPTION_KEY` | generated | Base64 of 32 bytes that encrypts TOTP secrets (`platform.totp.encryption-key`). Unset with the `local` profile: a key is generated once into `TOTP_KEY_FILE` and reused. Unset anywhere else: the app does not start. Never commit a real key; production: `openssl rand -base64 32` (`deploy/prod/.env.example`) |
+| `TOTP_KEY_FILE` | `./.local/totp.key` | Where the `local` profile keeps its generated key, relative to `backend/` (ignored by git). Deleting it makes every local TOTP secret unreadable: turn TOTP off in the database (`DELETE FROM identity.totp_factors`) |
 | `JWT_ACTIVE_KID` | `dev-1` | Kid of the active signing key; a new kid rotates the previous key to retiring |
 | `platform.identity.refresh-race-window` | `PT10S` | Property in `application.yml`: a used refresh token shown again within this time is a second tab (`401 REFRESH_TOKEN_INVALID`); later it ends the session (`TOKEN_REUSED`) |
 | `platform.identity.token-cleanup-cron` | `0 15 * * * *` | Property in `application.yml`: hourly job `identity.token-cleanup`; `-` switches it off (tests) |

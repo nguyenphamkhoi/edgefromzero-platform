@@ -26,3 +26,8 @@ platform:
     signing-keys-dir: ${JWT_SIGNING_KEYS_DIR:./.local/keys}
     active-kid: ${JWT_ACTIVE_KID:dev-1}
     generate-missing-key: true
+  # No TOTP_ENCRYPTION_KEY: a key is generated once into this file (ignored by git) and reused.
+  totp:
+    encryption-key: ${TOTP_ENCRYPTION_KEY:}
+    generate-missing-key: true
+    key-file: ${TOTP_KEY_FILE:./.local/totp.key}

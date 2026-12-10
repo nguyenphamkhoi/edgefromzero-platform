@@ -206,7 +206,7 @@ subscribers raises `version`.
 | `identity.user.banned` | identity | forum, notification | Hide the member's pending content from the queue; stop their emails |
 | `identity.user.deletion-scheduled`, `identity.user.deleted` | identity | content, forum, journal, notification | Anonymise or delete the module's personal data |
 | `identity.export.ready` (sensitive) | identity | notification | Email with the download link of a data export |
-| `<module>.audit.recorded` (v1) | every module | admin (`admin.audit-log`: one insert, `event_id` unique) | One audit-log entry. Payload: `actorId` (UUID, null for `system`), `actorLabel` (handle or `system`), `action` (`<aggregate>.<verb>`, e.g. `user.banned`), `targetType`, `targetId`, `ip` (or null), `before`, `after` (JSON objects without secrets, or null), `occurredAt`. Published with `AuditRecorder.record(module, AuditEntry)` in the business transaction. IDN-04 adds the action `session.token-reused` (actor `system`, target `user`/id, `after {sessionId}`); IDN-06 adds `user.password-reset` and `user.invitation-accepted` (actor = the account, `after {status}`) and `user.bootstrapped` (actor `system`, `after {roles, existingAccount}`) |
+| `<module>.audit.recorded` (v1) | every module | admin (`admin.audit-log`: one insert, `event_id` unique) | One audit-log entry. Payload: `actorId` (UUID, null for `system`), `actorLabel` (handle or `system`), `action` (`<aggregate>.<verb>`, e.g. `user.banned`), `targetType`, `targetId`, `ip` (or null), `before`, `after` (JSON objects without secrets, or null), `occurredAt`. Published with `AuditRecorder.record(module, AuditEntry)` in the business transaction. IDN-04 adds the action `session.token-reused` (actor `system`, target `user`/id, `after {sessionId}`); IDN-06 adds `user.password-reset` and `user.invitation-accepted` (actor = the account, `after {status}`) and `user.bootstrapped` (actor `system`, `after {roles, existingAccount}`); IDN-09 adds `user.totp-enabled` and `user.totp-disabled` (actor and target the member, `before`/`after` `{totp: false|true}`, no secret or code) |
 | `content.post.published` | content | forum, notification | Create the post's Discussion thread; newsletter draft; notify series followers |
 | `content.post.unpublished`, `content.post.slug-changed` | content | forum | Lock or relink the Discussion thread |
 | `forum.reply.created` | forum | notification | Notify thread subscribers and mentioned members |
@@ -230,6 +230,9 @@ subscribers raises `version`.
   Stored as a SHA-256 hash in `identity.refresh_tokens`; a session is a token family. Rotation is single use under a row
   lock; a reuse within 10 seconds of the rotation is a race (`401`, nothing revoked), later the whole family is revoked
   (`401 TOKEN_REUSED`) ([ADR 0006](adr/0006-sessions-and-rate-limits-in-postgresql.md)).
+- **MFA ticket** (5 minutes, single use, an `MFA_TICKET` one-time token): what a password login with TOTP on returns instead of a
+  session; `POST /api/v1/auth/login/totp` exchanges it with a code or a recovery code (5 attempts per ticket, 10 per account in
+  15 minutes, [ADR 0008](adr/0008-totp-two-factor-for-staff-without-a-library.md)).
 - **Single-use tokens** (email verification 24 h, password reset 30 min, invitation 7 days, data export download 24 h,
   newsletter confirmation 7 days): 256 random bits, SHA-256 hash stored with an expiry.
 - **Passwords:** BCrypt; at least 10 characters, checked against a list of 10 000 common passwords shipped as a resource.

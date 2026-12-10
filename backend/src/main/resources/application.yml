@@ -114,6 +114,10 @@ platform:
     token-cleanup-cron: 0 15 * * * *
     # A used refresh token shown again within this time is a second tab, not theft (ADR 0006).
     refresh-race-window: PT10S
+  # TOTP secrets are encrypted with this key (IDN-09; Base64 of 32 bytes); a missing key stops the start outside `local`.
+  totp:
+    encryption-key: ${TOTP_ENCRYPTION_KEY:}
+    generate-missing-key: false
   jwt:
     signing-keys-dir: ${JWT_SIGNING_KEYS_DIR:/keys}
     active-kid: ${JWT_ACTIVE_KID:dev-1}

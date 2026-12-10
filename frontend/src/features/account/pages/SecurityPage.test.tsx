@@ -28,12 +28,25 @@ async function openAndConfirm() {
   await userEvent.click(buttons[buttons.length - 1]!);
 }
 
+function mockTotpStatus() {
+  vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { enabled: false, confirmedAt: null, recoveryCodesLeft: 0 } });
+}
+
 afterEach(() => vi.restoreAllMocks());
 
 describe('SecurityPage', () => {
   beforeEach(() => useAuthStore.getState().setSession(fakeToken({ sub: 'u1' })));
 
+  it('shows the two-factor section above the sessions section', async () => {
+    mockTotpStatus();
+    renderPage();
+
+    expect(await screen.findByRole('heading', { name: 'Two-factor authentication' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Sessions' })).toBeInTheDocument();
+  });
+
   it('asks for confirmation and does nothing when the member cancels', async () => {
+    mockTotpStatus();
     const del = vi.spyOn(apiClient, 'delete').mockResolvedValue({ status: 204 });
     renderPage();
 
@@ -46,6 +59,7 @@ describe('SecurityPage', () => {
   });
 
   it('calls the endpoint, drops the token and goes home when the member confirms', async () => {
+    mockTotpStatus();
     const del = vi.spyOn(apiClient, 'delete').mockResolvedValue({ status: 204 });
     renderPage();
 
@@ -57,6 +71,7 @@ describe('SecurityPage', () => {
   });
 
   it('keeps the session and shows the error when the server refuses', async () => {
+    mockTotpStatus();
     vi.spyOn(apiClient, 'delete').mockRejectedValue(
       new ApiError(500, 'INTERNAL_ERROR', 'Server trouble', [], undefined),
     );

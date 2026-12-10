@@ -141,6 +141,10 @@ A 6-digit code from an authenticator app asked after the password (or after a Li
 optional for Members.
 _Avoid_: 2FA code, OTP, MFA (in text for people)
 
+**MFA ticket**:
+A single-use token (5 minutes) that a password login gives instead of a session when the account has Two-factor authentication; it is exchanged with a code or a Recovery code for the session.
+_Avoid_: Login token, 2FA token
+
 **Recovery code**:
 One of ten single-use codes shown once when Two-factor authentication is set up, accepted instead of a code when the app
 is lost.

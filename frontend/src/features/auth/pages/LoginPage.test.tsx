@@ -1,13 +1,24 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/ApiError';
 import { apiClient } from '../../../shared/api/client';
 import { errorMessage } from '../../../shared/api/errorMessages';
 import { useAuthStore } from '../../../shared/auth/authStore';
+import { useMfaTicketStore } from '../mfaTicketStore';
 import { safeNext } from '../safeNext';
 import { LoginPage } from './LoginPage';
+
+function Step2() {
+  const { search } = useLocation();
+  return (
+    <>
+      <p>At the second step</p>
+      <p>{decodeURIComponent(search)}</p>
+    </>
+  );
+}
 
 function renderPage(url = '/login') {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
@@ -16,6 +27,7 @@ function renderPage(url = '/login') {
       <MemoryRouter initialEntries={[url]}>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/login/totp" element={<Step2 />} />
           <Route path="/" element={<p>Home</p>} />
           <Route path="/journal" element={<p>Journal</p>} />
         </Routes>
@@ -39,6 +51,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   useAuthStore.getState().clear();
   useAuthStore.setState({ sessionEnded: false });
+  useMfaTicketStore.getState().clear();
 });
 
 describe('LoginPage', () => {
@@ -114,13 +127,15 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Please wait 10 minutes');
   });
 
-  it('shows a placeholder and stores no token when a second step is required', async () => {
-    vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { mfaRequired: true, mfaTicket: 't' } });
-    renderPage();
+  it('keeps the ticket in memory and goes to the second step when the account has two-factor authentication', async () => {
+    vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { mfaRequired: true, mfaTicket: 'ticket-1' } });
+    renderPage('/login?next=%2Fjournal');
 
     await fillAndSubmit();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('second step');
+    expect(await screen.findByText('At the second step')).toBeInTheDocument();
+    expect(screen.getByText('?next=/journal')).toBeInTheDocument();
+    expect(useMfaTicketStore.getState().ticket).toBe('ticket-1');
     expect(useAuthStore.getState().accessToken).toBeNull();
   });
 

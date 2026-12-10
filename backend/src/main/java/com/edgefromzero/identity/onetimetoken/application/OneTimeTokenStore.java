@@ -17,6 +17,9 @@ public interface OneTimeTokenStore {
      */
     Optional<UUID> consume(String tokenHash, TokenPurpose purpose, Instant now);
 
+    /** The account of an unused, unexpired token of this purpose, without consuming it (IDN-09 checks the code first). */
+    Optional<UUID> findUsable(String tokenHash, TokenPurpose purpose, Instant now);
+
     /** Expires the account's unused tokens of this purpose, so an older link stops working. */
     void expireUnused(UUID userId, TokenPurpose purpose, Instant now);
 

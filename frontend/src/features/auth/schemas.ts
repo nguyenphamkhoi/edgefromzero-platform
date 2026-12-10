@@ -53,3 +53,22 @@ export const resendVerificationSchema = z.object({
 
 export type ResendVerificationFormValues = z.input<typeof resendVerificationSchema>;
 export type ResendVerificationFormData = z.output<typeof resendVerificationSchema>;
+
+/** The login's second step: a 6-digit code, or a recovery code (`xxxxx-xxxxx`, Base32). */
+export const totpCodeSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, 'Enter the 6-digit code from your authenticator app.'),
+});
+
+export const recoveryCodeSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z2-7]{5}-[A-Z2-7]{5}$/, 'Enter a recovery code like ABCDE-FGHIJ.'),
+});
+
+export type CodeFormValues = z.input<typeof totpCodeSchema>;
+export type CodeFormData = z.output<typeof totpCodeSchema>;

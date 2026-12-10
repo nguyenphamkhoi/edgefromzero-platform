@@ -6,6 +6,7 @@ import type {
   ForgotPasswordRequest,
   LoginRequest,
   LoginResponse,
+  LoginTotpRequest,
   RegisterRequest,
   ResendVerificationRequest,
   ResetPasswordRequest,
@@ -15,6 +16,7 @@ import type {
 export const authKeys = {
   all: ['auth'] as const,
   login: () => [...authKeys.all, 'login'] as const,
+  loginTotp: () => [...authKeys.all, 'login-totp'] as const,
   register: () => [...authKeys.all, 'register'] as const,
   verifyEmail: () => [...authKeys.all, 'verify-email'] as const,
   resendVerification: () => [...authKeys.all, 'resend-verification'] as const,
@@ -94,6 +96,20 @@ export function useResendVerification() {
     mutationKey: authKeys.resendVerification(),
     mutationFn: async (request: ResendVerificationRequest): Promise<void> => {
       await apiClient.post('/api/v1/auth/verify-email/resend', request);
+    },
+  });
+}
+
+/** `POST /api/v1/auth/login/totp`: the ticket of the password step plus a code or a recovery code; same answer as login. */
+export function useLoginTotp() {
+  return useMutation({
+    mutationKey: authKeys.loginTotp(),
+    mutationFn: async (request: LoginTotpRequest): Promise<LoginResponse> => {
+      const response = await apiClient.post<LoginResponse>('/api/v1/auth/login/totp', request, {
+        withCredentials: true,
+      });
+      if (response.data.accessToken) useAuthStore.getState().setSession(response.data.accessToken);
+      return response.data;
     },
   });
 }

@@ -42,7 +42,7 @@ without them (fakes, skipped deploy job, local checks).
 | 16 | IDN-05 Logout | [IDN-05](IDN-05-logout.md) | IDN-04 | `feat/phase-1/build` | Done |
 | 17 | IDN-06 Forgot and reset password (+ bootstrap Administrator) | [IDN-06](IDN-06-forgot-and-reset-password.md) | IDN-04, IDN-10, NTF-03 | `feat/phase-1/build` | Done |
 | 18 | IDN-07 Change password and email | [IDN-07](IDN-07-change-password-and-email.md) | IDN-04, NTF-03 | `feat/phase-1/build` | Planned |
-| 19 | IDN-09 Two-factor (TOTP) | [IDN-09](IDN-09-two-factor-totp.md) | IDN-03, IDN-10 | `feat/phase-1/build` | Planned |
+| 19 | IDN-09 Two-factor (TOTP) | [IDN-09](IDN-09-two-factor-totp.md) | IDN-03, IDN-10 | `feat/phase-1/build` | Done |
 | 20 | IDN-08 OAuth login (Google, GitHub) | [IDN-08](IDN-08-oauth-login.md) | IDN-03, IDN-09 | `feat/phase-1/build` | Planned |
 | 21 | IDN-14 Sessions | [IDN-14](IDN-14-sessions.md) | IDN-04 | `feat/phase-1/build` | Planned |
 | 22 | OPS-06 File storage and images | [OPS-06](OPS-06-file-storage-and-images.md) | OPS-01 | `feat/phase-1/build` | Done |
@@ -341,11 +341,6 @@ slice, in this order:
     and slice B (`EmailChangeSubscribers`) partly built, unverified; slice C not started; spec Result empty. Resume:
     merge `feat/phase-1/build` into it, a fresh worker finishes A/B (identity + notification module checks), then C, then
     merge the branch into `feat/phase-1/build` and set the status.
-  - IDN-09 on `feat/IDN-09-two-factor-totp` (0f67209, on top of 35f42ef): all slices written (migration
-    `V202612071910`, `identity/totp`, login TOTP step, setup page), the worker stopped while filling the spec; checks
-    unconfirmed. Resume: merge `feat/phase-1/build` into it (conflicts likely in `IdentityErrorCode`, `AttemptKeys`,
-    `OneTimeTokenStore`, `FakeOneTimeTokens`, `errorMessages.ts`, `router.tsx`, `api.ts` → regenerate), a fresh worker
-    runs the identity, spotless and frontend checks and fixes, then merge it into `feat/phase-1/build`.
 - OPS-03: the token claims `handle` and `displayName` are read but not in ADR 0005 (IDN-03/IDN-04 adds them or the store
   drops them); `ADMIN_ENTRY_PERMS` in `router.tsx` lists five staff permissions (IDN-10 confirms); `logout` calls
   `POST /api/v1/auth/logout` (IDN-05).
@@ -389,6 +384,11 @@ slice, in this order:
   as a deviation in the IDN-03 spec).
 
 - The web build's `.vite/` folder is copied into `/srv/web` and served publicly (minor): close-time item.
+
+- IDN-09 hand-overs: IDN-08 — when `MfaRequirement.requiredFor(userId)`, issue `MfaTickets.issue(userId, now)` and
+  redirect to `/login/totp` with the ticket in `useMfaTicketStore`; ADM-01 — reset TOTP with `TotpStore.delete(userId)`
+  and its own `user.totp-reset` audit entry; IDN-14 adds its section to the shared `account/pages/SecurityPage`.
+  Suggested: an audit entry when a recovery code is used (close-time item).
 
 ### Log
 
@@ -490,3 +490,6 @@ slice, in this order:
 - OPS-08 and OPS-11 verified with Docker → `Done`: `deploy.sh` against a local `registry:2` (deploy, second tag,
   lock exit 3, rollback exit 1, bad tag exit 2), backup + restore test (42 tables equal, mail in Mailpit);
   `check-env-example.sh` quoted for paths with spaces. Every feature before the open ones is now verified.
+- IDN-09 `Done`: worker merged the phase branch into its parked branch, no new backend code needed; `TotpIT` 8/8,
+  identity 75 ITs, app, spotless, frontend 130 Vitest + build green; one `SecurityPage` (IDN-05's) with the TOTP section;
+  `MFA_REQUIRED` message and redirect (`StaffMfaGate`). Squash-merged.

@@ -2,7 +2,7 @@ import axios, { AxiosError, type AxiosAdapter, type InternalAxiosRequestConfig }
 import { useAuthStore } from '../auth/authStore';
 import { fakeToken } from '../../test/fakeToken';
 import { ApiError } from './ApiError';
-import { apiClient, setSessionLostHandler } from './client';
+import { apiClient, setMfaRequiredHandler, setSessionLostHandler } from './client';
 import { GENERIC_ERROR_MESSAGE, errorMessage } from './errorMessages';
 
 function respond(config: InternalAxiosRequestConfig, status: number, data: unknown) {
@@ -80,5 +80,19 @@ describe('apiClient', () => {
     const error = (await apiClient.get('/api/v1/x').catch((e: unknown) => e)) as ApiError;
 
     expect(error.message).toBe(GENERIC_ERROR_MESSAGE);
+  });
+
+  it('calls the MFA handler and maps the code when a staff token without the second factor gets 403 MFA_REQUIRED', async () => {
+    apiClient.defaults.adapter = ((config: InternalAxiosRequestConfig) =>
+      respond(config, 403, { code: 'MFA_REQUIRED' })) as AxiosAdapter;
+    const handler = vi.fn();
+    setMfaRequiredHandler(handler);
+
+    const failure = await apiClient.get('/api/v1/admin/audit').catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(ApiError);
+    expect((failure as ApiError).message).toBe('Set up two-factor authentication to continue.');
+    expect(handler).toHaveBeenCalledTimes(1);
+    setMfaRequiredHandler(() => undefined);
   });
 });

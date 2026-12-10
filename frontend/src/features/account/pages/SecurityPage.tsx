@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/ApiError';
 import { GENERIC_ERROR_MESSAGE } from '../../../shared/api/errorMessages';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
+import { TotpSection } from '../../totp/components/TotpSection';
 import { useLogoutEverywhere } from '../api';
 
 export function SecurityPage() {
@@ -24,6 +25,7 @@ export function SecurityPage() {
   return (
     <>
       <Typography.Title level={2}>Security</Typography.Title>
+      <TotpSection />
       <Typography.Title level={4}>Sessions</Typography.Title>
       <Typography.Paragraph>
         Log out of this browser and every other browser or device where you are signed in. A device may keep working for
