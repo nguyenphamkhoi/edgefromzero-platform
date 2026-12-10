@@ -38,6 +38,7 @@ const messages: Record<string, string> = {
   ALREADY_BANNED: 'This account is already banned.',
   ALREADY_MUTED: 'This account is already muted.',
   SANCTION_TARGET_PROTECTED: 'You cannot ban or mute this account.',
+  EXPORT_TOO_SOON: 'You can request one data export every 24 hours. Please try again later.',
 };
 
 export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';

@@ -52,6 +52,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/exports/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["downloadExport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/totp/setup": {
         parameters: {
             query?: never;
@@ -78,6 +94,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyExports"];
+        put?: never;
+        post: operations["requestMyExport"];
         delete?: never;
         options?: never;
         head?: never;
@@ -436,13 +468,13 @@ export interface components {
             claims?: {
                 [key: string]: unknown;
             };
-            /** Format: date-time */
-            notBefore?: string;
-            audience?: string[];
-            id?: string;
-            subject?: string;
             /** Format: url */
             issuer?: string;
+            id?: string;
+            subject?: string;
+            audience?: string[];
+            /** Format: date-time */
+            notBefore?: string;
         };
         ChangePasswordRequest: {
             currentPassword: string;
@@ -459,6 +491,9 @@ export interface components {
             userId?: string;
             roles?: string[];
         };
+        DownloadExportRequest: {
+            token: string;
+        };
         SetupResponse: {
             secret?: string;
             otpauthUrl?: string;
@@ -468,6 +503,12 @@ export interface components {
         };
         RecoveryCodesResponse: {
             recoveryCodes?: string[];
+        };
+        ExportRequestedResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            status?: "REQUESTED" | "READY" | "EXPIRED" | "FAILED";
         };
         EmailChangeRequest: {
             newEmail: string;
@@ -595,6 +636,18 @@ export interface components {
             /** Format: date-time */
             lastUsedAt?: string;
             current?: boolean;
+        };
+        ExportResponse: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            status?: "REQUESTED" | "READY" | "EXPIRED" | "FAILED";
+            /** Format: date-time */
+            requestedAt?: string;
+            /** Format: date-time */
+            readyAt?: string;
+            /** Format: date-time */
+            expiresAt?: string;
         };
         AuditLogItem: {
             /** Format: uuid */
@@ -730,6 +783,30 @@ export interface operations {
             };
         };
     };
+    downloadExport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DownloadExportRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     setup: {
         parameters: {
             query: {
@@ -774,6 +851,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RecoveryCodesResponse"];
+                };
+            };
+        };
+    };
+    listMyExports: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExportResponse"][];
+                };
+            };
+        };
+    };
+    requestMyExport: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExportRequestedResponse"];
                 };
             };
         };

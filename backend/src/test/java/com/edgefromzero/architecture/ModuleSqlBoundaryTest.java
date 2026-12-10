@@ -128,11 +128,11 @@ class ModuleSqlBoundaryTest {
 
     /**
      * A string literal that is exactly an event type {@code <module>.<aggregate>.<verb>} (CODING_RULES: three lower-case
-     * segments of letters and hyphens, the verb in the past tense, so its last hyphen part ends in "ed"). A qualified
+     * segments of letters and hyphens, the verb in the past tense, so its last hyphen part ends in "ed"; the one fixed exception is the verb "ready" of {@code identity.export.ready}, IDN-12). A qualified
      * column such as {@code identity.users.email} is not one, and neither is any literal that holds more than the type.
      */
     private static final Pattern EVENT_TYPE_LITERAL =
-            Pattern.compile("\"[a-z]+\\.[a-z]+(?:-[a-z]+)*\\.(?:[a-z]+-)*[a-z]+ed\"");
+            Pattern.compile("\"[a-z]+\\.[a-z]+(?:-[a-z]+)*\\.(?:[a-z]+-)*(?:[a-z]+ed|ready)\"");
 
     /** {@code other.table} not preceded by a word character or a dot (so not a package name), or {@code schema = "other"}. */
     private static boolean namesSchema(String text, String schema) {

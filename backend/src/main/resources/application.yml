@@ -112,6 +112,8 @@ platform:
     signing-key-retire-cron: 0 0 * * * *
     # Cron of the token clean-up job (IDN-04); '-' switches it off (tests).
     token-cleanup-cron: 0 15 * * * *
+    # Cron of the data export job (IDN-12); '-' switches it off (tests).
+    exports-cron: 0 * * * * *
     # A used refresh token shown again within this time is a second tab, not theft (ADR 0006).
     refresh-race-window: PT10S
   # TOTP secrets are encrypted with this key (IDN-09; Base64 of 32 bytes); a missing key stops the start outside `local`.

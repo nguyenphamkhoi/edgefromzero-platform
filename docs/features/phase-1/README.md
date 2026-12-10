@@ -49,7 +49,7 @@ without them (fakes, skipped deploy job, local checks).
 | 23 | IDN-11 Profile | [IDN-11](IDN-11-profile.md) | IDN-03, OPS-06 | `feat/phase-1/build` | Done |
 | 24 | IDN-16 Ban and mute | [IDN-16](IDN-16-ban-and-mute.md) | IDN-04, IDN-10, IDN-11 | `feat/phase-1/build` | Done |
 | 25 | ADM-01 User management | [ADM-01](ADM-01-user-management.md) | IDN-02, IDN-08, IDN-09, IDN-14, IDN-16, ADM-02 | `feat/phase-1/build` | Planned |
-| 26 | IDN-12 Data export | [IDN-12](IDN-12-data-export.md) | IDN-03, OPS-06, NTF-03 | `feat/phase-1/build` | Planned |
+| 26 | IDN-12 Data export | [IDN-12](IDN-12-data-export.md) | IDN-03, OPS-06, NTF-03 | `feat/phase-1/build` | Done |
 | 27 | IDN-13 Account deletion | [IDN-13](IDN-13-account-deletion.md) | IDN-08, IDN-12, NTF-03 | `feat/phase-1/build` | Planned |
 | 28 | OPS-07 Docker image and production compose | [OPS-07](OPS-07-docker-image-and-production-compose.md) | OPS-03, OPS-04, IDN-17 | `feat/phase-1/build` | Done |
 | 29 | OPS-08 VPS and Cloudflare runbook | [OPS-08](OPS-08-vps-and-cloudflare-runbook.md) | OPS-07 | `feat/phase-1/build` | Done |
@@ -388,7 +388,8 @@ slice, in this order:
   sessions needs its own endpoint reusing `ManageSessions.revoke` and `MySessionStore` behind an admin permission.
   Controllers avoid generic method names (`list`, `revoke`): springdoc renames clashing operation ids (`list_1`).
 - IDN-08 must call `ActiveBans.isBanned` before starting a session from the OAuth callback (IDN-16 deviation 5), and
-  add `oauthLinks` to IDN-12's `AccountData` / `JdbcAccountDataReader`; IDN-13 adds `sanctions` and `totpEnabled` there.
+  add `oauthLinks` to IDN-12's `AccountData` / `JdbcAccountDataReader` (`sanctions` and `totpEnabled` are in since
+  IDN-12's integration); ADM-01 fills its detail's `oauthLinks` (empty list until then) from `identity.oauth_links`.
 
 ### Log
 
@@ -506,3 +507,6 @@ slice, in this order:
   378 unit + 76 ITs, 103 Vitest, build green in its worktree; squash-merged, `api.ts` regenerated. Owner asked for more
   parallel agents: IDN-12 integrated in the main tree while IDN-08 finishes and ADM-01, IDN-13 start in worktrees
   (prefixes IDN-13 `V2026121018`, ADM-01 `V2026121020`); their OAuth parts are wired in after IDN-08 lands.
+- IDN-12 `Done`: squash-merged after IDN-16 (6 conflicts, both sides kept, `api.ts` regenerated); the export's identity
+  section gains `totpEnabled` and `sanctions`; identity 535 unit + 122 ITs, notification 75 + 32, content, forum,
+  journal 23 each, app 36 + 10, spotless, 165 Vitest, build green. IDN-13 starts in a worktree from this commit.
