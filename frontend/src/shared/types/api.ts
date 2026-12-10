@@ -276,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMySessions"];
+        put?: never;
+        post?: never;
+        delete: operations["logoutEverywhere"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/audit-log": {
         parameters: {
             query?: never;
@@ -308,7 +324,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/me/sessions": {
+    "/api/v1/me/sessions/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -318,7 +334,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["logoutEverywhere"];
+        delete: operations["revokeMySession"];
         options?: never;
         head?: never;
         patch?: never;
@@ -342,11 +358,11 @@ export interface components {
             };
             id?: string;
             subject?: string;
-            /** Format: url */
-            issuer?: string;
+            audience?: string[];
             /** Format: date-time */
             notBefore?: string;
-            audience?: string[];
+            /** Format: url */
+            issuer?: string;
         };
         AvatarResponse: {
             avatarUrl?: string;
@@ -459,6 +475,17 @@ export interface components {
             confirmedAt?: string;
             /** Format: int32 */
             recoveryCodesLeft?: number;
+        };
+        MySession: {
+            /** Format: uuid */
+            id?: string;
+            device?: string;
+            ip?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            lastUsedAt?: string;
+            current?: boolean;
         };
         AuditLogItem: {
             /** Format: uuid */
@@ -956,6 +983,48 @@ export interface operations {
             };
         };
     };
+    listMySessions: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MySession"][];
+                };
+            };
+        };
+    };
+    logoutEverywhere: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list: {
         parameters: {
             query?: {
@@ -1007,13 +1076,15 @@ export interface operations {
             };
         };
     };
-    logoutEverywhere: {
+    revokeMySession: {
         parameters: {
             query: {
                 jwt: components["schemas"]["Jwt"];
             };
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;

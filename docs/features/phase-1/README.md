@@ -44,7 +44,7 @@ without them (fakes, skipped deploy job, local checks).
 | 18 | IDN-07 Change password and email | [IDN-07](IDN-07-change-password-and-email.md) | IDN-04, NTF-03 | `feat/phase-1/build` | Planned |
 | 19 | IDN-09 Two-factor (TOTP) | [IDN-09](IDN-09-two-factor-totp.md) | IDN-03, IDN-10 | `feat/phase-1/build` | Done |
 | 20 | IDN-08 OAuth login (Google, GitHub) | [IDN-08](IDN-08-oauth-login.md) | IDN-03, IDN-09 | `feat/phase-1/build` | Planned |
-| 21 | IDN-14 Sessions | [IDN-14](IDN-14-sessions.md) | IDN-04 | `feat/phase-1/build` | Planned |
+| 21 | IDN-14 Sessions | [IDN-14](IDN-14-sessions.md) | IDN-04 | `feat/phase-1/build` | Done |
 | 22 | OPS-06 File storage and images | [OPS-06](OPS-06-file-storage-and-images.md) | OPS-01 | `feat/phase-1/build` | Done |
 | 23 | IDN-11 Profile | [IDN-11](IDN-11-profile.md) | IDN-03, OPS-06 | `feat/phase-1/build` | Done |
 | 24 | IDN-16 Ban and mute | [IDN-16](IDN-16-ban-and-mute.md) | IDN-04, IDN-10, IDN-11 | `feat/phase-1/build` | Planned |
@@ -390,6 +390,10 @@ slice, in this order:
   and its own `user.totp-reset` audit entry; IDN-14 adds its section to the shared `account/pages/SecurityPage`.
   Suggested: an audit entry when a recovery code is used (close-time item).
 
+- IDN-14 hand-over to ADM-01: `/api/v1/me/sessions` acts on the token's subject only; the admin view of a member's
+  sessions needs its own endpoint reusing `ManageSessions.revoke` and `MySessionStore` behind an admin permission.
+  Controllers avoid generic method names (`list`, `revoke`): springdoc renames clashing operation ids (`list_1`).
+
 ### Log
 
 - Plan written; finished in a second session (IDN-13, OPS-07, OPS-08, OPS-10, OPS-11 specs, ADR 0025, GLOSSARY, W12).
@@ -493,3 +497,7 @@ slice, in this order:
 - IDN-09 `Done`: worker merged the phase branch into its parked branch, no new backend code needed; `TotpIT` 8/8,
   identity 75 ITs, app, spotless, frontend 130 Vitest + build green; one `SecurityPage` (IDN-05's) with the TOTP section;
   `MFA_REQUIRED` message and redirect (`StaffMfaGate`). Squash-merged.
+- IDN-14 `Done`: `GET` and `DELETE /api/v1/me/sessions/{id}` (another member's → 404, audit `session.revoked`, current
+  session clears the cookie), device label from the user agent, sessions list on the security page; no migration.
+  Integrated after IDN-09 (conflicts in `SecurityPage`, its test, ARCHITECTURE §6.4, `api.ts` regenerated); identity
+  399 unit + 83 ITs, 136 Vitest, build green.

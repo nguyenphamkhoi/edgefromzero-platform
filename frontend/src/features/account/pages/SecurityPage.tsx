@@ -6,6 +6,7 @@ import { GENERIC_ERROR_MESSAGE } from '../../../shared/api/errorMessages';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
 import { TotpSection } from '../../totp/components/TotpSection';
 import { useLogoutEverywhere } from '../api';
+import { SessionsList } from '../components/SessionsList';
 
 export function SecurityPage() {
   usePageTitle('Security');
@@ -26,7 +27,8 @@ export function SecurityPage() {
     <>
       <Typography.Title level={2}>Security</Typography.Title>
       <TotpSection />
-      <Typography.Title level={4}>Sessions</Typography.Title>
+      <SessionsList />
+      <Typography.Title level={4}>Log out everywhere</Typography.Title>
       <Typography.Paragraph>
         Log out of this browser and every other browser or device where you are signed in. A device may keep working for
         up to 15 minutes until its short-lived access ends.

@@ -27,6 +27,17 @@ public final class TestTokens {
                 mfa);
     }
 
+    /** A member token (roles by the role map) that carries this session id as {@code sid}. */
+    public String ofSession(UUID userId, UUID sessionId, Role... roles) {
+        var list = Arrays.asList(roles);
+        return issuer.issue(new AccessTokenClaims(
+                userId,
+                sessionId,
+                list.stream().map(Role::name).toList(),
+                RolePermissions.permissionNames(list, true, false),
+                false));
+    }
+
     /** A token with exactly these claims. */
     public String custom(UUID userId, List<String> roles, List<String> permissions, boolean mfa) {
         return issuer.issue(new AccessTokenClaims(userId, UUID.randomUUID(), roles, permissions, mfa));

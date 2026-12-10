@@ -17,6 +17,7 @@ import com.edgefromzero.common.web.RequestIdFilter;
 import com.edgefromzero.common.web.WebSliceSecurityTestConfig;
 import com.edgefromzero.identity.account.domain.Role;
 import com.edgefromzero.identity.session.application.EndSession;
+import com.edgefromzero.identity.session.application.ManageSessions;
 import com.edgefromzero.identity.token.application.AccessTokenIssuer;
 import com.edgefromzero.identity.token.infrastructure.TokenConfig;
 import com.edgefromzero.testsupport.TestKeys;
@@ -57,6 +58,9 @@ class LogoutControllerTest {
 
     @MockitoBean
     private EndSession endSession;
+
+    @MockitoBean
+    private ManageSessions manageSessions;
 
     private String auth(UUID id) {
         return "Bearer " + new TestTokens(issuer).of(id, true, false, Role.MEMBER);
