@@ -41,7 +41,7 @@ without them (fakes, skipped deploy job, local checks).
 | 15 | IDN-04 Refresh rotation | [IDN-04](IDN-04-refresh-rotation.md) | IDN-03 | `feat/phase-1/build` | Done |
 | 16 | IDN-05 Logout | [IDN-05](IDN-05-logout.md) | IDN-04 | `feat/phase-1/build` | Done |
 | 17 | IDN-06 Forgot and reset password (+ bootstrap Administrator) | [IDN-06](IDN-06-forgot-and-reset-password.md) | IDN-04, IDN-10, NTF-03 | `feat/phase-1/build` | Done |
-| 18 | IDN-07 Change password and email | [IDN-07](IDN-07-change-password-and-email.md) | IDN-04, NTF-03 | `feat/phase-1/build` | Planned |
+| 18 | IDN-07 Change password and email | [IDN-07](IDN-07-change-password-and-email.md) | IDN-04, NTF-03 | `feat/phase-1/build` | Done |
 | 19 | IDN-09 Two-factor (TOTP) | [IDN-09](IDN-09-two-factor-totp.md) | IDN-03, IDN-10 | `feat/phase-1/build` | Done |
 | 20 | IDN-08 OAuth login (Google, GitHub) | [IDN-08](IDN-08-oauth-login.md) | IDN-03, IDN-09 | `feat/phase-1/build` | Planned |
 | 21 | IDN-14 Sessions | [IDN-14](IDN-14-sessions.md) | IDN-04 | `feat/phase-1/build` | Done |
@@ -335,12 +335,6 @@ slice, in this order:
 
 ### Open follow-ups
 
-- **Resume here (stopped by the owner, 2026-12-07).** Two features wait on their own branches, pushed, not merged into
-  `feat/phase-1/build` because their checks did not run:
-  - IDN-07 on `feat/IDN-07-change-password-and-email` (e526bd6, on top of 2cb2df8): slice A (`identity/accountchange`)
-    and slice B (`EmailChangeSubscribers`) partly built, unverified; slice C not started; spec Result empty. Resume:
-    merge `feat/phase-1/build` into it, a fresh worker finishes A/B (identity + notification module checks), then C, then
-    merge the branch into `feat/phase-1/build` and set the status.
 - OPS-03: the token claims `handle` and `displayName` are read but not in ADR 0005 (IDN-03/IDN-04 adds them or the store
   drops them); `ADMIN_ENTRY_PERMS` in `router.tsx` lists five staff permissions (IDN-10 confirms); `logout` calls
   `POST /api/v1/auth/logout` (IDN-05).
@@ -501,3 +495,7 @@ slice, in this order:
   session clears the cookie), device label from the user agent, sessions list on the security page; no migration.
   Integrated after IDN-09 (conflicts in `SecurityPage`, its test, ARCHITECTURE §6.4, `api.ts` regenerated); identity
   399 unit + 83 ITs, 136 Vitest, build green.
+- IDN-07 `Done`: worker finished the parked branch (spotless was the CI failure; `AccountChangeIT` 19 with two
+  concurrency cases, controller test, security page forms, `/confirm-email-change`); new event
+  `identity.user.email-change-requested` (sensitive), no migration. Integration sub-agent resolved 10 conflicts with
+  IDN-09/IDN-14; identity 436 unit + 102 ITs, notification 72 + 27, 152 Vitest, build green.

@@ -27,6 +27,9 @@ public interface RefreshTokenStore {
 
     void revokeSession(UUID sessionId, Instant now);
 
+    /** Revokes every live session of the account except {@code keepSessionId}; returns how many were revoked. */
+    int revokeOtherSessions(UUID userId, UUID keepSessionId, Instant now);
+
     /** Revokes every live session of the account in one statement; returns how many were revoked. */
     int revokeAllSessions(UUID userId, Instant now);
 }

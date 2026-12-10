@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
 import { forgetSession } from '../../shared/auth/logout';
-import type { MySession } from './types';
+import type { ChangePasswordRequest, EmailChangeRequest, MySession } from './types';
 
 export const accountKeys = {
   all: ['account'] as const,
   logoutEverywhere: () => [...accountKeys.all, 'logout-everywhere'] as const,
   sessions: () => [...accountKeys.all, 'sessions'] as const,
+  changePassword: () => [...accountKeys.all, 'change-password'] as const,
+  changeEmail: () => [...accountKeys.all, 'change-email'] as const,
 };
 
 /**
@@ -32,6 +34,19 @@ export function useMySessions() {
 }
 
 /**
+ * `PUT /api/v1/me/password` answers 204 and revokes every other session; this one stays. Errors: `400
+ * CURRENT_PASSWORD_INVALID`, `400 PASSWORD_TOO_WEAK`, `409 PASSWORD_NOT_SET`, `429 RATE_LIMITED`.
+ */
+export function useChangePassword() {
+  return useMutation({
+    mutationKey: accountKeys.changePassword(),
+    mutationFn: async (request: ChangePasswordRequest): Promise<void> => {
+      await apiClient.put('/api/v1/me/password', request);
+    },
+  });
+}
+
+/**
  * `DELETE /api/v1/me/sessions/{id}` answers 204. Ending the session of this very browser is a logout (the server clears
  * the cookie), so the local token and the query cache go with it.
  */
@@ -48,6 +63,19 @@ export function useRevokeSession() {
       if (!session.current) {
         void queryClient.invalidateQueries({ queryKey: accountKeys.sessions() });
       }
+    },
+  });
+}
+
+/**
+ * `POST /api/v1/me/email-change` answers 202 whether or not the new address is free; the address changes only when the
+ * link sent to it is opened. Errors: `400 EMAIL_UNCHANGED`, `400 CURRENT_PASSWORD_INVALID`, `409 PASSWORD_NOT_SET`.
+ */
+export function useRequestEmailChange() {
+  return useMutation({
+    mutationKey: accountKeys.changeEmail(),
+    mutationFn: async (request: EmailChangeRequest): Promise<void> => {
+      await apiClient.post('/api/v1/me/email-change', request);
     },
   });
 }

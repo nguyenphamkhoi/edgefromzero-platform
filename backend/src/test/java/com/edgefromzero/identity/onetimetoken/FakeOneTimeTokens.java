@@ -49,6 +49,16 @@ public final class FakeOneTimeTokens implements OneTimeTokenStore {
     }
 
     @Override
+    public Optional<Consumed> consumeWithData(String tokenHash, TokenPurpose purpose, Instant now) {
+        var data = tokens.stream()
+                .filter(t -> t.tokenHash().equals(tokenHash))
+                .map(OneTimeToken::dataJson)
+                .findFirst()
+                .orElse(null);
+        return consume(tokenHash, purpose, now).map(userId -> new Consumed(userId, data));
+    }
+
+    @Override
     public boolean hasUsable(UUID userId, TokenPurpose purpose, Instant now) {
         return tokens.stream().anyMatch(t -> t.userId().equals(userId) && t.purpose() == purpose && t.isUsableAt(now));
     }

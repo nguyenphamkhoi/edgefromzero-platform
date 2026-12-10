@@ -29,6 +29,7 @@ export const routes: RouteObject[] = [
           { path: 'forgot-password', element: lazyGroup(<AuthGroup page="forgot-password" />) },
           { path: 'reset-password', element: lazyGroup(<AuthGroup page="reset-password" />) },
           { path: 'accept-invitation', element: lazyGroup(<AuthGroup page="accept-invitation" />) },
+          { path: 'confirm-email-change', element: lazyGroup(<AuthGroup page="confirm-email-change" />) },
           // The guards live in the entry chunk; the groups they protect stay lazy.
           { element: <RequireAuth />, children: [{ path: 'account/*', element: lazyGroup(<AccountGroup />) }] },
           {

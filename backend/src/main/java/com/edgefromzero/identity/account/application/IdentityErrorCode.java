@@ -22,7 +22,11 @@ public enum IdentityErrorCode implements ErrorCode {
     MFA_CODE_INVALID(HttpStatus.BAD_REQUEST),
     MFA_TICKET_INVALID(HttpStatus.UNAUTHORIZED),
     /** The same {@code MFA_CODE_INVALID} code on the login step, where the answer is 401 instead of 400. */
-    LOGIN_MFA_CODE_INVALID(HttpStatus.UNAUTHORIZED, "MFA_CODE_INVALID");
+    LOGIN_MFA_CODE_INVALID(HttpStatus.UNAUTHORIZED, "MFA_CODE_INVALID"),
+    CURRENT_PASSWORD_INVALID(HttpStatus.BAD_REQUEST),
+    PASSWORD_NOT_SET(HttpStatus.CONFLICT),
+    EMAIL_UNCHANGED(HttpStatus.BAD_REQUEST),
+    EMAIL_TAKEN(HttpStatus.CONFLICT);
 
     private final HttpStatus status;
     private final String code;

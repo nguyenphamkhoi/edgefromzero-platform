@@ -100,3 +100,85 @@ describe('SecurityPage', () => {
     await waitFor(() => expect(useAuthStore.getState().accessToken).not.toBeNull());
   });
 });
+
+describe('SecurityPage forms', () => {
+  beforeEach(() => useAuthStore.getState().setSession(fakeToken({ sub: 'u1' })));
+
+  async function fillPassword(current: string, next: string, again: string) {
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Current password', { selector: '#change-password-current' }), current);
+    await user.type(screen.getByLabelText('New password'), next);
+    await user.type(screen.getByLabelText('Type the new password again'), again);
+    await user.click(screen.getByRole('button', { name: 'Change password' }));
+  }
+
+  async function fillEmail(address: string, password: string) {
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('New email address'), address);
+    await user.type(screen.getByLabelText('Current password', { selector: '#change-email-password' }), password);
+    await user.click(screen.getByRole('button', { name: 'Send the link' }));
+  }
+
+  it('puts the current and new password and shows the success note when the password is changed', async () => {
+    const put = vi.spyOn(apiClient, 'put').mockResolvedValue({ status: 204 });
+    renderPage();
+
+    await fillPassword('old-password', 'a-long-new-passphrase', 'a-long-new-passphrase');
+
+    expect(await screen.findByText(/Your password is changed/)).toBeInTheDocument();
+    expect(put).toHaveBeenCalledWith('/api/v1/me/password', {
+      currentPassword: 'old-password',
+      newPassword: 'a-long-new-passphrase',
+    });
+  });
+
+  it('shows a field message and sends nothing when the two new passwords differ', async () => {
+    const put = vi.spyOn(apiClient, 'put');
+    renderPage();
+
+    await fillPassword('old-password', 'a-long-new-passphrase', 'something-else-entirely');
+
+    expect(await screen.findByText('The two passwords do not match.')).toBeInTheDocument();
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it('marks the current password field when the server says it is wrong', async () => {
+    vi.spyOn(apiClient, 'put').mockRejectedValue(new ApiError(400, 'CURRENT_PASSWORD_INVALID', 'x'));
+    renderPage();
+
+    await fillPassword('wrong', 'a-long-new-passphrase', 'a-long-new-passphrase');
+
+    expect(await screen.findByText('The current password is not correct.')).toBeInTheDocument();
+  });
+
+  it('offers Set a password when the account has no password', async () => {
+    vi.spyOn(apiClient, 'put').mockRejectedValue(new ApiError(409, 'PASSWORD_NOT_SET', 'x'));
+    renderPage();
+
+    await fillPassword('whatever', 'a-long-new-passphrase', 'a-long-new-passphrase');
+
+    expect(await screen.findByRole('link', { name: 'Set a password' })).toHaveAttribute('href', '/forgot-password');
+  });
+
+  it('posts the lower-cased new address and shows the inbox note when the email change is asked', async () => {
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ status: 202 });
+    renderPage();
+
+    await fillEmail('New@Example.com', 'old-password');
+
+    expect(await screen.findByText('Check your inbox.')).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith('/api/v1/me/email-change', {
+      newEmail: 'new@example.com',
+      currentPassword: 'old-password',
+    });
+  });
+
+  it('shows a field message when the new address is the current one', async () => {
+    vi.spyOn(apiClient, 'post').mockRejectedValue(new ApiError(400, 'EMAIL_UNCHANGED', 'x'));
+    renderPage();
+
+    await fillEmail('same@example.com', 'old-password');
+
+    expect(await screen.findByText('That is already your email address.')).toBeInTheDocument();
+  });
+});

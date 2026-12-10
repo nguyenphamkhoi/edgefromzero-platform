@@ -3,6 +3,7 @@ import { apiClient } from '../../shared/api/client';
 import { useAuthStore } from '../../shared/auth/authStore';
 import type {
   AcceptInvitationRequest,
+  ConfirmEmailChangeRequest,
   ForgotPasswordRequest,
   LoginRequest,
   LoginResponse,
@@ -23,6 +24,7 @@ export const authKeys = {
   forgotPassword: () => [...authKeys.all, 'forgot-password'] as const,
   resetPassword: () => [...authKeys.all, 'reset-password'] as const,
   acceptInvitation: () => [...authKeys.all, 'accept-invitation'] as const,
+  confirmEmailChange: () => [...authKeys.all, 'confirm-email-change'] as const,
 };
 
 /**
@@ -110,6 +112,16 @@ export function useLoginTotp() {
       });
       if (response.data.accessToken) useAuthStore.getState().setSession(response.data.accessToken);
       return response.data;
+    },
+  });
+}
+
+/** `POST /api/v1/auth/email-change/confirm` answers 204; `400 TOKEN_INVALID` or `409 EMAIL_TAKEN` otherwise. */
+export function useConfirmEmailChange() {
+  return useMutation({
+    mutationKey: authKeys.confirmEmailChange(),
+    mutationFn: async (request: ConfirmEmailChangeRequest): Promise<void> => {
+      await apiClient.post('/api/v1/auth/email-change/confirm', request);
     },
   });
 }

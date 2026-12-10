@@ -31,6 +31,10 @@ const messages: Record<string, string> = {
   TOTP_REQUIRED_FOR_STAFF: 'Two-factor authentication is required for staff accounts and cannot be turned off.',
   TOKEN_INVALID: 'This link is invalid or expired.',
   TOO_MANY_REQUESTS: 'Too many attempts. Please wait a moment and try again.',
+  CURRENT_PASSWORD_INVALID: 'The current password is not correct.',
+  PASSWORD_NOT_SET: 'Your account has no password yet. Use "Forgot password" to set one.',
+  EMAIL_UNCHANGED: 'That is already your email address.',
+  EMAIL_TAKEN: 'That email address is already in use.',
 };
 
 export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';

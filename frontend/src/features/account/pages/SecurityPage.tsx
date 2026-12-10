@@ -6,6 +6,8 @@ import { GENERIC_ERROR_MESSAGE } from '../../../shared/api/errorMessages';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
 import { TotpSection } from '../../totp/components/TotpSection';
 import { useLogoutEverywhere } from '../api';
+import { ChangeEmailForm } from '../components/ChangeEmailForm';
+import { ChangePasswordForm } from '../components/ChangePasswordForm';
 import { SessionsList } from '../components/SessionsList';
 
 export function SecurityPage() {
@@ -27,6 +29,8 @@ export function SecurityPage() {
     <>
       <Typography.Title level={2}>Security</Typography.Title>
       <TotpSection />
+      <ChangePasswordForm />
+      <ChangeEmailForm />
       <SessionsList />
       <Typography.Title level={4}>Log out everywhere</Typography.Title>
       <Typography.Paragraph>

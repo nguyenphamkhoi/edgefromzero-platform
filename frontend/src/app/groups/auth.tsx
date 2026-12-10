@@ -1,3 +1,4 @@
+import { ConfirmEmailChangePage } from '../../features/auth/pages/ConfirmEmailChangePage';
 import { ForgotPasswordPage } from '../../features/auth/pages/ForgotPasswordPage';
 import { LoginPage } from '../../features/auth/pages/LoginPage';
 import { LoginTotpPage } from '../../features/auth/pages/LoginTotpPage';
@@ -18,7 +19,8 @@ export default function AuthGroup({
     | 'resend-verification'
     | 'forgot-password'
     | 'reset-password'
-    | 'accept-invitation';
+    | 'accept-invitation'
+    | 'confirm-email-change';
 }) {
   switch (page) {
     case 'login':
@@ -37,5 +39,7 @@ export default function AuthGroup({
       return <ResetPasswordPage />;
     case 'accept-invitation':
       return <AcceptInvitationPage />;
+    case 'confirm-email-change':
+      return <ConfirmEmailChangePage />;
   }
 }
