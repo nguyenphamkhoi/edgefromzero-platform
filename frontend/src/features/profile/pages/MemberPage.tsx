@@ -1,8 +1,16 @@
-import { Avatar, Result, Space, Tag, Typography } from 'antd';
+import { Alert, Avatar, Result, Space, Tag, Typography } from 'antd';
 import { Link, useParams } from 'react-router-dom';
 import { PageSpinner } from '../../../shared/components/PageSpinner';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
 import { usePublicMember } from '../api';
+import type { SanctionView } from '../types';
+
+/** The title of a sanction notice (staff only): "Banned until 12 December 2026" or "Banned permanently". */
+function sanctionTitle(sanction: SanctionView): string {
+  const verb = sanction.kind === 'BAN' ? 'Banned' : 'Muted';
+  if (!sanction.until) return `${verb} permanently`;
+  return `${verb} until ${new Date(sanction.until).toLocaleDateString('en-GB', { dateStyle: 'long' })}`;
+}
 
 /** The public profile: every text is rendered as plain text (React escapes it), never as HTML. */
 export function MemberPage() {
@@ -51,6 +59,16 @@ export function MemberPage() {
           </a>
         </Typography.Paragraph>
       )}
+      {profile.sanctions?.map((sanction) => (
+        <Alert
+          key={sanction.id}
+          type={sanction.kind === 'BAN' ? 'error' : 'warning'}
+          showIcon
+          style={{ marginTop: 16 }}
+          message={sanctionTitle(sanction)}
+          description={`Reason: ${sanction.reason} (issued by ${sanction.issuedBy})`}
+        />
+      ))}
       <Typography.Paragraph type="secondary">
         Joined {new Date(profile.joinedAt).toLocaleDateString('en-GB', { dateStyle: 'long' })}
       </Typography.Paragraph>

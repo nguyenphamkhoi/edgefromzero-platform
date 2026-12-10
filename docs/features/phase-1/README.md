@@ -47,7 +47,7 @@ without them (fakes, skipped deploy job, local checks).
 | 21 | IDN-14 Sessions | [IDN-14](IDN-14-sessions.md) | IDN-04 | `feat/phase-1/build` | Done |
 | 22 | OPS-06 File storage and images | [OPS-06](OPS-06-file-storage-and-images.md) | OPS-01 | `feat/phase-1/build` | Done |
 | 23 | IDN-11 Profile | [IDN-11](IDN-11-profile.md) | IDN-03, OPS-06 | `feat/phase-1/build` | Done |
-| 24 | IDN-16 Ban and mute | [IDN-16](IDN-16-ban-and-mute.md) | IDN-04, IDN-10, IDN-11 | `feat/phase-1/build` | Planned |
+| 24 | IDN-16 Ban and mute | [IDN-16](IDN-16-ban-and-mute.md) | IDN-04, IDN-10, IDN-11 | `feat/phase-1/build` | Done |
 | 25 | ADM-01 User management | [ADM-01](ADM-01-user-management.md) | IDN-02, IDN-08, IDN-09, IDN-14, IDN-16, ADM-02 | `feat/phase-1/build` | Planned |
 | 26 | IDN-12 Data export | [IDN-12](IDN-12-data-export.md) | IDN-03, OPS-06, NTF-03 | `feat/phase-1/build` | Planned |
 | 27 | IDN-13 Account deletion | [IDN-13](IDN-13-account-deletion.md) | IDN-08, IDN-12, NTF-03 | `feat/phase-1/build` | Planned |
@@ -387,6 +387,8 @@ slice, in this order:
 - IDN-14 hand-over to ADM-01: `/api/v1/me/sessions` acts on the token's subject only; the admin view of a member's
   sessions needs its own endpoint reusing `ManageSessions.revoke` and `MySessionStore` behind an admin permission.
   Controllers avoid generic method names (`list`, `revoke`): springdoc renames clashing operation ids (`list_1`).
+- IDN-08 must call `ActiveBans.isBanned` before starting a session from the OAuth callback (IDN-16 deviation 5), and
+  add `oauthLinks` to IDN-12's `AccountData` / `JdbcAccountDataReader`; IDN-13 adds `sanctions` and `totpEnabled` there.
 
 ### Log
 
@@ -499,3 +501,8 @@ slice, in this order:
   concurrency cases, controller test, security page forms, `/confirm-email-change`); new event
   `identity.user.email-change-requested` (sensitive), no migration. Integration sub-agent resolved 10 conflicts with
   IDN-09/IDN-14; identity 436 unit + 102 ITs, notification 72 + 27, 152 Vitest, build green.
+- IDN-16 `Done`: `POST`/`DELETE /api/v1/admin/users/{id}/ban` and `/mute`, migration `V202612101500` (`sanctions`),
+  event `identity.user.banned`, ban refusal in `Login`, `RefreshSession` and `LoginTotp` through `ActiveBans`; identity
+  378 unit + 76 ITs, 103 Vitest, build green in its worktree; squash-merged, `api.ts` regenerated. Owner asked for more
+  parallel agents: IDN-12 integrated in the main tree while IDN-08 finishes and ADM-01, IDN-13 start in worktrees
+  (prefixes IDN-13 `V2026121018`, ADM-01 `V2026121020`); their OAuth parts are wired in after IDN-08 lands.

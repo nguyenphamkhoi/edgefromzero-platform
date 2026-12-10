@@ -12,6 +12,7 @@ import com.edgefromzero.identity.attempt.application.AttemptCounterReset;
 import com.edgefromzero.identity.attempt.application.AttemptCounters;
 import com.edgefromzero.identity.attempt.domain.AttemptKeys;
 import com.edgefromzero.identity.attempt.domain.AttemptState;
+import com.edgefromzero.identity.sanction.application.ActiveBans;
 import com.edgefromzero.identity.session.application.SessionStarter;
 import java.time.Clock;
 import java.time.Duration;
@@ -20,7 +21,7 @@ import org.springframework.stereotype.Service;
 /**
  * IDN-03: email and password. Not transactional itself: both attempt counters (per account and per IP) are counted and
  * committed before the check (ADR 0006), the session is started in its own transaction. Every refusal (unknown address,
- * deleted account, no password, wrong password) is the same {@code INVALID_CREDENTIALS} after exactly one BCrypt check,
+ * deleted account, no password, wrong password, active ban (IDN-16)) is the same {@code INVALID_CREDENTIALS} after exactly one BCrypt check,
  * against a dummy hash when there is nothing to compare. A success gives the attempt back, so only failures remain.
  */
 @Service
@@ -60,6 +61,7 @@ public class Login {
     private final MfaTickets tickets;
     private final SessionStarter sessions;
     private final Clock clock;
+    private final ActiveBans bans;
     private final String dummyHash;
 
     public Login(
@@ -71,7 +73,8 @@ public class Login {
             MfaRequirement mfa,
             MfaTickets tickets,
             SessionStarter sessions,
-            Clock clock) {
+            Clock clock,
+            ActiveBans bans) {
         this.accounts = accounts;
         this.counters = counters;
         this.reset = reset;
@@ -80,6 +83,7 @@ public class Login {
         this.tickets = tickets;
         this.sessions = sessions;
         this.clock = clock;
+        this.bans = bans;
         this.dummyHash = hasher.hash(DUMMY_PASSWORD);
     }
 
@@ -103,7 +107,7 @@ public class Login {
         var account = accounts.findByEmail(email);
         var hash = account.map(LoginAccounts.Credentialed::passwordHash).orElse(dummyHash);
         var matches = verifier.matches(command.password(), hash); // the one BCrypt check, whatever the account is
-        if (account.isEmpty() || !matches) {
+        if (account.isEmpty() || !matches || bans.isBanned(account.get().id(), now)) {
             throw invalid();
         }
 

@@ -43,7 +43,8 @@ final class ProfileViews {
                 row.websiteUrl(),
                 row.createdAt(),
                 row.trustLevel(),
-                sorted(roles));
+                sorted(roles),
+                null);
     }
 
     static String avatarUrl(String key) {

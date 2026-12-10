@@ -45,6 +45,66 @@ describe('MemberPage', () => {
     expect(document.title).toBe('Bob · EdgeFromZero');
   });
 
+  it('shows a banned and a muted notice with the reason when the API returns sanctions', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        handle: 'bob',
+        displayName: 'Bob',
+        avatarUrl: null,
+        bio: null,
+        websiteUrl: null,
+        joinedAt: '2026-01-05T00:00:00Z',
+        trustLevel: 1,
+        roles: ['MEMBER'],
+        sanctions: [
+          {
+            id: 's1',
+            kind: 'BAN',
+            reason: 'Spam posts',
+            until: null,
+            issuedBy: 'root',
+            issuedAt: '2026-12-01T00:00:00Z',
+          },
+          {
+            id: 's2',
+            kind: 'MUTE',
+            reason: 'Heated argument',
+            until: '2026-12-20T10:00:00Z',
+            issuedBy: 'mod',
+            issuedAt: '2026-12-02T00:00:00Z',
+          },
+        ],
+      },
+    });
+
+    renderPage('bob');
+
+    expect(await screen.findByText('Banned permanently')).toBeInTheDocument();
+    expect(screen.getByText('Reason: Spam posts (issued by root)')).toBeInTheDocument();
+    expect(screen.getByText('Muted until 20 December 2026')).toBeInTheDocument();
+    expect(screen.getByText('Reason: Heated argument (issued by mod)')).toBeInTheDocument();
+  });
+
+  it('shows no sanction notice when the API returns none', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        handle: 'bob',
+        displayName: 'Bob',
+        avatarUrl: null,
+        bio: null,
+        websiteUrl: null,
+        joinedAt: '2026-01-05T00:00:00Z',
+        trustLevel: 1,
+        roles: ['MEMBER'],
+      },
+    });
+
+    renderPage('bob');
+
+    expect(await screen.findByRole('heading', { name: 'Bob' })).toBeInTheDocument();
+    expect(screen.queryByText(/Banned|Muted/)).not.toBeInTheDocument();
+  });
+
   it('shows the not found message when the member is unknown', async () => {
     vi.spyOn(apiClient, 'get').mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'not found'));
 

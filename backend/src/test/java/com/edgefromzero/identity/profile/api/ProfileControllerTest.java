@@ -21,6 +21,9 @@ import com.edgefromzero.identity.account.domain.Role;
 import com.edgefromzero.identity.profile.FakeProfileStore;
 import com.edgefromzero.identity.profile.application.ManageProfile;
 import com.edgefromzero.identity.profile.application.PublicProfiles;
+import com.edgefromzero.identity.sanction.FakeSanctionStore;
+import com.edgefromzero.identity.sanction.application.ViewSanctions;
+import com.edgefromzero.identity.sanction.domain.SanctionKind;
 import com.edgefromzero.identity.token.application.AccessTokenIssuer;
 import com.edgefromzero.identity.token.infrastructure.TokenConfig;
 import com.edgefromzero.testsupport.TestKeys;
@@ -65,6 +68,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
     PublicMemberController.class,
     ManageProfile.class,
     PublicProfiles.class,
+    ViewSanctions.class,
     ImageProcessor.class,
     ProfileControllerTest.Beans.class
 })
@@ -80,6 +84,9 @@ class ProfileControllerTest {
     @Autowired
     private FakeProfileStore store;
 
+    @Autowired
+    private FakeSanctionStore sanctionStore;
+
     @MockitoBean
     private OutboxPublisher outbox;
 
@@ -90,6 +97,7 @@ class ProfileControllerTest {
     @BeforeEach
     void setUp() {
         store.clear();
+        sanctionStore.clear();
         tokens = new TestTokens(issuer);
         bob = store.add("bob", Instant.parse("2026-01-01T00:00:00Z"), null, "MEMBER");
         alice = store.add("alice", Instant.parse("2026-01-02T00:00:00Z"), null, "MEMBER");
@@ -251,6 +259,59 @@ class ProfileControllerTest {
                 .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("@"))));
     }
 
+    private void banBob() {
+        var issuer = sanctionStore.add("root");
+        var target = sanctionStore.add("bob");
+        sanctionStore.seed(
+                target,
+                SanctionKind.BAN,
+                "Spam in the forum",
+                Instant.parse("2099-01-01T00:00:00Z"),
+                issuer,
+                Instant.parse("2026-12-01T00:00:00Z"));
+    }
+
+    @Test
+    void publicMember_staffWithSanctionView_seesTheActiveSanctions() throws Exception {
+        banBob();
+        var token = "Bearer " + tokens.of(alice, true, true, Role.MEMBER, Role.MODERATOR);
+
+        mvc.perform(get("/api/v1/public/members/bob").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sanctions.length()").value(1))
+                .andExpect(jsonPath("$.sanctions[0].kind").value("BAN"))
+                .andExpect(jsonPath("$.sanctions[0].reason").value("Spam in the forum"))
+                .andExpect(jsonPath("$.sanctions[0].issuedBy").value("root"))
+                .andExpect(jsonPath("$.sanctions[0].until").value("2099-01-01T00:00:00Z"));
+    }
+
+    @Test
+    void publicMember_staffWithoutSanctionsOnTheAccount_getsAnEmptyList() throws Exception {
+        var token = "Bearer " + tokens.of(alice, true, true, Role.MEMBER, Role.MODERATOR);
+
+        mvc.perform(get("/api/v1/public/members/bob").header("Authorization", token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sanctions.length()").value(0));
+    }
+
+    @Test
+    void publicMember_guestMemberAndStaffWithoutMfa_neverSeeSanctionsOrReasons() throws Exception {
+        banBob();
+        var staffWithoutMfa = "Bearer " + tokens.of(alice, true, false, Role.MEMBER, Role.MODERATOR);
+
+        for (var token : new String[] {null, auth(alice), staffWithoutMfa}) {
+            var request = get("/api/v1/public/members/bob");
+            if (token != null) {
+                request.header("Authorization", token);
+            }
+            mvc.perform(request)
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.sanctions").doesNotExist())
+                    .andExpect(
+                            content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Spam"))));
+        }
+    }
+
     @Test
     void publicMember_unknownOrDeleted_isNotFound() throws Exception {
         store.markDeleted(alice);
@@ -270,6 +331,11 @@ class ProfileControllerTest {
         @Bean
         FakeProfileStore fakeProfileStore() {
             return new FakeProfileStore();
+        }
+
+        @Bean
+        FakeSanctionStore fakeSanctionStore() {
+            return new FakeSanctionStore();
         }
 
         @Bean

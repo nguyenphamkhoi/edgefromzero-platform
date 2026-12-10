@@ -7,6 +7,12 @@ type Schemas = components['schemas'];
 type Always<T, Empty extends keyof T> = Required<Omit<T, Empty>> & Pick<T, Empty>;
 
 export type ProfileView = Always<Schemas['ProfileView'], 'bio' | 'websiteUrl' | 'avatarUrl' | 'handleChangeableAt'>;
-export type PublicProfile = Always<Schemas['PublicProfile'], 'bio' | 'websiteUrl' | 'avatarUrl'>;
+export type SanctionView = Always<Schemas['SanctionView'], 'until'>;
+export type PublicProfile = Omit<
+  Always<Schemas['PublicProfile'], 'bio' | 'websiteUrl' | 'avatarUrl' | 'sanctions'>,
+  'sanctions'
+> & {
+  sanctions?: SanctionView[];
+};
 export type UpdateProfileRequest = Schemas['UpdateProfileRequest'];
 export type AvatarResponse = Schemas['AvatarResponse'];

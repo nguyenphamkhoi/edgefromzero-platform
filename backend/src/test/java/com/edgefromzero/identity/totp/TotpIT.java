@@ -194,6 +194,32 @@ class TotpIT extends PostgresTestBase {
     }
 
     @Test
+    void login_bannedAccountWithAValidCode_isRefusedLikeAWrongPasswordAndStartsNoSession() throws Exception {
+        var a = account("MEMBER");
+        var enabled = enable(a);
+        var ticket = ticket(a, "10.6.6.6");
+        var now = Timestamp.from(Instant.now());
+        jdbc.update(
+                "INSERT INTO identity.sanctions (id, created_at, updated_at, created_by, updated_by, user_id, kind,"
+                        + " reason, until, lifted_at, lifted_by, issued_by) VALUES (?, ?, ?, 'it', 'it', ?, 'BAN',"
+                        + " 'Seeded reason', NULL, NULL, NULL, ?)",
+                UUID.randomUUID(),
+                now,
+                now,
+                a.id(),
+                a.id().toString());
+        var sessions = count("SELECT count(*) FROM identity.sessions WHERE user_id = ?", a.id());
+        var later = Totp.code(enabled.secret(), Totp.stepAt(Instant.now()) + 1);
+
+        second(ticket, later, "10.6.6.6")
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
+
+        assertThat(count("SELECT count(*) FROM identity.sessions WHERE user_id = ?", a.id()))
+                .isEqualTo(sessions);
+    }
+
+    @Test
     void login_recoveryCode_worksOnceAndIsMarkedUsed() throws Exception {
         var a = account("MEMBER");
         var enabled = enable(a);

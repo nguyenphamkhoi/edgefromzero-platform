@@ -276,6 +276,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{id}/mute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["mute"];
+        delete: operations["unmute"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{id}/ban": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ban"];
+        delete: operations["unban"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -404,13 +436,13 @@ export interface components {
             claims?: {
                 [key: string]: unknown;
             };
-            id?: string;
-            /** Format: url */
-            issuer?: string;
             /** Format: date-time */
             notBefore?: string;
             audience?: string[];
+            id?: string;
             subject?: string;
+            /** Format: url */
+            issuer?: string;
         };
         ChangePasswordRequest: {
             currentPassword: string;
@@ -489,6 +521,23 @@ export interface components {
         ConfirmEmailChangeRequest: {
             token: string;
         };
+        SanctionRequest: {
+            reason: string;
+            /** Format: date-time */
+            until?: string;
+        };
+        SanctionView: {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            kind?: "BAN" | "MUTE";
+            reason?: string;
+            /** Format: date-time */
+            until?: string;
+            issuedBy?: string;
+            /** Format: date-time */
+            issuedAt?: string;
+        };
         UpdateProfileRequest: {
             displayName?: string;
             handle?: string;
@@ -527,6 +576,7 @@ export interface components {
             /** Format: int32 */
             trustLevel?: number;
             roles?: string[];
+            sanctions?: components["schemas"]["SanctionView"][];
         };
         TotpStatusResponse: {
             enabled?: boolean;
@@ -986,6 +1036,106 @@ export interface operations {
                 "application/json": components["schemas"]["ConfirmEmailChangeRequest"];
             };
         };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mute: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SanctionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SanctionView"];
+                };
+            };
+        };
+    };
+    unmute: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ban: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SanctionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SanctionView"];
+                };
+            };
+        };
+    };
+    unban: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description No Content */
             204: {

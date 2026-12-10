@@ -2,6 +2,7 @@ package com.edgefromzero.identity.session.application;
 
 import com.edgefromzero.common.event.AuditEntry;
 import com.edgefromzero.common.event.AuditRecorder;
+import com.edgefromzero.identity.sanction.application.ActiveBans;
 import com.edgefromzero.identity.session.domain.RefreshTokenSecret;
 import java.time.Clock;
 import java.time.Duration;
@@ -40,7 +41,7 @@ public class RefreshSession {
         }
     }
 
-    /** Missing, unknown, expired, raced, revoked session or deleted account: nothing changes, no cookie. */
+    /** Missing, unknown, expired, raced, revoked session, deleted or actively banned account: nothing changes, no cookie. */
     public record Invalid() implements Result {}
 
     /** A used token presented after the race window: the session is revoked. */
@@ -52,6 +53,7 @@ public class RefreshSession {
     private final AuditRecorder audit;
     private final Clock clock;
     private final Duration raceWindow;
+    private final ActiveBans bans;
 
     public RefreshSession(
             RefreshTokenStore tokens,
@@ -59,13 +61,15 @@ public class RefreshSession {
             SessionStarter starter,
             AuditRecorder audit,
             Clock clock,
-            @Value("${platform.identity.refresh-race-window:PT10S}") Duration raceWindow) {
+            @Value("${platform.identity.refresh-race-window:PT10S}") Duration raceWindow,
+            ActiveBans bans) {
         this.tokens = tokens;
         this.sessions = sessions;
         this.starter = starter;
         this.audit = audit;
         this.clock = clock;
         this.raceWindow = raceWindow;
+        this.bans = bans;
     }
 
     @Transactional
@@ -105,7 +109,7 @@ public class RefreshSession {
             return new Invalid();
         }
         var subject = sessions.findSubject(row.userId());
-        if (subject.isEmpty()) {
+        if (subject.isEmpty() || bans.isBanned(row.userId(), now)) {
             return new Invalid();
         }
         var next = RefreshTokenSecret.generate();

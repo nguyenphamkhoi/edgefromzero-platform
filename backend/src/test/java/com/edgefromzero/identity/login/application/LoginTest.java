@@ -71,6 +71,7 @@ class LoginTest {
     private final FakeSessions sessions = new FakeSessions();
     private final FakeOneTimeTokens ticketStore = new FakeOneTimeTokens();
     private final Set<UUID> totpAccounts = new HashSet<>();
+    private final Set<UUID> bannedAccounts = new HashSet<>();
     private final UUID annId = UUID.randomUUID();
     private Login login;
 
@@ -94,7 +95,8 @@ class LoginTest {
                 totpAccounts::contains,
                 new MfaTickets(ticketStore),
                 starter,
-                clock);
+                clock,
+                (id, now) -> bannedAccounts.contains(id));
         accounts.add("ann@example.com", annId, bcrypt.encode(PASSWORD));
         sessions.subjects.put(annId, new SessionStore.Subject("ann", "Ann", Set.of(Role.MEMBER), true));
     }
@@ -297,6 +299,30 @@ class LoginTest {
             assertThat(token.expiresAt()).isEqualTo(clock.instant().plus(Duration.ofMinutes(5)));
             assertThat(token.tokenHash()).isNotEqualTo(required.ticket());
         });
+    }
+
+    @Test
+    void login_activelyBannedAccountWithTheRightPassword_isTheSameAnswerAfterOneBcryptCheckAndCountsTheAttempt() {
+        bannedAccounts.add(annId);
+        var before = verifier.calls.get();
+
+        var problem = refusal(attempt(EMAIL, PASSWORD));
+
+        assertThat(verifier.calls.get() - before).isEqualTo(1);
+        assertThat(problem.errorCode()).isEqualTo(IdentityErrorCode.INVALID_CREDENTIALS);
+        assertThat(problem.getMessage()).isEqualTo("Email or password is wrong.");
+        assertThat(sessions.sessions).isEmpty();
+        assertThat(ticketStore.tokens).isEmpty();
+        assertThat(counters.counts).containsKey(AttemptKeys.loginByAccount("ann@example.com"));
+    }
+
+    @Test
+    void login_banThatWasLifted_letsTheAccountIn() {
+        bannedAccounts.add(annId);
+        refusal(attempt(EMAIL, PASSWORD));
+        bannedAccounts.remove(annId);
+
+        assertThat(success().session().accessToken()).isNotBlank();
     }
 
     @Test

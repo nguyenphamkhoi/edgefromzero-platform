@@ -117,6 +117,14 @@ _Avoid_: Block, suspension, lock
 A Sanction by a Moderator, until a date, with a reason: the Member keeps reading but cannot post in the forum.
 _Avoid_: Silence, timeout
 
+**Active sanction**:
+A Sanction that is not lifted and has not run out: no end date, or an end date in the future. It is the only source of whether a Member is banned or muted; an expired Ban needs no job.
+_Avoid_: Current ban, ban status
+
+**Lift**:
+To end a Sanction early (unban, unmute); the Sanction stays on record with the time and the account that lifted it.
+_Avoid_: Remove, delete, revoke
+
 **Session**:
 One logged-in browser or device of an Account, from login until logout, revocation or 30 days without use; a Member can
 list and end their Sessions.

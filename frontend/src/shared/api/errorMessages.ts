@@ -35,6 +35,9 @@ const messages: Record<string, string> = {
   PASSWORD_NOT_SET: 'Your account has no password yet. Use "Forgot password" to set one.',
   EMAIL_UNCHANGED: 'That is already your email address.',
   EMAIL_TAKEN: 'That email address is already in use.',
+  ALREADY_BANNED: 'This account is already banned.',
+  ALREADY_MUTED: 'This account is already muted.',
+  SANCTION_TARGET_PROTECTED: 'You cannot ban or mute this account.',
 };
 
 export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';

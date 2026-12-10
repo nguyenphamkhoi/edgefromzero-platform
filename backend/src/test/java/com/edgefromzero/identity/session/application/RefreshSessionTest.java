@@ -48,6 +48,7 @@ class RefreshSessionTest {
     private final AuditRecorder audit = mock(AuditRecorder.class);
     private final UUID userId = UUID.randomUUID();
     private final UUID sessionId = UUID.randomUUID();
+    private final Set<UUID> bannedAccounts = new java.util.HashSet<>();
     private RefreshSession refresh;
 
     @BeforeEach
@@ -60,7 +61,8 @@ class RefreshSessionTest {
         var issuer = new AccessTokenIssuer(
                 new NimbusJwtEncoder(source), keys, clock, "https://beta.example.test", Duration.ofMinutes(15));
         var starter = new SessionStarter(store, issuer, clock);
-        refresh = new RefreshSession(store, store, starter, audit, clock, Duration.ofSeconds(10));
+        refresh = new RefreshSession(
+                store, store, starter, audit, clock, Duration.ofSeconds(10), (id, now) -> bannedAccounts.contains(id));
         store.subjects.put(userId, new SessionStore.Subject("ann", "Ann", Set.of(Role.MEMBER), true));
         store.sessions.put(sessionId, new Session(userId, null, true));
     }
@@ -184,6 +186,26 @@ class RefreshSessionTest {
         assertThat(call(raw)).isInstanceOf(RefreshSession.Invalid.class);
 
         assertThat(store.tokens.get(RefreshTokenSecret.hash(raw)).usedAt()).isNull();
+    }
+
+    @Test
+    void refresh_activelyBannedAccount_isInvalidAndTheTokenStaysUnused() {
+        var raw = liveToken();
+        bannedAccounts.add(userId);
+
+        assertThat(call(raw)).isInstanceOf(RefreshSession.Invalid.class);
+
+        assertThat(store.tokens.get(RefreshTokenSecret.hash(raw)).usedAt()).isNull();
+    }
+
+    @Test
+    void refresh_banThatWasLifted_rotatesAgain() {
+        var raw = liveToken();
+        bannedAccounts.add(userId);
+        call(raw);
+        bannedAccounts.clear();
+
+        assertThat(call(raw)).isInstanceOf(RefreshSession.Rotated.class);
     }
 
     private record Session(UUID userId, Instant revokedAt, boolean mfaPassed, String ip) {

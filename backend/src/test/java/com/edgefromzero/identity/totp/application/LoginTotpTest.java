@@ -57,6 +57,7 @@ class LoginTotpTest {
     private final UUID ann = UUID.randomUUID();
     private byte[] secret;
     private List<String> recoveryCodes;
+    private final Set<UUID> banned = new java.util.HashSet<>();
     private MfaTickets tickets;
     private LoginTotp loginTotp;
 
@@ -74,7 +75,7 @@ class LoginTotpTest {
         var attempts = new TotpAttempts(counters, counters);
         var checker = new CodeChecker(store, cipher, bcrypt::matches);
         tickets = new MfaTickets(ticketStore);
-        loginTotp = new LoginTotp(ticketStore, attempts, checker, starter, clock);
+        loginTotp = new LoginTotp(ticketStore, attempts, checker, starter, clock, (id, now) -> banned.contains(id));
 
         store.addMember(ann, "ann", false);
         var twoFactor = new TwoFactor(
@@ -114,6 +115,27 @@ class LoginTotpTest {
         assertThat(claims.getSubject()).isEqualTo(ann.toString());
         assertThat(claims.getBooleanClaim("mfa")).isTrue();
         assertThat(sessionMfa).containsExactly(true);
+    }
+
+    @Test
+    void login_bannedAccountWithAValidCode_isRefusedAsInvalidCredentialsAndStartsNoSession() {
+        var ticket = tickets.issue(ann, clock.instant());
+        banned.add(ann);
+
+        var refused = refusal(() -> loginTotp.login(ticket, code(), "UA", "ip"));
+
+        assertThat(refused.errorCode()).isEqualTo(IdentityErrorCode.INVALID_CREDENTIALS);
+        assertThat(sessionMfa).isEmpty();
+    }
+
+    @Test
+    void login_bannedAccountWithAWrongCode_givesTheSameAnswerAsAnyoneElse() {
+        var ticket = tickets.issue(ann, clock.instant());
+        banned.add(ann);
+
+        var refused = refusal(() -> loginTotp.login(ticket, "000000", "UA", "ip"));
+
+        assertThat(refused.errorCode()).isEqualTo(IdentityErrorCode.LOGIN_MFA_CODE_INVALID);
     }
 
     @Test
