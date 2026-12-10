@@ -8,5 +8,7 @@ type Always<T, Empty extends keyof T> = Required<Omit<T, Empty>> & Pick<T, Empty
 
 export type MySession = Always<Schemas['MySession'], 'ip'>;
 
+export type LinkedLogin = Required<Schemas['LinkedLoginResponse']>;
+
 export type ChangePasswordRequest = Schemas['ChangePasswordRequest'];
 export type EmailChangeRequest = Schemas['EmailChangeRequest'];

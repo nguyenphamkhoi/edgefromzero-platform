@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity (+ frontend) |
-| Status | Planned |
+| Status | Done |
 | Depends on | IDN-03, IDN-09 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-08 |
 
@@ -56,7 +56,7 @@ a verified equal email or creates a new one; staff still pass TOTP.
 
 ## 4. Data and events
 
-Migration `V202612070320__identity_oauth_links.sql` (DATABASE §4): `oauth_links` (S): `user_id` fk, `provider` check
+Migration `V202612101710__identity_oauth_links.sql` (DATABASE §4): `oauth_links` (S): `user_id` fk, `provider` check
 `google`/`github`/`fake`, `subject VARCHAR(255)`, `email_at_link VARCHAR(254)`; `oauth_links_provider_subject_uq`;
 `oauth_links_user_idx`. Events: `identity.user.registered` (new account), `identity.audit.recorded`.
 
@@ -74,3 +74,34 @@ otherwise refresh then home. `account` chunk: "Linked logins" section on the sec
 
 ## 7. Result
 
+- Backend (`identity/oauth/{api,application,domain,infrastructure}`): `spring-boot-starter-oauth2-client` (ARCHITECTURE §2
+  names it) configured through a customizer that `SecurityConfig` applies when the identity module supplies it. Registrations
+  exist only for a provider whose id is set (`ConfiguredRegistrations`); the authorization request lives in a signed,
+  short-lived `HttpOnly` cookie (`CookieAuthorizationRequestRepository`); `OAuthLoginHandlers` ends the callback; GitHub's
+  verified primary email comes from `/user/emails` (`GithubUserService`); `OAuthAccountLinker` (known subject, then
+  verified email, then new account; retried on a lost unique-constraint race) and `OAuthSignIn` (ban check through
+  `ActiveBans`, then MFA ticket or `SessionStarter`); `OAuthLinks` (list, unlink with `409 PASSWORD_REQUIRED`); the fake
+  provider (`FakeProvider`, `FakeProviderController`) refuses to start unless `APP_PUBLIC_URL` is `http://localhost…`.
+- Migration `V202612101710__identity_oauth_links.sql`; events `identity.user.registered` (new account) and audit
+  `user.oauth-linked` / `user.oauth-unlinked`; ARCHITECTURE §6.4, DATABASE, GLOSSARY, LOCAL_DEVELOPMENT, W8 and W9 updated;
+  `deploy/prod/.env.example` keeps `OAUTH_GOOGLE_*` / `OAUTH_GITHUB_*` (`check-env-example.sh` green).
+- Frontend: `OAuthButtons` (on `/login` and `/register`, hidden while loading, on error and with no provider),
+  `OAuthCompletePage` at `/auth/complete` (fragment `#mfaTicket` into `useMfaTicketStore` then `/login/totp`, `?error`
+  message, otherwise refresh then home), `LinkedLogins` on the security page (list, unlink, `PASSWORD_REQUIRED` with a link
+  to the forgot-password page); `OAUTH_FAILED` and `PASSWORD_REQUIRED` messages; `api.ts` regenerated.
+- Tests: unit (`HandleSuggestionTest`, `ConfiguredRegistrationsTest`, `CookieAuthorizationRequestRepositoryTest`,
+  `FakeProviderTest`, `GithubEmailsTest`, `ProviderProfilesTest`); integration through the fake provider and the full
+  redirect chain (`OAuthLoginIT`: new account, link by verified email, pending account, unverified email never links,
+  known subject, handle clash, TOTP ticket without a session, actively banned refused with no session or ticket, expired
+  ban allowed, deleted refused, no cookie, tampered state, provider error, replayed code, parallel first logins; providers
+  list, start, unlink five cases including another member's provider as `404`), `OAuthGoogleIT` (providers list and start with a Google id),
+  `OAuthDisabledIT` (fake endpoints `404` when off); Vitest `OAuthButtons`, `OAuthCompletePage`, `LinkedLogins`.
+- Deviations: (1) The fake provider's user-info endpoint accepts `POST` with the token in the form body (client setting
+  `AuthenticationMethod.FORM`): Spring sends a Bearer header otherwise, and the application's own JWT filter rejects an
+  opaque Bearer token with `401` even on a public path. (2) The MFA ticket goes through `/auth/complete#mfaTicket=…` as the
+  spec says; the SPA moves it into `useMfaTicketStore` and replaces the URL, so it is not kept in the history. (3) Controller
+  methods are named `providers` and `listLinks`: a generic `list` renames the audit log's generated operation id.
+- Follow-ups: the orchestrator adds `oauthLinks` (`provider`, `linkedAt`, `emailAtLink`) to IDN-12's `AccountData` export
+  section once both features are merged (not touched here); IDN-13 deletes `oauth_links` rows with the account; the
+  provider buttons ignore `?next=` (a login through a provider always lands on the home page).
+- Verified 2026-12-10 on the work machine: `(cd backend && ./mvnw -B clean verify -Dit.requireDocker=true -Dmodule=identity)` green (522 unit tests, 145 integration tests) and `-Dmodule=app` green (36 + 10); spotless check clean; `check-env-example.sh` green; frontend `format:check`, `lint`, `typecheck`, `test` (166) and `build` (bundle check) green.

@@ -91,12 +91,24 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `platform.identity.exports-cron` | `0 * * * * *` | Property in `application.yml`: every-minute job `identity.exports` that builds requested data exports; `-` switches it off (tests). The ZIP is built into a temp file in the JVM temp directory, then stored under `private/identity/exports/` |
 | `PLATFORM_EVENTS_RELAY_INTERVAL` | `1000` | Milliseconds between two outbox relay rounds; `0` switches them off |
 | `PLATFORM_EVENTS_CLEANUP_CRON` | `0 30 3 * * *` | Daily event clean-up; `-` switches it off |
+| `OAUTH_FAKE_ENABLED` | `false` | `true` turns on the local fake OAuth provider (IDN-08, `platform.oauth.fake.enabled`): "Continue with Fake" on `/login` and `/register`, three test identities (`alice@fake.test`, `bob@fake.test` verified, `eve@fake.test` not verified, which is refused). The app refuses to start with it unless `APP_PUBLIC_URL` starts with `http://localhost`; never set it in production |
+| `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_CLIENT_SECRET` | empty | Google OAuth client (W8); the Google button appears only when the id is set. Redirect URI `APP_PUBLIC_URL/api/v1/auth/oauth/google/callback` |
+| `OAUTH_GITHUB_CLIENT_ID`, `OAUTH_GITHUB_CLIENT_SECRET` | empty | GitHub OAuth app (W9); same rule. Redirect URI `APP_PUBLIC_URL/api/v1/auth/oauth/github/callback` |
 
 `backend/.local/` is ignored by git. The development signing key `dev-1` is generated on first start into
 `backend/.local/keys/` (local profile only; any other profile stops the start when the file is missing). The first
 Administrator comes from `BOOTSTRAP_ADMIN_EMAIL` (see the table): at the start, while no Administrator exists, the app
 creates the account `efz_admin` (or adds ADMIN to the live account with that address) and emails an invitation link;
 Mailpit shows it locally.
+
+## Logging in with the fake provider
+
+Start the app with `OAUTH_FAKE_ENABLED=true ./mvnw spring-boot:run` (from `backend/`) and the Vite server (`corepack pnpm dev`),
+open `http://localhost:5183/login` and press "Continue with Fake": the app's own page lists the test identities; picking
+one returns to `/auth/complete` and logs in. A first visit creates a Member account (handle from the address, no password);
+an account that already has the identity's address is linked instead. The identity `eve@fake.test` has an unverified
+address: it is refused, like any provider address that is not verified. The same flow runs in the integration tests
+(`OAuthLoginIT`), with the real HTTP calls between the app and its fake provider on the test server's port.
 
 ## Production stack locally
 
@@ -143,7 +155,7 @@ $P down
 ```
 
 On Windows with Git Bash, set `MSYS_NO_PATHCONV=1` before these commands: otherwise Git Bash rewrites container paths such as
-`/srv/web` or `/keys` into `C:/...`. `curl -k https://localhost/api/v1/public/auth/providers` answers `404` until IDN-08; any
+`/srv/web` or `/keys` into `C:/...`. `curl -k https://localhost/api/v1/public/auth/providers` answers `200 []` (no provider configured); any
 other `/api/v1/public/...` URL (for example `/api/v1/public/members/nobody`) shows that Caddy reaches the app.
 
 Image commands: `docker run --rm <image> deploy-files | tar -t` lists the deploy files; `generate-signing-key <kid>

@@ -1,3 +1,4 @@
+import { OAuthCompletePage } from '../../features/auth/pages/OAuthCompletePage';
 import { ConfirmEmailChangePage } from '../../features/auth/pages/ConfirmEmailChangePage';
 import { ForgotPasswordPage } from '../../features/auth/pages/ForgotPasswordPage';
 import { LoginPage } from '../../features/auth/pages/LoginPage';
@@ -20,7 +21,8 @@ export default function AuthGroup({
     | 'forgot-password'
     | 'reset-password'
     | 'accept-invitation'
-    | 'confirm-email-change';
+    | 'confirm-email-change'
+    | 'oauth-complete';
 }) {
   switch (page) {
     case 'login':
@@ -41,5 +43,7 @@ export default function AuthGroup({
       return <AcceptInvitationPage />;
     case 'confirm-email-change':
       return <ConfirmEmailChangePage />;
+    case 'oauth-complete':
+      return <OAuthCompletePage />;
   }
 }

@@ -99,9 +99,8 @@ Slices A (identity), B1 (notification), B2 (content, forum, journal) and C (fron
   `ExportSection.test.tsx`, `ExportDownloadPage.test.tsx`, `api.test.ts`.
 - Deviations: (1) The identity section holds account fields, roles, whether a password is set, whether TOTP is on
   (`totpEnabled`: a confirmed row in `totp_factors`, IDN-09), the sanctions (`sanctions`: kind, reason, issued, until,
-  lifted; IDN-16), sessions (IP, device) and the export requests; **OAuth links are not in it yet**: `oauth_links` does
-  not exist (IDN-08 builds it). Hand-over: IDN-08 adds its part to `AccountData` and `JdbcAccountDataReader`
-  (`oauthLinks`) and a line to `IdentityDataExporterTest` and `DataExportIT`, or IDN-13 does it before the close.
+  lifted; IDN-16), sessions (IP, device), the OAuth links (`oauthLinks`: provider, address at link, link date; added in the IDN-08
+  integration, with a line in `IdentityDataExporterTest` and `DataExportIT`) and the export requests.
   (2) The 24-hour rule counts every row except `FAILED` (by
   `created_at`), not only `REQUESTED`/`READY`, so a downloaded (hence `EXPIRED`) export still blocks a new one for the day.
   (3) A download marks the export `EXPIRED` at once (`expires_at` = the download time) and the `identity.token-cleanup`

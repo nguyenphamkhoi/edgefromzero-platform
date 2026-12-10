@@ -388,6 +388,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/auth/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["providers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/totp": {
         parameters: {
             query?: never;
@@ -415,6 +431,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["logoutEverywhere"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/oauth-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -500,6 +532,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/oauth-links/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["unlink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{id}/totp": {
         parameters: {
             query?: never;
@@ -549,12 +597,12 @@ export interface components {
                 [key: string]: unknown;
             };
             id?: string;
-            subject?: string;
-            audience?: string[];
-            /** Format: date-time */
-            notBefore?: string;
             /** Format: url */
             issuer?: string;
+            /** Format: date-time */
+            notBefore?: string;
+            audience?: string[];
+            subject?: string;
         };
         ChangePasswordRequest: {
             currentPassword: string;
@@ -699,6 +747,10 @@ export interface components {
             roles?: string[];
             sanctions?: components["schemas"]["SanctionView"][];
         };
+        ProviderResponse: {
+            id?: string;
+            name?: string;
+        };
         TotpStatusResponse: {
             enabled?: boolean;
             /** Format: date-time */
@@ -716,6 +768,11 @@ export interface components {
             /** Format: date-time */
             lastUsedAt?: string;
             current?: boolean;
+        };
+        LinkedLoginResponse: {
+            provider?: string;
+            /** Format: date-time */
+            linkedAt?: string;
         };
         ExportResponse: {
             /** Format: uuid */
@@ -1512,6 +1569,26 @@ export interface operations {
             };
         };
     };
+    providers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ProviderResponse"][];
+                };
+            };
+        };
+    };
     status: {
         parameters: {
             query: {
@@ -1597,6 +1674,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listLinks: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LinkedLoginResponse"][];
+                };
             };
         };
     };
@@ -1708,6 +1807,28 @@ export interface operations {
             header?: never;
             path: {
                 id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unlink: {
+        parameters: {
+            query: {
+                jwt: components["schemas"]["Jwt"];
+            };
+            header?: never;
+            path: {
+                provider: string;
             };
             cookie?: never;
         };

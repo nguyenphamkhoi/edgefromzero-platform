@@ -75,7 +75,7 @@ Built on branch `feat/ADM-01-user-management` (slices A, C1, C2).
   Bad `q` (1 character), `role`, `status`, `sanction`, `page` or `size` answer `400 VALIDATION_FAILED`.
 - Detail: sessions through `ManageSessions.list` (live ones, the IP shown to Administrators only), TOTP state through
   `TotpStore.isEnabled`, the sanction history (active and past, newest first, at most 50) through the store; `oauthLinks`
-  is in the response and the UI and is an empty list until IDN-08 lands.
+  is in the response and the UI; filled from `identity.oauth_links` (`UserAdminStore.oauthLinksOf`) in the IDN-08 integration.
 - Actions: resend verification (`409 ALREADY_VERIFIED` when `email_verified_at` is set; no hourly limit; reuses
   `VerificationReissuer`, audit `user.verification-resent`); reset TOTP (`TotpStore.delete` plus
   `RefreshTokenStore.revokeAllSessions`, `409 TOTP_NOT_ENABLED`, audit `user.totp-reset`); revoke sessions (audit
@@ -93,5 +93,6 @@ Built on branch `feat/ADM-01-user-management` (slices A, C1, C2).
 - Deviations: (1) `errorMessages.ts` had no `LAST_ADMINISTRATOR` or `ALREADY_VERIFIED`; both added. (2) The resend uses
   `email_verified_at IS NULL` as "unverified" (not the status), so a `DELETION_SCHEDULED` account without a verified address
   can be re-sent too. (3) Reset TOTP on the Administrator's own account is allowed (it ends their own sessions).
-- Follow-ups: fill `oauthLinks` from `identity.oauth_links` after IDN-08 (`SearchUsers.detail`, a new store method); IDN-13
+- Follow-ups: `oauthLinks` is filled from `identity.oauth_links` (closed in the IDN-08 integration, tested in
+  `UserAdminIT`); IDN-13
   adds `sanctions` and `totpEnabled` to the data export, not touched here.

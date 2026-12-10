@@ -29,6 +29,7 @@ export const routes: RouteObject[] = [
           { path: 'forgot-password', element: lazyGroup(<AuthGroup page="forgot-password" />) },
           { path: 'reset-password', element: lazyGroup(<AuthGroup page="reset-password" />) },
           { path: 'accept-invitation', element: lazyGroup(<AuthGroup page="accept-invitation" />) },
+          { path: 'auth/complete', element: lazyGroup(<AuthGroup page="oauth-complete" />) },
           { path: 'confirm-email-change', element: lazyGroup(<AuthGroup page="confirm-email-change" />) },
           // The emailed export link: the token authorises it, so it sits outside RequireAuth (IDN-12).
           { path: 'account/export', element: lazyGroup(<AccountGroup page="export" />) },

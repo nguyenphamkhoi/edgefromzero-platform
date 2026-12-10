@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
 import { forgetSession } from '../../shared/auth/logout';
-import type { ChangePasswordRequest, EmailChangeRequest, MySession } from './types';
+import type { ChangePasswordRequest, EmailChangeRequest, LinkedLogin, MySession } from './types';
 
 export const accountKeys = {
   all: ['account'] as const,
@@ -9,6 +9,7 @@ export const accountKeys = {
   sessions: () => [...accountKeys.all, 'sessions'] as const,
   changePassword: () => [...accountKeys.all, 'change-password'] as const,
   changeEmail: () => [...accountKeys.all, 'change-email'] as const,
+  oauthLinks: () => [...accountKeys.all, 'oauth-links'] as const,
 };
 
 /**
@@ -77,5 +78,24 @@ export function useRequestEmailChange() {
     mutationFn: async (request: EmailChangeRequest): Promise<void> => {
       await apiClient.post('/api/v1/me/email-change', request);
     },
+  });
+}
+
+/** `GET /api/v1/me/oauth-links`: the providers linked to this account. */
+export function useOAuthLinks() {
+  return useQuery({
+    queryKey: accountKeys.oauthLinks(),
+    queryFn: async (): Promise<LinkedLogin[]> => (await apiClient.get<LinkedLogin[]>('/api/v1/me/oauth-links')).data,
+  });
+}
+
+/** `DELETE /api/v1/me/oauth-links/{provider}` answers 204; `409 PASSWORD_REQUIRED` when the account has no password. */
+export function useUnlinkOAuth() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (provider: string): Promise<void> => {
+      await apiClient.delete(`/api/v1/me/oauth-links/${encodeURIComponent(provider)}`);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: accountKeys.oauthLinks() }),
   });
 }

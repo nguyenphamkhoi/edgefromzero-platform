@@ -15,6 +15,7 @@ public record AccountData(
         boolean totpEnabled,
         List<Sanction> sanctions,
         List<Session> sessions,
+        List<OauthLink> oauthLinks,
         List<ExportRequest> dataExports) {
 
     public record Account(
@@ -34,6 +35,9 @@ public record AccountData(
 
     public record Session(
             UUID id, Instant createdAt, Instant lastUsedAt, Instant revokedAt, String ip, String userAgent) {}
+
+    /** A sign-in provider linked to the account; `emailAtLink` is the address the provider verified then. */
+    public record OauthLink(String provider, String emailAtLink, Instant linkedAt) {}
 
     /** A ban or mute the account received; `until` is null for a permanent ban, `liftedAt` null while it stands. */
     public record Sanction(String kind, String reason, Instant issuedAt, Instant until, Instant liftedAt) {}

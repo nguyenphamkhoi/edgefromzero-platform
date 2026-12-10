@@ -8,6 +8,7 @@ import { TotpSection } from '../../totp/components/TotpSection';
 import { useLogoutEverywhere } from '../api';
 import { ChangeEmailForm } from '../components/ChangeEmailForm';
 import { ChangePasswordForm } from '../components/ChangePasswordForm';
+import { LinkedLogins } from '../components/LinkedLogins';
 import { SessionsList } from '../components/SessionsList';
 
 export function SecurityPage() {
@@ -31,6 +32,7 @@ export function SecurityPage() {
       <TotpSection />
       <ChangePasswordForm />
       <ChangeEmailForm />
+      <LinkedLogins />
       <SessionsList />
       <Typography.Title level={4}>Log out everywhere</Typography.Title>
       <Typography.Paragraph>

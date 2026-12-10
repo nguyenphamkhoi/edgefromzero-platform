@@ -30,7 +30,9 @@ class IdentityDataExporterTest {
                 null,
                 null);
         var sanction = new AccountData.Sanction("MUTE", "spam", Instant.EPOCH, Instant.EPOCH.plusSeconds(60), null);
-        return new AccountData(account, List.of("MEMBER"), true, true, List.of(sanction), List.of(), List.of());
+        var link = new AccountData.OauthLink("github", "ada@example.test", Instant.EPOCH);
+        return new AccountData(
+                account, List.of("MEMBER"), true, true, List.of(sanction), List.of(), List.of(link), List.of());
     }
 
     @Test
@@ -47,6 +49,9 @@ class IdentityDataExporterTest {
         assertThat(((AccountData) part.data()).sanctions())
                 .extracting(AccountData.Sanction::kind)
                 .containsExactly("MUTE");
+        assertThat(((AccountData) part.data()).oauthLinks())
+                .extracting(AccountData.OauthLink::provider, AccountData.OauthLink::emailAtLink)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("github", "ada@example.test"));
         assertThat(part.files())
                 .singleElement()
                 .satisfies(k -> assertThat(k.value()).isEqualTo("public/identity/avatars/2026/a1.png"));

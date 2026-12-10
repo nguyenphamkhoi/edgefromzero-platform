@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
 import { useAuthStore } from '../../shared/auth/authStore';
 import type {
@@ -8,6 +8,7 @@ import type {
   LoginRequest,
   LoginResponse,
   LoginTotpRequest,
+  OAuthProvider,
   RegisterRequest,
   ResendVerificationRequest,
   ResetPasswordRequest,
@@ -25,6 +26,7 @@ export const authKeys = {
   resetPassword: () => [...authKeys.all, 'reset-password'] as const,
   acceptInvitation: () => [...authKeys.all, 'accept-invitation'] as const,
   confirmEmailChange: () => [...authKeys.all, 'confirm-email-change'] as const,
+  providers: () => [...authKeys.all, 'providers'] as const,
 };
 
 /**
@@ -123,5 +125,15 @@ export function useConfirmEmailChange() {
     mutationFn: async (request: ConfirmEmailChangeRequest): Promise<void> => {
       await apiClient.post('/api/v1/auth/email-change/confirm', request);
     },
+  });
+}
+
+/** `GET /api/v1/public/auth/providers`: the sign-in providers the server has configured (none when empty). */
+export function useOAuthProviders() {
+  return useQuery({
+    queryKey: authKeys.providers(),
+    queryFn: async (): Promise<OAuthProvider[]> =>
+      (await apiClient.get<OAuthProvider[]>('/api/v1/public/auth/providers')).data,
+    staleTime: 5 * 60 * 1000,
   });
 }

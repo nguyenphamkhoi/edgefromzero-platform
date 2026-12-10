@@ -43,7 +43,7 @@ without them (fakes, skipped deploy job, local checks).
 | 17 | IDN-06 Forgot and reset password (+ bootstrap Administrator) | [IDN-06](IDN-06-forgot-and-reset-password.md) | IDN-04, IDN-10, NTF-03 | `feat/phase-1/build` | Done |
 | 18 | IDN-07 Change password and email | [IDN-07](IDN-07-change-password-and-email.md) | IDN-04, NTF-03 | `feat/phase-1/build` | Done |
 | 19 | IDN-09 Two-factor (TOTP) | [IDN-09](IDN-09-two-factor-totp.md) | IDN-03, IDN-10 | `feat/phase-1/build` | Done |
-| 20 | IDN-08 OAuth login (Google, GitHub) | [IDN-08](IDN-08-oauth-login.md) | IDN-03, IDN-09 | `feat/phase-1/build` | Planned |
+| 20 | IDN-08 OAuth login (Google, GitHub) | [IDN-08](IDN-08-oauth-login.md) | IDN-03, IDN-09 | `feat/phase-1/build` | Done |
 | 21 | IDN-14 Sessions | [IDN-14](IDN-14-sessions.md) | IDN-04 | `feat/phase-1/build` | Done |
 | 22 | OPS-06 File storage and images | [OPS-06](OPS-06-file-storage-and-images.md) | OPS-01 | `feat/phase-1/build` | Done |
 | 23 | IDN-11 Profile | [IDN-11](IDN-11-profile.md) | IDN-03, OPS-06 | `feat/phase-1/build` | Done |
@@ -387,9 +387,9 @@ slice, in this order:
 - IDN-14 hand-over to ADM-01: `/api/v1/me/sessions` acts on the token's subject only; the admin view of a member's
   sessions needs its own endpoint reusing `ManageSessions.revoke` and `MySessionStore` behind an admin permission.
   Controllers avoid generic method names (`list`, `revoke`): springdoc renames clashing operation ids (`list_1`).
-- IDN-08 must call `ActiveBans.isBanned` before starting a session from the OAuth callback (IDN-16 deviation 5), and
-  add `oauthLinks` to IDN-12's `AccountData` / `JdbcAccountDataReader` (`sanctions` and `totpEnabled` are in since
-  IDN-12's integration); ADM-01 fills its detail's `oauthLinks` (empty list until then) from `identity.oauth_links`.
+- IDN-13 integration (after IDN-08): the OAuth callback (`OAuthSignIn`) calls IDN-13's cancel-on-login method, the
+  deletion job deletes `identity.oauth_links` rows, and the spec's OAuth-path tests (cancel by OAuth login through the
+  fake provider, OAuth-only account with a fresh and a stale session).
 
 ### Log
 
@@ -514,3 +514,9 @@ slice, in this order:
   revoke a member's sessions, all `USER_MANAGE`), users list and detail pages with the role, ban, mute and confirm
   dialogs; no migration; `oauthLinks` empty until IDN-08 lands. Squash-merged after IDN-12 (ARCHITECTURE §6.4 audit row
   joined, `api.ts` regenerated); identity 549 unit + 135 ITs, spotless, 183 Vitest, build green.
+- IDN-08 `Done`: the earlier worker's parked work finished in its worktree (`spring-boot-starter-oauth2-client`, named
+  in ARCHITECTURE §2; migration `V202612101710` `oauth_links`; fake provider locally, W8/W9 for the real client ids;
+  ban refused at the callback, TOTP accounts sent to `/login/totp` with an MFA ticket; userinfo by `FORM` because the JWT
+  filter rejects an opaque bearer token). Squash-merged after ADM-01 (ARCHITECTURE and committed markers in DATABASE
+  resolved, `api.ts` regenerated) with the hand-overs closed: `oauthLinks` in the export and in the admin detail;
+  identity 576 unit + 168 ITs, app 36 + 10, spotless, env check, 195 Vitest, build green.

@@ -8,6 +8,7 @@ import { useAuthStore } from '../../../shared/auth/authStore';
 import { zodResolver } from '../../../shared/forms/zodResolver';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
 import { useLogin } from '../api';
+import { OAuthButtons } from '../components/OAuthButtons';
 import { useMfaTicketStore } from '../mfaTicketStore';
 import { safeNext } from '../safeNext';
 import { loginSchema, type LoginFormData, type LoginFormValues } from '../schemas';
@@ -112,6 +113,7 @@ export function LoginPage() {
           Log in
         </Button>
       </Form>
+      <OAuthButtons />
       <Typography.Paragraph style={{ marginTop: 16 }}>
         No account yet? <Link to="/register">Register</Link>
         <br />

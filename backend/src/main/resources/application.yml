@@ -125,3 +125,14 @@ platform:
     active-kid: ${JWT_ACTIVE_KID:dev-1}
     # true only in the local profile: a missing key file of the active kid is generated instead of stopping the start.
     generate-missing-key: false
+  # OAuth login (IDN-08, ADR 0007): a provider is on when its client id is set; the fake provider is for local use only
+  # (the app refuses to start with it unless APP_PUBLIC_URL starts with http://localhost).
+  oauth:
+    google:
+      client-id: ${OAUTH_GOOGLE_CLIENT_ID:}
+      client-secret: ${OAUTH_GOOGLE_CLIENT_SECRET:}
+    github:
+      client-id: ${OAUTH_GITHUB_CLIENT_ID:}
+      client-secret: ${OAUTH_GITHUB_CLIENT_SECRET:}
+    fake:
+      enabled: ${OAUTH_FAKE_ENABLED:false}

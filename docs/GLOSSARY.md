@@ -139,6 +139,10 @@ _Avoid_: Replay, token theft
 A Google or GitHub identity attached to an Account, so the Member can log in through that provider.
 _Avoid_: Social login, OAuth account, connection
 
+**Fake provider**:
+The local stand-in for Google and GitHub, served by the application itself, that lets a developer or a test pick one of three test identities; it exists only with `OAUTH_FAKE_ENABLED=true` and only on a localhost URL.
+_Avoid_: Mock login, test login
+
 **Signing key**:
 The RSA key pair with which Identity signs Access tokens, named by a key id (kid); `ACTIVE` signs, `RETIRING` (a rotated
 key) is still accepted until its last token expired, `RETIRED` is gone. Its public half is published as a JWKS.

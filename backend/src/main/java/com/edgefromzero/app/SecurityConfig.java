@@ -4,12 +4,14 @@ import com.edgefromzero.common.error.CommonErrorCode;
 import com.edgefromzero.common.error.ProblemResponseWriter;
 import com.edgefromzero.common.web.MfaRequiredFilter;
 import com.edgefromzero.common.web.RateLimitFilter;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.oauth2.client.OAuth2LoginConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
@@ -27,7 +29,11 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(
-            HttpSecurity http, ProblemResponseWriter problems, RateLimitFilter rateLimit) throws Exception {
+            HttpSecurity http,
+            ProblemResponseWriter problems,
+            RateLimitFilter rateLimit,
+            ObjectProvider<Customizer<OAuth2LoginConfigurer<HttpSecurity>>> oauthLogin)
+            throws Exception {
         AuthenticationEntryPoint entryPoint = (request, response, exception) ->
                 problems.write(response, CommonErrorCode.UNAUTHENTICATED, "Authentication is required.");
         AccessDeniedHandler accessDenied = (request, response, exception) ->
@@ -51,6 +57,11 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDenied))
                 .exceptionHandling(handling ->
                         handling.authenticationEntryPoint(entryPoint).accessDeniedHandler(accessDenied));
+        // IDN-08: login with an outside provider, supplied by the identity module.
+        var oauthLoginCustomizer = oauthLogin.getIfAvailable();
+        if (oauthLoginCustomizer != null) {
+            http.oauth2Login(oauthLoginCustomizer);
+        }
         return http.build();
     }
 }

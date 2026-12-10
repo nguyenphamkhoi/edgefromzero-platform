@@ -23,6 +23,9 @@ public interface UserAdminStore {
 
     long count(UserFilter filter, Instant now);
 
+    /** The sign-in providers linked to the account, oldest link first. */
+    List<OauthLinkInfo> oauthLinksOf(UUID id);
+
     /** Every sanction of the account, newest first, at most {@code limit}. */
     List<SanctionEntry> sanctionsOf(UUID id, Instant now, int limit);
 }

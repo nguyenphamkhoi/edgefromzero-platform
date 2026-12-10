@@ -97,6 +97,19 @@ class UserAdminIT extends PostgresTestBase {
         return new Account(id, handle, email);
     }
 
+    private void link(Account target, String provider, Instant at) {
+        jdbc.update(
+                "INSERT INTO identity.oauth_links (id, created_at, updated_at, created_by, updated_by, user_id,"
+                        + " provider, subject, email_at_link) VALUES (?, ?, ?, 'test', 'test', ?, ?, ?, ?)",
+                UUID.randomUUID(),
+                Timestamp.from(at),
+                Timestamp.from(at),
+                target.id(),
+                provider,
+                "subject-" + UUID.randomUUID(),
+                target.email());
+    }
+
     private void sanction(Account target, String kind, Instant until, Instant liftedAt) {
         var now = Timestamp.from(clock.instant());
         jdbc.update(
@@ -284,6 +297,9 @@ class UserAdminIT extends PostgresTestBase {
                 new byte[] {1, 2, 3},
                 Timestamp.from(now),
                 Timestamp.from(now));
+        link(target, "github", now.minus(Duration.ofDays(3)));
+        link(target, "google", now.minus(Duration.ofDays(1)));
+        link(account("oth", "Other", "ACTIVE", true, Role.MEMBER), "github", now);
 
         send(get(BASE + "/" + target.id()), adminToken())
                 .andExpect(status().isOk())
@@ -296,7 +312,10 @@ class UserAdminIT extends PostgresTestBase {
                 .andExpect(jsonPath("$.emailVerifiedAt").exists())
                 .andExpect(jsonPath("$.sessions.length()").value(2))
                 .andExpect(jsonPath("$.sessions[0].device").exists())
-                .andExpect(jsonPath("$.oauthLinks").isEmpty())
+                .andExpect(jsonPath("$.oauthLinks.length()").value(2))
+                .andExpect(jsonPath("$.oauthLinks[0].provider").value("github"))
+                .andExpect(jsonPath("$.oauthLinks[0].linkedAt").exists())
+                .andExpect(jsonPath("$.oauthLinks[1].provider").value("google"))
                 .andExpect(jsonPath("$.totpEnabled").value(true))
                 .andExpect(jsonPath("$.sanctions.length()").value(2))
                 .andExpect(jsonPath("$.sanctions[?(@.kind=='MUTE')].active").value(true))

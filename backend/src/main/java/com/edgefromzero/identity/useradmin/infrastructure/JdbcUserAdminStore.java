@@ -1,5 +1,6 @@
 package com.edgefromzero.identity.useradmin.infrastructure;
 
+import com.edgefromzero.identity.useradmin.application.OauthLinkInfo;
 import com.edgefromzero.identity.useradmin.application.SanctionEntry;
 import com.edgefromzero.identity.useradmin.application.UserAdminStore;
 import com.edgefromzero.identity.useradmin.application.UserFilter;
@@ -86,6 +87,15 @@ class JdbcUserAdminStore implements UserAdminStore {
                 Long.class,
                 args.toArray());
         return total == null ? 0 : total;
+    }
+
+    @Override
+    public List<OauthLinkInfo> oauthLinksOf(UUID id) {
+        return jdbc.query(
+                "SELECT provider, created_at FROM identity.oauth_links WHERE user_id = ? ORDER BY created_at, id",
+                (rs, n) -> new OauthLinkInfo(
+                        rs.getString("provider"), rs.getTimestamp("created_at").toInstant()),
+                id);
     }
 
     @Override

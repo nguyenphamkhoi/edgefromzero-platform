@@ -44,7 +44,14 @@ const totpStatus = { enabled: false, confirmedAt: null, recoveryCodesLeft: 0 };
 function mockSessionList() {
   vi.spyOn(apiClient, 'get').mockImplementation((url: string) =>
     Promise.resolve({
-      data: url === '/api/v1/me/sessions' ? sessions : url === '/api/v1/me/totp' ? totpStatus : { timeZone: 'UTC' },
+      data:
+        url === '/api/v1/me/sessions'
+          ? sessions
+          : url === '/api/v1/me/oauth-links'
+            ? []
+            : url === '/api/v1/me/totp'
+              ? totpStatus
+              : { timeZone: 'UTC' },
     }),
   );
 }

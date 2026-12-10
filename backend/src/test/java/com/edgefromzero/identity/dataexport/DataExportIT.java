@@ -251,6 +251,24 @@ class DataExportIT extends PostgresTestBase {
                 user,
                 Timestamp.from(Instant.now()));
         jdbc.update(
+                "INSERT INTO identity.oauth_links (id, created_at, updated_at, created_by, updated_by, user_id,"
+                        + " provider, subject, email_at_link) VALUES (?, ?, ?, 'test', 'test', ?, 'github', ?,"
+                        + " 'linked-export@example.test')",
+                UUID.randomUUID(),
+                Timestamp.from(Instant.now()),
+                Timestamp.from(Instant.now()),
+                user,
+                "export-" + UUID.randomUUID());
+        jdbc.update(
+                "INSERT INTO identity.oauth_links (id, created_at, updated_at, created_by, updated_by, user_id,"
+                        + " provider, subject, email_at_link) VALUES (?, ?, ?, 'test', 'test', ?, 'google', ?,"
+                        + " 'other-link@example.test')",
+                UUID.randomUUID(),
+                Timestamp.from(Instant.now()),
+                Timestamp.from(Instant.now()),
+                other,
+                "export-" + UUID.randomUUID());
+        jdbc.update(
                 "INSERT INTO notification.email_deliveries (id, to_address, user_id, template_code, variables,"
                         + " sensitive, priority, status, attempts, next_attempt_at, sent_at, created_at)"
                         + " VALUES (?, 'x@example.com', ?, 'ACCOUNT_VERIFY_EMAIL', NULL, TRUE, 'ACCOUNT', 'SENT', 1,"
@@ -308,7 +326,10 @@ class DataExportIT extends PostgresTestBase {
         assertThat(identity)
                 .contains("\"totpEnabled\" : true")
                 .contains("ExportSpamReason")
-                .contains("MUTE");
+                .contains("MUTE")
+                .contains("\"oauthLinks\"")
+                .contains("linked-export@example.test")
+                .doesNotContain("other-link@example.test");
         assertThat(identity).doesNotContain(HASH_MARKER).doesNotContain(other.toString());
         var notification = new String(entries.get("notification.json"), StandardCharsets.UTF_8);
         assertThat(notification).contains("ACCOUNT_VERIFY_EMAIL").doesNotContain("OTHER_MEMBER_TEMPLATE");

@@ -66,8 +66,7 @@ public class SearchUsers {
                 item.lastLoginAt(),
                 row.emailVerifiedAt(),
                 liveSessions,
-                // Filled from identity.oauth_links when IDN-08 lands.
-                List.of(),
+                store.oauthLinksOf(id),
                 totp.isEnabled(id),
                 store.sanctionsOf(id, now, MAX_SANCTIONS));
     }

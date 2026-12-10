@@ -80,6 +80,12 @@ class JdbcAccountDataReader implements AccountDataReader {
                         rs.getString("ip"),
                         rs.getString("user_agent")),
                 userId);
+        var oauthLinks = jdbc.query(
+                "SELECT provider, email_at_link, created_at FROM identity.oauth_links WHERE user_id = ?"
+                        + " ORDER BY created_at, id",
+                (rs, n) -> new AccountData.OauthLink(
+                        rs.getString("provider"), rs.getString("email_at_link"), instant(rs, "created_at")),
+                userId);
         var exports = jdbc.query(
                 "SELECT id, status, created_at, ready_at, expires_at FROM identity.data_exports WHERE user_id = ?"
                         + " ORDER BY created_at, id",
@@ -91,7 +97,8 @@ class JdbcAccountDataReader implements AccountDataReader {
                         instant(rs, "expires_at")),
                 userId);
         return Optional.of(new Read(
-                new AccountData(account.account(), roles, passwordSet, totpEnabled, sanctions, sessions, exports),
+                new AccountData(
+                        account.account(), roles, passwordSet, totpEnabled, sanctions, sessions, oauthLinks, exports),
                 account.avatarKey()));
     }
 

@@ -35,6 +35,8 @@ const messages: Record<string, string> = {
   PASSWORD_NOT_SET: 'Your account has no password yet. Use "Forgot password" to set one.',
   EMAIL_UNCHANGED: 'That is already your email address.',
   EMAIL_TAKEN: 'That email address is already in use.',
+  OAUTH_FAILED: 'We could not sign you in with that provider. Try again or use another way to log in.',
+  PASSWORD_REQUIRED: 'Set a password first, so you can still log in after unlinking.',
   ALREADY_BANNED: 'This account is already banned.',
   ALREADY_MUTED: 'This account is already muted.',
   ALREADY_VERIFIED: 'This email address is already verified.',
