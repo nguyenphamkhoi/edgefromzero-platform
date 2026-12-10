@@ -117,8 +117,9 @@ class PasswordResetIT extends PostgresTestBase {
 
         assertThat(count(
                         "SELECT count(*) FROM identity.one_time_tokens WHERE user_id = ? AND purpose ="
-                                + " 'RESET_PASSWORD' AND used_at IS NULL AND expires_at > now()",
-                        m.id()))
+                                + " 'RESET_PASSWORD' AND used_at IS NULL AND expires_at > ?",
+                        m.id(),
+                        Timestamp.from(Instant.now())))
                 .isEqualTo(1);
     }
 
@@ -134,12 +135,15 @@ class PasswordResetIT extends PostgresTestBase {
         var m = member("PENDING_VERIFICATION");
         var sessionId = UUID.randomUUID();
         jdbc.update(
-                "INSERT INTO identity.sessions (id, created_at, user_id, last_used_at) VALUES (?, now(), ?, now())",
+                "INSERT INTO identity.sessions (id, created_at, user_id, last_used_at) VALUES (?, ?, ?, ?)",
                 sessionId,
-                m.id());
+                Timestamp.from(Instant.now()),
+                m.id(),
+                Timestamp.from(Instant.now()));
         jdbc.update(
-                "INSERT INTO identity.attempt_counters (key, window_start, count) VALUES (?, now(), 4)",
-                AttemptKeys.loginByAccount(m.email()));
+                "INSERT INTO identity.attempt_counters (key, window_start, count) VALUES (?, ?, 4)",
+                AttemptKeys.loginByAccount(m.email()),
+                Timestamp.from(Instant.now()));
         var raw = token(m.id(), TokenPurpose.RESET_PASSWORD, Duration.ofMinutes(30));
 
         reset(raw, PASSWORD).andExpect(status().isNoContent());

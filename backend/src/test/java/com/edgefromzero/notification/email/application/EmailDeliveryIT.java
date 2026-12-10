@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.edgefromzero.notification.email.domain.EmailPriority;
 import com.edgefromzero.testsupport.PostgresTestBase;
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -124,7 +125,9 @@ class EmailDeliveryIT extends PostgresTestBase {
     @Test
     void runRound_rowNotDueYet_isLeftAlone() {
         enqueue("a@example.test", EmailPriority.NOTIFICATION);
-        jdbc.update("UPDATE notification.email_deliveries SET next_attempt_at = now() + interval '1 hour'");
+        jdbc.update(
+                "UPDATE notification.email_deliveries SET next_attempt_at = ?",
+                Timestamp.from(Instant.now().plus(Duration.ofHours(1))));
 
         assertThat(round.runRound()).isZero();
         assertThat(status()).isEqualTo("PENDING");
@@ -142,7 +145,9 @@ class EmailDeliveryIT extends PostgresTestBase {
             var next = ((java.sql.Timestamp) row().get("next_attempt_at")).toInstant();
             assertThat(Duration.between(Instant.now(), next))
                     .isBetween(Duration.ofMinutes(minutes).minusSeconds(30), Duration.ofMinutes(minutes));
-            jdbc.update("UPDATE notification.email_deliveries SET next_attempt_at = now() - interval '1 second'");
+            jdbc.update(
+                    "UPDATE notification.email_deliveries SET next_attempt_at = ?",
+                    Timestamp.from(Instant.now().minusSeconds(1)));
         }
         round.runRound();
 
@@ -159,7 +164,9 @@ class EmailDeliveryIT extends PostgresTestBase {
         enqueue("a@example.test", EmailPriority.ACCOUNT);
         round.runRound();
         sender.failing.set(false);
-        jdbc.update("UPDATE notification.email_deliveries SET next_attempt_at = now() - interval '1 second'");
+        jdbc.update(
+                "UPDATE notification.email_deliveries SET next_attempt_at = ?",
+                Timestamp.from(Instant.now().minusSeconds(1)));
 
         round.runRound();
 
@@ -271,10 +278,14 @@ class EmailDeliveryIT extends PostgresTestBase {
         enqueue("old@example.test", EmailPriority.ACCOUNT);
         enqueue("recent@example.test", EmailPriority.ACCOUNT);
         enqueue("pending@example.test", EmailPriority.ACCOUNT);
-        jdbc.update("UPDATE notification.email_deliveries SET status = 'SENT', sent_at = now() - interval '91 days'"
-                + " WHERE to_address = 'old@example.test'");
-        jdbc.update("UPDATE notification.email_deliveries SET status = 'SENT', sent_at = now() - interval '89 days'"
-                + " WHERE to_address = 'recent@example.test'");
+        jdbc.update(
+                "UPDATE notification.email_deliveries SET status = 'SENT', sent_at = ?"
+                        + " WHERE to_address = 'old@example.test'",
+                Timestamp.from(Instant.now().minus(Duration.ofDays(91))));
+        jdbc.update(
+                "UPDATE notification.email_deliveries SET status = 'SENT', sent_at = ?"
+                        + " WHERE to_address = 'recent@example.test'",
+                Timestamp.from(Instant.now().minus(Duration.ofDays(89))));
 
         var deleted = cleanup.cleanup();
 

@@ -187,8 +187,9 @@ class EmailVerificationIT extends PostgresTestBase {
         assertThat(verificationEvents(p.id())).isEqualTo(1);
         assertThat(count(
                         "SELECT count(*) FROM identity.one_time_tokens WHERE user_id = ? AND used_at IS NULL"
-                                + " AND expires_at > now()",
-                        p.id()))
+                                + " AND expires_at > ?",
+                        p.id(),
+                        Timestamp.from(Instant.now())))
                 .isEqualTo(1);
         verify(p.token())
                 .andExpect(status().isBadRequest())

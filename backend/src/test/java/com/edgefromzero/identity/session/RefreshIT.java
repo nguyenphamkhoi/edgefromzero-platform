@@ -122,8 +122,9 @@ class RefreshIT extends PostgresTestBase {
                 .isEqualTo(1);
         assertThat(count(
                         "SELECT count(*) FROM identity.refresh_tokens WHERE token_hash = ? AND used_at IS NULL"
-                                + " AND expires_at > now() + interval '29 days'",
-                        RefreshTokenSecret.hash(next)))
+                                + " AND expires_at > ?",
+                        RefreshTokenSecret.hash(next),
+                        Timestamp.from(Instant.now().plus(Duration.ofDays(29)))))
                 .isEqualTo(1);
         assertThat(count("SELECT count(*) FROM identity.sessions WHERE id = ? AND ip = '10.9.8.7'", l.sessionId()))
                 .isEqualTo(1);
@@ -165,7 +166,8 @@ class RefreshIT extends PostgresTestBase {
         var cookie = first.getResponse().getHeader("Set-Cookie");
         var newest = cookie.substring("efz_refresh=".length(), cookie.indexOf(';'));
         jdbc.update(
-                "UPDATE identity.refresh_tokens SET used_at = now() - interval '1 minute' WHERE token_hash = ?",
+                "UPDATE identity.refresh_tokens SET used_at = ? WHERE token_hash = ?",
+                Timestamp.from(Instant.now().minus(Duration.ofMinutes(1))),
                 RefreshTokenSecret.hash(l.raw()));
 
         var replay = refresh(l.raw());
@@ -188,7 +190,10 @@ class RefreshIT extends PostgresTestBase {
     @Test
     void refresh_revokedSessionOrDeletedAccount_is401() throws Exception {
         var l = live();
-        jdbc.update("UPDATE identity.sessions SET revoked_at = now() WHERE id = ?", l.sessionId());
+        jdbc.update(
+                "UPDATE identity.sessions SET revoked_at = ? WHERE id = ?",
+                Timestamp.from(Instant.now()),
+                l.sessionId());
         var deletedUser = user("DELETED");
         var deletedSession = session(deletedUser, Instant.now(), null);
         var deletedToken = token(deletedSession, Instant.now().plus(Duration.ofDays(1)), null);

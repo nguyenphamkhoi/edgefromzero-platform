@@ -10,6 +10,7 @@ import com.edgefromzero.identity.login.application.MfaRequirement;
 import com.edgefromzero.identity.session.domain.RefreshTokenSecret;
 import com.edgefromzero.testsupport.PostgresTestBase;
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Set;
@@ -275,8 +276,9 @@ class LoginIT extends PostgresTestBase {
                 .isZero();
         assertThat(count(
                         "SELECT count(*) FROM identity.one_time_tokens WHERE user_id = ? AND purpose = 'MFA_TICKET'"
-                                + " AND used_at IS NULL AND expires_at <= now() + interval '5 minutes 5 seconds'",
-                        a.id()))
+                                + " AND used_at IS NULL AND expires_at <= ?",
+                        a.id(),
+                        Timestamp.from(Instant.now().plus(Duration.ofMinutes(5)).plusSeconds(5))))
                 .isEqualTo(1);
     }
 

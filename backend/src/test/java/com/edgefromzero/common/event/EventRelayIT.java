@@ -166,13 +166,15 @@ class EventRelayIT extends PostgresTestBase {
     @Test
     void runRound_subscriberFails_producerCommitStaysAndTheRowIsRetriedLater() {
         var id = publish("relaytest.flaky.created");
+        // The application clock, not the database's now(): a Docker VM clock may run ahead of the host's.
+        var beforeRound = java.sql.Timestamp.from(Instant.now());
 
         relay.runRound(SCHEMA);
 
         assertThat(status(id)).isEqualTo("PENDING");
         assertThat(attempts(id)).isEqualTo(1);
         var next = jdbc.queryForObject(
-                "SELECT next_attempt_at > now() FROM forum.outbox_events WHERE id = ?", Boolean.class, id);
+                "SELECT next_attempt_at > ? FROM forum.outbox_events WHERE id = ?", Boolean.class, beforeRound, id);
         assertThat(next).isTrue();
         assertThat(inboxRows(id, "relaytest.flaky")).isZero();
     }
@@ -204,8 +206,9 @@ class EventRelayIT extends PostgresTestBase {
     void runRound_eventAlreadyInTheInbox_doesNotCallTheSubscriberAgain() {
         var id = publish("relaytest.ok.duplicate");
         jdbc.update(
-                "INSERT INTO forum.inbox_events (event_id, subscriber, processed_at) VALUES (?, 'relaytest.recorder', now())",
-                id);
+                "INSERT INTO forum.inbox_events (event_id, subscriber, processed_at) VALUES (?, 'relaytest.recorder', ?)",
+                id,
+                java.sql.Timestamp.from(Instant.now()));
 
         relay.runRound(SCHEMA);
 
