@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | deploy (+ `docs/DEPLOYMENT.md`) |
-| Status | Done (unverified: Docker) |
+| Status | Done |
 | Depends on | OPS-07 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, OPS-08 |
 
@@ -110,3 +110,5 @@ to their steps (no new row: every owner step was already listed).
 - `sudo sh cloudflare-ips.sh` on the VPS, then `ufw status` (rules commented `cloudflare`), `iptables -S DOCKER-USER`,
   and the DEPLOYMENT §7.6 curl test that port 443 times out outside Cloudflare.
 - DEPLOYMENT §7 and §8 on the real VPS wait on W4, W5, W10, W11.
+
+- Verified 2026-12-10 on the work machine (Windows, Git Bash, Docker 25): `check-env-example.sh` fixed for a repository path with spaces (31 variables, ok); `sh -n` of `deploy.sh` and `cloudflare-ips.sh`; `deploy.sh` against a throwaway `registry:2` (`IMAGE=localhost:5000/efz-platform`, scratch `PLATFORM_DIR`, filled test `.env`; Git Bash has no `flock`, so the lock-directory path ran): `main` deployed (SPA answers 200 through Caddy, `current-tag` main), `sha-aaaaaaa` deployed (`previous-tag` main), lock held exit 3, an image whose app exits at start with `READY_TIMEOUT=30` exit 1 and "rolled back to sha-aaaaaaa" with `.env` and `current-tag` back on it, `x; rm -rf /` exit 2, `--dry-run` exit 0; `compose.prod.yml --profile backup config` ok. Still waiting on W4, W5, W10, W11: `cloudflare-ips.sh` with `ufw`/`iptables` and DEPLOYMENT §7.6 on the VPS (its `--dry-run` ran on the Mac). The `:local` image first used was stale (its `compose.prod.yml` had `BOOTSTRAP_ADMIN_EMAIL` twice); rebuilt from HEAD, the file in the image is correct.

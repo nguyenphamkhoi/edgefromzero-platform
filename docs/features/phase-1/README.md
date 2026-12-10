@@ -52,9 +52,9 @@ without them (fakes, skipped deploy job, local checks).
 | 26 | IDN-12 Data export | [IDN-12](IDN-12-data-export.md) | IDN-03, OPS-06, NTF-03 | `feat/phase-1/build` | Planned |
 | 27 | IDN-13 Account deletion | [IDN-13](IDN-13-account-deletion.md) | IDN-08, IDN-12, NTF-03 | `feat/phase-1/build` | Planned |
 | 28 | OPS-07 Docker image and production compose | [OPS-07](OPS-07-docker-image-and-production-compose.md) | OPS-03, OPS-04, IDN-17 | `feat/phase-1/build` | Done |
-| 29 | OPS-08 VPS and Cloudflare runbook | [OPS-08](OPS-08-vps-and-cloudflare-runbook.md) | OPS-07 | `feat/phase-1/build` | Done (unverified: Docker) |
+| 29 | OPS-08 VPS and Cloudflare runbook | [OPS-08](OPS-08-vps-and-cloudflare-runbook.md) | OPS-07 | `feat/phase-1/build` | Done |
 | 30 | OPS-10 Deploy to beta | [OPS-10](OPS-10-deploy-to-beta.md) | OPS-07, OPS-08, OPS-09 | `feat/phase-1/build` | Done |
-| 31 | OPS-11 Backups and restore test | [OPS-11](OPS-11-backups-and-restore-test.md) | OPS-07 | `feat/phase-1/build` | Done (unverified: Docker) |
+| 31 | OPS-11 Backups and restore test | [OPS-11](OPS-11-backups-and-restore-test.md) | OPS-07 | `feat/phase-1/build` | Done |
 
 Why this order:
 
@@ -247,8 +247,10 @@ feature, and fix a red Testcontainers job in the feature that caused it.
 `corepack pnpm <x>` in `frontend/`), `gh` on the PATH; Git Bash shell. Every check runs here, so features are committed
 `Done`, not `Done (unverified)`. The Docker VM clock runs 1–2 s ahead of the JVM: integration tests take times from the
 application clock, never PostgreSQL's `now()` (cf55aab); resyncing the VM clock is not allowed from the session. Tests
-that read POSIX file modes skip where the file system has none. Features run one at a time in the main working tree (no
-worktrees this session).
+that read POSIX file modes skip where the file system has none. Parallel workers again (owner's request, 2026-12-10):
+worktrees under `.worktrees/<ID>` (excluded), one branch per feature (`feat/<ID>-<name>`, not pushed); the orchestrator
+integrates each with `git merge --squash` into one feature commit, regenerates `api.ts` and re-runs the module checks.
+Migration version prefixes per worker: IDN-07 `V2026121013`, IDN-14 `…14`, IDN-16 `…15`, IDN-12 `…16`, IDN-09 `…19`.
 
 **Parallel workers (owner's request, 2026-12-07).** Features whose dependencies are done run at the same time, each in
 its own local git worktree (excluded through `.git/info/exclude`); a worktree starts at `main`, so its worker first runs
@@ -344,8 +346,6 @@ slice, in this order:
     unconfirmed. Resume: merge `feat/phase-1/build` into it (conflicts likely in `IdentityErrorCode`, `AttemptKeys`,
     `OneTimeTokenStore`, `FakeOneTimeTokens`, `errorMessages.ts`, `router.tsx`, `api.ts` → regenerate), a fresh worker
     runs the identity, spotless and frontend checks and fixes, then merge it into `feat/phase-1/build`.
-- Re-verify on the work machine the `Done (unverified: Docker)` features OPS-08, OPS-11 (build-phase
-  §2.5), then close and merge.
 - OPS-03: the token claims `handle` and `displayName` are read but not in ADR 0005 (IDN-03/IDN-04 adds them or the store
   drops them); `ADMIN_ENTRY_PERMS` in `router.tsx` lists five staff permissions (IDN-10 confirms); `logout` calls
   `POST /api/v1/auth/logout` (IDN-05).
@@ -355,16 +355,11 @@ slice, in this order:
 - `deploy/prod/.env.example` holds every variable `compose.prod.yml` reads; `sh deploy/prod/test/check-env-example.sh`
   fails both ways (used but missing, listed but unused). A feature adding a production variable adds it to the compose
   file and `.env.example` and runs the check (OPS-11: its compose file is `deploy/backup/compose*.yml`).
-- OPS-08 re-verify (Docker, a throwaway `registry:2`): build the image, `PLATFORM_DIR=<scratch> sh deploy/prod/deploy.sh
-  main` with a filled `.env` and `current-tag`; the rollback with an image failing `/readyz` (`READY_TIMEOUT=30`). On the
-  VPS (W4, W5, W10, W11): `sudo sh cloudflare-ips.sh`, `ufw status`, `iptables -S DOCKER-USER`, DEPLOYMENT §7.6.
+- OPS-08 on the VPS (W4, W5, W10, W11): `sudo sh cloudflare-ips.sh`, `ufw status`, `iptables -S DOCKER-USER`, DEPLOYMENT §7.6.
 - OPS-08 hand-over to OPS-10: `ssh deploy@host <tag>` with `main` or `sha-<7–40 hex>` only; exit 0 deployed, 1 failed
   (rolled back when possible, "rolled back to <tag>" on stderr), 2 bad tag, 3 another deploy running; write the tag and
   the outcome into the run summary.
-- OPS-11 re-verify (Docker): `docker build -t efz-backup deploy/backup`; LOCAL_DEVELOPMENT "Backups locally"
-  (`backup.sh` against `fake-s3.mjs` with the local stack, then `restore-test.sh`: equal counts, "Restore test passed"
-  in Mailpit); `docker compose -f deploy/prod/compose.prod.yml --profile backup config`; the app image's
-  `deploy-files | tar -t` lists `backup/`. The R2 run waits on W6.
+- OPS-11: the R2 run waits on W6; `upload-test.sh` sometimes times out starting `fake-s3.mjs` on Windows (10 s wait).
 - IDN-10 hand-over: IDN-03 fills the token's `perms` with `RolePermissions.permissionNames(roles, emailVerified, mfa)`;
   the frontend message and redirect for `MFA_REQUIRED` come with IDN-09 (spec §6). Authors hold none of the five
   `ADMIN_ENTRY_PERMS`: Phase 2 adds the editor entry for them.
@@ -393,7 +388,6 @@ slice, in this order:
   IDN-13 cancels a scheduled deletion on login. Token claims `handle` and `displayName` are outside ADR 0005 (recorded
   as a deviation in the IDN-03 spec).
 
-- `sh deploy/prod/test/check-env-example.sh` breaks on a repository path with spaces (unquoted path): OPS-08 re-verify.
 - The web build's `.vite/` folder is copied into `/srv/web` and served publicly (minor): close-time item.
 
 ### Log
@@ -490,3 +484,9 @@ slice, in this order:
 - OPS-04 and OPS-07 verified with Docker → `Done`: compose `caddy` waits for `web-init` (completed) and `app` (healthy);
   `compose.prod.yml` had `BOOTSTRAP_ADMIN_EMAIL` twice since IDN-06 (invalid YAML), fixed; LOCAL_DEVELOPMENT notes
   for Git Bash (`MSYS_NO_PATHCONV=1`) and the signing-key volume.
+- Owner asked for more parallel agents: IDN-07 and IDN-09 (their parked branches, merged with the phase branch first),
+  IDN-14, IDN-16, IDN-12 started at once in worktrees from 896a4c2; OPS-08 and OPS-11 re-verify in the main tree.
+  Next wave: IDN-08 after IDN-09; then ADM-01 and IDN-13.
+- OPS-08 and OPS-11 verified with Docker → `Done`: `deploy.sh` against a local `registry:2` (deploy, second tag,
+  lock exit 3, rollback exit 1, bad tag exit 2), backup + restore test (42 tables equal, mail in Mailpit);
+  `check-env-example.sh` quoted for paths with spaces. Every feature before the open ones is now verified.
