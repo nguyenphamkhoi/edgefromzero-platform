@@ -1,5 +1,5 @@
 import { Alert, Button, Pagination, Popconfirm, Space, Tag, Typography } from 'antd';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/ApiError';
 import { errorMessage } from '../../../shared/api/errorMessages';
@@ -28,6 +28,8 @@ interface ReplyListProps {
   actions?: ReplyActions;
   /** Opens the edit dialog of a reply (from the lazy group `forum-write`). */
   onEdit: (reply: ReplyView) => void;
+  /** FRM-08: a reply's moderation buttons, for holders of `FORUM_MODERATE` only. */
+  moderation?: (reply: ReplyView) => ReactNode;
 }
 
 /** Scrolls to `#reply-<n>` once the page holding it is shown. */
@@ -46,6 +48,7 @@ function ReplyItem({
   actions,
   onEdit,
   openedAt,
+  moderation,
 }: {
   thread: ThreadView;
   reply: ReplyView;
@@ -54,6 +57,7 @@ function ReplyItem({
   actions?: ReplyActions;
   onEdit: (reply: ReplyView) => void;
   openedAt: number;
+  moderation?: (reply: ReplyView) => ReactNode;
 }) {
   const user = useAuthStore((s) => s.user);
   const remove = useDeleteReply(thread.number);
@@ -91,6 +95,7 @@ function ReplyItem({
           </Button>
         </Popconfirm>
       )}
+      {moderation?.(reply)}
     </>
   );
 
@@ -132,6 +137,15 @@ function ReplyItem({
           title={remove.error instanceof ApiError ? remove.error.message : errorMessage(undefined)}
         />
       )}
+      {reply.hidden && (
+        <Alert
+          type="warning"
+          showIcon
+          title="Hidden"
+          description="Members do not see this reply; moderators can restore it."
+          style={{ marginTop: 8 }}
+        />
+      )}
       {reply.deleted ? (
         <Typography.Paragraph type="secondary" italic style={{ marginTop: 8 }}>
           This reply was deleted.
@@ -147,10 +161,11 @@ function ReplyItem({
 
 /**
  * FRM-04: the thread page's replies, 20 a page by number (`?page=`), each at `#reply-<number>`: hidden ones are left out
- * by the server, deleted ones show as a placeholder. Reply, Quote, Edit and Delete show by ownership and permission;
- * FRM-07 marks the Accepted answer and adds Accept answer / Unaccept in a Q&A category.
+ * by the server (a moderator gets them flagged, under a "Hidden" banner, FRM-08), deleted ones show as a placeholder.
+ * Reply, Quote, Edit and Delete show by ownership and permission; FRM-07 marks the Accepted answer and adds Accept
+ * answer / Unaccept in a Q&A category.
  */
-export function ReplyList({ thread, page, onPage, actions, onEdit }: ReplyListProps) {
+export function ReplyList({ thread, page, onPage, actions, onEdit, moderation }: ReplyListProps) {
   const { data, isPending, isError, error } = useReplies(thread.number, page - 1);
   // The edit button's window is judged when the list opens; the server checks again on save.
   const [openedAt] = useState(() => Date.now());
@@ -181,6 +196,7 @@ export function ReplyList({ thread, page, onPage, actions, onEdit }: ReplyListPr
           actions={actions}
           onEdit={onEdit}
           openedAt={openedAt}
+          moderation={moderation}
         />
       ))}
       {data.total > REPLIES_PAGE_SIZE && (

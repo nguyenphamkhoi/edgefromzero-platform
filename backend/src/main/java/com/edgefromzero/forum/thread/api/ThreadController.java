@@ -79,9 +79,10 @@ class ThreadController {
         return read.listThreads(category, sort, page, size);
     }
 
+    /** A caller with {@code FORUM_MODERATE} also reads a hidden Thread (FRM-08). */
     @GetMapping(PUBLIC + "/{number}")
-    ThreadView getThread(@PathVariable long number) {
-        return read.getThread(number);
+    ThreadView getThread(@Nullable Authentication authentication, @PathVariable long number) {
+        return read.getThread(number, holdsModerate(authentication));
     }
 
     @PostMapping(PUBLIC + "/{number}/views")
@@ -90,6 +91,12 @@ class ThreadController {
             @PathVariable long number,
             @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) @Nullable String agent) {
         read.pingThreadView(number, agent);
+    }
+
+    private static boolean holdsModerate(@Nullable Authentication authentication) {
+        return authentication != null
+                && authentication.getAuthorities().stream()
+                        .anyMatch(authority -> MODERATE.equals(authority.getAuthority()));
     }
 
     private ForumActor actor(Authentication authentication, HttpServletRequest http) {

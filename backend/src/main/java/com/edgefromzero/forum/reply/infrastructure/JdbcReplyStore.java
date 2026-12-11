@@ -98,6 +98,42 @@ class JdbcReplyStore implements ReplyStore {
     }
 
     @Override
+    public Optional<Reply> findById(UUID id) {
+        return jdbc.query(SELECT + " WHERE r.id = ?", (rs, row) -> reply(rs), id).stream()
+                .findFirst();
+    }
+
+    @Override
+    public void updateStatus(Reply reply, String actor) {
+        jdbc.update(
+                "UPDATE forum.replies SET status = ?, updated_at = ?, updated_by = ? WHERE id = ?",
+                reply.status().name(),
+                Timestamp.from(reply.updatedAt()),
+                actor,
+                reply.id());
+    }
+
+    @Override
+    public List<Reply> listWithHidden(UUID threadId, int page, int size) {
+        return jdbc.query(
+                SELECT + " WHERE r.thread_id = ? AND r.status IN ('VISIBLE', 'HIDDEN') ORDER BY r.number"
+                        + " LIMIT ? OFFSET ?",
+                (rs, row) -> reply(rs),
+                threadId,
+                size,
+                (long) page * size);
+    }
+
+    @Override
+    public long countWithHidden(UUID threadId) {
+        var count = jdbc.queryForObject(
+                "SELECT count(*) FROM forum.replies r WHERE r.thread_id = ? AND r.status IN ('VISIBLE', 'HIDDEN')",
+                Long.class,
+                threadId);
+        return count == null ? 0 : count;
+    }
+
+    @Override
     public int countShown(UUID threadId) {
         var count = jdbc.queryForObject(
                 "SELECT count(*) FROM forum.replies r WHERE r.thread_id = ? AND r.status = 'VISIBLE'"

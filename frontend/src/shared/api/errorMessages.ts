@@ -80,6 +80,11 @@ const messages: Record<ErrorCodeValue, string> = {
   REPLY_NOT_FOUND: 'That reply does not exist or is no longer available.',
   THREAD_LOCKED: 'This thread is locked, so it takes no new replies.',
   NOT_A_QA_CATEGORY: 'Answers can be accepted in question-and-answer categories only.',
+  ALREADY_HIDDEN: 'This is already hidden. Reload the page to see its current state.',
+  NOT_HIDDEN: 'This is not hidden, so there is nothing to restore. Reload the page to see its current state.',
+  SAME_CATEGORY: 'The thread is already in this category. Choose another one.',
+  SYSTEM_CATEGORY_PROTECTED:
+    'Threads cannot be moved into a system category, and a blog discussion stays in its system category.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */
