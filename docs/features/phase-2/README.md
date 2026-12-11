@@ -33,7 +33,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 4 | ADM-05 Site settings | [ADM-05](ADM-05-site-settings.md) | P0 | `feat/phase-2/build` | Done |
 | 5 | ADM-06 Email and event health | [ADM-06](ADM-06-email-and-event-health.md) | P0 | `feat/phase-2/build` | Done |
 | 6 | CMS-02 Publishing workflow | [CMS-02](CMS-02-publishing-workflow.md) | CMS-01 | `feat/phase-2/build` | Done |
-| 7 | CMS-18 Site pages | [CMS-18](CMS-18-site-pages.md) | CMS-01 | `feat/phase-2/build` | Planned |
+| 7 | CMS-18 Site pages | [CMS-18](CMS-18-site-pages.md) | CMS-01 | `feat/phase-2/build` | Done |
 | 8 | FRM-03 Threads | [FRM-03](FRM-03-threads.md) | FRM-01, CMS-01 | `feat/phase-2/build` | Planned |
 | 9 | NTF-04 Preferences | [NTF-04](NTF-04-preferences.md) | NTF-01 | `feat/phase-2/build` | Planned |
 | 10 | NTF-06 Newsletter subscription | [NTF-06](NTF-06-newsletter-subscription.md) | NTF-01 | `feat/phase-2/build` | Planned |
@@ -584,6 +584,7 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
 - CMS-02's "Approve at…" picker works in the browser's time zone (the profile's time zone is not in the auth store);
   ADM-07 decides whether the review queue uses the profile's.
 - The public header has no "Forum" link yet (FRM-01 built `/forum`); add it with FRM-03's pages or CMS-12's header work.
+- CMS-12 reuses `app/TrailingSlashRoute.tsx` (CMS-18) for its slash paths instead of writing its own.
 
 ### Log
 
@@ -650,3 +651,9 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   Checks: `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test`
   (330), `build` with the bundle check green. Hand-overs: the hook to CMS-03, the events to CMS-08, `PostDirectory` to
   CMS-08, NTF-05, NTF-07, OPS-12, the frozen slug to CMS-06.
+- CMS-18 Site pages: A content `site_pages` (`V202612110700`) with the Java seed of About, Privacy policy and Terms
+  (placeholder text, W15), `/api/v1/admin/pages` list, read and save (`SITE_SETTINGS`, `PAGE_VERSION_CONFLICT`, audit
+  `page.updated`), `/api/v1/public/pages/{slug}`; C `/admin/pages` and its editor, public `/about/`, `/privacy/`,
+  `/terms/` behind `TrailingSlashRoute`, footer links in `PublicLayout`. Checks: `-Dmodule=content`, `spotless:check`,
+  `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (378), `build` with the bundle check green.
+  Hand-over: `TrailingSlashRoute` to CMS-12.

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { apiClient } from '../../shared/api/client';
 import type { PublicSite } from '../../features/site/types';
@@ -71,5 +71,16 @@ describe('PublicLayout', () => {
 
     expect(screen.getByRole('link', { name: 'EdgeFromZero' })).toBeInTheDocument();
     expect(await screen.findByText('Home')).toBeInTheDocument();
+  });
+
+  it('links the three site pages in the footer when the site data has not loaded yet', () => {
+    vi.spyOn(apiClient, 'get').mockReturnValue(new Promise(() => {}));
+
+    renderLayout();
+
+    const footer = screen.getByRole('navigation', { name: 'Site pages' });
+    expect(within(footer).getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about/');
+    expect(within(footer).getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy/');
+    expect(within(footer).getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms/');
   });
 });

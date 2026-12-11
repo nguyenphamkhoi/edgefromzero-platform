@@ -4,6 +4,7 @@ import { useAuthStore } from '../../shared/auth/authStore';
 import { logout } from '../../shared/auth/logout';
 import { NotificationBell } from '../../features/notifications/components/NotificationBell';
 import { useSiteInfo } from '../../features/site/api';
+import { SITE_PAGES } from '../../features/blog/types';
 
 /** The name the header shows until the public site data has loaded (or when it cannot be read). */
 const FALLBACK_SITE_NAME = 'EdgeFromZero';
@@ -57,6 +58,18 @@ export function PublicLayout() {
       <Layout.Content style={{ padding: 24 }}>
         <Outlet />
       </Layout.Content>
+      {/* CMS-18: a static list, so the links never wait for the API. */}
+      <Layout.Footer style={{ textAlign: 'center' }}>
+        <nav aria-label="Site pages">
+          <Space size="large">
+            {SITE_PAGES.map((page) => (
+              <Link key={page.slug} to={page.path}>
+                {page.title}
+              </Link>
+            ))}
+          </Space>
+        </nav>
+      </Layout.Footer>
     </Layout>
   );
 }

@@ -3,7 +3,9 @@ import { createBrowserRouter, type RouteObject } from 'react-router-dom';
 import { RequireAuth, RequirePerm, StaffMfaGate } from '../shared/auth/guards';
 import { PageSpinner } from '../shared/components/PageSpinner';
 import { AccountGroup, AdminGroup, AuthGroup, PublicGroup } from './groups/lazyGroups';
+import { SITE_PAGES } from '../features/blog/types';
 import { PublicLayout } from './layouts/PublicLayout';
+import { TrailingSlashRoute } from './TrailingSlashRoute';
 
 function lazyGroup(node: ReactNode) {
   return <Suspense fallback={<PageSpinner />}>{node}</Suspense>;
@@ -35,6 +37,11 @@ export const routes: RouteObject[] = [
           { index: true, element: lazyGroup(<PublicGroup page="home" />) },
           { path: 'members/:handle', element: lazyGroup(<PublicGroup page="member" />) },
           { path: 'forum', element: lazyGroup(<PublicGroup page="forum" />) },
+          // CMS-18: the Site pages at fixed addresses; an unknown path under them falls through to the not-found page.
+          ...SITE_PAGES.map(({ slug }) => ({
+            path: slug,
+            element: <TrailingSlashRoute>{lazyGroup(<PublicGroup page="sitePage" slug={slug} />)}</TrailingSlashRoute>,
+          })),
           { path: 'login', element: lazyGroup(<AuthGroup page="login" />) },
           { path: 'login/totp', element: lazyGroup(<AuthGroup page="login-totp" />) },
           { path: 'register', element: lazyGroup(<AuthGroup page="register" />) },

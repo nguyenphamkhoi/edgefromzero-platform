@@ -122,7 +122,7 @@ changed). Columns are as listed; timestamps are `TIMESTAMPTZ`; constraint names 
 | `view_salts` | `day` primary key, `salt` (32 random bytes) | The visitor hash is SHA-256 of the day's salt, the IP and the user agent; a salt is deleted after its day, so old hashes cannot be recomputed (Phase 2 plan decision 25) |
 | `reading_progress` | (`user_id`, `post_id`), `read_at` | |
 | `preview_tokens` | `token_hash` primary key, `post_id`, `revision_number`, `expires_at` | |
-| `site_pages` (S, V) | `slug` (`about`/`privacy`/`terms`), `title`, `body_html` | `site_pages_slug_uq` |
+| `site_pages` (S, V) | `slug` (`about`/`privacy`/`terms`), `title`, `body_html` | `site_pages_slug_uq`. Built by CMS-18: `V202612110700__content_site_pages.sql`, `slug` `VARCHAR(16)` with `site_pages_slug_chk` (`about`, `privacy`, `terms` only), `title` `VARCHAR(100)` not blank (`site_pages_title_chk`), `body_html` the sanitizer's output (POST policy; the request's 300 000 characters are checked in code), `version` default 0. The three rows are seeded by the Java migration `V202612110701__content_site_pages_seed` (placeholder text, `created_by` `system`, `ON CONFLICT (slug) DO NOTHING`); no endpoint creates, renames or deletes a row. A save is one `UPDATE … WHERE id AND version` |
 | `post_images` (S) | `post_id` (null until saved), `file_key`, `alt`, `width`, `height`, `bytes` | `file_key` unique; index (`created_by`) for the per-uploader quota; orphans older than 7 days swept weekly (Phase 2 plan decision 47) |
 
 ## 6. forum (draft)

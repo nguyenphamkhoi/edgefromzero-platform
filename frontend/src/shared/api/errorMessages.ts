@@ -54,6 +54,8 @@ const messages: Record<ErrorCodeValue, string> = {
   POST_VERSION_CONFLICT:
     'Someone saved this post after you opened it. Load the latest version, then make your changes again.',
   POST_TRANSITION_INVALID: 'This post has moved on since you opened it. Reload the page to see its current status.',
+  PAGE_VERSION_CONFLICT:
+    'Someone saved this page after you opened it. Load the latest version, then make your changes again.',
   POST_NOT_EDITABLE: 'A post in review or scheduled cannot be edited. Ask an administrator to send it back first.',
   CATEGORY_NOT_FOUND: 'That forum category no longer exists.',
   CATEGORY_SLUG_TAKEN: 'Another category already uses this slug. Choose another.',
