@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 import { AccountsPage } from '../../features/journal/accounts/pages/AccountsPage';
+import { ImportsPage } from '../../features/journal/imports/pages/ImportsPage';
 import { InstrumentsPage } from '../../features/journal/instruments/pages/InstrumentsPage';
 import { JournalHomePage } from '../../features/journal/pages/JournalHomePage';
 import { SetupEditorPage } from '../../features/journal/setups/pages/SetupEditorPage';
@@ -18,6 +19,7 @@ export default function JournalGroup() {
       <Route element={<JournalLayout />}>
         <Route index element={<JournalHomePage />} />
         <Route path="accounts" element={<AccountsPage />} />
+        <Route path="imports" element={<ImportsPage />} />
         <Route path="instruments" element={<InstrumentsPage />} />
         <Route path="setups" element={<SetupsPage />} />
         <Route path="setups/:id" element={<SetupEditorPage />} />

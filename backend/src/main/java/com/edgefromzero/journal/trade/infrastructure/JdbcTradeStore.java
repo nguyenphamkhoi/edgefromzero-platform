@@ -259,6 +259,44 @@ class JdbcTradeStore implements TradeStore {
     }
 
     @Override
+    public Map<String, Trade> findByPositions(UUID userId, UUID accountId, Collection<String> positionIds) {
+        var found = new HashMap<String, Trade>();
+        if (positionIds.isEmpty()) {
+            return found;
+        }
+        var rows = jdbc.query(
+                "SELECT " + COLUMNS + " FROM journal.trades t WHERE t.user_id = ? AND t.account_id = ?"
+                        + " AND t.external_position_id IN (" + placeholders(positionIds.size()) + ")",
+                (rs, row) -> new Row(rs, this),
+                concat(List.of(userId, accountId), positionIds));
+        var ids = rows.stream().map(row -> row.id).toList();
+        var exits = exitsOf(userId, ids);
+        var tags = tagsOf(userId, ids);
+        for (var row : rows) {
+            found.put(row.externalPositionId, row.trade(exits, tags));
+        }
+        return found;
+    }
+
+    @Override
+    public List<UUID> idsImportedBy(UUID userId, UUID importBatchId) {
+        return jdbc.queryForList(
+                "SELECT id FROM journal.trades WHERE user_id = ? AND import_batch_id = ?",
+                UUID.class,
+                userId,
+                importBatchId);
+    }
+
+    @Override
+    public List<UUID> deleteImportedBy(UUID userId, UUID importBatchId) {
+        return jdbc.queryForList(
+                "DELETE FROM journal.trades WHERE user_id = ? AND import_batch_id = ? RETURNING id",
+                UUID.class,
+                userId,
+                importBatchId);
+    }
+
+    @Override
     public List<Trade> findAllOf(UUID userId) {
         var rows = jdbc.query(
                 "SELECT " + COLUMNS + " FROM journal.trades t WHERE t.user_id = ?" + ORDER,

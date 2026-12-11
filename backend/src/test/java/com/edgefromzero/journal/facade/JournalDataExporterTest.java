@@ -7,6 +7,8 @@ import com.edgefromzero.journal.account.application.AccountCommand;
 import com.edgefromzero.journal.account.application.ExportedTradingAccount;
 import com.edgefromzero.journal.account.application.ManageTradingAccounts;
 import com.edgefromzero.journal.account.application.TradingAccountExport;
+import com.edgefromzero.journal.importing.FakeImportBatchStore;
+import com.edgefromzero.journal.importing.application.ImportBatchExport;
 import com.edgefromzero.journal.instrument.FakeInstrumentStore;
 import com.edgefromzero.journal.instrument.application.ExportedInstrument;
 import com.edgefromzero.journal.instrument.application.InstrumentDefaults;
@@ -44,14 +46,16 @@ class JournalDataExporterTest {
                 new TradingAccountExport(accounts),
                 new InstrumentExport(instruments),
                 new SetupExport(setups),
-                new TradeExport(new FakeTradeStore()));
+                new TradeExport(new FakeTradeStore()),
+                new ImportBatchExport(new FakeImportBatchStore()));
 
         var part = exporter.export(ada);
 
         assertThat(exporter.section()).isEqualTo("journal");
         var data = (Map<String, Object>) part.data();
-        assertThat(data).containsOnlyKeys("accounts", "instruments", "setups", "trades");
+        assertThat(data).containsOnlyKeys("accounts", "instruments", "setups", "trades", "imports");
         assertThat((List<?>) data.get("trades")).isEmpty();
+        assertThat((List<?>) data.get("imports")).isEmpty();
         assertThat((List<ExportedTradingAccount>) data.get("accounts"))
                 .extracting(ExportedTradingAccount::name)
                 .containsExactly("Main");

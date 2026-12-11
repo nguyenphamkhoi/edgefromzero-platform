@@ -3,6 +3,7 @@ package com.edgefromzero.journal.deletion.infrastructure;
 import com.edgefromzero.common.event.EventEnvelope;
 import com.edgefromzero.common.event.EventSubscriber;
 import com.edgefromzero.journal.account.application.TradingAccountErasure;
+import com.edgefromzero.journal.importing.application.ImportBatchErasure;
 import com.edgefromzero.journal.instrument.application.InstrumentErasure;
 import com.edgefromzero.journal.setup.application.SetupErasure;
 import com.edgefromzero.journal.trade.application.TradeErasure;
@@ -24,13 +25,19 @@ public class JournalAccountDeletion {
     private final InstrumentErasure instruments;
     private final SetupErasure setups;
     private final TradeErasure trades;
+    private final ImportBatchErasure imports;
 
     JournalAccountDeletion(
-            TradingAccountErasure accounts, InstrumentErasure instruments, SetupErasure setups, TradeErasure trades) {
+            TradingAccountErasure accounts,
+            InstrumentErasure instruments,
+            SetupErasure setups,
+            TradeErasure trades,
+            ImportBatchErasure imports) {
         this.accounts = accounts;
         this.instruments = instruments;
         this.setups = setups;
         this.trades = trades;
+        this.imports = imports;
     }
 
     @EventSubscriber(name = NAME, patterns = "identity.user.deleted", schema = "journal")
@@ -43,6 +50,7 @@ public class JournalAccountDeletion {
         // Children first: later features add the rows that reference accounts, Instruments and Setups above these
         // lines.
         trades.eraseOf(member); // with their Exits and Tags; before accounts, Instruments and Setups
+        imports.eraseOf(member); // Import batches: after the Trades that reference them, before the accounts
         accounts.eraseOf(member);
         instruments.eraseOf(member);
         setups.eraseOf(member);

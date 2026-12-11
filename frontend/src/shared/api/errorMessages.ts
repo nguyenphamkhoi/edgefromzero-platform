@@ -119,6 +119,12 @@ const messages: Record<ErrorCodeValue, string> = {
   TRADE_TRANSITION_INVALID: 'The trade is no longer in a stage that allows this. Reload it to see its current status.',
   ACCOUNT_ARCHIVED: 'This account is archived. Restore it on the Accounts page to add trades to it.',
   SETUP_RETIRED: 'This setup is retired. Make it active again on the Setups page, or choose another.',
+  IMPORT_FILE_TOO_LARGE: 'The report is too large to import at once. Export a shorter period and import it in parts.',
+  IMPORT_FORMAT_UNKNOWN: 'This file is not an MT5 history report (HTML) or a CSV we can read.',
+  IMPORT_LAYOUT_UNKNOWN: 'The report is missing a column we need. Export the history report in English and try again.',
+  IMPORT_ACCOUNT_MISMATCH: 'This report is of another MT5 login than the one imported into this account before.',
+  IMPORT_NOT_FOUND: 'That import does not exist or was deleted.',
+  IMPORT_ALREADY_UNDONE: 'This import was already undone.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

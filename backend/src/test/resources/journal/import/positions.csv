@@ -1,0 +1,5 @@
+Position ID;Open Time;Symbol;Type;Volume;Open Price;Stop Loss;Take Profit;Close Time;Close Price;Commission;Swap;Profit;Comment
+2001;2026.12.01 10:00:00;xauusd;Buy;0.50;2000.00;1990.00;;2026.12.01 11:00;2005.50;-3.50;0;275.00;"note; with ""quotes"""
+2002;2026.12.01 13:00;EURUSD;sell;1;1.08000;0;0;2026.12.01 14:00;1.07950;-7;0;50;"multi
+line comment"
+2003;2026.12.01 15:00;XAUUSD;buy;0.1;abc;;;2026.12.01 16:00;2001;0;0;1;

@@ -1,7 +1,9 @@
 package com.edgefromzero.journal.trade.application;
 
 import com.edgefromzero.journal.trade.domain.Trade;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -34,6 +36,18 @@ public interface TradeStore {
 
     /** Deletes the owner's Trade with its child rows; false when there is none. */
     boolean delete(UUID userId, UUID id);
+
+    /**
+     * The owner's Trades of {@code accountId} whose {@code external_position_id} is one of {@code positionIds}, with
+     * their Exits and Tags, by position id (JRN-03: the upsert by position id, {@code trades_account_position_uq}).
+     */
+    Map<String, Trade> findByPositions(UUID userId, UUID accountId, Collection<String> positionIds);
+
+    /** The ids of the owner's Trades created by the Import batch (JRN-03). */
+    List<UUID> idsImportedBy(UUID userId, UUID importBatchId);
+
+    /** Deletes the owner's Trades created by the Import batch with their child rows; their ids (JRN-03 undo). */
+    List<UUID> deleteImportedBy(UUID userId, UUID importBatchId);
 
     /** Every Trade of the owner with its Exits and Tags, newest entry first, for the data export (IDN-12). */
     List<Trade> findAllOf(UUID userId);

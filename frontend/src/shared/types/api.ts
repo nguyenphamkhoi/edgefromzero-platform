@@ -964,6 +964,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/journal/imports/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["undoImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/journal/accounts": {
         parameters: {
             query?: never;
@@ -974,6 +990,22 @@ export interface paths {
         get: operations["listMyTradingAccounts"];
         put?: never;
         post: operations["createTradingAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/accounts/{id}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importTradeReport"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1948,6 +1980,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["listMyNotificationPreferences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyImports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyImport"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3057,6 +3121,10 @@ export interface components {
             digits: number;
             quoteCurrency: string;
         };
+        UndoResult: {
+            /** Format: int32 */
+            deletedTrades: number;
+        };
         CreateTradingAccountRequest: {
             name: string;
             broker?: string | null;
@@ -3069,6 +3137,61 @@ export interface components {
             serverUtcOffsetMinutes: number;
             /** @example 10000.00 */
             startingBalance: string;
+        };
+        ImportBatchView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            accountId: string;
+            accountName: string;
+            /** @enum {string} */
+            format: "MT5_HTML" | "CSV";
+            fileName: string;
+            /** Format: int32 */
+            createdCount: number;
+            /** Format: int32 */
+            updatedCount: number;
+            /** Format: int32 */
+            refusedCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            undoneAt?: string | null;
+        };
+        ImportCounts: {
+            /** Format: int32 */
+            created: number;
+            /** Format: int32 */
+            updated: number;
+            /** Format: int32 */
+            refused: number;
+        };
+        ImportResult: {
+            /** @enum {string} */
+            format: "MT5_HTML" | "CSV";
+            fileName: string;
+            /** Format: int32 */
+            serverUtcOffsetMinutes: number;
+            loginMatches?: boolean | null;
+            counts: components["schemas"]["ImportCounts"];
+            rows: components["schemas"]["ImportRowView"][];
+            batch?: components["schemas"]["ImportBatchView"] | null;
+        };
+        ImportRowView: {
+            /** Format: int32 */
+            line: number;
+            positionId?: string | null;
+            symbol?: string | null;
+            /** @enum {string|null} */
+            direction?: "LONG" | "SHORT" | null;
+            /** Format: date-time */
+            openedAt?: string | null;
+            /** Format: date-time */
+            closedAt?: string | null;
+            volume?: string | null;
+            /** @enum {string} */
+            outcome: "CREATE" | "UPDATE" | "REFUSED";
+            reason?: string | null;
         };
         StartThreadRequest: {
             /** Format: uuid */
@@ -3766,6 +3889,29 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        ImportBatchPage: {
+            items: components["schemas"]["ImportBatchView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        ImportDetail: {
+            batch: components["schemas"]["ImportBatchView"];
+            rows: components["schemas"]["ImportReportRowView"][];
+            /** Format: int32 */
+            createdTradesWithNotes: number;
+        };
+        ImportReportRowView: {
+            /** Format: int32 */
+            line: number;
+            positionId?: string | null;
+            /** @enum {string} */
+            outcome: "CREATE" | "UPDATE" | "REFUSED";
+            reason?: string | null;
+        };
         TradingAccountPage: {
             items: components["schemas"]["TradingAccountView"][];
             /** Format: int32 */
@@ -4090,7 +4236,7 @@ export interface components {
          * @description Every value of the `code` property of a problem document.
          * @enum {string}
          */
-        ErrorCodeValue: "ACCOUNT_ARCHIVED" | "ACCOUNT_IN_USE" | "ACCOUNT_NAME_TAKEN" | "ALREADY_BANNED" | "ALREADY_HIDDEN" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_NOT_AVAILABLE" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INSTRUMENT_IN_USE" | "INSTRUMENT_NOT_FOUND" | "INSTRUMENT_SYMBOL_TAKEN" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "ISSUE_NOT_EDITABLE" | "ISSUE_NOT_SENDABLE" | "ISSUE_SEND_IN_PROGRESS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_A_QA_CATEGORY" | "NOT_FOUND" | "NOT_HIDDEN" | "NO_RECIPIENTS" | "OWN_POST_REACTION" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_IMAGE_ALT_MISSING" | "POST_IN_OTHER_SERIES" | "POST_NOT_EDITABLE" | "POST_NOT_PUBLISHED" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "PREVIEW_NOT_FOUND" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REDIRECT_EXISTS" | "REDIRECT_FROM_IN_USE" | "REDIRECT_LOOP" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "SAME_CATEGORY" | "SANCTION_TARGET_PROTECTED" | "SERIES_NOT_EMPTY" | "SERIES_SLUG_TAKEN" | "SETTING_INVALID" | "SETUP_IN_USE" | "SETUP_NAME_TAKEN" | "SETUP_NOT_FOUND" | "SETUP_RETIRED" | "SLUG_NOT_FROZEN" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "SYSTEM_CATEGORY_PROTECTED" | "TAG_NOT_FOUND" | "TAG_SLUG_TAKEN" | "TEMPLATE_INVALID" | "TEMPLATE_VERSION_CONFLICT" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "TRADE_EXITS_INVALID" | "TRADE_NOT_FOUND" | "TRADE_TRANSITION_INVALID" | "TRADING_ACCOUNT_NOT_FOUND" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
+        ErrorCodeValue: "ACCOUNT_ARCHIVED" | "ACCOUNT_IN_USE" | "ACCOUNT_NAME_TAKEN" | "ALREADY_BANNED" | "ALREADY_HIDDEN" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_NOT_AVAILABLE" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "IMPORT_ACCOUNT_MISMATCH" | "IMPORT_ALREADY_UNDONE" | "IMPORT_FILE_TOO_LARGE" | "IMPORT_FORMAT_UNKNOWN" | "IMPORT_LAYOUT_UNKNOWN" | "IMPORT_NOT_FOUND" | "INSTRUMENT_IN_USE" | "INSTRUMENT_NOT_FOUND" | "INSTRUMENT_SYMBOL_TAKEN" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "ISSUE_NOT_EDITABLE" | "ISSUE_NOT_SENDABLE" | "ISSUE_SEND_IN_PROGRESS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_A_QA_CATEGORY" | "NOT_FOUND" | "NOT_HIDDEN" | "NO_RECIPIENTS" | "OWN_POST_REACTION" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_IMAGE_ALT_MISSING" | "POST_IN_OTHER_SERIES" | "POST_NOT_EDITABLE" | "POST_NOT_PUBLISHED" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "PREVIEW_NOT_FOUND" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REDIRECT_EXISTS" | "REDIRECT_FROM_IN_USE" | "REDIRECT_LOOP" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "SAME_CATEGORY" | "SANCTION_TARGET_PROTECTED" | "SERIES_NOT_EMPTY" | "SERIES_SLUG_TAKEN" | "SETTING_INVALID" | "SETUP_IN_USE" | "SETUP_NAME_TAKEN" | "SETUP_NOT_FOUND" | "SETUP_RETIRED" | "SLUG_NOT_FROZEN" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "SYSTEM_CATEGORY_PROTECTED" | "TAG_NOT_FOUND" | "TAG_SLUG_TAKEN" | "TEMPLATE_INVALID" | "TEMPLATE_VERSION_CONFLICT" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "TRADE_EXITS_INVALID" | "TRADE_NOT_FOUND" | "TRADE_TRANSITION_INVALID" | "TRADING_ACCOUNT_NOT_FOUND" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
         FieldProblem: {
             field: string;
             message: string;
@@ -6348,6 +6494,28 @@ export interface operations {
             };
         };
     };
+    undoImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UndoResult"];
+                };
+            };
+        };
+    };
     listMyTradingAccounts: {
         parameters: {
             query?: {
@@ -6392,6 +6560,47 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TradingAccountView"];
+                };
+            };
+        };
+    };
+    importTradeReport: {
+        parameters: {
+            query?: {
+                dryRun?: boolean;
+                confirmAccount?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The dry run: every row's outcome, nothing written */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description The import: the batch and every row's outcome */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportResult"];
                 };
             };
         };
@@ -7958,6 +8167,52 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PreferenceView"][];
+                };
+            };
+        };
+    };
+    listMyImports: {
+        parameters: {
+            query?: {
+                accountId?: string | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportBatchPage"];
+                };
+            };
+        };
+    };
+    getMyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportDetail"];
                 };
             };
         };

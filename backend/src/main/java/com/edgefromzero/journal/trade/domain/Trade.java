@@ -179,6 +179,84 @@ public final class Trade {
         updatedAt = now;
     }
 
+    /**
+     * A new {@code CLOSED} Trade from one closed position of an MT5 report (JRN-03, decision 13): {@code IMPORT}, one Exit
+     * whose result is the report's profit, no initial SL or TP (R stays null until the owner enters the initial SL).
+     */
+    public static Trade imported(
+            UUID id,
+            UUID userId,
+            TradeTerms terms,
+            Execution execution,
+            ExitDraft exit,
+            UUID importBatchId,
+            String externalPositionId,
+            InstrumentSpec instrument,
+            Instant now) {
+        var trade = new Trade(
+                id,
+                userId,
+                TradeSource.IMPORT,
+                importBatchId,
+                externalPositionId,
+                List.of(),
+                TradeStatus.OPEN,
+                terms,
+                new Execution(
+                        execution.openedAt(),
+                        execution.entryPrice(),
+                        execution.size(),
+                        null,
+                        null,
+                        execution.finalSl(),
+                        execution.finalTp()),
+                List.of(),
+                null,
+                TradeFigures.NONE,
+                now,
+                now,
+                0);
+        trade.applyExits(List.of(exit), instrument);
+        return trade;
+    }
+
+    /**
+     * The same position imported again (JRN-03): only the execution fields change (entry time, price and size, the
+     * final SL and TP, the one Exit, commission and swap, and the figures); the plan, Setup, Tags, initial SL and TP and
+     * everything later features hang on the Trade stay. The Trade stays {@code CLOSED}.
+     */
+    public void reimport(
+            Execution next,
+            ExitDraft exit,
+            BigDecimal commission,
+            BigDecimal swap,
+            InstrumentSpec instrument,
+            Instant now) {
+        if (!status.entered()) {
+            throw new TradeTransitionException("Only an open or closed trade takes an imported execution.");
+        }
+        terms = new TradeTerms(
+                terms.accountId(),
+                terms.instrumentId(),
+                terms.setupId(),
+                terms.direction(),
+                terms.timeframe(),
+                terms.planned(),
+                commission,
+                swap,
+                terms.tags());
+        execution = new Execution(
+                next.openedAt(),
+                next.entryPrice(),
+                next.size(),
+                execution.initialSl(),
+                execution.initialTp(),
+                next.finalSl(),
+                next.finalTp());
+        applyExits(List.of(exit), instrument);
+        updatedAt = now;
+    }
+
     /** The stored version after a successful update. */
     public void stored() {
         version++;

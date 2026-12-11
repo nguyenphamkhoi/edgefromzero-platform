@@ -5,6 +5,7 @@ import { ApiError } from '../../../../shared/api/ApiError';
 import { errorMessage } from '../../../../shared/api/errorMessages';
 import { usePageTitle } from '../../../../shared/hooks/usePageTitle';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { ImportDialog } from '../../imports/components/ImportDialog';
 import { useDeleteTradingAccount, useTradingAccounts, useUpdateTradingAccount } from '../api';
 import { AccountDialog } from '../components/AccountDialog';
 import { toUpdateRequest } from '../schemas';
@@ -38,6 +39,7 @@ export function AccountsPage() {
   const remove = useDeleteTradingAccount();
   const [editing, setEditing] = useState<Editing>(null);
   const [deleting, setDeleting] = useState<TradingAccount | null>(null);
+  const [importing, setImporting] = useState<TradingAccount | null>(null);
 
   function closeDelete() {
     remove.reset();
@@ -72,6 +74,11 @@ export function AccountsPage() {
           <Button size="small" aria-label={`Edit ${row.name}`} onClick={() => setEditing({ account: row })}>
             Edit
           </Button>
+          {!row.archived && (
+            <Button size="small" aria-label={`Import report into ${row.name}`} onClick={() => setImporting(row)}>
+              Import report
+            </Button>
+          )}
           <Button
             size="small"
             aria-label={`${row.archived ? 'Restore' : 'Archive'} ${row.name}`}
@@ -132,6 +139,7 @@ export function AccountsPage() {
       {editing && (
         <AccountDialog key={editing.account?.id ?? 'new'} account={editing.account} onClose={() => setEditing(null)} />
       )}
+      {importing && <ImportDialog key={importing.id} account={importing} onClose={() => setImporting(null)} />}
       <ConfirmDialog
         title="Delete account"
         okText="Delete"

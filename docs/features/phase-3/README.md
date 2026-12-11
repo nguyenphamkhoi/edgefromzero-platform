@@ -32,7 +32,7 @@ Every feature runs on `feat/phase-3/build` (built in a worktree branch `feat/<ID
 | 1 | JRN-01 Accounts and instruments | [JRN-01](JRN-01-accounts-and-instruments.md) | — | `feat/phase-3/build` | Done |
 | 2 | JRN-04 Setups | [JRN-04](JRN-04-setups.md) | — (C after JRN-01's merge) | `feat/phase-3/build` | Done |
 | 3 | JRN-02 Trades by hand | [JRN-02](JRN-02-trades-by-hand.md) | JRN-01, JRN-04 | `feat/phase-3/build` | Done |
-| 4 | JRN-03 MT5 report import | [JRN-03](JRN-03-mt5-report-import.md) | JRN-02 | `feat/phase-3/build` | Planned |
+| 4 | JRN-03 MT5 report import | [JRN-03](JRN-03-mt5-report-import.md) | JRN-02 | `feat/phase-3/build` | Done |
 | 5 | JRN-05 Reason for the trade | [JRN-05](JRN-05-reason-for-the-trade.md) | JRN-02, JRN-04 | `feat/phase-3/build` | Planned |
 | 6 | JRN-06 Screenshots | [JRN-06](JRN-06-screenshots.md) | JRN-02 | `feat/phase-3/build` | Planned |
 | 7 | JRN-09 Mistake taxonomy | [JRN-09](JRN-09-mistake-taxonomy.md) | JRN-02 | `feat/phase-3/build` | Planned |
@@ -327,6 +327,11 @@ line here. The §9 report lists the retrospective's proposals.
   links in this plan, JRN-15 and ARCHITECTURE) at the merge of Phase 2 into the phase branch.
 - The phase merges into `main` only after Phase 2 is `Done` and merged (decision 2).
 - `useActiveSetups` in `features/journal/trades/api.ts` may use JRN-04's setups hook instead (after both merged).
+- JRN-05, JRN-06 and JRN-08 each add a `TradesWithNotes` bean (plan, images, review), so the confirmation of JRN-03's undo
+  counts the created trades with notes (decision 15); none exists yet.
+- JRN-06: delete the image files of the trades that `ImportTrades.undoImport` removes, after the commit, as for
+  `deleteTrade` (decision 15).
+- W16: check the MT5 parser against a real report (the list in JRN-03 §7) once the owner provides one.
 
 ### Log
 
@@ -338,3 +343,6 @@ line here. The §9 report lists the retrospective's proposals.
   and frontend checks green.
 - JRN-02 built (A journal, C frontend): trades with exits and tags, decision 8 results, `TradeFilter`, the JRN-13 entry
   hook, real in-use tests for accounts, instruments and setups, the trade pages; all module and frontend checks green.
+- JRN-03 built (A journal, C frontend): `import_batches`, the MT5 HTML and CSV readers on hand-made fixtures, dry run,
+  upsert by position id, login hash, undo, the exporter and deletion parts, `ImportDialog` and `/journal/imports`;
+  journal, app and frontend checks green.
