@@ -6659,6 +6659,12 @@ export interface operations {
                 scope?: "posts" | "forum" | "all";
                 page?: number;
                 size?: number;
+                /** @description FRM-11: a Category slug; filters the forum section only */
+                category?: string;
+                /** @description FRM-11: a Tag slug; filters the forum section only */
+                tag?: string;
+                /** @description FRM-11: only Solved Threads, or Solved Threads first */
+                solved?: "only" | "first";
             };
             header?: never;
             path?: never;
