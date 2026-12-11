@@ -97,3 +97,17 @@ Slices B (facades) and A (admin) done; C (frontend) and D (deploy) are separate.
   FRM-12: `ForumStats.openReports()` counting `forum.reports` rows with `status = 'OPEN'`, called only when the caller
   holds `MODERATION_QUEUE` (the controller passes it like `EMAIL_HEALTH`), and its test. Criteria 1 and 2 (open
   reports) and the open-reports part of the test criterion stay unchecked until then.
+- C frontend: `features/admin/dashboard` (admin chunk) — `useDashboard` (`dashboardKeys`, refetch on window focus and
+  every 60 s), `DashboardPage` (heading "Overview"; cards Members, Posts, Forum, Email with a progress bar of
+  `sentToday` against `dailyLimit` and the failed count, Dead letters as a table captioned "Dead letters per module",
+  Backup and Restore test), `jobTone` (green `ok`, red `failed`, grey `unknown`, amber when `at` is more than 26 hours
+  before the browser's time of the last fetch). A card the API leaves null is not drawn, and Open reports only when
+  not null. Each count with a page links to it (in review → `/admin/review`, views → `/admin/posts`, open reports →
+  `/admin/moderation`, failed email and dead letters → `/admin/email-health`), as a link only for a member who holds
+  that page's permission (`POST_PUBLISH`, `POST_WRITE`, `MODERATION_QUEUE`, `EMAIL_HEALTH`), plain text otherwise.
+  `AdminHomePage` shows it inside `<Can perm="DASHBOARD_VIEW">` and keeps the plain "Administration" heading for
+  others; the "Overview" menu item needs `DASHBOARD_VIEW`. Times show in the member's profile time zone. Tests:
+  `DashboardPage.test.tsx` (7: full response, null sections, ok/failed, stale/unknown with a fixed time, links,
+  unlinked counts without the permission, no fetch without `DASHBOARD_VIEW`), `jobStatus.test.ts` (4),
+  `AdminLayout.test.tsx` (2: menu item gated). Deviation: `/admin/moderation` has no route until FRM-12 builds the
+  moderation queue; the link shows only when `openReports` is not null, which FRM-12 also brings.
