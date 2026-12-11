@@ -58,6 +58,9 @@ const messages: Record<ErrorCodeValue, string> = {
     'Someone saved this page after you opened it. Load the latest version, then make your changes again.',
   POST_NOT_EDITABLE: 'A post in review or scheduled cannot be edited. Ask an administrator to send it back first.',
   POST_IMAGE_ALT_MISSING: 'Every image in the post needs alt text first. Select an image and press Alt to add it.',
+  SERIES_SLUG_TAKEN: 'Another series already uses this slug. Choose another, or leave it empty to use the title.',
+  SERIES_NOT_EMPTY: 'This series still has lessons. Remove them before deleting the series.',
+  POST_IN_OTHER_SERIES: 'This post became a lesson of another series at the same moment. Reload and try again.',
   CATEGORY_NOT_FOUND: 'That forum category no longer exists.',
   CATEGORY_SLUG_TAKEN: 'Another category already uses this slug. Choose another.',
   CATEGORY_SYSTEM_PROTECTED:

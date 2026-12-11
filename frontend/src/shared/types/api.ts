@@ -4,6 +4,38 @@
  */
 
 export interface paths {
+    "/api/v1/series/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["viewSeries"];
+        put: operations["editSeries"];
+        post?: never;
+        delete: operations["deleteSeries"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/series/{id}/lessons/{postId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["placeLesson"];
+        post?: never;
+        delete: operations["removeLesson"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/posts/{id}": {
         parameters: {
             query?: never;
@@ -175,6 +207,22 @@ export interface paths {
         put: operations["updateCategory"];
         post?: never;
         delete: operations["deleteCategory"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSeries"];
+        put?: never;
+        post: operations["createSeries"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -852,6 +900,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/series/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["viewPublicSeries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/posts": {
         parameters: {
             query?: never;
@@ -1368,6 +1432,40 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        EditSeriesRequest: {
+            title: string;
+            description: string;
+            /** @enum {string} */
+            status: "ongoing" | "completed";
+        };
+        SeriesDetail: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            title: string;
+            description: string;
+            /** @enum {string} */
+            status: "ongoing" | "completed";
+            lessons: components["schemas"]["SeriesLessonView"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SeriesLessonView: {
+            /** Format: int32 */
+            position: number;
+            /** Format: uuid */
+            postId: string;
+            slug: string;
+            title: string;
+            /** @enum {string} */
+            status: "DRAFT" | "IN_REVIEW" | "SCHEDULED" | "PUBLISHED" | "UNPUBLISHED";
+        };
+        PlaceLessonRequest: {
+            /** Format: int32 */
+            position: number;
+        };
         EditPostRequest: {
             title: string;
             excerpt: string;
@@ -1600,6 +1698,13 @@ export interface components {
             title: string;
             /** Format: date-time */
             lastReplyAt: string;
+        };
+        CreateSeriesRequest: {
+            title: string;
+            slug?: string | null;
+            description: string;
+            /** @enum {string} */
+            status: "ongoing" | "completed";
         };
         SubscriptionRequest: {
             email: string;
@@ -1843,6 +1948,25 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        SeriesListItem: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            title: string;
+            /** @enum {string} */
+            status: "ongoing" | "completed";
+            /** Format: int32 */
+            lessonCount: number;
+        };
+        SeriesListPage: {
+            items: components["schemas"]["SeriesListItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
         PostSummary: {
             slug: string;
             title: string;
@@ -1882,6 +2006,28 @@ export interface components {
             name: string;
             url: string;
         };
+        PublicLesson: {
+            /** Format: int32 */
+            position: number;
+            slug: string;
+            title: string;
+            displayTitle: string;
+            /** @enum {string} */
+            kind: "article" | "show-notes" | "gotcha";
+            excerpt: string;
+            /** Format: date-time */
+            publishedAt: string;
+            /** Format: int32 */
+            readingMinutes: number;
+        };
+        PublicSeries: {
+            slug: string;
+            title: string;
+            description: string;
+            /** @enum {string} */
+            status: "ongoing" | "completed";
+            lessons: components["schemas"]["PublicLesson"][];
+        };
         PostSummaryPage: {
             items: components["schemas"]["PostSummary"][];
             /** Format: int32 */
@@ -1890,6 +2036,20 @@ export interface components {
             size: number;
             /** Format: int64 */
             total: number;
+        };
+        LessonLink: {
+            slug: string;
+            title: string;
+        };
+        PostSeriesNav: {
+            slug: string;
+            title: string;
+            /** Format: int32 */
+            position: number;
+            /** Format: int32 */
+            total: number;
+            previous?: components["schemas"]["LessonLink"] | null;
+            next?: components["schemas"]["LessonLink"] | null;
         };
         PublicAuthor: {
             handle: string;
@@ -1918,6 +2078,7 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string | null;
             author?: components["schemas"]["PublicAuthor"] | null;
+            series?: components["schemas"]["PostSeriesNav"] | null;
         };
         PublicSitePageView: {
             slug: string;
@@ -2354,7 +2515,7 @@ export interface components {
          * @description Every value of the `code` property of a problem document.
          * @enum {string}
          */
-        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_FOUND" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_IMAGE_ALT_MISSING" | "POST_NOT_EDITABLE" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "SANCTION_TARGET_PROTECTED" | "SETTING_INVALID" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "TEMPLATE_INVALID" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
+        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_FOUND" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_IMAGE_ALT_MISSING" | "POST_IN_OTHER_SERIES" | "POST_NOT_EDITABLE" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "SANCTION_TARGET_PROTECTED" | "SERIES_NOT_EMPTY" | "SERIES_SLUG_TAKEN" | "SETTING_INVALID" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "TEMPLATE_INVALID" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
         FieldProblem: {
             field: string;
             message: string;
@@ -2382,6 +2543,122 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    viewSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SeriesDetail"];
+                };
+            };
+        };
+    };
+    editSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditSeriesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SeriesDetail"];
+                };
+            };
+        };
+    };
+    deleteSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    placeLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceLessonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SeriesDetail"];
+                };
+            };
+        };
+    };
+    removeLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     findPost: {
         parameters: {
             query?: never;
@@ -2802,6 +3079,53 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listSeries: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SeriesListPage"];
+                };
+            };
+        };
+    };
+    createSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSeriesRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SeriesDetail"];
+                };
             };
         };
     };
@@ -3926,6 +4250,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicSiteView"];
+                };
+            };
+        };
+    };
+    viewPublicSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicSeries"];
                 };
             };
         };

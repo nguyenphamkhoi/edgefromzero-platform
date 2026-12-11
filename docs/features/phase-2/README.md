@@ -42,7 +42,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 13 | FRM-04 Replies and quotes | [FRM-04](FRM-04-replies-and-quotes.md) | FRM-03 | `feat/phase-2/build` | Done |
 | 14 | NTF-07 Newsletter issues | [NTF-07](NTF-07-newsletter-issues.md) | NTF-06, NTF-04, CMS-02 | `feat/phase-2/build` | Planned |
 | 15 | CMS-07 Post images | [CMS-07](CMS-07-post-images.md) | CMS-01 | `feat/phase-2/build` | Done |
-| 16 | CMS-04 Series and lessons | [CMS-04](CMS-04-series-and-lessons.md) | CMS-12 | `feat/phase-2/build` | Planned |
+| 16 | CMS-04 Series and lessons | [CMS-04](CMS-04-series-and-lessons.md) | CMS-12 | `feat/phase-2/build` | Done |
 | 17 | CMS-06 Slugs and redirects | [CMS-06](CMS-06-slugs-and-redirects.md) | CMS-02, CMS-12 | `feat/phase-2/build` | Planned |
 | 18 | FRM-07 Accepted answer | [FRM-07](FRM-07-accepted-answer.md) | FRM-04, NTF-01 | `feat/phase-2/build` | Planned |
 | 19 | FRM-08 Pin, lock, move, hide | [FRM-08](FRM-08-pin-lock-move-hide.md) | FRM-04 | `feat/phase-2/build` | Planned |
@@ -752,3 +752,10 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   on the Post page and in `PostList`, `usePageParam`, routes behind `TrailingSlashRoute`. Checks: `-Dmodule=content`,
   `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (519), `build` with the bundle
   check green.
+- CMS-04 Series and lessons: A content `series`, `series_lessons` (`V202612111600`; deferrable position unique,
+  `series_lessons_post_uq`), `/api/v1/series` (`POST_WRITE`, `SERIES_SLUG_TAKEN`, `SERIES_NOT_EMPTY`,
+  `POST_IN_OTHER_SERIES`), public `/api/v1/public/series/{slug}`, the post's optional `series` through the port
+  `SeriesNavigation` (Published Lessons only); C `/admin/series`, `/admin/series/:id`, `/series/<slug>/`, `SeriesNav`.
+  Checks: `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test`
+  (533), `build` with the bundle check green. Hand-overs: `LessonProgressSlot` and `SeriesProgressSummarySlot` to
+  CMS-14; Series pages to CMS-11's sitemap.

@@ -31,16 +31,19 @@ public class ReadPublicPosts {
     private final PostStore posts;
     private final TopicStore topics;
     private final MemberDirectory members;
+    private final SeriesNavigation series;
     private final String tradingRepoUrl;
 
     public ReadPublicPosts(
             PostStore posts,
             TopicStore topics,
             MemberDirectory members,
+            SeriesNavigation series,
             @Value("${platform.content.trading-repo-url}") String tradingRepoUrl) {
         this.posts = posts;
         this.topics = topics;
         this.members = members;
+        this.series = series;
         this.tradingRepoUrl = tradingRepoUrl.endsWith("/")
                 ? tradingRepoUrl.substring(0, tradingRepoUrl.length() - 1)
                 : tradingRepoUrl;
@@ -85,7 +88,8 @@ public class ReadPublicPosts {
                 content.repoRef(),
                 repoUrl(content.repoRef()),
                 post.updatedContentAt(),
-                author(post));
+                author(post),
+                series.navigationOf(post.id()).orElse(null));
     }
 
     private static List<UUID> ids(List<Post> found) {

@@ -6,6 +6,7 @@ import { hasPerm, useAuthStore } from '../../shared/auth/authStore';
 const items = [
   { key: 'overview', label: <Link to="/admin">Overview</Link>, perm: null },
   { key: 'posts', label: <Link to="/admin/posts">Posts</Link>, perm: 'POST_WRITE' },
+  { key: 'series', label: <Link to="/admin/series">Series</Link>, perm: 'POST_WRITE' },
   { key: 'review', label: <Link to="/admin/review">Review</Link>, perm: 'POST_PUBLISH' },
   {
     key: 'forum-categories',

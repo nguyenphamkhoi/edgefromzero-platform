@@ -15,7 +15,10 @@ import com.edgefromzero.content.topic.FakeTopicStore;
 import com.edgefromzero.content.topic.domain.TopicName;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -29,6 +32,7 @@ class ReadPublicPostsTest {
     private FakePostStore store;
     private FakeTopicStore topics;
     private FakeMemberDirectory members;
+    private final Map<UUID, PostSeriesNav> navs = new HashMap<>();
     private ReadPublicPosts reads;
     private UUID ada;
 
@@ -37,7 +41,7 @@ class ReadPublicPostsTest {
         store = new FakePostStore();
         topics = new FakeTopicStore();
         members = new FakeMemberDirectory();
-        reads = new ReadPublicPosts(store, topics, members, REPO);
+        reads = new ReadPublicPosts(store, topics, members, postId -> Optional.ofNullable(navs.get(postId)), REPO);
         ada = UUID.randomUUID();
         members.add(ada, "ada");
     }
@@ -160,6 +164,17 @@ class ReadPublicPostsTest {
         assertThat(reads.viewPublicPost("orphan").repoUrl()).isNull();
         assertThat(reads.viewPublicPost("deleted").author()).isNull();
         assertThat(reads.viewPublicPost("deleted").coverUrl()).isNull();
+    }
+
+    @Test
+    void viewPublicPost_lessonOfASeries_hasTheSeriesNavigationElseNone() {
+        var lesson = post("lesson", PostStatus.PUBLISHED, 3, article("lesson"), "x", ada);
+        post("alone", PostStatus.PUBLISHED, 4, article("alone"), "x", ada);
+        var nav = new PostSeriesNav("basics", "Basics", 2, 3, new PostSeriesNav.LessonLink("one", "One"), null);
+        navs.put(lesson.id(), nav);
+
+        assertThat(reads.viewPublicPost("lesson").series()).isEqualTo(nav);
+        assertThat(reads.viewPublicPost("alone").series()).isNull();
     }
 
     @Test

@@ -1,6 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
-import type { GotchaPage, PostSummaryPage, PublicPost, PublicSitePage, SitePageSlug, TopicPostPage } from './types';
+import type {
+  GotchaPage,
+  PostSummaryPage,
+  PublicPost,
+  PublicSeries,
+  PublicSitePage,
+  SitePageSlug,
+  TopicPostPage,
+} from './types';
 
 /**
  * The server lets a Site page and a public Post be cached for 60 s (`Cache-Control: public, max-age=60`); the client
@@ -16,6 +24,7 @@ export const blogKeys = {
   post: (slug: string) => [...blogKeys.posts(), 'post', slug] as const,
   topicPosts: (slug: string, page: number, size: number) => [...blogKeys.posts(), 'topic', slug, page, size] as const,
   gotchas: (page: number, size: number) => [...blogKeys.posts(), 'gotchas', page, size] as const,
+  series: (slug: string) => [...blogKeys.all, 'series', slug] as const,
 };
 
 /** `GET /api/v1/public/pages/{slug}` (`readSitePage`, CMS-18): public; any slug but the three is `404`. */
@@ -71,6 +80,16 @@ export function useGotchas(page: number, size: number) {
     queryKey: blogKeys.gotchas(page, size),
     queryFn: async (): Promise<GotchaPage> =>
       (await apiClient.get<GotchaPage>('/api/v1/public/gotchas', { params: { page, size } })).data,
+    staleTime: PUBLIC_STALE_MS,
+  });
+}
+
+/** `GET /api/v1/public/series/{slug}` (`viewPublicSeries`, CMS-04): `404` for an unknown Slug. */
+export function usePublicSeries(slug: string) {
+  return useQuery({
+    queryKey: blogKeys.series(slug),
+    queryFn: async (): Promise<PublicSeries> =>
+      (await apiClient.get<PublicSeries>(`/api/v1/public/series/${encodeURIComponent(slug)}`)).data,
     staleTime: PUBLIC_STALE_MS,
   });
 }

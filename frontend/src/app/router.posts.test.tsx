@@ -19,6 +19,7 @@ describe('router (CMS-12 addresses)', () => {
   it.each([
     ['/posts', '/posts/', 'posts'],
     ['/posts/position-sizing', '/posts/position-sizing/', 'post'],
+    ['/series/risk-basics', '/series/risk-basics/', 'series'],
     ['/about', '/about/', 'sitePage'],
     ['/subscribe', '/subscribe/', 'subscribe'],
     ['/topics/risk-management', '/topics/risk-management/', 'topic'],

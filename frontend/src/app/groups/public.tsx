@@ -3,6 +3,7 @@ import { HomePage } from '../../features/blog/pages/HomePage';
 import { NotFoundPage } from '../../features/blog/pages/NotFoundPage';
 import { PostListPage } from '../../features/blog/pages/PostListPage';
 import { PostPage } from '../../features/blog/pages/PostPage';
+import { SeriesPage } from '../../features/blog/pages/SeriesPage';
 import { SitePage } from '../../features/blog/pages/SitePage';
 import { TopicPage } from '../../features/blog/pages/TopicPage';
 import type { SitePageSlug } from '../../features/blog/types';
@@ -20,6 +21,7 @@ type PublicPage =
         | 'home'
         | 'posts'
         | 'post'
+        | 'series'
         | 'member'
         | 'forum'
         | 'forumCategory'
@@ -42,6 +44,8 @@ export default function PublicGroup(props: PublicPage) {
       return <PostListPage />;
     case 'post':
       return <PostPage />;
+    case 'series':
+      return <SeriesPage />;
     case 'member':
       return <MemberPage />;
     case 'forum':
