@@ -235,7 +235,19 @@ class PostsIT extends PostgresTestBase {
         send(post("/api/v1/posts"), ada(), body)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("STORAGE_KEY_INVALID"));
-        var ok = create(ada(), body.put("coverKey", "public/content/2026/abc.png"));
+        var key = "public/content/2026/cover-" + tag + ".png";
+        send(post("/api/v1/posts"), ada(), body.put("coverKey", key))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        var now = Timestamp.from(Instant.now());
+        jdbc.update(
+                "INSERT INTO content.post_images (id, created_at, updated_at, created_by, updated_by, file_key, width,"
+                        + " height, bytes) VALUES (?, ?, ?, 'it', 'it', ?, 1, 1, 1)",
+                UUID.randomUUID(),
+                now,
+                now,
+                key);
+        var ok = create(ada(), body.put("coverKey", key));
         assertThat(ok.get("coverAlt").asText()).isEqualTo("Alt");
     }
 

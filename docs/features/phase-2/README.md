@@ -37,18 +37,18 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 8 | FRM-03 Threads | [FRM-03](FRM-03-threads.md) | FRM-01, CMS-01 | `feat/phase-2/build` | Done |
 | 9 | NTF-04 Preferences | [NTF-04](NTF-04-preferences.md) | NTF-01 | `feat/phase-2/build` | Done |
 | 10 | NTF-06 Newsletter subscription | [NTF-06](NTF-06-newsletter-subscription.md) | NTF-01 | `feat/phase-2/build` | Done |
-| 11 | CMS-12 Public blog pages | [CMS-12](CMS-12-public-blog-pages.md) | CMS-02, NTF-06 | `feat/phase-2/build` | Planned |
+| 11 | CMS-12 Public blog pages | [CMS-12](CMS-12-public-blog-pages.md) | CMS-02, NTF-06 | `feat/phase-2/build` | Done |
 | 12 | CMS-03 Revisions | [CMS-03](CMS-03-revisions.md) | CMS-02 | `feat/phase-2/build` | Done |
 | 13 | FRM-04 Replies and quotes | [FRM-04](FRM-04-replies-and-quotes.md) | FRM-03 | `feat/phase-2/build` | Done |
 | 14 | NTF-07 Newsletter issues | [NTF-07](NTF-07-newsletter-issues.md) | NTF-06, NTF-04, CMS-02 | `feat/phase-2/build` | Planned |
-| 15 | CMS-07 Post images | [CMS-07](CMS-07-post-images.md) | CMS-01 | `feat/phase-2/build` | Planned |
+| 15 | CMS-07 Post images | [CMS-07](CMS-07-post-images.md) | CMS-01 | `feat/phase-2/build` | Done |
 | 16 | CMS-04 Series and lessons | [CMS-04](CMS-04-series-and-lessons.md) | CMS-12 | `feat/phase-2/build` | Planned |
 | 17 | CMS-06 Slugs and redirects | [CMS-06](CMS-06-slugs-and-redirects.md) | CMS-02, CMS-12 | `feat/phase-2/build` | Planned |
 | 18 | FRM-07 Accepted answer | [FRM-07](FRM-07-accepted-answer.md) | FRM-04, NTF-01 | `feat/phase-2/build` | Done |
 | 19 | FRM-08 Pin, lock, move, hide | [FRM-08](FRM-08-pin-lock-move-hide.md) | FRM-04 | `feat/phase-2/build` | Planned |
-| 20 | ADM-07 Review queue | [ADM-07](ADM-07-review-queue.md) | CMS-03 | `feat/phase-2/build` | Planned |
-| 21 | CMS-05 Topics and kinds | [CMS-05](CMS-05-topics-and-kinds.md) | CMS-12 | `feat/phase-2/build` | Planned |
-| 22 | CMS-10 RSS | [CMS-10](CMS-10-rss.md) | CMS-02 | `feat/phase-2/build` | Planned |
+| 20 | ADM-07 Review queue | [ADM-07](ADM-07-review-queue.md) | CMS-03 | `feat/phase-2/build` | Done |
+| 21 | CMS-05 Topics and kinds | [CMS-05](CMS-05-topics-and-kinds.md) | CMS-12 | `feat/phase-2/build` | Done |
+| 22 | CMS-10 RSS | [CMS-10](CMS-10-rss.md) | CMS-02 | `feat/phase-2/build` | Done |
 | 23 | FRM-06 Reactions | [FRM-06](FRM-06-reactions.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 24 | FRM-10 Subscriptions | [FRM-10](FRM-10-subscriptions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Planned |
 | 25 | OPS-12 Open Graph injection | [OPS-12](OPS-12-open-graph-injection.md) | CMS-06, FRM-03 | `feat/phase-2/build` | Planned |
@@ -581,14 +581,18 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
 - W12 (CI as verification) and W14 (deleting a banned member) are still the owner's questions.
 - Phase 1 worktrees and their 8 `feat/<ID>-*` branches (P0): they exist only on the work machine; remove them there
   (`git worktree list`, `git worktree remove`, `git branch -D`) before wave 1 starts its own worktrees.
-- CMS-02's "Approve at…" picker works in the browser's time zone (the profile's time zone is not in the auth store);
-  ADM-07 decides whether the review queue uses the profile's.
+- The post editor's "Approve at…" (CMS-02) still picks in the browser's time zone; the review page uses the profile's
+  (ADM-07). `PostWorkflowActions` takes `timeZone`, so the editor can pass the profile's when its tests mock `/api/v1/me`.
 - The public header has no "Forum" link yet (FRM-01 built `/forum`); add it with FRM-03's pages or CMS-12's header work.
-- CMS-12 reuses `app/TrailingSlashRoute.tsx` (CMS-18) for its slash paths instead of writing its own.
+- CMS-12's `TRADING_REPO_URL` default (`https://github.com/nguyenphamkhoi/edgefromzero-trading`) was not checked
+  against the old site (`../edgefromzero.dev` missing on the build machine); confirm it there.
 - NTF-06: a Member's newsletter row follows the verified address at the time they subscribe; a row of an earlier
   address stays linked to them. Decide with IDN email-change work whether a confirmed address change moves the row.
 - FRM-04's "reply to #n" and `#reply-<n>` links open page ⌈n / 20⌉; once FRM-08 hides replies, a reply can sit on an
   earlier page. A position lookup (`replyPage(number)` on the server) would make it exact if that matters.
+- CMS-05: `TopicSlugTest` uses typical names, not the old blog's real Topic list (`../edgefromzero.dev` missing on
+  the build machine); check its topics against `TopicSlug.of` with the import. The public header has no "Gotchas"
+  link yet (the spec asked for none).
 
 ### Log
 
@@ -706,6 +710,48 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   (`recipientIds`) and FRM-05; `threads_accepted_reply_fk` to FRM-07 (the table exists now); reply hide/restore to FRM-08
   (`replies.status`, recount through `ThreadStore.updateReplies`); `reply_revisions` to FRM-09 (the edit sets
   `edited_at` only).
+- CMS-12 Public blog pages: A content `ReadPublicPosts` with `GET /api/v1/public/posts` (`listPublicPosts`, paged,
+  newest first) and `/{slug}` (`viewPublicPost`), Published only (one lookup, the same `404` for every other status),
+  `ReadingTime`, display title, `coverUrl`, `repoUrl` from `platform.content.trading-repo-url` (`TRADING_REPO_URL`), the
+  Author through one `MemberDirectory.find`; no migration (CMS-01's index); C `/`, `/posts/`, `/posts/<slug>/` behind
+  `TrailingSlashRoute`, `PostBody` (`RichTextView` gained a `renderHeading` hook), table of contents, `[t=m:ss]` links,
+  repo tag link, dates, `SubscribeForm` under every post, empty slots `SeriesNav`, `DiscussionPanel`, `useViewPing`;
+  D Caddy `301` to the slash form with the query kept, the variable in `compose.prod.yml` and `.env.example`. Checks:
+  `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (471),
+  `build` with the bundle check green; deploy-files checks and `caddy validate` plus a live redirect check in
+  `caddy:2.8.4-alpine`. Hand-overs: `SeriesNav` and `PostSummary` to CMS-04, CMS-05; `DiscussionPanel` to CMS-08;
+  `useViewPing` to CMS-13.
+- CMS-07 Post images: A content `post_images` (`V202612111500`), `uploadPostImage` (`POST_IMAGE_UPLOAD`, OPS-06
+  processing, key `public/content/<yyyy>/<uuid>.<ext>`, quota `quota.contentImageMb` through `PostImageStore` as the
+  content `StorageQuota`, the file removed on rollback), `listRecentPostImages` for the cover picker, body images only
+  under `/media/content/` (`400`), the cover key must be an uploaded image (CMS-01 hand-over), `409
+  POST_IMAGE_ALT_MISSING` at submit, approve and a Published edit, `post_id` set on save, job `content.image-sweep`
+  (weekly, 7 days, d47, 200 a batch, `SKIP LOCKED`, also keeps Site page images), images in the data export; C the
+  editor's Image tool, paste and drop with progress and the alt dialog, the red outline, `CoverPicker` on
+  `PostEditorPage`, Submit blocked while an image lacks alt. Checks: `-Dmodule=content`, `spotless:check`, `gen-api.sh`;
+  frontend `format:check`, `lint`, `typecheck`, `test` (460), `build` with the bundle check green.
+- ADM-07 Review queue: A content `content.review` (no migration): `listReviewQueue` (`IN_REVIEW`, oldest submission
+  first, the newest `SUBMIT` Revision joined laterally in the page query, Authors in one `MemberDirectory.find`) and
+  `viewReviewItem` (`404` unless in review, `base` = `PostRevisions.lastPublished`), both `POST_PUBLISH`; C
+  `/admin/review` and `/admin/review/:postId` with `shared/diff/wordDiff` (own Myers word diff, side by side above 20
+  000 words, d28) and `WordDiffView`, the CMS-02 actions with `onDone`/`onError`, "Approve at…" in the profile's time
+  zone (`shared/time/zonedTime`, CMS-02 follow-up decided), menu "Review". Checks: `-Dmodule=content`, `spotless:check`,
+  `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (467), `build` with the bundle check green.
+- CMS-10 RSS: A content `GET /rss.xml` (`viewRssFeed`, `@Hidden`, outside the OpenAPI document): `ReadRssFeed` reads the
+  30 newest Published Posts and their Topics in one query each, the channel title and description from `SiteSettings`
+  (a blank description falls back to the site name), `feed.domain.RssDocument` writes RSS 2.0 with the JDK
+  `XMLStreamWriter` (XML 1.0 illegal characters removed, RFC 822 dates in GMT, `atom:link rel="self"`,
+  `lastBuildDate` = newest item, left out for an empty blog), `application/rss+xml; charset=UTF-8`,
+  `Cache-Control: public, max-age=600`; D Vite proxies `/rss.xml`. No migration. Checks: `-Dmodule=content`,
+  `spotless:check`, `gen-api.sh` (no change); frontend `format:check`, `lint`, `typecheck`, `test` (510), `build` with
+  the bundle check green.
+- CMS-05 Topics and kinds: A content `TopicSlug.of` (used by `TopicName`), `posts_gotcha_idx` (`V202612112100`, no
+  second `post_topics` index: CMS-01's serves), `BrowsePublicPosts` with `GET /api/v1/public/topics/{slug}/posts`
+  (`listTopicPosts`, `404` for an unknown Topic or one with no Published Post) and `GET /api/v1/public/gotchas`
+  (`listGotchas`, Error text verbatim), CMS-12's paging and `PostSummary`; C `TopicPage`, `GotchasPage`, `TopicLinks`
+  on the Post page and in `PostList`, `usePageParam`, routes behind `TrailingSlashRoute`. Checks: `-Dmodule=content`,
+  `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (519), `build` with the bundle
+  check green.
 - FRM-07 Accepted answer (built in parallel on `feat/phase-2/forum-group-x988am`, worktree per feature, squash-merged in
   order): A forum `V202612111800` (`threads_accepted_reply_fk`, `ON DELETE SET NULL`), `AcceptAnswers` (`acceptAnswer`,
   `clearAcceptedAnswer`, `409 NOT_A_QA_CATEGORY`, row lock instead of `@Version`, audit `thread.answer-changed`),

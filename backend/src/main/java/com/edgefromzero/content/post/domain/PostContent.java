@@ -84,6 +84,11 @@ public record PostContent(
                 cleanCover == null ? null : cleanAlt);
     }
 
+    /** The title lists and pages show (CMS-12): the Error text of a Gotcha, the title for every other Kind. */
+    public String displayTitle() {
+        return kind == PostKind.GOTCHA && errorText != null ? errorText : title;
+    }
+
     private static String strip(String value) {
         if (value == null) {
             return null;

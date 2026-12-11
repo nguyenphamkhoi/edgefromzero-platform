@@ -372,6 +372,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/posts/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listRecentPostImages"];
+        put?: never;
+        post: operations["uploadPostImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/totp/setup": {
         parameters: {
             query?: never;
@@ -820,6 +836,22 @@ export interface paths {
         patch: operations["update"];
         trace?: never;
     };
+    "/api/v1/public/topics/{slug}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTopicPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/site": {
         parameters: {
             query?: never;
@@ -828,6 +860,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["readPublicSite"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPublicPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/posts/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["viewPublicPost"];
         put?: never;
         post?: never;
         delete?: never;
@@ -860,6 +924,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getPublicProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/gotchas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listGotchas"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1100,6 +1180,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["userDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listReviewQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/review-queue/{postId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["viewReviewItem"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1556,6 +1668,21 @@ export interface components {
             /** Format: date-time */
             publishAt?: string | null;
         };
+        PostImageView: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            url: string;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+            /** Format: int64 */
+            bytes: number;
+            alt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
         SetupRequest: {
             password?: string | null;
         };
@@ -1745,6 +1872,31 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        PostSummary: {
+            slug: string;
+            title: string;
+            displayTitle: string;
+            /** @enum {string} */
+            kind: "article" | "show-notes" | "gotcha";
+            excerpt: string;
+            coverUrl?: string | null;
+            coverAlt?: string | null;
+            topics: components["schemas"]["TopicView"][];
+            /** Format: date-time */
+            publishedAt: string;
+            /** Format: int32 */
+            readingMinutes: number;
+        };
+        TopicPostPage: {
+            topic: components["schemas"]["TopicView"];
+            items: components["schemas"]["PostSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
         PublicSiteView: {
             name: string;
             tagline: string;
@@ -1758,6 +1910,43 @@ export interface components {
         SocialLink: {
             name: string;
             url: string;
+        };
+        PostSummaryPage: {
+            items: components["schemas"]["PostSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        PublicAuthor: {
+            handle: string;
+            displayName: string;
+            avatarUrl?: string | null;
+        };
+        PublicPost: {
+            slug: string;
+            title: string;
+            displayTitle: string;
+            /** @enum {string} */
+            kind: "article" | "show-notes" | "gotcha";
+            excerpt: string;
+            coverUrl?: string | null;
+            coverAlt?: string | null;
+            topics: components["schemas"]["TopicView"][];
+            /** Format: date-time */
+            publishedAt: string;
+            /** Format: int32 */
+            readingMinutes: number;
+            errorText?: string | null;
+            bodyHtml: string;
+            youtubeId?: string | null;
+            repoRef?: string | null;
+            repoUrl?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            author?: components["schemas"]["PublicAuthor"] | null;
         };
         PublicSitePageView: {
             slug: string;
@@ -1778,6 +1967,22 @@ export interface components {
             trustLevel: number;
             roles: string[];
             sanctions?: components["schemas"]["SanctionView"][];
+        };
+        GotchaEntry: {
+            slug: string;
+            errorText: string;
+            excerpt: string;
+            /** Format: date-time */
+            publishedAt: string;
+        };
+        GotchaPage: {
+            items: components["schemas"]["GotchaEntry"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
         };
         ThreadListItem: {
             /** Format: int64 */
@@ -2043,6 +2248,64 @@ export interface components {
             totpEnabled: boolean;
             sanctions: components["schemas"]["SanctionEntry"][];
         };
+        ReviewQueueItem: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            kind: "article" | "show-notes" | "gotcha";
+            excerpt: string;
+            author?: components["schemas"]["AuthorView"] | null;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: int32 */
+            revisionNumber?: number | null;
+            republication: boolean;
+        };
+        ReviewQueuePage: {
+            items: components["schemas"]["ReviewQueueItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        ReviewBase: {
+            /** Format: int32 */
+            revisionNumber: number;
+            title: string;
+            excerpt: string;
+            bodyHtml: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ReviewItemView: {
+            post: components["schemas"]["ReviewPost"];
+            base?: components["schemas"]["ReviewBase"] | null;
+        };
+        ReviewPost: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            excerpt: string;
+            /** @enum {string} */
+            kind: "article" | "show-notes" | "gotcha";
+            errorText?: string | null;
+            topics: components["schemas"]["TopicView"][];
+            bodyHtml: string;
+            coverKey?: string | null;
+            coverAlt?: string | null;
+            youtubeId?: string | null;
+            repoRef?: string | null;
+            author?: components["schemas"]["AuthorView"] | null;
+            /** Format: int32 */
+            revisionNumber?: number | null;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
         SitePageListItem: {
             slug: string;
             title: string;
@@ -2120,7 +2383,7 @@ export interface components {
          * @description Every value of the `code` property of a problem document.
          * @enum {string}
          */
-        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_A_QA_CATEGORY" | "NOT_FOUND" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_NOT_EDITABLE" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "SANCTION_TARGET_PROTECTED" | "SETTING_INVALID" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "TEMPLATE_INVALID" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
+        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_A_QA_CATEGORY" | "NOT_FOUND" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_IMAGE_ALT_MISSING" | "POST_NOT_EDITABLE" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "SANCTION_TARGET_PROTECTED" | "SETTING_INVALID" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "TEMPLATE_INVALID" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
         FieldProblem: {
             field: string;
             message: string;
@@ -2910,6 +3173,58 @@ export interface operations {
             };
         };
     };
+    listRecentPostImages: {
+        parameters: {
+            query?: {
+                postId?: string | null;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PostImageView"][];
+                };
+            };
+        };
+    };
+    uploadPostImage: {
+        parameters: {
+            query?: {
+                alt?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PostImageView"];
+                };
+            };
+        };
+    };
     setup: {
         parameters: {
             query?: never;
@@ -3645,6 +3960,31 @@ export interface operations {
             };
         };
     };
+    listTopicPosts: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TopicPostPage"];
+                };
+            };
+        };
+    };
     readPublicSite: {
         parameters: {
             query?: never;
@@ -3661,6 +4001,51 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicSiteView"];
+                };
+            };
+        };
+    };
+    listPublicPosts: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PostSummaryPage"];
+                };
+            };
+        };
+    };
+    viewPublicPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicPost"];
                 };
             };
         };
@@ -3705,6 +4090,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicProfile"];
+                };
+            };
+        };
+    };
+    listGotchas: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GotchaPage"];
                 };
             };
         };
@@ -4078,6 +4486,51 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UserDetail"];
+                };
+            };
+        };
+    };
+    listReviewQueue: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewQueuePage"];
+                };
+            };
+        };
+    };
+    viewReviewItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewItemView"];
                 };
             };
         };

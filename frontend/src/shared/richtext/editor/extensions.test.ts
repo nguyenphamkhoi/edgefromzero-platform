@@ -67,6 +67,17 @@ describe('editorExtensions', () => {
     expect(output).toContain('<th');
   });
 
+  it('keeps post images and drops any other image when the variant is post', () => {
+    const output = html(
+      '<img src="/media/content/2026/a.png" alt="A"><img src="https://example.com/b.png" alt="B">' +
+        '<img src="/media/forum/2026/c.png" alt="C">',
+    );
+
+    expect(output).toContain('src="/media/content/2026/a.png"');
+    expect(output).not.toContain('example.com');
+    expect(output).not.toContain('/media/forum/');
+  });
+
   it('turns headings into paragraphs and drops YouTube and callouts when the variant is forum', () => {
     const output = html(
       '<h2>Title</h2><div data-callout="note"><p>n</p></div><div data-youtube-id="dQw4w9WgXcQ"></div>',

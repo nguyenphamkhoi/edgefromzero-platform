@@ -1,0 +1,34 @@
+package com.edgefromzero.content.post.application;
+
+import io.swagger.v3.oas.annotations.media.Schema;
+import java.time.Instant;
+import java.util.List;
+import org.springframework.lang.Nullable;
+
+/**
+ * A Published Post as a guest reads it ({@code /api/v1/public/posts/{slug}}, CMS-12): the {@link PostSummary} fields
+ * plus the body and its reading aids. {@code repoUrl} is the Repo tag's page in the trading repository, null without a
+ * Repo tag; {@code updatedAt} is the last edit of the content after publishing, or null; {@code author} is null when the
+ * Post has no Author any more (shown as the site).
+ */
+public record PublicPost(
+        String slug,
+        String title,
+        String displayTitle,
+
+        @Schema(allowableValues = {"article", "show-notes", "gotcha"})
+        String kind,
+
+        String excerpt,
+        @Nullable String coverUrl,
+        @Nullable String coverAlt,
+        List<TopicView> topics,
+        Instant publishedAt,
+        int readingMinutes,
+        @Nullable String errorText,
+        String bodyHtml,
+        @Nullable String youtubeId,
+        @Nullable String repoRef,
+        @Nullable String repoUrl,
+        @Nullable Instant updatedAt,
+        @Nullable PublicAuthor author) {}

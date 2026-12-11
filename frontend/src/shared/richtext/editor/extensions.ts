@@ -4,6 +4,7 @@ import { Link } from '@tiptap/extension-link';
 import { TableKit } from '@tiptap/extension-table';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { StarterKit } from '@tiptap/starter-kit';
+import { POST_IMAGE_SRC } from '../images';
 import { parseYouTubeId, YOUTUBE_ID } from '../youtube';
 
 export type EditorVariant = 'post' | 'forum';
@@ -138,6 +139,21 @@ export const QuoteAttributes = Extension.create({
   },
 });
 
+/**
+ * CMS-07: a post holds only post images (`/media/content/…`); any other `<img>`, pasted from another page for example, is
+ * dropped by the editor instead of being refused by the server on save.
+ */
+const PostImage = Image.extend({
+  parseHTML() {
+    return [
+      {
+        tag: 'img[src]',
+        getAttrs: (element) => (POST_IMAGE_SRC.test(element.getAttribute('src') ?? '') ? null : false),
+      },
+    ];
+  },
+});
+
 /** A link that keeps only `href`: no `target`, `rel`, `class` or `title` (ADR 0009; the forum's `rel` is the server's). */
 const SafeLink = Link.extend({
   addAttributes() {
@@ -150,7 +166,7 @@ const SafeLink = Link.extend({
  * The editor's extensions. Both variants produce only ADR 0009's allowlist; the server sanitizes again. `post` adds
  * headings (h2–h4), tables, callouts and YouTube; `forum` keeps paragraphs, marks, lists, quotes (with the Quote block's
  * author and link, FRM-04), code and links (FRM-03 adds its trust-level gates). Images are parsed so stored ones
- * survive an edit; inserting one is the image picker's.
+ * survive an edit; the editor's upload inserts one (CMS-07), and `post` keeps only post images.
  */
 export function editorExtensions(variant: EditorVariant): Extensions {
   const post = variant === 'post';
@@ -168,7 +184,7 @@ export function editorExtensions(variant: EditorVariant): Extensions {
       isAllowedUri: (url) => SAFE_LINK.test(url),
       HTMLAttributes: { target: null, rel: null, class: null },
     }),
-    Image.configure({ inline: false, allowBase64: false }),
+    (post ? PostImage : Image).configure({ inline: false, allowBase64: false }),
   ];
   if (post) extensions.push(TableKit.configure({ table: { resizable: false } }), Callout, YouTube);
   else extensions.push(QuoteAttributes);

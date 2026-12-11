@@ -8,6 +8,7 @@ import com.edgefromzero.common.id.Ids;
 import com.edgefromzero.common.storage.Area;
 import com.edgefromzero.common.storage.StorageErrorCode;
 import com.edgefromzero.common.storage.StorageKey;
+import com.edgefromzero.content.post.domain.BodyImages;
 import com.edgefromzero.content.post.domain.Post;
 import com.edgefromzero.content.post.domain.PostBody;
 import com.edgefromzero.content.post.domain.PostContent;
@@ -21,6 +22,7 @@ import com.edgefromzero.content.topic.domain.TopicName;
 import com.edgefromzero.identity.facade.MemberDirectory;
 import java.time.Clock;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -39,7 +41,7 @@ public class ManagePosts {
 
     public static final int MAX_SIZE = 100;
     static final int MAX_QUERY = 100;
-    /** The module prefix of a Cover key: {@code public/content/<yyyy>/<uuid>.<ext>} (the picker comes with CMS-07). */
+    /** The module prefix of a Post image key and so of a Cover: {@code public/content/<yyyy>/<uuid>.<ext>} (CMS-07). */
     static final String KEY_PREFIX = "content";
     /** How many {@code -n} suffixes are tried before the clash is answered as taken. */
     private static final int MAX_SLUG_CANDIDATES = 1000;
@@ -50,6 +52,7 @@ public class ManagePosts {
     private final MemberDirectory members;
     private final PostRevisionHook revisions;
     private final PostRevisionStore revisionStore;
+    private final PostImageStore images;
     private final Clock clock;
 
     public ManagePosts(
@@ -59,6 +62,7 @@ public class ManagePosts {
             MemberDirectory members,
             PostRevisionHook revisions,
             PostRevisionStore revisionStore,
+            PostImageStore images,
             Clock clock) {
         this.posts = posts;
         this.topics = topics;
@@ -66,6 +70,7 @@ public class ManagePosts {
         this.members = members;
         this.revisions = revisions;
         this.revisionStore = revisionStore;
+        this.images = images;
         this.clock = clock;
     }
 
@@ -84,6 +89,7 @@ public class ManagePosts {
             throw slugTaken();
         }
         linkTopics(post, input.topics(), actor);
+        attachImages(post, actor);
         return view(post);
     }
 
@@ -142,6 +148,10 @@ public class ManagePosts {
         if (post.version() != version) {
             throw versionConflict();
         }
+        if (post.status() == PostStatus.PUBLISHED
+                && BodyImages.altMissing(input.body().html())) {
+            throw altMissing();
+        }
         var now = clock.instant();
         var newSlug = post.slugFollows(input.content().title()) ? freeSlug(input.slugBase(), post.id()) : null;
         try {
@@ -162,6 +172,18 @@ public class ManagePosts {
         }
         post.stored();
         linkTopics(post, input.topics(), actor);
+        attachImages(post, actor);
+    }
+
+    /** CMS-07: the Post images its body and Cover refer to get its id (those no Post holds yet). */
+    private void attachImages(Post post, String actor) {
+        var keys = new LinkedHashSet<>(BodyImages.keys(post.body().html()));
+        if (post.content().coverKey() != null) {
+            keys.add(post.content().coverKey());
+        }
+        if (!keys.isEmpty()) {
+            images.attach(post.id(), keys, actor, clock.instant());
+        }
     }
 
     @PreAuthorize("hasAuthority('POST_WRITE')")
@@ -222,6 +244,7 @@ public class ManagePosts {
             if (content.coverKey() != null) {
                 checkCoverKey(content.coverKey());
             }
+            BodyImages.requireOnlyPostImages(command.bodyHtml());
             var slugBase = Slugs.ofTitle(content.title());
             var names = TopicName.forPost(command.topics());
             var clean = sanitizer.sanitize(command.bodyHtml(), SanitizerPolicy.POST);
@@ -231,10 +254,13 @@ public class ManagePosts {
         }
     }
 
-    /** Only a stored key under {@code public/content/} (CMS-07 builds the picker and the upload). */
-    static void checkCoverKey(String key) {
+    /** Only a key under {@code public/content/} of an uploaded Post image (CMS-07: the row exists). */
+    private void checkCoverKey(String key) {
         if (StorageKey.parse(key, KEY_PREFIX).area() != Area.PUBLIC) {
             throw new BusinessException(StorageErrorCode.STORAGE_KEY_INVALID, "The storage key is not valid.");
+        }
+        if (!images.exists(key)) {
+            throw invalid("coverKey must be an uploaded post image.");
         }
     }
 
@@ -289,6 +315,11 @@ public class ManagePosts {
 
     private static BusinessException invalid(String message) {
         return new BusinessException(CommonErrorCode.VALIDATION_FAILED, message);
+    }
+
+    static BusinessException altMissing() {
+        return new BusinessException(
+                PostErrorCode.POST_IMAGE_ALT_MISSING, "Every image in the post needs alt text before this step.");
     }
 
     private static BusinessException slugTaken() {

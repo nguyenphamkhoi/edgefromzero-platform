@@ -87,6 +87,10 @@ platform:
   content:
     # Every-minute job that publishes due Scheduled Posts (CMS-02); '-' switches it off (tests).
     publish-scheduled-cron: 0 * * * * *
+    # The trading repository a Post's Repo tag links to (CMS-12): <base>/tree/<Repo tag>.
+    trading-repo-url: ${TRADING_REPO_URL:https://github.com/nguyenphamkhoi/edgefromzero-trading}
+    # Weekly sweep of orphan post images older than 7 days (CMS-07, decision 47); '-' switches it off (tests).
+    image-sweep-cron: 0 30 4 * * SUN
   admin:
     # Audit-log retention (ADM-02): rows older than this are deleted daily; the cron '-' switches the job off (tests).
     audit-retention: ${PLATFORM_ADMIN_AUDIT_RETENTION:P730D}

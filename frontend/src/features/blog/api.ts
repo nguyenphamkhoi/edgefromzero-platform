@@ -1,13 +1,21 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
-import type { PublicSitePage, SitePageSlug } from './types';
+import type { GotchaPage, PostSummaryPage, PublicPost, PublicSitePage, SitePageSlug, TopicPostPage } from './types';
 
-/** The server lets a Site page be cached for 60 s (`Cache-Control: public, max-age=60`); the client keeps it as long. */
-const SITE_PAGE_STALE_MS = 60_000;
+/**
+ * The server lets a Site page and a public Post be cached for 60 s (`Cache-Control: public, max-age=60`); the client
+ * keeps them as long.
+ */
+const PUBLIC_STALE_MS = 60_000;
 
 export const blogKeys = {
   all: ['blog'] as const,
   sitePage: (slug: SitePageSlug) => [...blogKeys.all, 'site-page', slug] as const,
+  posts: () => [...blogKeys.all, 'posts'] as const,
+  postPage: (page: number, size: number) => [...blogKeys.posts(), 'page', page, size] as const,
+  post: (slug: string) => [...blogKeys.posts(), 'post', slug] as const,
+  topicPosts: (slug: string, page: number, size: number) => [...blogKeys.posts(), 'topic', slug, page, size] as const,
+  gotchas: (page: number, size: number) => [...blogKeys.posts(), 'gotchas', page, size] as const,
 };
 
 /** `GET /api/v1/public/pages/{slug}` (`readSitePage`, CMS-18): public; any slug but the three is `404`. */
@@ -16,6 +24,53 @@ export function useSitePage(slug: SitePageSlug) {
     queryKey: blogKeys.sitePage(slug),
     queryFn: async (): Promise<PublicSitePage> =>
       (await apiClient.get<PublicSitePage>(`/api/v1/public/pages/${slug}`)).data,
-    staleTime: SITE_PAGE_STALE_MS,
+    staleTime: PUBLIC_STALE_MS,
+  });
+}
+
+/** `GET /api/v1/public/posts` (`listPublicPosts`, CMS-12): Published Posts, newest first; `page` from 0. */
+export function usePublicPosts(page: number, size: number) {
+  return useQuery({
+    queryKey: blogKeys.postPage(page, size),
+    queryFn: async (): Promise<PostSummaryPage> =>
+      (await apiClient.get<PostSummaryPage>('/api/v1/public/posts', { params: { page, size } })).data,
+    staleTime: PUBLIC_STALE_MS,
+  });
+}
+
+/** `GET /api/v1/public/posts/{slug}` (`viewPublicPost`, CMS-12): `404` for an unknown or unpublished Slug. */
+export function usePublicPost(slug: string) {
+  return useQuery({
+    queryKey: blogKeys.post(slug),
+    queryFn: async (): Promise<PublicPost> =>
+      (await apiClient.get<PublicPost>(`/api/v1/public/posts/${encodeURIComponent(slug)}`)).data,
+    staleTime: PUBLIC_STALE_MS,
+  });
+}
+
+/**
+ * `GET /api/v1/public/topics/{slug}/posts` (`listTopicPosts`, CMS-05): the Topic's Published Posts, newest first;
+ * `404` for an unknown Topic or one with no Published Post.
+ */
+export function useTopicPosts(slug: string, page: number, size: number) {
+  return useQuery({
+    queryKey: blogKeys.topicPosts(slug, page, size),
+    queryFn: async (): Promise<TopicPostPage> =>
+      (
+        await apiClient.get<TopicPostPage>(`/api/v1/public/topics/${encodeURIComponent(slug)}/posts`, {
+          params: { page, size },
+        })
+      ).data,
+    staleTime: PUBLIC_STALE_MS,
+  });
+}
+
+/** `GET /api/v1/public/gotchas` (`listGotchas`, CMS-05): Published Gotchas, newest first; `page` from 0. */
+export function useGotchas(page: number, size: number) {
+  return useQuery({
+    queryKey: blogKeys.gotchas(page, size),
+    queryFn: async (): Promise<GotchaPage> =>
+      (await apiClient.get<GotchaPage>('/api/v1/public/gotchas', { params: { page, size } })).data,
+    staleTime: PUBLIC_STALE_MS,
   });
 }

@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { RichTextEditor } from './RichTextEditor';
 
@@ -51,5 +51,60 @@ describe('RichTextEditor', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'Link' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent('A link must start with https://');
+  });
+
+  it('offers no image tool when no uploader is given', () => {
+    render(<RichTextEditor value="" onChange={() => {}} variant="post" label="Body" />);
+
+    expect(screen.queryByRole('button', { name: 'Image' })).toBeNull();
+    expect(screen.queryByLabelText('Image file')).toBeNull();
+  });
+
+  it('uploads a picked image, inserts it and asks for its alt text when an uploader is given', async () => {
+    const onChange = vi.fn();
+    const uploadImage = vi.fn((_file: File, onProgress: (percent: number) => void) => {
+      onProgress(50);
+      return Promise.resolve({ url: '/media/content/2026/a.png' });
+    });
+    const user = userEvent.setup();
+    render(
+      <RichTextEditor value="<p>Intro</p>" onChange={onChange} variant="post" label="Body" uploadImage={uploadImage} />,
+    );
+    expect(screen.getByText(/Images are public/)).toBeInTheDocument();
+
+    await user.upload(screen.getByLabelText('Image file'), new File(['png'], 'a.png', { type: 'image/png' }));
+
+    await waitFor(() => expect(uploadImage).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith(expect.stringContaining('/media/content/2026/a.png')),
+    );
+    expect(onChange.mock.lastCall?.[0]).not.toContain('alt=');
+    await user.type(await screen.findByLabelText('Alt text'), 'A price chart');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(expect.stringContaining('alt="A price chart"')));
+  });
+
+  it('refuses a file that is not PNG or JPEG before sending it', async () => {
+    const uploadImage = vi.fn();
+    render(<RichTextEditor value="" onChange={() => {}} variant="post" label="Body" uploadImage={uploadImage} />);
+
+    fireEvent.change(screen.getByLabelText('Image file'), {
+      target: { files: [new File(['gif'], 'a.gif', { type: 'image/gif' })] },
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Only PNG and JPEG images can be uploaded.');
+    expect(uploadImage).not.toHaveBeenCalled();
+  });
+
+  it('shows the server message when the upload is refused', async () => {
+    const uploadImage = vi.fn().mockRejectedValue(new Error('You have used all your storage space.'));
+    render(<RichTextEditor value="" onChange={() => {}} variant="post" label="Body" uploadImage={uploadImage} />);
+
+    fireEvent.change(screen.getByLabelText('Image file'), {
+      target: { files: [new File(['png'], 'a.png', { type: 'image/png' })] },
+    });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('You have used all your storage space.');
   });
 });

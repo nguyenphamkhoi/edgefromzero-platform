@@ -217,9 +217,22 @@ _Avoid_: Summary, description, teaser
 The image shown at the head of a Post and in share previews; it always has alt text.
 _Avoid_: Hero image, thumbnail
 
+**Post image**:
+An image an Author uploads (or pastes) for a Post's body or Cover, stored re-encoded under `public/content/` and served at
+`/media/content/…`. Post images are public by design; one that no Post, Cover or Revision uses for 7 days is swept.
+_Avoid_: Attachment, asset, media file
+
 **Repo tag**:
 The git tag of the trading repository that a Post's code belongs to.
 _Avoid_: Commit, version, repoRef (in text for people)
+
+**Display title**:
+The title lists and the Post page show: the Error text of a Gotcha, the title of every other Post.
+_Avoid_: Heading, headline
+
+**Reading time**:
+The minutes a Post takes to read: the words of its plain text divided by 220, rounded, at least one.
+_Avoid_: Read time, duration
 
 **Topic**:
 A subject a Post is filed under; its address comes from its name, and two names with one address are one Topic.
@@ -543,6 +556,11 @@ _Avoid_: Home, stats page, analytics
 The Posts in review, each with what changed since its last published Revision, where an Administrator approves,
 schedules or sends back.
 _Avoid_: Moderation queue (a forum term), approvals
+
+**Republication**:
+A Post in review that was published before (it has a first publication time); the Review queue compares it with its
+last published Revision instead of showing it all as new.
+_Avoid_: re-release, update post
 
 ## Platform (operations terms Staff meet)
 
