@@ -15,7 +15,19 @@ public enum NotificationErrorCode implements ErrorCode {
     /** A newsletter confirmation token that is unknown, used or expired (NTF-06). */
     NEWSLETTER_TOKEN_INVALID(HttpStatus.BAD_REQUEST),
     /** A Member subscribes to the newsletter without a verified, live address (NTF-06). */
-    NEWSLETTER_EMAIL_UNVERIFIED(HttpStatus.CONFLICT);
+    NEWSLETTER_EMAIL_UNVERIFIED(HttpStatus.CONFLICT),
+    /** A newsletter issue built from a Post that is not published (NTF-07). */
+    POST_NOT_PUBLISHED(HttpStatus.CONFLICT),
+    /** An edit of a newsletter issue that is no longer a draft (NTF-07). */
+    ISSUE_NOT_EDITABLE(HttpStatus.CONFLICT),
+    /** A send of a newsletter issue that is not a draft (NTF-07). */
+    ISSUE_NOT_SENDABLE(HttpStatus.CONFLICT),
+    /** A send while another newsletter issue is still sending (NTF-07). */
+    ISSUE_SEND_IN_PROGRESS(HttpStatus.CONFLICT),
+    /** A send with no confirmed subscriber (NTF-07). */
+    NO_RECIPIENTS(HttpStatus.CONFLICT),
+    /** A test send for an Administrator without a verified, usable address (NTF-07). */
+    EMAIL_NOT_AVAILABLE(HttpStatus.CONFLICT);
 
     private final HttpStatus status;
 

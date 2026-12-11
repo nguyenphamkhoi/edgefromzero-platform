@@ -74,7 +74,7 @@ class NewsletterSubscriptionTest {
     private final RequestSubscription request;
     private final ConfirmSubscription confirm = new ConfirmSubscription(store, clock);
     private final MyNewsletter mine = new MyNewsletter(store, contacts, clock);
-    private final NewsletterSubscribers subscribers = new NewsletterSubscribers(store);
+    private final NewsletterSubscribers subscribers = new NewsletterSubscribers(store, clock);
 
     NewsletterSubscriptionTest() {
         when(captcha.verify(any(), anyString())).thenReturn(true);

@@ -141,4 +141,46 @@ class TemplateCheckTest {
                 .hasMessageNotContaining("Exception")
                 .hasMessageNotContaining("com.edgefromzero");
     }
+
+    private static EmailTemplate issue(String body) {
+        return new EmailTemplate(
+                "NEWSLETTER_ISSUE",
+                "[[${subject}]]",
+                body,
+                "[[${bodyText}]] [[${unsubscribeUrl}]]",
+                List.of("subject", "bodyHtml", "bodyText", "unsubscribeUrl"));
+    }
+
+    @Test
+    void check_utextOfBodyHtmlDeclared_passes() {
+        assertThatCode(() -> TemplateCheck.check(
+                        issue("<div th:utext=\"${bodyHtml}\">x</div><a th:href=\"${unsubscribeUrl}\">Unsubscribe</a>")))
+                .doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "<div th:utext=\"${subject}\">x</div>",
+                "<div th:utext=\"${bodyHtml} + 'x'\">x</div>",
+                "<div th:utext=\"${bodyHtml.trim()}\">x</div>",
+                "<div data-th-utext=\"${subject}\">x</div>",
+                "[(${bodyHtml})]"
+            })
+    void check_utextOfAnythingButBodyHtml_isRefused(String body) {
+        assertThatThrownBy(() -> TemplateCheck.check(issue(body + "<a th:href=\"${unsubscribeUrl}\">Unsubscribe</a>")))
+                .isInstanceOf(TemplateInvalidException.class);
+    }
+
+    @Test
+    void check_utextOfBodyHtmlNotDeclared_isRefused() {
+        var template = new EmailTemplate("T", "s", "<div th:utext=\"${bodyHtml}\">x</div>", "t", List.of("name"));
+        assertThatThrownBy(() -> TemplateCheck.check(template)).isInstanceOf(TemplateInvalidException.class);
+    }
+
+    @Test
+    void check_seededNewsletterIssue_passes() {
+        assertThatCode(() -> TemplateCheck.check(SeedTemplates.load(SeedTemplates.NEWSLETTER_ISSUE)))
+                .doesNotThrowAnyException();
+    }
 }

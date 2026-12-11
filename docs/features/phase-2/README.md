@@ -40,7 +40,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 11 | CMS-12 Public blog pages | [CMS-12](CMS-12-public-blog-pages.md) | CMS-02, NTF-06 | `feat/phase-2/build` | Planned |
 | 12 | CMS-03 Revisions | [CMS-03](CMS-03-revisions.md) | CMS-02 | `feat/phase-2/build` | Done |
 | 13 | FRM-04 Replies and quotes | [FRM-04](FRM-04-replies-and-quotes.md) | FRM-03 | `feat/phase-2/build` | Done |
-| 14 | NTF-07 Newsletter issues | [NTF-07](NTF-07-newsletter-issues.md) | NTF-06, NTF-04, CMS-02 | `feat/phase-2/build` | Planned |
+| 14 | NTF-07 Newsletter issues | [NTF-07](NTF-07-newsletter-issues.md) | NTF-06, NTF-04, CMS-02 | `feat/phase-2/build` | Done |
 | 15 | CMS-07 Post images | [CMS-07](CMS-07-post-images.md) | CMS-01 | `feat/phase-2/build` | Planned |
 | 16 | CMS-04 Series and lessons | [CMS-04](CMS-04-series-and-lessons.md) | CMS-12 | `feat/phase-2/build` | Planned |
 | 17 | CMS-06 Slugs and redirects | [CMS-06](CMS-06-slugs-and-redirects.md) | CMS-02, CMS-12 | `feat/phase-2/build` | Planned |
@@ -712,3 +712,10 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `TEMPLATE_VERSION_CONFLICT`, audit `email-template.updated`); C `/admin/email-templates` and its editor. Checks:
   `-Dmodule=notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (421),
   `build` with the bundle check green.
+- NTF-07 Newsletter issues (built on `feat/phase-2/notification-group-j3zerq`): A notification `newsletter_issues` and
+  `newsletter_sends` (`V202612111400`), the `NEWSLETTER_ISSUE` seed (`V202612111401`), `TemplateCheck` allows
+  `th:utext="${bodyHtml}"` only (d52), `notification.newsletterissue` with the eight `/api/v1/admin/newsletter/issues`
+  endpoints (`NEWSLETTER_SEND`, six new codes, audit `newsletter.sent`), job `notification.newsletter-sender` within the
+  daily cap, the subscriber scope's unsubscribe effect (hand-over from NTF-04/NTF-06); C `/admin/newsletter`, `/new`,
+  `/:id`. Checks: `-Dmodule=notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`,
+  `test` (475), `build` with the bundle check green.

@@ -80,6 +80,12 @@ const messages: Record<ErrorCodeValue, string> = {
   NEWSLETTER_EMAIL_UNVERIFIED: 'Verify your email address before you subscribe to the newsletter.',
   REPLY_NOT_FOUND: 'That reply does not exist or is no longer available.',
   THREAD_LOCKED: 'This thread is locked, so it takes no new replies.',
+  POST_NOT_PUBLISHED: 'Only a published post can start a newsletter issue.',
+  ISSUE_NOT_EDITABLE: 'Only a draft issue can be edited. Reload the page to see its current status.',
+  ISSUE_NOT_SENDABLE: 'Only a draft issue can be sent. Reload the page to see its current status.',
+  ISSUE_SEND_IN_PROGRESS: 'Another issue is being sent. Wait until it has finished, then try again.',
+  NO_RECIPIENTS: 'No subscriber has confirmed yet, so there is nobody to send the issue to.',
+  EMAIL_NOT_AVAILABLE: 'Your account has no verified email address to send the test to.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

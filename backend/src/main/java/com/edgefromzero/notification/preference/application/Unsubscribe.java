@@ -1,5 +1,6 @@
 package com.edgefromzero.notification.preference.application;
 
+import com.edgefromzero.notification.newsletter.application.NewsletterSubscribers;
 import com.edgefromzero.notification.preference.domain.Channel;
 import com.edgefromzero.notification.preference.domain.PreferenceType;
 import com.edgefromzero.notification.preference.domain.UnsubscribeScope;
@@ -11,7 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * NTF-04: one-click unsubscribe without a login (ADR 0030). A token turns off only what its scope names: a type scope
  * sets that type to {@code OFF}; the digest scope sets every type currently on {@code DIGEST} to {@code OFF}; the
- * subscriber scope changes nothing yet (NTF-07 adds its effect). An unknown token changes nothing; the caller answers
+ * subscriber scope sets the newsletter subscriber's row to {@code UNSUBSCRIBED} (NTF-07). An unknown token changes nothing; the caller answers
  * the same way for every token, and repeating it is harmless. Nothing is logged: the token is a secret.
  */
 @Service
@@ -19,11 +20,14 @@ public class Unsubscribe {
 
     private final UnsubscribeTokenStore tokens;
     private final PreferenceStore preferences;
+    private final NewsletterSubscribers subscribers;
     private final Clock clock;
 
-    public Unsubscribe(UnsubscribeTokenStore tokens, PreferenceStore preferences, Clock clock) {
+    public Unsubscribe(
+            UnsubscribeTokenStore tokens, PreferenceStore preferences, NewsletterSubscribers subscribers, Clock clock) {
         this.tokens = tokens;
         this.preferences = preferences;
+        this.subscribers = subscribers;
         this.clock = clock;
     }
 
@@ -37,7 +41,8 @@ public class Unsubscribe {
 
     private void apply(UnsubscribeScope scope) {
         if (scope.isSubscriber()) {
-            return; // NTF-07: the newsletter subscriber's row becomes UNSUBSCRIBED.
+            subscribers.unsubscribe(scope.subscriberId());
+            return;
         }
         var now = clock.instant();
         if (scope.isDigest()) {

@@ -21,6 +21,7 @@ const items = [
     label: <Link to="/admin/email-templates">Email templates</Link>,
     perm: 'TEMPLATE_EDIT',
   },
+  { key: 'newsletter', label: <Link to="/admin/newsletter">Newsletter</Link>, perm: 'NEWSLETTER_SEND' },
   // Later features add their items here with the permission that opens them.
 ];
 

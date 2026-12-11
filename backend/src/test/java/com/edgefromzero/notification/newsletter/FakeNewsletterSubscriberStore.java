@@ -110,6 +110,21 @@ public class FakeNewsletterSubscriberStore implements NewsletterSubscriberStore 
     }
 
     @Override
+    public boolean unsubscribeById(UUID id, Instant now) {
+        for (var row : rows.values()) {
+            if (id.equals(row.id) && row.status != SubscriberStatus.UNSUBSCRIBED) {
+                row.status = SubscriberStatus.UNSUBSCRIBED;
+                row.unsubscribedAt = now;
+                row.tokenHash = null;
+                row.expiresAt = null;
+                row.version++;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
     public int unsubscribeMember(UUID userId, String email, Instant now) {
         var changed = 0;
         for (var row : rows.values()) {

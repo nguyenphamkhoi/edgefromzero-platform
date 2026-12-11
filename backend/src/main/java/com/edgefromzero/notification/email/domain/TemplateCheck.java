@@ -8,8 +8,9 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The allowlist of an email template (NTF-03). In the HTML body only {@code th:text}, {@code th:href} and
- * {@code [[${name}]]} inlined text are allowed, in the subject and the text body only {@code [[${name}]]}. Every
+ * The allowlist of an email template (NTF-03). In the HTML body only {@code th:text}, {@code th:href},
+ * {@code th:utext="${bodyHtml}"} (NTF-07, for a template that declares {@code bodyHtml}) and {@code [[${name}]]}
+ * inlined text are allowed, in the subject and the text body only {@code [[${name}]]}. Every
  * expression is exactly {@code ${name}} with {@code name} one of the template's variables (or {@code siteName},
  * {@code siteUrl}). Everything else that Thymeleaf could evaluate is refused, so a template can never reach beans,
  * static methods or files.
@@ -30,6 +31,9 @@ public final class TemplateCheck {
     private static final Pattern SCRIPT_ADDRESS = Pattern.compile("(?i)javascript\\s*:");
     /** Variables that carry the email's purpose: a template that declares one must use it in both bodies (NTF-08). */
     private static final List<String> REQUIRED_WHEN_DECLARED = List.of("link", "unsubscribeUrl");
+
+    /** The one variable a template may output unescaped, with {@code th:utext} (NTF-07). */
+    public static final String UNESCAPED_VARIABLE = "bodyHtml";
 
     /** The longest subject a template may have. */
     public static final int MAX_SUBJECT = 200;
@@ -103,11 +107,21 @@ public final class TemplateCheck {
             while (attributes.find()) {
                 places++;
                 var name = attributes.group(1).toLowerCase(Locale.ROOT);
+                var value = attributes.group(2);
+                var exact = EXACT.matcher(value.substring(1, value.length() - 1));
+                if (name.equals("th:utext")) {
+                    // NTF-07 (plan decision 52): unescaped output only for the declared bodyHtml, which the application
+                    // guarantees sanitized.
+                    if (!exact.matches()
+                            || !exact.group(1).equals(UNESCAPED_VARIABLE)
+                            || !template.variables().contains(UNESCAPED_VARIABLE)) {
+                        throw invalid(template, part + " uses th:utext on " + value + "; only ${bodyHtml} may be");
+                    }
+                    continue;
+                }
                 if (!name.equals("th:text") && !name.equals("th:href")) {
                     throw invalid(template, part + " uses the attribute " + name);
                 }
-                var value = attributes.group(2);
-                var exact = EXACT.matcher(value.substring(1, value.length() - 1));
                 if (!exact.matches() || !allowed.contains(exact.group(1))) {
                     throw invalid(template, part + " has the expression " + value + " in " + name);
                 }

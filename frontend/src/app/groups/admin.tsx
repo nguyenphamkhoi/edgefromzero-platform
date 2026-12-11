@@ -8,6 +8,9 @@ import { UserDetailPage } from '../../features/admin/users/pages/UserDetailPage'
 import { UsersPage } from '../../features/admin/users/pages/UsersPage';
 import { PostEditorPage } from '../../features/admin/posts/pages/PostEditorPage';
 import { PostsPage } from '../../features/admin/posts/pages/PostsPage';
+import { NewsletterIssueNewPage } from '../../features/admin/newsletter/pages/NewsletterIssueNewPage';
+import { NewsletterIssuePage } from '../../features/admin/newsletter/pages/NewsletterIssuePage';
+import { NewsletterIssuesPage } from '../../features/admin/newsletter/pages/NewsletterIssuesPage';
 import { AdminHomePage } from '../../features/admin/pages/AdminHomePage';
 import { SettingsPage } from '../../features/admin/settings/pages/SettingsPage';
 import { SitePageEditorPage } from '../../features/admin/sitepages/pages/SitePageEditorPage';
@@ -33,6 +36,9 @@ export default function AdminGroup() {
         <Route path="email-health" element={<EmailHealthPage />} />
         <Route path="email-templates" element={<EmailTemplatesPage />} />
         <Route path="email-templates/:code" element={<EmailTemplateEditorPage />} />
+        <Route path="newsletter" element={<NewsletterIssuesPage />} />
+        <Route path="newsletter/new" element={<NewsletterIssueNewPage />} />
+        <Route path="newsletter/:id" element={<NewsletterIssuePage />} />
       </Route>
     </Routes>
   );
