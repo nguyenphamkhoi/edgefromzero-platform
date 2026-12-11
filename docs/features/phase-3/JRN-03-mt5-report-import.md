@@ -105,6 +105,11 @@ Decisions taken in the build:
 - Imported instruments are never created: an unknown symbol refuses the row and names the Instruments page.
 - The undo confirmation counts the created trades with notes through the `TradesWithNotes` port; no feature implements it
   yet (follow-up for JRN-05, JRN-06, JRN-08), so it shows 0 until then.
+- Follow-up after the merge of JRN-05 and JRN-06: `undoImport` passes the created trades' ids to every
+  `TradeDeletionHook` before it deletes them (JRN-06: the image bytes leave `storage_usage`, the files go after the
+  commit), as `deleteTrade` does; `TradePlanNotes` (a plan) and `TradeImageNotes` (an image or a TradingView link)
+  implement `TradesWithNotes`, so the confirmation counts them; JRN-08 adds the review's. Tested in `ImportTradesTest`
+  and `ImportsIT` (`-Dmodule=journal`: 317 unit and boundary, 139 integration tests; `spotless:check`; all green).
 
 What a real MT5 report must confirm (W16): the header names, `colspan`s and hidden cells of the "Positions" table; the
 UTF-16LE encoding; the time format; the thousands separator and decimal mark of volume, price and profit; the layout of

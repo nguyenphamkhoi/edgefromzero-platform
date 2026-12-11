@@ -4,6 +4,7 @@ import com.edgefromzero.journal.image.domain.TradeImage;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** Persistence of {@code journal.trade_images}. Every method reads or writes only the rows of the given owner. */
@@ -36,6 +37,9 @@ public interface TradeImageStore {
 
     /** Deletes every image of the owner's Trades {@code tradeIds} and answers them. */
     List<TradeImage> deleteOfTrades(UUID userId, Collection<UUID> tradeIds);
+
+    /** The ids among the owner's Trades {@code tradeIds} that hold at least one image or link (JRN-03's undo). */
+    Set<UUID> tradesWithImages(UUID userId, Collection<UUID> tradeIds);
 
     /** Every image of the owner, oldest first, for the data export. */
     List<TradeImage> findAllOf(UUID userId);

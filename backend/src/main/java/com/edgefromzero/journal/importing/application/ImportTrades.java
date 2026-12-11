@@ -27,6 +27,7 @@ import com.edgefromzero.journal.importing.domain.RowRefusedException;
 import com.edgefromzero.journal.instrument.application.InstrumentStore;
 import com.edgefromzero.journal.instrument.domain.Instrument;
 import com.edgefromzero.journal.money.domain.Decimals;
+import com.edgefromzero.journal.trade.application.TradeDeletionHook;
 import com.edgefromzero.journal.trade.application.TradeEntered;
 import com.edgefromzero.journal.trade.application.TradeEntryHook;
 import com.edgefromzero.journal.trade.application.TradeErrorCode;
@@ -79,6 +80,7 @@ public class ImportTrades {
     private final InstrumentStore instruments;
     private final TradeStore trades;
     private final ObjectProvider<TradeEntryHook> entryHooks;
+    private final ObjectProvider<TradeDeletionHook> deletionHooks;
     private final ObjectProvider<TradesWithNotes> notes;
     private final Clock clock;
 
@@ -88,6 +90,7 @@ public class ImportTrades {
             InstrumentStore instruments,
             TradeStore trades,
             ObjectProvider<TradeEntryHook> entryHooks,
+            ObjectProvider<TradeDeletionHook> deletionHooks,
             ObjectProvider<TradesWithNotes> notes,
             Clock clock) {
         this.batches = batches;
@@ -95,6 +98,7 @@ public class ImportTrades {
         this.instruments = instruments;
         this.trades = trades;
         this.entryHooks = entryHooks;
+        this.deletionHooks = deletionHooks;
         this.notes = notes;
         this.clock = clock;
     }
@@ -186,8 +190,10 @@ public class ImportTrades {
     }
 
     /**
-     * Deletes the Trades the batch created, with their child rows; Trades it updated stay as they are. The batch stays
-     * listed as undone; a second undo is {@code 409 IMPORT_ALREADY_UNDONE}.
+     * Deletes the Trades the batch created, with their child rows; Trades it updated stay as they are. Every
+     * {@link TradeDeletionHook} runs first with the created Trades' ids, in the same transaction, as for
+     * {@code TradeService#deleteTrade} (JRN-06: image bytes and files). The batch stays listed as undone; a second undo
+     * is {@code 409 IMPORT_ALREADY_UNDONE}.
      */
     @PreAuthorize("hasAuthority('JOURNAL_USE')")
     @Transactional
@@ -197,6 +203,10 @@ public class ImportTrades {
             batch.undo(clock.instant());
         } catch (ImportAlreadyUndoneException undone) {
             throw new BusinessException(ImportErrorCode.IMPORT_ALREADY_UNDONE, undone.getMessage());
+        }
+        var created = trades.idsImportedBy(member, id);
+        if (!created.isEmpty()) {
+            deletionHooks.orderedStream().forEach(hook -> hook.deleting(member, created));
         }
         var deleted = trades.deleteImportedBy(member, id);
         batches.markUndone(batch, member.toString());

@@ -7,8 +7,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -138,6 +140,22 @@ class JdbcTradeImageStore implements TradeImageStore {
                     return statement;
                 },
                 (rs, row) -> image(rs));
+    }
+
+    @Override
+    public Set<UUID> tradesWithImages(UUID userId, Collection<UUID> tradeIds) {
+        if (tradeIds.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(jdbc.query(
+                connection -> {
+                    var statement = connection.prepareStatement(
+                            "SELECT DISTINCT trade_id FROM journal.trade_images WHERE user_id = ? AND trade_id = ANY (?)");
+                    statement.setObject(1, userId);
+                    statement.setArray(2, connection.createArrayOf("uuid", tradeIds.toArray()));
+                    return statement;
+                },
+                (rs, row) -> rs.getObject("trade_id", UUID.class)));
     }
 
     @Override

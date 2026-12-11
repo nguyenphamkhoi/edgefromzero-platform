@@ -12,12 +12,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.edgefromzero.common.event.EventEnvelope;
 import com.edgefromzero.common.event.InProcessEvents;
+import com.edgefromzero.common.storage.FileStorage;
+import com.edgefromzero.common.storage.StorageKey;
 import com.edgefromzero.journal.JournalIntegrationTest;
 import com.edgefromzero.journal.deletion.infrastructure.JournalAccountDeletion;
 import com.edgefromzero.journal.facade.JournalDataExporter;
 import com.edgefromzero.journal.importing.application.ImportBatchExport.ExportedImportBatch;
 import com.edgefromzero.journal.importing.domain.LoginHash;
 import com.fasterxml.jackson.databind.JsonNode;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -28,6 +32,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import javax.imageio.ImageIO;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockMultipartFile;
@@ -36,7 +41,8 @@ import org.springframework.test.web.servlet.ResultActions;
 /**
  * JRN-03 against PostgreSQL with the hand-made MT5 HTML and CSV fixtures: dry run and import, duplicates by position id,
  * the login check, unknown symbols and missing headers, the list, the detail and undo, the owner checks (also for an
- * Administrator), two imports at once, the data export and the account deletion.
+ * Administrator), two imports at once, the undo's images and its count of Trades with notes, the data export and the
+ * account deletion.
  */
 class ImportsIT extends JournalIntegrationTest {
 
@@ -47,6 +53,9 @@ class ImportsIT extends JournalIntegrationTest {
 
     @Autowired
     private JournalDataExporter exporter;
+
+    @Autowired
+    private FileStorage storage;
 
     private static byte[] fixture(String name) {
         try (var in = Objects.requireNonNull(ImportsIT.class.getResourceAsStream("/journal/import/" + name), name)) {
@@ -97,6 +106,53 @@ class ImportsIT extends JournalIntegrationTest {
 
     private int count(String sql, Object... args) {
         return jdbc.queryForObject(sql, Integer.class, args);
+    }
+
+    /** A CSV of closed XAUUSD positions with the given ids. */
+    private static byte[] positions(String... ids) {
+        var csv = new StringBuilder("Position ID;Open Time;Symbol;Type;Volume;Open Price;Stop Loss;Take Profit;"
+                + "Close Time;Close Price;Commission;Swap;Profit\n");
+        for (var positionId : ids) {
+            csv.append(positionId)
+                    .append(";2026.12.01 10:00;XAUUSD;buy;0.10;2000.00;;;2026.12.01 11:00;2005.00;0;0;50\n");
+        }
+        return csv.toString().getBytes(StandardCharsets.UTF_8);
+    }
+
+    private UUID position(UUID account, String positionId) {
+        return jdbc.queryForObject(
+                "SELECT id FROM journal.trades WHERE account_id = ? AND external_position_id = ?",
+                UUID.class,
+                account,
+                positionId);
+    }
+
+    private JsonNode image(UUID trade) throws Exception {
+        var out = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(40, 30, BufferedImage.TYPE_INT_RGB), "png", out);
+        var request = multipart("/api/v1/journal/trades/" + trade + "/images")
+                .file(new MockMultipartFile("file", "paste.png", "image/png", out.toByteArray()))
+                .param("stage", "AT_ENTRY");
+        return read(send(request, member(ada), null).andExpect(status().isCreated()));
+    }
+
+    private String imageKey(JsonNode image) {
+        return jdbc.queryForObject("SELECT file_key FROM journal.trade_images WHERE id = ?", String.class, id(image));
+    }
+
+    private void writePlan(UUID trade) throws Exception {
+        var plan = mapper.createObjectNode().put("thesis", "Retest of the break");
+        plan.putNull("setupId");
+        plan.putArray("confluences");
+        plan.putArray("emotionsBefore");
+        plan.putArray("checklist");
+        send(put("/api/v1/journal/trades/" + trade + "/plan"), member(ada), plan)
+                .andExpect(status().isOk());
+    }
+
+    private long usage(UUID owner) {
+        var bytes = jdbc.queryForList("SELECT bytes FROM journal.storage_usage WHERE user_id = ?", Long.class, owner);
+        return bytes.isEmpty() ? 0 : bytes.getFirst();
     }
 
     private static List<String> outcomes(JsonNode result) {
@@ -448,6 +504,47 @@ class ImportsIT extends JournalIntegrationTest {
         assertThat(undone.get("deletedTrades").asInt()).isZero();
         assertThat(count("SELECT count(*) FROM journal.trades WHERE user_id = ? AND account_id = ?", ada, account))
                 .isEqualTo(3);
+    }
+
+    @Test
+    void undoImport_releasesTheCreatedTradesImages_keepsTheUpdatedTradesImage_countsTradesWithNotes() throws Exception {
+        var account = account(ada, "Main " + suffix);
+        imported(account, ada, positions("3001"));
+        var batchId = imported(account, ada, positions("3001", "3002", "3003", "3004", "3005"))
+                .get("batch")
+                .get("id")
+                .asText();
+        var kept = image(position(account, "3001"));
+        var released = image(position(account, "3002"));
+        writePlan(position(account, "3001"));
+        writePlan(position(account, "3002"));
+        var link = mapper.createObjectNode()
+                .put("url", "https://www.tradingview.com/x/AbC123/")
+                .put("stage", "REVIEW");
+        send(post("/api/v1/journal/trades/" + position(account, "3003") + "/image-links"), member(ada), link)
+                .andExpect(status().isCreated());
+        writePlan(position(account, "3004"));
+        var keptKey = new StorageKey(imageKey(kept));
+        var releasedKey = new StorageKey(imageKey(released));
+        assertThat(usage(ada))
+                .isEqualTo(kept.get("bytes").asLong() + released.get("bytes").asLong());
+
+        // 3002 (image and plan), 3003 (link) and 3004 (plan); 3005 holds nothing, 3001 is only updated
+        var detail = read(send(get("/api/v1/journal/imports/" + batchId), member(ada), null)
+                .andExpect(status().isOk()));
+        assertThat(detail.get("createdTradesWithNotes").asInt()).isEqualTo(3);
+
+        var undone = read(send(post("/api/v1/journal/imports/" + batchId + "/undo"), member(ada), null)
+                .andExpect(status().isOk()));
+
+        assertThat(undone.get("deletedTrades").asInt()).isEqualTo(4);
+        assertThat(usage(ada)).isEqualTo(kept.get("bytes").asLong());
+        assertThat(storage.exists(releasedKey)).isFalse();
+        assertThat(storage.exists(keptKey)).isTrue();
+        assertThat(count("SELECT count(*) FROM journal.trade_images WHERE user_id = ?", ada))
+                .isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM journal.trade_plans WHERE user_id = ?", ada))
+                .isEqualTo(1);
     }
 
     @Test

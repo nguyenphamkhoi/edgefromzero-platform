@@ -7,7 +7,7 @@ import java.util.UUID;
 /**
  * Which of the owner's Trades hold notes of one later feature (a plan, a review, images), so the undo's confirmation can
  * name how many created Trades it would take with it (decision 15). A Spring bean of the journal module implementing it
- * is asked by {@link ImportTrades#getMyImport}; JRN-03 has none (JRN-05, JRN-06 and JRN-08 add theirs).
+ * is asked by {@link ImportTrades#getMyImport}: JRN-05's (a Plan), JRN-06's (images or links) and JRN-08's (a review).
  */
 public interface TradesWithNotes {
 

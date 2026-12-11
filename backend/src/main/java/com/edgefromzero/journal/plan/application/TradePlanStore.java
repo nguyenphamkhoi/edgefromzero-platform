@@ -2,8 +2,10 @@ package com.edgefromzero.journal.plan.application;
 
 import com.edgefromzero.journal.plan.domain.TradePlan;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -29,6 +31,9 @@ public interface TradePlanStore {
 
     /** Writes the Plan and replaces its checklist answers; a stored Plan keeps its {@code created_at}. */
     void save(TradePlan plan);
+
+    /** The ids among the owner's Trades {@code tradeIds} that have a Plan (JRN-03's undo confirmation). */
+    Set<UUID> tradesWithPlan(UUID userId, Collection<UUID> tradeIds);
 
     /** Every Plan of the owner with its answers, for the data export (IDN-12). */
     List<TradePlan> findAllOf(UUID userId);

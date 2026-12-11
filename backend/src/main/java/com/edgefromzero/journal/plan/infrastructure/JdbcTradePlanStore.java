@@ -13,10 +13,13 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -160,6 +163,22 @@ class JdbcTradePlanStore implements TradePlanStore {
                 },
                 userId);
         return rows.stream().map(row -> row.plan(answers)).toList();
+    }
+
+    @Override
+    public Set<UUID> tradesWithPlan(UUID userId, Collection<UUID> tradeIds) {
+        if (tradeIds.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(jdbc.query(
+                connection -> {
+                    var statement = connection.prepareStatement(
+                            "SELECT trade_id FROM journal.trade_plans WHERE user_id = ? AND trade_id = ANY (?)");
+                    statement.setObject(1, userId);
+                    statement.setArray(2, connection.createArrayOf("uuid", tradeIds.toArray()));
+                    return statement;
+                },
+                (rs, row) -> rs.getObject("trade_id", UUID.class)));
     }
 
     @Override

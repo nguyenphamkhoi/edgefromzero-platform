@@ -4,12 +4,15 @@ import com.edgefromzero.journal.plan.application.TradePlanStore;
 import com.edgefromzero.journal.plan.domain.TradePlan;
 import com.edgefromzero.journal.trade.application.TradeStore;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * An in-memory {@link TradePlanStore} with the owner filter; the Trades are read from {@code trades}, and a changed
@@ -58,6 +61,13 @@ public class FakeTradePlanStore implements TradePlanStore {
                         ? plan
                         : new TradePlan(
                                 plan.tradeId(), plan.userId(), plan.details(), stored.createdAt(), plan.updatedAt()));
+    }
+
+    @Override
+    public Set<UUID> tradesWithPlan(UUID userId, Collection<UUID> tradeIds) {
+        return tradeIds.stream()
+                .filter(tradeId -> find(userId, tradeId).isPresent())
+                .collect(Collectors.toSet());
     }
 
     @Override

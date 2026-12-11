@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * In-memory {@link TradeImageStore} and {@link StorageUsageStore} with the owner filter; the Trades a member owns are
@@ -95,6 +96,13 @@ public class FakeTradeImageStore implements TradeImageStore, StorageUsageStore {
         }
         deleted.forEach(image -> rows.remove(image.id()));
         return deleted;
+    }
+
+    @Override
+    public Set<UUID> tradesWithImages(UUID userId, Collection<UUID> tradeIds) {
+        return tradeIds.stream()
+                .filter(tradeId -> !listOf(userId, tradeId).isEmpty())
+                .collect(Collectors.toSet());
     }
 
     @Override

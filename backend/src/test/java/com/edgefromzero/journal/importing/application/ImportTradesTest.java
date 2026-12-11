@@ -17,6 +17,7 @@ import com.edgefromzero.journal.instrument.FakeInstrumentStore;
 import com.edgefromzero.journal.instrument.domain.Instrument;
 import com.edgefromzero.journal.instrument.domain.InstrumentSpec;
 import com.edgefromzero.journal.trade.FakeTradeStore;
+import com.edgefromzero.journal.trade.application.TradeDeletionHook;
 import com.edgefromzero.journal.trade.application.TradeEntered;
 import com.edgefromzero.journal.trade.application.TradeEntryHook;
 import com.edgefromzero.journal.trade.application.TradeErrorCode;
@@ -49,6 +50,9 @@ class ImportTradesTest {
     private final List<TradeEntered> entered = new ArrayList<>();
     private final UUID ada = UUID.randomUUID();
     private final Set<UUID> noted = new HashSet<>();
+    /** The position ids of the Trades each deletion hook call got, read while they still existed. */
+    private final List<List<String>> deleting = new ArrayList<>();
+
     private ImportTrades service;
     private UUID account;
 
@@ -57,12 +61,18 @@ class ImportTradesTest {
         var factory = new DefaultListableBeanFactory();
         factory.registerSingleton("recordingHook", (TradeEntryHook) entered::add);
         factory.registerSingleton("notes", (TradesWithNotes) (user, ids) -> Set.copyOf(noted));
+        factory.registerSingleton("deletionHook", (TradeDeletionHook)
+                (user, ids) -> deleting.add(trades.findAllOf(user).stream()
+                        .filter(trade -> ids.contains(trade.id()))
+                        .map(trade -> trade.externalPositionId())
+                        .toList()));
         service = new ImportTrades(
                 batches,
                 accounts,
                 instruments,
                 trades,
                 factory.getBeanProvider(TradeEntryHook.class),
+                factory.getBeanProvider(TradeDeletionHook.class),
                 factory.getBeanProvider(TradesWithNotes.class),
                 Clock.fixed(NOW, ZoneOffset.UTC));
         account = account(false, 120);
@@ -296,6 +306,8 @@ class ImportTradesTest {
         var undone = service.undoImport(ada, second.batch().id());
 
         assertThat(undone.deletedTrades()).isEqualTo(1);
+        // the hooks got the created Trade's id before it was deleted; the updated one is not passed
+        assertThat(deleting).containsExactly(List.of("2"));
         assertThat(trades.findAllOf(ada)).singleElement().satisfies(trade -> {
             assertThat(trade.externalPositionId()).isEqualTo("1");
             assertThat(trade.figures().grossResult()).isEqualByComparingTo("110");
@@ -304,6 +316,7 @@ class ImportTradesTest {
                 .isEqualTo(NOW);
         assertThat(code(() -> service.undoImport(ada, second.batch().id())))
                 .isEqualTo(ImportErrorCode.IMPORT_ALREADY_UNDONE);
+        assertThat(deleting).hasSize(1);
         assertThat(code(() ->
                         service.undoImport(UUID.randomUUID(), first.batch().id())))
                 .isEqualTo(ImportErrorCode.IMPORT_NOT_FOUND);

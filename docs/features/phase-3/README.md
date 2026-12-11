@@ -327,16 +327,11 @@ line here. The §9 report lists the retrospective's proposals.
   links in this plan, JRN-15 and ARCHITECTURE) at the merge of Phase 2 into the phase branch.
 - The phase merges into `main` only after Phase 2 is `Done` and merged (decision 2).
 - `useActiveSetups` in `features/journal/trades/api.ts` may use JRN-04's setups hook instead (after both merged).
-- JRN-05, JRN-06 and JRN-08 each add a `TradesWithNotes` bean (plan, images, review), so the confirmation of JRN-03's undo
-  counts the created trades with notes (decision 15); none exists yet.
-- JRN-06: delete the image files of the trades that `ImportTrades.undoImport` removes, after the commit, as for
-  `deleteTrade` (decision 15).
+- JRN-08 adds a `TradesWithNotes` bean (review), so the confirmation of JRN-03's undo counts the created trades with a
+  review too (decision 15); the plan and image beans exist.
 - W16: check the MT5 parser against a real report (the list in JRN-03 §7) once the owner provides one.
 - JRN-12: replace the read-only checklist on the Plan tab (`PlanForm`'s `checklistSlot`) and add one to the new trade's
   plan section (`NewTradePage`); JRN-13 reads `rule_settings` through `JournalSettingsStore`.
-- JRN-03's undo of an import must call every `TradeDeletionHook` (JRN-06) with the created trades' ids before it deletes
-  them, so their image bytes leave `storage_usage` and their files are deleted after the commit (merge of JRN-06 and
-  JRN-03).
 - JRN-08: move `TradeMistakesField` into the review form and drop the "Mistakes" tab (`TradeMistakesPanel`) from
   `TradePage`; JRN-09 added `MISTAKE_LIMIT_REACHED` (200 per member), outside its spec's table.
 
@@ -362,3 +357,5 @@ line here. The §9 report lists the retrospective's proposals.
 - JRN-09 built (A journal, C frontend): Mistakes with 14 seeded defaults per member, merge and retire (d21), Trade
   Mistakes with cost in R through `TradeMistakes.replace`, exporter and deletion parts, `/journal/mistakes`,
   `TradeMistakesField` on a "Mistakes" tab of the trade page; journal and frontend checks green.
+- JRN-03 follow-ups closed: the undo of an import runs every `TradeDeletionHook` (image bytes and files of the created
+  trades), and `TradesWithNotes` beans for plans and images count them in the undo confirmation; journal checks green.
