@@ -4,6 +4,8 @@ import type {
   ApprovePostRequest,
   CreatePostRequest,
   EditPostRequest,
+  PostImageQuery,
+  PostImageView,
   PostPage,
   PostQuery,
   PostView,
@@ -22,6 +24,8 @@ export const postsKeys = {
   revisions: (id: string) => [...postsKeys.all, 'revisions', id] as const,
   revisionList: (id: string, query: RevisionQuery) => [...postsKeys.revisions(id), 'list', query] as const,
   revision: (id: string, number: number) => [...postsKeys.revisions(id), 'detail', number] as const,
+  images: () => [...postsKeys.all, 'images'] as const,
+  imageList: (query: PostImageQuery) => [...postsKeys.images(), query] as const,
 };
 
 const base = '/api/v1/posts';
@@ -150,5 +154,47 @@ export function useRestorePostRevision(id: string) {
     mutationFn: async ({ number, ...request }: RestorePostRevisionRequest & { number: number }): Promise<PostView> =>
       (await apiClient.post<PostView>(`${base}/${id}/revisions/${number}/restore`, request)).data,
     onSuccess: saved,
+  });
+}
+
+/**
+ * `GET /api/v1/posts/images` (`listRecentPostImages`, `POST_IMAGE_UPLOAD`): the caller's uploads and, with `postId`, the
+ * post's images, newest first (the cover picker). Another Author's post answers `404`.
+ */
+export function useRecentPostImages(query: PostImageQuery, enabled = true) {
+  return useQuery({
+    queryKey: postsKeys.imageList(query),
+    queryFn: async (): Promise<PostImageView[]> =>
+      (await apiClient.get<PostImageView[]>(`${base}/images`, { params: query })).data,
+    enabled,
+  });
+}
+
+export interface PostImageUpload {
+  file: File;
+  alt?: string;
+  /** 0 to 100 while the file is sent. */
+  onProgress?: (percent: number) => void;
+}
+
+/**
+ * `POST /api/v1/posts/images` (`uploadPostImage`, `POST_IMAGE_UPLOAD` with a second factor): multipart `file` (PNG or
+ * JPEG, at most 10 MB) and an optional `alt`. Errors: `400 IMAGE_INVALID`, `413 IMAGE_TOO_LARGE`, `409 QUOTA_EXCEEDED`.
+ */
+export function useUploadPostImage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ file, alt, onProgress }: PostImageUpload): Promise<PostImageView> => {
+      const body = new FormData();
+      body.append('file', file);
+      if (alt) body.append('alt', alt);
+      const response = await apiClient.post<PostImageView>(`${base}/images`, body, {
+        onUploadProgress: (event) => {
+          if (onProgress && event.total) onProgress(Math.round((event.loaded * 100) / event.total));
+        },
+      });
+      return response.data;
+    },
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: postsKeys.images() }),
   });
 }

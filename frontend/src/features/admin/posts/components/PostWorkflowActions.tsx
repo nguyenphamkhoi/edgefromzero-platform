@@ -6,6 +6,7 @@ import { ApiError } from '../../../../shared/api/ApiError';
 import { errorMessage } from '../../../../shared/api/errorMessages';
 import { Can } from '../../../../shared/auth/Can';
 import { zodResolver } from '../../../../shared/forms/zodResolver';
+import { imagesWithoutAlt } from '../../../../shared/richtext/images';
 import { useApprovePost, useSendBackPost, useSubmitPost, useUnpublishPost } from '../api';
 import { approveAtSchema, COMMENT_MAX, sendBackSchema, type ApproveAtValues, type SendBackValues } from '../schemas';
 import { STATUS_LABELS, type PostStatus, type PostView } from '../types';
@@ -202,6 +203,8 @@ export function PostWorkflowActions({ post }: { post: PostView }) {
   const close = () => setDialog(null);
   const status = post.status;
   const inlineError = submit.error ?? approve.error;
+  // CMS-07: the saved body's images need alt text before review (the server answers 409 POST_IMAGE_ALT_MISSING too).
+  const missingAlt = imagesWithoutAlt(post.bodyHtml);
 
   return (
     <div style={{ marginBottom: 16 }}>
@@ -212,9 +215,15 @@ export function PostWorkflowActions({ post }: { post: PostView }) {
         )}
         {(status === 'DRAFT' || status === 'UNPUBLISHED') && (
           <Can perm="POST_SUBMIT">
-            <Button type="primary" loading={submit.isPending} onClick={() => submit.mutate()}>
+            <Button type="primary" loading={submit.isPending} disabled={missingAlt > 0} onClick={() => submit.mutate()}>
               Submit for review
             </Button>
+            {missingAlt > 0 && (
+              <Typography.Text type="danger">
+                {missingAlt === 1 ? 'An image has' : `${missingAlt} images have`} no alt text: add it and save before
+                submitting.
+              </Typography.Text>
+            )}
           </Can>
         )}
         {status === 'IN_REVIEW' && (

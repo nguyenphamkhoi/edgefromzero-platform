@@ -128,6 +128,39 @@ describe('PostEditorPage', () => {
     expect(await screen.findByText('The post is saved.')).toBeInTheDocument();
   });
 
+  it('saves the cover picked in the dialog with its alt text when the author may upload images', async () => {
+    useAuthStore.setState({ user: { ...author, perms: ['POST_WRITE', 'POST_IMAGE_UPLOAD'] } });
+    const image = {
+      id: 'i1',
+      key: 'public/content/2026/a.png',
+      url: '/media/content/2026/a.png',
+      width: 8,
+      height: 8,
+      bytes: 10,
+      alt: null,
+      createdAt: '2026-12-10T10:00:00Z',
+    };
+    vi.spyOn(apiClient, 'get').mockImplementation((url: string) =>
+      Promise.resolve({ data: url === '/api/v1/posts/images' ? [image] : post }),
+    );
+    const put = vi.spyOn(apiClient, 'put').mockResolvedValue({ data: post });
+    const user = userEvent.setup();
+    renderAt('/admin/posts/p1');
+
+    await user.click(await screen.findByRole('button', { name: 'Choose a cover…' }));
+    await user.click(await screen.findByRole('button', { name: 'Use the image uploaded 2026-12-10' }));
+    await user.type(screen.getByLabelText('Cover alt text', { selector: '#cover-dialog-alt' }), 'A chart');
+    await user.click(screen.getByRole('button', { name: 'Use as cover' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith(
+        '/api/v1/posts/p1',
+        expect.objectContaining({ coverKey: 'public/content/2026/a.png', coverAlt: 'A chart' }),
+      ),
+    );
+  });
+
   it('explains the conflict and loads the latest version when another save came first', async () => {
     const get = vi
       .spyOn(apiClient, 'get')

@@ -217,6 +217,11 @@ _Avoid_: Summary, description, teaser
 The image shown at the head of a Post and in share previews; it always has alt text.
 _Avoid_: Hero image, thumbnail
 
+**Post image**:
+An image an Author uploads (or pastes) for a Post's body or Cover, stored re-encoded under `public/content/` and served at
+`/media/content/…`. Post images are public by design; one that no Post, Cover or Revision uses for 7 days is swept.
+_Avoid_: Attachment, asset, media file
+
 **Repo tag**:
 The git tag of the trading repository that a Post's code belongs to.
 _Avoid_: Commit, version, repoRef (in text for people)
