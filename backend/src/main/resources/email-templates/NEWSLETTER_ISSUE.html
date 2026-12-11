@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang="en">
+<body style="font-family: sans-serif; color: #222;">
+<div th:utext="${bodyHtml}">Issue body</div>
+<p style="font-size: 12px; color: #666;">You get this email because you subscribed to the [[${siteName}]] newsletter. <a th:href="${unsubscribeUrl}">Unsubscribe</a>.</p>
+<p>[[${siteName}]]</p>
+</body>
+</html>

@@ -3,6 +3,8 @@ package com.edgefromzero.forum.thread.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -13,15 +15,21 @@ import com.edgefromzero.common.error.CommonErrorCode;
 import com.edgefromzero.common.error.ErrorCode;
 import com.edgefromzero.common.event.AuditEntry;
 import com.edgefromzero.common.event.AuditRecorder;
+import com.edgefromzero.common.event.OutboxPublisher;
 import com.edgefromzero.common.html.HtmlSanitizer;
 import com.edgefromzero.forum.category.FakeCategoryStore;
 import com.edgefromzero.forum.category.FakeMemberDirectory;
 import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.category.domain.CategoryDetails;
+import com.edgefromzero.forum.mention.FakeMentionStore;
+import com.edgefromzero.forum.mention.application.MentionEvents;
+import com.edgefromzero.forum.mention.application.Mentions;
+import com.edgefromzero.forum.mention.domain.MentionTarget;
 import com.edgefromzero.forum.reaction.FakeReactionStore;
 import com.edgefromzero.forum.reaction.application.PostReactions;
 import com.edgefromzero.forum.subscription.FakeSubscriptionStore;
+import com.edgefromzero.forum.subscription.application.RecipientPicker;
 import com.edgefromzero.forum.subscription.application.Subscriptions;
 import com.edgefromzero.forum.subscription.domain.TargetType;
 import com.edgefromzero.forum.subscription.domain.WatchLevel;
@@ -51,6 +59,8 @@ class ManageThreadsTest {
     private AuditRecorder audit;
     private MovableClock clock;
     private FakeSubscriptionStore subscriptions;
+    private FakeMentionStore mentions;
+    private OutboxPublisher outbox;
     private ManageThreads threads;
     private Category open;
     private Category staffOnly;
@@ -86,6 +96,8 @@ class ManageThreadsTest {
         audit = mock(AuditRecorder.class);
         clock = new MovableClock();
         subscriptions = new FakeSubscriptionStore();
+        mentions = new FakeMentionStore();
+        outbox = mock(OutboxPublisher.class);
         threads = new ManageThreads(
                 store,
                 categories,
@@ -95,6 +107,7 @@ class ManageThreadsTest {
                         new FakeAcceptedAnswerStore(), members, new PostReactions(new FakeReactionStore())),
                 audit,
                 new Subscriptions(subscriptions, clock),
+                new Mentions(mentions, members, new RecipientPicker(subscriptions), outbox, clock),
                 clock);
         open = Category.create(
                 UUID.randomUUID(),
@@ -297,5 +310,83 @@ class ManageThreadsTest {
         assertCode(
                 () -> threads.editThread(ada, started.number(), 0, "The edited title here", BODY),
                 ThreadErrorCode.MEMBER_MUTED);
+    }
+
+    // --- Mentions (FRM-05)
+
+    private MentionEvents.MemberMentioned publishedMention() {
+        var payload = ArgumentCaptor.forClass(Object.class);
+        verify(outbox).publish(eq("forum"), eq(MentionEvents.MENTIONED), eq(MentionEvents.VERSION), payload.capture());
+        return (MentionEvents.MemberMentioned) payload.getValue();
+    }
+
+    @Test
+    void startThread_mentions_linksRecordsAndPublishesWithoutTheAuthor() {
+        var started = threads.startThread(
+                ada, open.id(), "Who else trades the open?", "<p>@bob and @ada and @ghost, see this.</p>");
+
+        var row = store.row(started.number()).orElseThrow();
+        assertThat(row.content().bodyHtml())
+                .contains("<a data-mention=\"\" href=\"/members/bob\"")
+                .contains("href=\"/members/ada\"")
+                .contains(" @ghost, ");
+        assertThat(mentions.of(MentionTarget.THREAD, row.id())).containsExactly(bob.id());
+        var event = publishedMention();
+        assertThat(event.threadId()).isEqualTo(row.id());
+        assertThat(event.replyId()).isNull();
+        assertThat(event.replyNumber()).isNull();
+        assertThat(event.authorId()).isEqualTo(ada.id());
+        assertThat(event.mentionedUserIds()).containsExactly(bob.id());
+    }
+
+    @Test
+    void startThread_onlySelfMention_publishesNothing() {
+        start(ada, "Talking to myself here");
+        threads.startThread(ada, open.id(), "Talking to myself again", "<p>@ada remember this</p>");
+
+        verify(outbox, never()).publish(anyString(), anyString(), anyInt(), any());
+    }
+
+    @Test
+    void startThread_mentionedMemberMutedTheCategory_isRecordedButNotTold() {
+        subscriptions.save(bob.id(), TargetType.CATEGORY, open.id(), WatchLevel.MUTED, NOW);
+
+        var started = threads.startThread(ada, open.id(), "Who else trades the open?", "<p>@bob hi</p>");
+
+        assertThat(mentions.of(
+                        MentionTarget.THREAD,
+                        store.row(started.number()).orElseThrow().id()))
+                .containsExactly(bob.id());
+        verify(outbox, never()).publish(anyString(), anyString(), anyInt(), any());
+    }
+
+    @Test
+    void editThread_addingAndRemovingMentions_recordsAndTellsOnlyTheNewOne() {
+        var carl = member("carl", false);
+        var started = threads.startThread(ada, open.id(), "Who else trades the open?", "<p>@bob hi</p>");
+        var id = store.row(started.number()).orElseThrow().id();
+        org.mockito.Mockito.clearInvocations(outbox);
+
+        threads.editThread(ada, started.number(), 0, "Who else trades the open?", "<p>@carl hi</p>");
+
+        assertThat(mentions.of(MentionTarget.THREAD, id)).containsExactly(carl.id());
+        assertThat(publishedMention().mentionedUserIds()).containsExactly(carl.id());
+        org.mockito.Mockito.clearInvocations(outbox);
+
+        threads.editThread(ada, started.number(), 1, "Who else trades the open?", "<p>@carl hello</p>");
+
+        verify(outbox, never()).publish(anyString(), anyString(), anyInt(), any());
+    }
+
+    @Test
+    void editThread_moderatorAddsAMention_isTheAuthorsPostAndExcludesTheAuthor() {
+        var started = threads.startThread(ada, open.id(), "Who else trades the open?", "<p>plain</p>");
+        org.mockito.Mockito.clearInvocations(outbox);
+
+        threads.editThread(moderator, started.number(), 0, "Who else trades the open?", "<p>@ada @mod @bob</p>");
+
+        var event = publishedMention();
+        assertThat(event.authorId()).isEqualTo(ada.id());
+        assertThat(event.mentionedUserIds()).containsExactly(moderator.id(), bob.id());
     }
 }

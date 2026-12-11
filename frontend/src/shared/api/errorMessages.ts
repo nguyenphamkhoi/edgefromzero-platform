@@ -50,6 +50,8 @@ const messages: Record<ErrorCodeValue, string> = {
   EXPORT_TOO_SOON: 'You can request one data export every 24 hours. Please try again later.',
   RECENT_LOGIN_REQUIRED: 'Log out, log in again with Google or GitHub, then try again within 10 minutes.',
   TEMPLATE_INVALID: 'That template is not valid. Check its placeholders and try again.',
+  TEMPLATE_VERSION_CONFLICT:
+    'Someone saved this template after you opened it. Load the latest version, then make your changes again.',
   SLUG_TAKEN: 'Another post took this address at the same moment. Save again to get a new one.',
   POST_VERSION_CONFLICT:
     'Someone saved this post after you opened it. Load the latest version, then make your changes again.',
@@ -94,6 +96,12 @@ const messages: Record<ErrorCodeValue, string> = {
   REDIRECT_EXISTS: 'A redirect from this address already exists. Delete it first.',
   REDIRECT_FROM_IN_USE: 'A post uses this address now, so it cannot redirect elsewhere.',
   OWN_POST_REACTION: 'You cannot react to your own post.',
+  POST_NOT_PUBLISHED: 'Only a published post can start a newsletter issue.',
+  ISSUE_NOT_EDITABLE: 'Only a draft issue can be edited. Reload the page to see its current status.',
+  ISSUE_NOT_SENDABLE: 'Only a draft issue can be sent. Reload the page to see its current status.',
+  ISSUE_SEND_IN_PROGRESS: 'Another issue is being sent. Wait until it has finished, then try again.',
+  NO_RECIPIENTS: 'No subscriber has confirmed yet, so there is nobody to send the issue to.',
+  EMAIL_NOT_AVAILABLE: 'Your account has no verified email address to send the test to.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

@@ -37,11 +37,15 @@
 		}
 		reverse_proxy app:8080
 	}
-	# Phase 2 builds these three; the app answers 404 until then.
+	# The feed (CMS-10), the sitemap and robots (CMS-11, ADR 0014); /sitemap-index.xml, the old site's submitted
+	# address, answers 301 to /sitemap.xml.
 	handle /rss.xml {
 		reverse_proxy app:8080
 	}
 	handle /sitemap.xml {
+		reverse_proxy app:8080
+	}
+	handle /sitemap-index.xml {
 		reverse_proxy app:8080
 	}
 	handle /robots.txt {

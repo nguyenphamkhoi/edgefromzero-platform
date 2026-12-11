@@ -60,6 +60,7 @@ function isCallout(kind: string | null): kind is CalloutKind {
 }
 
 const SAFE_HREF = /^(https?:|mailto:)/i;
+const MENTION_HREF = /^\/members\/[a-z0-9_]{3,20}$/;
 const LANGUAGE = /(?:^|\s)language-([A-Za-z0-9_+#.-]+)/;
 
 /** What a page may change about an `h2` or `h3` (CMS-12's table of contents): the rendered children come in. */
@@ -127,10 +128,17 @@ function render(node: Node, key: string, ctx: RenderContext): ReactNode {
     return <CodeBlock key={key} code={(code ?? element).textContent ?? ''} language={language} />;
   }
   if (tag === 'a') {
-    const href = element.getAttribute('href');
+    const href = element.getAttribute('href')?.trim();
     const rel = element.getAttribute('rel');
+    // FRM-05: a mention the server linked points at the Member's profile, the only relative link allowed.
+    const mention = element.hasAttribute('data-mention') && !!href && MENTION_HREF.test(href);
     return (
-      <a key={key} href={href && SAFE_HREF.test(href.trim()) ? href.trim() : undefined} rel={rel ?? undefined}>
+      <a
+        key={key}
+        href={href && (mention || SAFE_HREF.test(href)) ? href : undefined}
+        rel={rel ?? undefined}
+        data-mention={mention ? '' : undefined}
+      >
         {children(element, key, ctx)}
       </a>
     );

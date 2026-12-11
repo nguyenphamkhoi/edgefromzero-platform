@@ -8,7 +8,7 @@ import org.springframework.lang.Nullable;
 
 /**
  * How other modules show and check Members (ARCHITECTURE 6.1, Phase 2 decision 7): one batched read per page, in the
- * caller's transaction. Later features add {@code findByHandles} and {@code staffWith}.
+ * caller's transaction. {@code findByHandles} came with FRM-05; FRM-12 adds {@code staffWith}.
  */
 public interface MemberDirectory {
 
@@ -43,4 +43,12 @@ public interface MemberDirectory {
      * {@link #MAX_IDS} ids is a programming error ({@link IllegalArgumentException}).
      */
     Map<UUID, Member> find(Set<UUID> ids);
+
+    /**
+     * The live Members whose handle is among {@code handles} (FRM-05, Phase 2 decision 54), by handle in lower case;
+     * handles are matched in lower case, and an unknown handle or a deleted account is absent from the map. Banned and
+     * muted Members are included. More than {@link #MAX_IDS} handles is a programming error
+     * ({@link IllegalArgumentException}).
+     */
+    Map<String, Member> findByHandles(Set<String> handles);
 }

@@ -18,6 +18,10 @@ import com.edgefromzero.common.event.AuditRecorder;
 import com.edgefromzero.common.event.OutboxPublisher;
 import com.edgefromzero.common.html.HtmlSanitizer;
 import com.edgefromzero.forum.category.FakeMemberDirectory;
+import com.edgefromzero.forum.mention.FakeMentionStore;
+import com.edgefromzero.forum.mention.application.MentionEvents;
+import com.edgefromzero.forum.mention.application.Mentions;
+import com.edgefromzero.forum.mention.domain.MentionTarget;
 import com.edgefromzero.forum.reaction.FakeReactionStore;
 import com.edgefromzero.forum.reaction.application.PostReactions;
 import com.edgefromzero.forum.reply.FakeReplyStore;
@@ -61,6 +65,7 @@ class ManageRepliesTest {
     private AuditRecorder audit;
     private MovableClock clock;
     private FakeSubscriptionStore subscriptions;
+    private FakeMentionStore mentions;
     private ManageReplies manage;
     private Thread thread;
     private ForumActor ada;
@@ -96,6 +101,7 @@ class ManageRepliesTest {
         audit = mock(AuditRecorder.class);
         clock = new MovableClock();
         subscriptions = new FakeSubscriptionStore();
+        mentions = new FakeMentionStore();
         manage = new ManageReplies(
                 replies,
                 threads,
@@ -107,6 +113,7 @@ class ManageRepliesTest {
                 new Subscriptions(subscriptions, clock),
                 new RecipientPicker(subscriptions),
                 new PostReactions(new FakeReactionStore()),
+                new Mentions(mentions, members, new RecipientPicker(subscriptions), outbox, clock),
                 clock);
         ada = member("ada", false);
         bob = member("bob", false);
@@ -359,5 +366,68 @@ class ManageRepliesTest {
         assertCode(() -> manage.deleteOwnReply(bob, 7, 1), ReplyErrorCode.REPLY_NOT_FOUND);
         assertCode(() -> manage.deleteOwnReply(bob, 7, 5), ReplyErrorCode.REPLY_NOT_FOUND);
         assertCode(() -> manage.deleteOwnReply(bob, 99, 1), ThreadErrorCode.THREAD_NOT_FOUND);
+    }
+
+    // --- Mentions (FRM-05)
+
+    private List<Object> published(String type) {
+        var payload = ArgumentCaptor.forClass(Object.class);
+        verify(outbox, org.mockito.Mockito.atLeast(0)).publish(eq("forum"), eq(type), anyInt(), payload.capture());
+        return payload.getAllValues();
+    }
+
+    @Test
+    void postReply_mentionedWatcher_getsTheMentionInsteadOfTheReplyNotice() {
+        var carl = member("carl", false);
+        subscriptions.save(ada.id(), TargetType.THREAD, thread.id(), WatchLevel.WATCHING, NOW);
+        subscriptions.save(carl.id(), TargetType.THREAD, thread.id(), WatchLevel.WATCHING, NOW);
+
+        var view = manage.postReply(bob, 7, "<p>@ada what do you think? @bob</p>", null);
+
+        assertThat(view.bodyHtml()).contains("href=\"/members/ada\"").contains("href=\"/members/bob\"");
+        var stored = replies.row(thread.id(), 1).orElseThrow();
+        assertThat(mentions.of(MentionTarget.REPLY, stored.id())).containsExactly(ada.id());
+        var created = (ReplyEvents.ReplyCreated) published(ReplyEvents.CREATED).get(0);
+        assertThat(created.recipientIds()).containsExactly(carl.id());
+        var mentioned = (MentionEvents.MemberMentioned)
+                published(MentionEvents.MENTIONED).get(0);
+        assertThat(mentioned)
+                .isEqualTo(new MentionEvents.MemberMentioned(thread.id(), stored.id(), 1, bob.id(), List.of(ada.id())));
+    }
+
+    @Test
+    void postReply_mentionedMemberMutedTheThread_isNotTold() {
+        subscriptions.save(ada.id(), TargetType.THREAD, thread.id(), WatchLevel.MUTED, NOW);
+
+        manage.postReply(bob, 7, "<p>@ada hi</p>", null);
+
+        assertThat(published(MentionEvents.MENTIONED)).isEmpty();
+        assertThat(mentions.of(
+                        MentionTarget.REPLY,
+                        replies.row(thread.id(), 1).orElseThrow().id()))
+                .containsExactly(ada.id());
+    }
+
+    @Test
+    void editReply_addingAndRemovingMentions_tellsOnlyTheNewMember() {
+        var carl = member("carl", false);
+        manage.postReply(bob, 7, "<p>@ada hi</p>", null);
+        var id = replies.row(thread.id(), 1).orElseThrow().id();
+        org.mockito.Mockito.clearInvocations(outbox);
+
+        manage.editReply(bob, 7, 1, 0, "<p>@carl and @ada</p>");
+
+        assertThat(mentions.of(MentionTarget.REPLY, id)).containsExactlyInAnyOrder(ada.id(), carl.id());
+        assertThat(((MentionEvents.MemberMentioned)
+                                published(MentionEvents.MENTIONED).get(0))
+                        .mentionedUserIds())
+                .containsExactly(carl.id());
+        assertThat(published(ReplyEvents.CREATED)).isEmpty();
+        org.mockito.Mockito.clearInvocations(outbox);
+
+        manage.editReply(bob, 7, 1, 1, "<p>only @carl now</p>");
+
+        assertThat(mentions.of(MentionTarget.REPLY, id)).containsExactly(carl.id());
+        assertThat(published(MentionEvents.MENTIONED)).isEmpty();
     }
 }

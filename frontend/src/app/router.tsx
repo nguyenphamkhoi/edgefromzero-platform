@@ -25,6 +25,8 @@ export const ADMIN_ENTRY_PERMS = [
   'SITE_SETTINGS',
   'AUDIT_READ',
   'DASHBOARD_VIEW',
+  'TEMPLATE_EDIT',
+  'NEWSLETTER_SEND',
 ];
 
 export const routes: RouteObject[] = [

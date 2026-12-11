@@ -1,6 +1,7 @@
 import { Form, Input } from 'antd';
 import { Controller, type Control, type FieldErrors } from 'react-hook-form';
 import { LazyRichTextEditor } from '../../../shared/richtext/LazyRichTextEditor';
+import { useMemberSuggestions } from '../../profile/api';
 import { LIMITS, type ThreadFormData, type ThreadFormValues } from '../schemas';
 
 interface ThreadFieldsProps {
@@ -13,6 +14,7 @@ interface ThreadFieldsProps {
 /** FRM-03: the title (plain text) and the first post (the forum editor, no images before FRM-14). */
 export function ThreadFields({ control, errors, idPrefix }: ThreadFieldsProps) {
   const bodyHelpId = `${idPrefix}-body-help`;
+  const suggestMembers = useMemberSuggestions();
   return (
     <>
       <Controller
@@ -54,6 +56,7 @@ export function ThreadFields({ control, errors, idPrefix }: ThreadFieldsProps) {
               id={`${idPrefix}-body`}
               invalid={!!errors.bodyHtml}
               describedBy={errors.bodyHtml ? bodyHelpId : undefined}
+              suggestMembers={suggestMembers}
             />
           </Form.Item>
         )}

@@ -19,6 +19,12 @@ const items = [
   { key: 'redirects', label: <Link to="/admin/redirects">Redirects</Link>, perm: 'REDIRECT_MANAGE' },
   { key: 'audit-log', label: <Link to="/admin/audit-log">Audit log</Link>, perm: 'AUDIT_READ' },
   { key: 'email-health', label: <Link to="/admin/email-health">Email and events</Link>, perm: 'EMAIL_HEALTH' },
+  {
+    key: 'email-templates',
+    label: <Link to="/admin/email-templates">Email templates</Link>,
+    perm: 'TEMPLATE_EDIT',
+  },
+  { key: 'newsletter', label: <Link to="/admin/newsletter">Newsletter</Link>, perm: 'NEWSLETTER_SEND' },
   // Later features add their items here with the permission that opens them.
 ];
 

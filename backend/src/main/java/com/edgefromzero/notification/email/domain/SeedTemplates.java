@@ -25,6 +25,9 @@ public final class SeedTemplates {
     /** The double opt-in email of NTF-06 (Phase 2 plan decision 29). */
     public static final String NEWSLETTER_CONFIRM = "NEWSLETTER_CONFIRM";
 
+    /** The newsletter issue email of NTF-07 (variables {@code subject}, {@code bodyHtml}, {@code bodyText}). */
+    public static final String NEWSLETTER_ISSUE = "NEWSLETTER_ISSUE";
+
     /**
      * Every seeded template: the account emails in the order of the spec, then each later feature's codes appended
      * (Phase 2 plan decision 30).
@@ -43,7 +46,8 @@ public final class SeedTemplates {
             "NOTIFY_ANSWER_ACCEPTED",
             "NOTIFY_REPORT_OUTCOME",
             "NOTIFY_MODERATION_QUEUE",
-            NEWSLETTER_CONFIRM);
+            NEWSLETTER_CONFIRM,
+            NEWSLETTER_ISSUE);
 
     private static final TypeReference<List<String>> NAMES = new TypeReference<>() {};
 

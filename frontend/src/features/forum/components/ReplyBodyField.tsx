@@ -1,6 +1,7 @@
 import { Form } from 'antd';
 import { Controller, type Control, type FieldErrors } from 'react-hook-form';
 import { LazyRichTextEditor } from '../../../shared/richtext/LazyRichTextEditor';
+import { useMemberSuggestions } from '../../profile/api';
 import type { ReplyFormData, ReplyFormValues } from '../schemas';
 
 interface ReplyBodyFieldProps {
@@ -15,6 +16,7 @@ interface ReplyBodyFieldProps {
 /** FRM-04: a reply's body in the forum editor (route group `forum-write`). */
 export function ReplyBodyField({ control, errors, idPrefix, editorKey = 0 }: ReplyBodyFieldProps) {
   const helpId = `${idPrefix}-help`;
+  const suggestMembers = useMemberSuggestions();
   return (
     <Controller
       name="bodyHtml"
@@ -34,6 +36,7 @@ export function ReplyBodyField({ control, errors, idPrefix, editorKey = 0 }: Rep
             id={`${idPrefix}-body`}
             invalid={!!errors.bodyHtml}
             describedBy={errors.bodyHtml ? helpId : undefined}
+            suggestMembers={suggestMembers}
           />
         </Form.Item>
       )}

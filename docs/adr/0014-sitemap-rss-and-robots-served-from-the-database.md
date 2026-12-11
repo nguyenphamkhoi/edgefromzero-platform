@@ -17,8 +17,8 @@ deploy time. In the platform, posts change in the database, so these files must 
 - `GET /sitemap.xml` (app, from the content and forum facades): the home page, `/posts/`, every published post, series and
   topic, `/gotchas/`, `/forum` and every visible forum category and thread, with `lastmod`. `GET /sitemap-index.xml`
   answers 301 to `/sitemap.xml`, so the URL the old site submitted keeps working.
-- `GET /robots.txt` (app): allows everything except `/api/`, `/admin`, `/journal`, `/account`, and names the sitemap;
-  disallows everything while `SITE_BETA=true`.
+- `GET /robots.txt` (app): allows everything except `/api/`, `/admin`, `/journal`, `/account` and `/preview` (Phase 2
+  decision 56), and names the sitemap; disallows everything while `SITE_BETA=true`.
 - Drafts, scheduled posts and hidden threads never appear (CODING_RULES → Content rules).
 
 ## Consequences
