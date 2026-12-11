@@ -80,6 +80,17 @@ public interface PostStore {
 
     long count(Filter filter);
 
+    /**
+     * One page of Published Posts, newest {@code published_at} first (CMS-12); each Post's body holds its plain text only
+     * (the HTML is empty), for the Reading time.
+     */
+    List<Post> published(int page, int size);
+
+    long countPublished();
+
+    /** The Post holding {@code slug} when it is Published, with its body; any other status is empty (CMS-12). */
+    Optional<Post> findPublishedBySlug(String slug);
+
     /** Sets {@code author_id} to NULL on every Post of the account; the number of Posts changed. */
     int clearAuthor(UUID userId);
 

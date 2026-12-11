@@ -1,5 +1,7 @@
 import { HomePage } from '../../features/blog/pages/HomePage';
 import { NotFoundPage } from '../../features/blog/pages/NotFoundPage';
+import { PostListPage } from '../../features/blog/pages/PostListPage';
+import { PostPage } from '../../features/blog/pages/PostPage';
 import { SitePage } from '../../features/blog/pages/SitePage';
 import type { SitePageSlug } from '../../features/blog/types';
 import { CategoryPage } from '../../features/forum/pages/CategoryPage';
@@ -14,6 +16,8 @@ type PublicPage =
   | {
       page:
         | 'home'
+        | 'posts'
+        | 'post'
         | 'member'
         | 'forum'
         | 'forumCategory'
@@ -30,6 +34,10 @@ export default function PublicGroup(props: PublicPage) {
   switch (props.page) {
     case 'home':
       return <HomePage />;
+    case 'posts':
+      return <PostListPage />;
+    case 'post':
+      return <PostPage />;
     case 'member':
       return <MemberPage />;
     case 'forum':

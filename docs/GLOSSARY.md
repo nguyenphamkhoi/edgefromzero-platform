@@ -221,6 +221,14 @@ _Avoid_: Hero image, thumbnail
 The git tag of the trading repository that a Post's code belongs to.
 _Avoid_: Commit, version, repoRef (in text for people)
 
+**Display title**:
+The title lists and the Post page show: the Error text of a Gotcha, the title of every other Post.
+_Avoid_: Heading, headline
+
+**Reading time**:
+The minutes a Post takes to read: the words of its plain text divided by 220, rounded, at least one.
+_Avoid_: Read time, duration
+
 **Topic**:
 A subject a Post is filed under; its address comes from its name, and two names with one address are one Topic.
 Every Post has one to five.

@@ -820,6 +820,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPublicPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/posts/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["viewPublicPost"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/pages/{slug}": {
         parameters: {
             query?: never;
@@ -1729,6 +1761,58 @@ export interface components {
         SocialLink: {
             name: string;
             url: string;
+        };
+        PostSummary: {
+            slug: string;
+            title: string;
+            displayTitle: string;
+            /** @enum {string} */
+            kind: "article" | "show-notes" | "gotcha";
+            excerpt: string;
+            coverUrl?: string | null;
+            coverAlt?: string | null;
+            topics: components["schemas"]["TopicView"][];
+            /** Format: date-time */
+            publishedAt: string;
+            /** Format: int32 */
+            readingMinutes: number;
+        };
+        PostSummaryPage: {
+            items: components["schemas"]["PostSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        PublicAuthor: {
+            handle: string;
+            displayName: string;
+            avatarUrl?: string | null;
+        };
+        PublicPost: {
+            slug: string;
+            title: string;
+            displayTitle: string;
+            /** @enum {string} */
+            kind: "article" | "show-notes" | "gotcha";
+            excerpt: string;
+            coverUrl?: string | null;
+            coverAlt?: string | null;
+            topics: components["schemas"]["TopicView"][];
+            /** Format: date-time */
+            publishedAt: string;
+            /** Format: int32 */
+            readingMinutes: number;
+            errorText?: string | null;
+            bodyHtml: string;
+            youtubeId?: string | null;
+            repoRef?: string | null;
+            repoUrl?: string | null;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            author?: components["schemas"]["PublicAuthor"] | null;
         };
         PublicSitePageView: {
             slug: string;
@@ -3586,6 +3670,51 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicSiteView"];
+                };
+            };
+        };
+    };
+    listPublicPosts: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PostSummaryPage"];
+                };
+            };
+        };
+    };
+    viewPublicPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicPost"];
                 };
             };
         };

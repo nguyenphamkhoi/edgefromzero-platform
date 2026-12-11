@@ -37,7 +37,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 8 | FRM-03 Threads | [FRM-03](FRM-03-threads.md) | FRM-01, CMS-01 | `feat/phase-2/build` | Done |
 | 9 | NTF-04 Preferences | [NTF-04](NTF-04-preferences.md) | NTF-01 | `feat/phase-2/build` | Done |
 | 10 | NTF-06 Newsletter subscription | [NTF-06](NTF-06-newsletter-subscription.md) | NTF-01 | `feat/phase-2/build` | Done |
-| 11 | CMS-12 Public blog pages | [CMS-12](CMS-12-public-blog-pages.md) | CMS-02, NTF-06 | `feat/phase-2/build` | Planned |
+| 11 | CMS-12 Public blog pages | [CMS-12](CMS-12-public-blog-pages.md) | CMS-02, NTF-06 | `feat/phase-2/build` | Done |
 | 12 | CMS-03 Revisions | [CMS-03](CMS-03-revisions.md) | CMS-02 | `feat/phase-2/build` | Done |
 | 13 | FRM-04 Replies and quotes | [FRM-04](FRM-04-replies-and-quotes.md) | FRM-03 | `feat/phase-2/build` | Done |
 | 14 | NTF-07 Newsletter issues | [NTF-07](NTF-07-newsletter-issues.md) | NTF-06, NTF-04, CMS-02 | `feat/phase-2/build` | Planned |
@@ -584,7 +584,8 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
 - CMS-02's "Approve at…" picker works in the browser's time zone (the profile's time zone is not in the auth store);
   ADM-07 decides whether the review queue uses the profile's.
 - The public header has no "Forum" link yet (FRM-01 built `/forum`); add it with FRM-03's pages or CMS-12's header work.
-- CMS-12 reuses `app/TrailingSlashRoute.tsx` (CMS-18) for its slash paths instead of writing its own.
+- CMS-12's `TRADING_REPO_URL` default (`https://github.com/nguyenphamkhoi/edgefromzero-trading`) was not checked
+  against the old site (`../edgefromzero.dev` missing on the build machine); confirm it there.
 - NTF-06: a Member's newsletter row follows the verified address at the time they subscribe; a row of an earlier
   address stays linked to them. Decide with IDN email-change work whether a confirmed address change moves the row.
 - FRM-04's "reply to #n" and `#reply-<n>` links open page ⌈n / 20⌉; once FRM-08 hides replies, a reply can sit on an
@@ -706,3 +707,14 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   (`recipientIds`) and FRM-05; `threads_accepted_reply_fk` to FRM-07 (the table exists now); reply hide/restore to FRM-08
   (`replies.status`, recount through `ThreadStore.updateReplies`); `reply_revisions` to FRM-09 (the edit sets
   `edited_at` only).
+- CMS-12 Public blog pages: A content `ReadPublicPosts` with `GET /api/v1/public/posts` (`listPublicPosts`, paged,
+  newest first) and `/{slug}` (`viewPublicPost`), Published only (one lookup, the same `404` for every other status),
+  `ReadingTime`, display title, `coverUrl`, `repoUrl` from `platform.content.trading-repo-url` (`TRADING_REPO_URL`), the
+  Author through one `MemberDirectory.find`; no migration (CMS-01's index); C `/`, `/posts/`, `/posts/<slug>/` behind
+  `TrailingSlashRoute`, `PostBody` (`RichTextView` gained a `renderHeading` hook), table of contents, `[t=m:ss]` links,
+  repo tag link, dates, `SubscribeForm` under every post, empty slots `SeriesNav`, `DiscussionPanel`, `useViewPing`;
+  D Caddy `301` to the slash form with the query kept, the variable in `compose.prod.yml` and `.env.example`. Checks:
+  `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (471),
+  `build` with the bundle check green; deploy-files checks and `caddy validate` plus a live redirect check in
+  `caddy:2.8.4-alpine`. Hand-overs: `SeriesNav` and `PostSummary` to CMS-04, CMS-05; `DiscussionPanel` to CMS-08;
+  `useViewPing` to CMS-13.
