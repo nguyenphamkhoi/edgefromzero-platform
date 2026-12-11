@@ -28,7 +28,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 |---|---|---|---|---|---|
 | 0 | P0 Platform groundwork (chore, no spec) | §2 Slices | — | `feat/phase-2/build` | Done |
 | 1 | CMS-01 Posts | [CMS-01](CMS-01-posts.md) | P0 | `feat/phase-2/build` | Done |
-| 2 | FRM-01 Categories | [FRM-01](FRM-01-categories.md) | P0 | `feat/phase-2/build` | Planned |
+| 2 | FRM-01 Categories | [FRM-01](FRM-01-categories.md) | P0 | `feat/phase-2/build` | Done |
 | 3 | NTF-01 In-app notifications | [NTF-01](NTF-01-in-app-notifications.md) | P0 | `feat/phase-2/build` | Planned |
 | 4 | ADM-05 Site settings | [ADM-05](ADM-05-site-settings.md) | P0 | `feat/phase-2/build` | Planned |
 | 5 | ADM-06 Email and event health | [ADM-06](ADM-06-email-and-event-health.md) | P0 | `feat/phase-2/build` | Planned |
@@ -587,6 +587,9 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
 - The generated `AuthorView` (CMS-01) is `type: null`: the springdoc customiser turns a nullable record into a `null`
   schema with properties, so `api.ts` loses its fields (`features/admin/posts/types.ts` hand-types `PostAuthor`). Fix
   the customiser (`["object", "null"]` or a nullable `$ref`) when a backend slice next touches `common.openapi`.
+- FRM-01 sidestepped the same springdoc problem with `@JsonInclude(NON_NULL)` on `latest`; when the customiser is
+  fixed, FRM-03 may switch it back to `@Nullable` (then `latest: null` in the JSON).
+- The public header has no "Forum" link yet (FRM-01 built `/forum`); add it with FRM-03's pages or CMS-12's header work.
 
 ### Log
 
@@ -611,3 +614,8 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   admin post list and editor pages. Checks: `-Dmodule=content|identity|common`, `spotless:check`, `gen-api.sh`; frontend
   `format:check`, `lint`, `typecheck`, `test` (277), `build` with the bundle check green. Follow-up: the generated
   `AuthorView` is `type: null` (springdoc customiser on a nullable record), hand-typed in the frontend.
+- FRM-01 Categories: A forum `categories` with the seeded system category "Blog discussions", admin CRUD
+  `/api/v1/admin/forum/categories` (`CATEGORY_MANAGE`), audit `category.*`, public list, `CategoryStore.systemCategory`;
+  C `/forum` (`ForumHomePage`) and `/admin/forum/categories` (`CategoriesAdminPage`). Checks: `-Dmodule=forum`,
+  `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (297), `build` with the bundle
+  check green. Hand-overs to FRM-03 (counts, latest, `CATEGORY_NOT_EMPTY`) and CMS-08 (`systemCategory`).

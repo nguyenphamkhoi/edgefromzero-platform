@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/forum/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateCategory"];
+        post?: never;
+        delete: operations["deleteCategory"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/exports/download": {
         parameters: {
             query?: never;
@@ -404,6 +420,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/forum/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAdminCategories"];
+        put?: never;
+        post: operations["createCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -428,6 +460,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getPublicProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/forum/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPublicCategories"];
         put?: never;
         post?: never;
         delete?: never;
@@ -721,6 +769,45 @@ export interface components {
             userId: string;
             roles: string[];
         };
+        UpdateCategoryRequest: {
+            name: string;
+            description?: string | null;
+            /** Format: int32 */
+            position: number;
+            colour: string;
+            /** @enum {string} */
+            whoCanStart: "EVERYONE" | "STAFF";
+            qaMode: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        AdminCategoryView: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: string;
+            description?: string | null;
+            colour: string;
+            /** @enum {string} */
+            whoCanStart: "EVERYONE" | "STAFF";
+            qaMode: boolean;
+            system: boolean;
+            /** Format: int64 */
+            threadCount: number;
+            latest?: components["schemas"]["LatestThread"];
+            /** Format: int32 */
+            position: number;
+            /** Format: int64 */
+            version: number;
+        };
+        LatestThread: {
+            /** Format: int64 */
+            number: number;
+            slug: string;
+            title: string;
+            /** Format: date-time */
+            lastReplyAt: string;
+        };
         DownloadExportRequest: {
             token: string;
         };
@@ -832,6 +919,17 @@ export interface components {
             /** Format: date-time */
             issuedAt: string;
         };
+        CreateCategoryRequest: {
+            name: string;
+            slug: string;
+            description?: string | null;
+            /** Format: int32 */
+            position: number;
+            colour: string;
+            /** @enum {string} */
+            whoCanStart: "EVERYONE" | "STAFF";
+            qaMode: boolean;
+        };
         UpdateProfileRequest: {
             displayName?: string | null;
             handle?: string | null;
@@ -871,6 +969,21 @@ export interface components {
             trustLevel: number;
             roles: string[];
             sanctions?: components["schemas"]["SanctionView"][];
+        };
+        CategoryView: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: string;
+            description?: string | null;
+            colour: string;
+            /** @enum {string} */
+            whoCanStart: "EVERYONE" | "STAFF";
+            qaMode: boolean;
+            system: boolean;
+            /** Format: int64 */
+            threadCount: number;
+            latest?: components["schemas"]["LatestThread"];
         };
         ProviderResponse: {
             id: string;
@@ -1059,7 +1172,7 @@ export interface components {
          * @description Every value of the `code` property of a problem document.
          * @enum {string}
          */
-        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NOT_FOUND" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_VERSION_CONFLICT" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REFRESH_TOKEN_INVALID" | "SANCTION_TARGET_PROTECTED" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "TEMPLATE_INVALID" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
+        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_SYSTEM_PROTECTED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NOT_FOUND" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_VERSION_CONFLICT" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REFRESH_TOKEN_INVALID" | "SANCTION_TARGET_PROTECTED" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "TEMPLATE_INVALID" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
         FieldProblem: {
             field: string;
             message: string;
@@ -1228,6 +1341,52 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["RolesResponse"];
                 };
+            };
+        };
+    };
+    updateCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminCategoryView"];
+                };
+            };
+        };
+    };
+    deleteCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1817,6 +1976,50 @@ export interface operations {
             };
         };
     };
+    listAdminCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminCategoryView"][];
+                };
+            };
+        };
+    };
+    createCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCategoryRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminCategoryView"];
+                };
+            };
+        };
+    };
     getMyProfile: {
         parameters: {
             query: {
@@ -1883,6 +2086,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicProfile"];
+                };
+            };
+        };
+    };
+    listPublicCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CategoryView"][];
                 };
             };
         };

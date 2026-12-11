@@ -17,6 +17,7 @@ export const ADMIN_ENTRY_PERMS = [
   'USER_MANAGE',
   'POST_WRITE',
   'POST_PUBLISH',
+  'CATEGORY_MANAGE',
   'MODERATION_QUEUE',
   'FORUM_MODERATE',
   'SITE_SETTINGS',
@@ -33,6 +34,7 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, element: lazyGroup(<PublicGroup page="home" />) },
           { path: 'members/:handle', element: lazyGroup(<PublicGroup page="member" />) },
+          { path: 'forum', element: lazyGroup(<PublicGroup page="forum" />) },
           { path: 'login', element: lazyGroup(<AuthGroup page="login" />) },
           { path: 'login/totp', element: lazyGroup(<AuthGroup page="login-totp" />) },
           { path: 'register', element: lazyGroup(<AuthGroup page="register" />) },

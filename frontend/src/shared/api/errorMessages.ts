@@ -53,6 +53,10 @@ const messages: Record<ErrorCodeValue, string> = {
   SLUG_TAKEN: 'Another post took this address at the same moment. Save again to get a new one.',
   POST_VERSION_CONFLICT:
     'Someone saved this post after you opened it. Load the latest version, then make your changes again.',
+  CATEGORY_NOT_FOUND: 'That forum category no longer exists.',
+  CATEGORY_SLUG_TAKEN: 'Another category already uses this slug. Choose another.',
+  CATEGORY_SYSTEM_PROTECTED:
+    'This is a system category: it cannot be deleted, and who may start threads and its Q&A mode stay as they are.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

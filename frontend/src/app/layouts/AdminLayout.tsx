@@ -6,6 +6,11 @@ import { hasPerm, useAuthStore } from '../../shared/auth/authStore';
 const items = [
   { key: 'overview', label: <Link to="/admin">Overview</Link>, perm: null },
   { key: 'posts', label: <Link to="/admin/posts">Posts</Link>, perm: 'POST_WRITE' },
+  {
+    key: 'forum-categories',
+    label: <Link to="/admin/forum/categories">Forum categories</Link>,
+    perm: 'CATEGORY_MANAGE',
+  },
   { key: 'users', label: <Link to="/admin/users">Users</Link>, perm: 'USER_MANAGE' },
   { key: 'audit-log', label: <Link to="/admin/audit-log">Audit log</Link>, perm: 'AUDIT_READ' },
   // Later features add their items here with the permission that opens them.
