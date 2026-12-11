@@ -5,6 +5,7 @@ import com.edgefromzero.common.event.EventSubscriber;
 import com.edgefromzero.journal.account.application.TradingAccountErasure;
 import com.edgefromzero.journal.instrument.application.InstrumentErasure;
 import com.edgefromzero.journal.setup.application.SetupErasure;
+import com.edgefromzero.journal.trade.application.TradeErasure;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
@@ -22,11 +23,14 @@ public class JournalAccountDeletion {
     private final TradingAccountErasure accounts;
     private final InstrumentErasure instruments;
     private final SetupErasure setups;
+    private final TradeErasure trades;
 
-    JournalAccountDeletion(TradingAccountErasure accounts, InstrumentErasure instruments, SetupErasure setups) {
+    JournalAccountDeletion(
+            TradingAccountErasure accounts, InstrumentErasure instruments, SetupErasure setups, TradeErasure trades) {
         this.accounts = accounts;
         this.instruments = instruments;
         this.setups = setups;
+        this.trades = trades;
     }
 
     @EventSubscriber(name = NAME, patterns = "identity.user.deleted", schema = "journal")
@@ -38,6 +42,7 @@ public class JournalAccountDeletion {
         var member = UUID.fromString(userId);
         // Children first: later features add the rows that reference accounts, Instruments and Setups above these
         // lines.
+        trades.eraseOf(member); // with their Exits and Tags; before accounts, Instruments and Setups
         accounts.eraseOf(member);
         instruments.eraseOf(member);
         setups.eraseOf(member);

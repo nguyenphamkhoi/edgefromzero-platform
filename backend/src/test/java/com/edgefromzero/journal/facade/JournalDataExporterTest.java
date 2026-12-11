@@ -17,6 +17,8 @@ import com.edgefromzero.journal.setup.application.SetupView;
 import com.edgefromzero.journal.setup.domain.Setup;
 import com.edgefromzero.journal.setup.domain.SetupDetails;
 import com.edgefromzero.journal.setup.domain.Timeframe;
+import com.edgefromzero.journal.trade.FakeTradeStore;
+import com.edgefromzero.journal.trade.application.TradeExport;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -39,13 +41,17 @@ class JournalDataExporterTest {
         setups.insert(setup(ada, "Breakout"), "test");
         setups.insert(setup(UUID.randomUUID(), "Other"), "test");
         var exporter = new JournalDataExporter(
-                new TradingAccountExport(accounts), new InstrumentExport(instruments), new SetupExport(setups));
+                new TradingAccountExport(accounts),
+                new InstrumentExport(instruments),
+                new SetupExport(setups),
+                new TradeExport(new FakeTradeStore()));
 
         var part = exporter.export(ada);
 
         assertThat(exporter.section()).isEqualTo("journal");
         var data = (Map<String, Object>) part.data();
-        assertThat(data).containsOnlyKeys("accounts", "instruments", "setups");
+        assertThat(data).containsOnlyKeys("accounts", "instruments", "setups", "trades");
+        assertThat((List<?>) data.get("trades")).isEmpty();
         assertThat((List<ExportedTradingAccount>) data.get("accounts"))
                 .extracting(ExportedTradingAccount::name)
                 .containsExactly("Main");

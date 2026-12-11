@@ -535,6 +535,16 @@ The Trade's price move in units of its initial stop distance (entry to Initial s
 gained twice the distance risked. Absent without an Initial stop-loss.
 _Avoid_: R:R, risk-reward (a planned ratio), return
 
+**Trade tag**:
+A short lower-case label (`[a-z0-9-]`, at most 10 per Trade) the owner puts on a Trade to filter by it, such as
+`london` or `news`; the journal's pages call them "Tags".
+_Avoid_: Tag alone in code and documents (a forum Tag is something else), label, category
+
+**Trade filter**:
+The one set of conditions every Trade list and figure of the journal is chosen by: accounts, Instrument, Setup, status,
+one Trade tag and a date range on the entry time (a Planned trade's creation time).
+_Avoid_: Query, search
+
 **Setup**:
 An entry in the Member's playbook: name, description, timeframes, Rules and typical Confluences; active or retired. A
 Trade has at most one.

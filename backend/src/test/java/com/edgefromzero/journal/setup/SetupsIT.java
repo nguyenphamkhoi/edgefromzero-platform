@@ -36,7 +36,8 @@ import org.springframework.test.web.servlet.ResultActions;
 /**
  * JRN-04 slice A against PostgreSQL (skipped without Docker): the five endpoints with their cases, the owner check (also
  * for an Administrator's token), the rule order, retire and reactivate, the name clash under concurrency, the refusal
- * of a Setup in use through {@code trades_setup_fk}, and the store methods of the data export and account deletion.
+ * of a Setup in use through {@code trades_setup_fk} ({@code TradesIT}), and the store methods of the data export and
+ * account deletion.
  */
 @SpringBootTest(classes = com.edgefromzero.app.PlatformApplication.class, properties = "management.server.port=")
 @AutoConfigureMockMvc
@@ -477,31 +478,6 @@ class SetupsIT extends PostgresTestBase {
                 .andExpect(jsonPath("$.code").value("SETUP_NOT_FOUND"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM journal.setups WHERE id = ?", Long.class, bobs))
                 .isEqualTo(1);
-    }
-
-    /**
-     * {@code journal.trades} comes with JRN-02; a stand-in table with the same foreign key name ({@code trades_setup_fk},
-     * composite on the owner) shows the translation. JRN-02 tests it against the real table.
-     */
-    @Test
-    void deleteSetup_referencedThroughTradesSetupFk_isInUse() throws Exception {
-        var id = created(ada, "Pullback");
-        var table = "journal.it_setup_refs_" + UUID.randomUUID().toString().replace("-", "");
-        jdbc.execute(
-                "CREATE TABLE " + table + " (id UUID PRIMARY KEY, user_id UUID NOT NULL, setup_id UUID NOT NULL,"
-                        + " CONSTRAINT trades_setup_fk FOREIGN KEY (setup_id, user_id) REFERENCES journal.setups (id, user_id))");
-        try {
-            jdbc.update("INSERT INTO " + table + " VALUES (?, ?, ?)", UUID.randomUUID(), ada, id);
-
-            mvc.perform(delete(BASE + "/" + id).header("Authorization", bearer(ada)))
-                    .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.code").value("SETUP_IN_USE"));
-
-            assertThat(jdbc.queryForObject("SELECT count(*) FROM journal.setups WHERE id = ?", Long.class, id))
-                    .isEqualTo(1);
-        } finally {
-            jdbc.execute("DROP TABLE " + table);
-        }
     }
 
     @Test

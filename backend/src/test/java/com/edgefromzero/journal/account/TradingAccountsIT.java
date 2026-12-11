@@ -23,7 +23,7 @@ import org.junit.jupiter.api.Test;
 /**
  * JRN-01 Trading accounts against PostgreSQL: the four endpoints with their cases, the name constraint under concurrency,
  * the owner check (another member's id and an Administrator's token answer 404), the first account seeding the default
- * Instruments, and the refusal of a delete by a foreign key named {@code trades_account_fk}.
+ * Instruments (the refusal of a delete by {@code trades_account_fk} is tested in {@code TradesIT}).
  */
 class TradingAccountsIT extends JournalIntegrationTest {
 
@@ -329,27 +329,5 @@ class TradingAccountsIT extends JournalIntegrationTest {
         send(delete(BASE + "/" + id(created)), member(ada), null)
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("TRADING_ACCOUNT_NOT_FOUND"));
-    }
-
-    @Test
-    void deleteTradingAccount_referencedThroughTradesAccountFk_isAccountInUse() throws Exception {
-        var used = create(ada, "Used");
-        // Stands in for JRN-02's trades table: a row referencing the account through a foreign key of that name.
-        var table = "journal.it_account_refs_" + suffix;
-        jdbc.execute("CREATE TABLE " + table + " (account_id UUID NOT NULL, user_id UUID NOT NULL,"
-                + " CONSTRAINT trades_account_fk FOREIGN KEY (account_id, user_id)"
-                + " REFERENCES journal.trading_accounts (id, user_id))");
-        try {
-            jdbc.update("INSERT INTO " + table + " VALUES (?, ?)", id(used), ada);
-
-            send(delete(BASE + "/" + id(used)), member(ada), null)
-                    .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.code").value("ACCOUNT_IN_USE"));
-        } finally {
-            jdbc.execute("DROP TABLE " + table);
-        }
-        assertThat(jdbc.queryForObject(
-                        "SELECT count(*) FROM journal.trading_accounts WHERE id = ?", Integer.class, id(used)))
-                .isEqualTo(1);
     }
 }

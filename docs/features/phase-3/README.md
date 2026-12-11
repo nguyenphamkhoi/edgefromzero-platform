@@ -31,7 +31,7 @@ Every feature runs on `feat/phase-3/build` (built in a worktree branch `feat/<ID
 |---|---|---|---|---|---|
 | 1 | JRN-01 Accounts and instruments | [JRN-01](JRN-01-accounts-and-instruments.md) | — | `feat/phase-3/build` | Done |
 | 2 | JRN-04 Setups | [JRN-04](JRN-04-setups.md) | — (C after JRN-01's merge) | `feat/phase-3/build` | Done |
-| 3 | JRN-02 Trades by hand | [JRN-02](JRN-02-trades-by-hand.md) | JRN-01, JRN-04 | `feat/phase-3/build` | Planned |
+| 3 | JRN-02 Trades by hand | [JRN-02](JRN-02-trades-by-hand.md) | JRN-01, JRN-04 | `feat/phase-3/build` | Done |
 | 4 | JRN-03 MT5 report import | [JRN-03](JRN-03-mt5-report-import.md) | JRN-02 | `feat/phase-3/build` | Planned |
 | 5 | JRN-05 Reason for the trade | [JRN-05](JRN-05-reason-for-the-trade.md) | JRN-02, JRN-04 | `feat/phase-3/build` | Planned |
 | 6 | JRN-06 Screenshots | [JRN-06](JRN-06-screenshots.md) | JRN-02 | `feat/phase-3/build` | Planned |
@@ -326,11 +326,7 @@ line here. The §9 report lists the retrospective's proposals.
 - ADR 0032: if Phase 2 adds an ADR numbered 0032 before Phase 3 merges, renumber this one (file, `docs/README.md` row,
   links in this plan, JRN-15 and ARCHITECTURE) at the merge of Phase 2 into the phase branch.
 - The phase merges into `main` only after Phase 2 is `Done` and merged (decision 2).
-- JRN-02: name the trade foreign keys `trades_account_fk` and `trades_instrument_fk` (composite with `user_id`) and add
-  the real `ACCOUNT_IN_USE` / `INSTRUMENT_IN_USE` tests; JRN-01's stores already translate them (JRN-01 hand-over).
-- JRN-02: name the setup foreign key `trades_setup_fk` and test `SETUP_IN_USE` against `journal.trades`; add
-  `SETUP_RETIRED` where a Trade picks a Setup; erase Trades above the Setups' line in `JournalAccountDeletion` (JRN-04
-  hand-over).
+- `useActiveSetups` in `features/journal/trades/api.ts` may use JRN-04's setups hook instead (after both merged).
 
 ### Log
 
@@ -340,3 +336,5 @@ line here. The §9 report lists the retrospective's proposals.
 - JRN-04 built (A journal, C frontend): Setups with ordered rules and confluences, the exporter and deletion parts,
   `/journal/setups` cards and the `/journal/setups/:id` editor with a keyboard-accessible ordered list; journal, identity
   and frontend checks green.
+- JRN-02 built (A journal, C frontend): trades with exits and tags, decision 8 results, `TradeFilter`, the JRN-13 entry
+  hook, real in-use tests for accounts, instruments and setups, the trade pages; all module and frontend checks green.

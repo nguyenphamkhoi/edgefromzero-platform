@@ -4,6 +4,10 @@ import { InstrumentsPage } from '../../features/journal/instruments/pages/Instru
 import { JournalHomePage } from '../../features/journal/pages/JournalHomePage';
 import { SetupEditorPage } from '../../features/journal/setups/pages/SetupEditorPage';
 import { SetupsPage } from '../../features/journal/setups/pages/SetupsPage';
+import { EditTradePage } from '../../features/journal/trades/pages/EditTradePage';
+import { NewTradePage } from '../../features/journal/trades/pages/NewTradePage';
+import { TradePage } from '../../features/journal/trades/pages/TradePage';
+import { TradesPage } from '../../features/journal/trades/pages/TradesPage';
 import { JournalLayout } from '../layouts/JournalLayout';
 
 // Route group `journal` (decision 33): mounted at /journal/* behind RequireAuth. A later journal feature adds its route
@@ -17,6 +21,10 @@ export default function JournalGroup() {
         <Route path="instruments" element={<InstrumentsPage />} />
         <Route path="setups" element={<SetupsPage />} />
         <Route path="setups/:id" element={<SetupEditorPage />} />
+        <Route path="trades" element={<TradesPage />} />
+        <Route path="trades/new" element={<NewTradePage />} />
+        <Route path="trades/:id" element={<TradePage />} />
+        <Route path="trades/:id/edit" element={<EditTradePage />} />
       </Route>
     </Routes>
   );

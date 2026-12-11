@@ -22,8 +22,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * JRN-01 Instruments against PostgreSQL: the default list copied on the first read (also by two first reads at once), the
- * four endpoints with their cases, the symbol constraint, the owner check and the refusal of a delete by a foreign key
- * named {@code trades_instrument_fk}.
+ * four endpoints with their cases, the symbol constraint and the owner check (the refusal of a delete by
+ * {@code trades_instrument_fk} is tested in {@code TradesIT}).
  */
 class InstrumentsIT extends JournalIntegrationTest {
 
@@ -268,30 +268,5 @@ class InstrumentsIT extends JournalIntegrationTest {
         }
         assertThat(jdbc.queryForObject("SELECT symbol FROM journal.instruments WHERE id = ?", String.class, id(adas)))
                 .isEqualTo(adas.get("symbol").asText());
-    }
-
-    // --- DELETE /api/v1/journal/instruments/{id}
-
-    @Test
-    void deleteInstrument_referencedThroughTradesInstrumentFk_isInstrumentInUse() throws Exception {
-        var used = create(ada, "USED");
-        // Stands in for JRN-02's trades table: a row referencing the Instrument through a foreign key of that name.
-        var table = "journal.it_instrument_refs_" + suffix;
-        jdbc.execute("CREATE TABLE " + table + " (instrument_id UUID NOT NULL, user_id UUID NOT NULL,"
-                + " CONSTRAINT trades_instrument_fk FOREIGN KEY (instrument_id, user_id)"
-                + " REFERENCES journal.instruments (id, user_id))");
-        try {
-            jdbc.update("INSERT INTO " + table + " VALUES (?, ?)", id(used), ada);
-
-            send(delete(BASE + "/" + id(used)), member(ada), null)
-                    .andExpect(status().isConflict())
-                    .andExpect(jsonPath("$.code").value("INSTRUMENT_IN_USE"));
-        } finally {
-            jdbc.execute("DROP TABLE " + table);
-        }
-        send(delete(BASE + "/" + id(used)), member(ada), null).andExpect(status().isNoContent());
-        send(delete(BASE + "/" + id(used)), member(ada), null)
-                .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.code").value("INSTRUMENT_NOT_FOUND"));
     }
 }

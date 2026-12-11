@@ -10,6 +10,7 @@ export interface JournalMenuEntry {
  */
 export const JOURNAL_MENU: readonly JournalMenuEntry[] = [
   { path: '/journal', label: 'Home' },
+  { path: '/journal/trades', label: 'Trades' },
   { path: '/journal/accounts', label: 'Accounts' },
   { path: '/journal/instruments', label: 'Instruments' },
   { path: '/journal/setups', label: 'Setups' },

@@ -113,6 +113,12 @@ const messages: Record<ErrorCodeValue, string> = {
   SETUP_NOT_FOUND: 'That setup does not exist or was deleted.',
   SETUP_NAME_TAKEN: 'You already have a setup with this name. Choose another name.',
   SETUP_IN_USE: 'A trade uses this setup, so it cannot be deleted. Retire it instead.',
+  TRADE_NOT_FOUND: 'That trade does not exist or was deleted.',
+  TRADE_EXITS_INVALID:
+    'The exits do not fit the trade: their sizes may not add up to more than its size, each needs a size above 0, and none can be before the entry.',
+  TRADE_TRANSITION_INVALID: 'The trade is no longer in a stage that allows this. Reload it to see its current status.',
+  ACCOUNT_ARCHIVED: 'This account is archived. Restore it on the Accounts page to add trades to it.',
+  SETUP_RETIRED: 'This setup is retired. Make it active again on the Setups page, or choose another.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */
