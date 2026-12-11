@@ -161,4 +161,70 @@ class RegistrationEmailSubscribersIT extends PostgresTestBase {
 
         assertThat(sender.sent).hasSize(1);
     }
+
+    private static final String RESET = "notification.password-reset-email";
+    private static final String INVITED = "notification.invitation-email";
+
+    private EventEnvelope reset() {
+        var payload = mapper.createObjectNode()
+                .put("userId", UUID.randomUUID().toString())
+                .put("email", "ada@example.test")
+                .put("displayName", "Ada")
+                .put("link", "https://beta.example.test/reset-password#token=RESET-SECRET-1")
+                .put("expiresAt", Instant.now().plusSeconds(1_800).toString());
+        return new EventEnvelope(
+                UUID.randomUUID(), "identity.user.password-reset-requested", 1, Instant.now(), "identity", payload);
+    }
+
+    private EventEnvelope invited() {
+        var payload = mapper.createObjectNode()
+                .put("userId", UUID.randomUUID().toString())
+                .put("email", "admin@example.test")
+                .put("link", "https://beta.example.test/accept-invitation#token=INVITE-SECRET-1")
+                .put("expiresAt", Instant.now().plusSeconds(7 * 86_400).toString());
+        return new EventEnvelope(UUID.randomUUID(), "identity.user.invited", 1, Instant.now(), "identity", payload);
+    }
+
+    @Test
+    void passwordResetRequested_event_sendsTheLinkAndStoresNoLink() {
+        events.deliverTo(RESET, reset());
+
+        assertThat(sender.sent).hasSize(1);
+        assertThat(sender.sent.get(0).text()).contains("RESET-SECRET-1");
+        var row = jdbc.queryForMap("SELECT * FROM notification.email_deliveries");
+        assertThat(row.get("template_code")).isEqualTo("ACCOUNT_RESET_PASSWORD");
+        assertThat(row.get("sensitive")).isEqualTo(true);
+        assertThat(row.toString()).doesNotContain("RESET-SECRET-1");
+    }
+
+    @Test
+    void passwordResetRequested_sameEventTwice_sendsOnce() {
+        var event = reset();
+
+        events.deliverTo(RESET, event);
+        events.deliverTo(RESET, event);
+
+        assertThat(sender.sent).hasSize(1);
+    }
+
+    @Test
+    void invited_event_sendsTheInvitationLink() {
+        events.deliverTo(INVITED, invited());
+
+        assertThat(sender.sent).hasSize(1);
+        assertThat(sender.sent.get(0).to()).isEqualTo("admin@example.test");
+        assertThat(sender.sent.get(0).text()).contains("INVITE-SECRET-1");
+        assertThat(jdbc.queryForObject("SELECT template_code FROM notification.email_deliveries", String.class))
+                .isEqualTo("ACCOUNT_INVITATION");
+    }
+
+    @Test
+    void invited_sameEventTwice_sendsOnce() {
+        var event = invited();
+
+        events.deliverTo(INVITED, event);
+        events.deliverTo(INVITED, event);
+
+        assertThat(sender.sent).hasSize(1);
+    }
 }

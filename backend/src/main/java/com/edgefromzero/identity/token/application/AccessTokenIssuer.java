@@ -45,9 +45,14 @@ public class AccessTokenIssuer {
                 .claim("sid", claims.sessionId().toString())
                 .claim("roles", claims.roles())
                 .claim("perms", claims.permissions())
-                .claim("mfa", claims.mfa())
-                .build();
-        return encoder.encode(JwtEncoderParameters.from(header, set)).getTokenValue();
+                .claim("mfa", claims.mfa());
+        if (claims.handle() != null) {
+            set.claim("handle", claims.handle());
+        }
+        if (claims.displayName() != null) {
+            set.claim("displayName", claims.displayName());
+        }
+        return encoder.encode(JwtEncoderParameters.from(header, set.build())).getTokenValue();
     }
 
     public Duration ttl() {

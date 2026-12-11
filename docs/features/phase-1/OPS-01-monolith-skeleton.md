@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | common, app, the six module shells |
-| Status | Done (unverified: Testcontainers) |
+| Status | Done |
 | Depends on | — |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, OPS-01 |
 
@@ -23,36 +23,36 @@ health probes are in place, so every later feature only adds code inside one mod
 
 ## 3. Rules and acceptance criteria
 
-- [ ] `backend/` builds with `./mvnw clean verify`; packages `common`, `app` and the six modules exist; one Flyway history
+- [x] `backend/` builds with `./mvnw clean verify`; packages `common`, `app` and the six modules exist; one Flyway history
       per schema (`identity`, `content`, `forum`, `journal`, `notification`, `admin`), `search_path = public`;
       `ModuleBoundaryTest`, `ArchitectureTest` per module and `ModuleSqlBoundaryTest` pass and fail on a planted violation;
       `./mvnw clean verify -Dmodule=<m>` runs only that module's tests plus the boundary tests; `/livez`, `/readyz`; errors
       as `ProblemDetail` with `code`; JSON logs with a request id; JaCoCo report, domain + application coverage ≥ 80 %
-- [ ] Spring Boot parent 3.5.x (EduMng's 3.5.16), Java 21, one Maven module `backend/` with the Maven wrapper; Spotless with
+- [x] Spring Boot parent 3.5.x (EduMng's 3.5.16), Java 21, one Maven module `backend/` with the Maven wrapper; Spotless with
       `palantirJavaFormat` and `removeUnusedImports` (derived)
-- [ ] Each module has `<Module>ModuleConfig` with its own `Flyway` bean: `schemas=<module>`, `createSchemas=true`,
+- [x] Each module has `<Module>ModuleConfig` with its own `Flyway` bean: `schemas=<module>`, `createSchemas=true`,
       `locations=classpath:db/migration/<module>`, history table `<module>.flyway_schema_history`; the JDBC URL sets
       `currentSchema=public` (derived)
-- [ ] The planted violations are test fixtures under `src/test/…/architecture/fixtures` (a class in `forum` importing an
+- [x] The planted violations are test fixtures under `src/test/…/architecture/fixtures` (a class in `forum` importing an
       `identity` non-facade class; a SQL file naming another schema) checked by the rules' own tests, not by the build
       (derived)
-- [ ] `-Dmodule=<m>` (also `common`, `app`) selects tests by package `com.edgefromzero.<m>.**` plus
+- [x] `-Dmodule=<m>` (also `common`, `app`) selects tests by package `com.edgefromzero.<m>.**` plus
       `com.edgefromzero.architecture.**`; no `-Dmodule` runs everything (derived)
-- [ ] Integration tests (`*IT`, failsafe) extend `PostgresTestBase` (Testcontainers `postgres:16-alpine`, one container
+- [x] Integration tests (`*IT`, failsafe) extend `PostgresTestBase` (Testcontainers `postgres:16-alpine`, one container
       per JVM); without Docker they are **skipped** unless `-Dit.requireDocker=true`, which fails them instead (derived,
       plan decision 2)
-- [ ] JaCoCo report on every `verify`; the 80 % gate over `**/domain/**` and `**/application/**` only with `-Pcoverage`
+- [x] JaCoCo report on every `verify`; the 80 % gate over `**/domain/**` and `**/application/**` only with `-Pcoverage`
       (derived, plan decision 3)
-- [ ] `ProblemDetail` for: validation (`400 VALIDATION_FAILED` with `errors[{field, message}]`), malformed body
+- [x] `ProblemDetail` for: validation (`400 VALIDATION_FAILED` with `errors[{field, message}]`), malformed body
       (`400 MALFORMED_REQUEST`), `401 UNAUTHENTICATED`, `403 FORBIDDEN`, `404 NOT_FOUND`, `405`, any `BusinessException`
       (its `ErrorCode`'s status and `code`), anything else `500 INTERNAL_ERROR` without a stack trace or message (derived)
-- [ ] `common` provides a UTC `Clock` bean and `Ids.newId()` (UUID v7 written on the JDK, monotonic within a
+- [x] `common` provides a UTC `Clock` bean and `Ids.newId()` (UUID v7 written on the JDK, monotonic within a
       millisecond), with unit tests (derived)
-- [ ] A unique-constraint violation is mapped by constraint name to a registered `ErrorCode` (a registry in `common.error`
+- [x] A unique-constraint violation is mapped by constraint name to a registered `ErrorCode` (a registry in `common.error`
       that modules fill), otherwise `409 CONFLICT` (derived from CODING_RULES)
-- [ ] Every response carries `X-Request-Id` (taken from the request when it matches `[A-Za-z0-9-]{8,64}`, else a new UUID);
+- [x] Every response carries `X-Request-Id` (taken from the request when it matches `[A-Za-z0-9-]{8,64}`, else a new UUID);
       every log line has `requestId` in MDC (derived)
-- [ ] Security baseline: everything under `/api/**` authenticated except `/api/v1/public/**` and `/api/v1/auth/**`; `/livez`,
+- [x] Security baseline: everything under `/api/**` authenticated except `/api/v1/public/**` and `/api/v1/auth/**`; `/livez`,
       `/readyz`, `/.well-known/jwks.json` public; stateless, CSRF off (bearer tokens; the refresh cookie is `SameSite=Lax`
       and its endpoints are POST); actuator on `management.server.port` (8181 locally) (derived)
 
@@ -128,4 +128,4 @@ before OPS-02 creates them; a `facade` package holds only a `package-info` until
 facades yet). Not run: all `*IT` (`HealthProbesIT`, `ModuleFlywayIT`: `/livez`, `/readyz`, the six Flyway histories against
 real PostgreSQL, management port, JSON logs of a running app): `Done (unverified: Testcontainers)`; `-Pcoverage` gate has no
 domain or application class to measure.
-
+- Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.

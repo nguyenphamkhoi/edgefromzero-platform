@@ -35,10 +35,12 @@ class EventCleanupIT extends PostgresTestBase {
         var id = UUID.randomUUID();
         jdbc.update(
                 "INSERT INTO journal.outbox_events (id, event_type, event_version, payload, sensitive, status, attempts,"
-                        + " next_attempt_at, created_at, published_at) VALUES (?, 'x.y.z', 1, '{}', FALSE, ?, 0, now(),"
-                        + " now(), ?)",
+                        + " next_attempt_at, created_at, published_at) VALUES (?, 'x.y.z', 1, '{}', FALSE, ?, 0, ?,"
+                        + " ?, ?)",
                 id,
                 status,
+                java.sql.Timestamp.from(Instant.now()),
+                java.sql.Timestamp.from(Instant.now()),
                 publishedAt == null ? null : java.sql.Timestamp.from(publishedAt));
         return id;
     }
@@ -67,11 +69,13 @@ class EventCleanupIT extends PostgresTestBase {
         var old = UUID.randomUUID();
         var recent = UUID.randomUUID();
         jdbc.update(
-                "INSERT INTO journal.inbox_events (event_id, subscriber, processed_at) VALUES (?, 's', now() - interval '31 days')",
-                old);
+                "INSERT INTO journal.inbox_events (event_id, subscriber, processed_at) VALUES (?, 's', ?)",
+                old,
+                java.sql.Timestamp.from(Instant.now().minus(31, ChronoUnit.DAYS)));
         jdbc.update(
-                "INSERT INTO journal.inbox_events (event_id, subscriber, processed_at) VALUES (?, 's', now() - interval '29 days')",
-                recent);
+                "INSERT INTO journal.inbox_events (event_id, subscriber, processed_at) VALUES (?, 's', ?)",
+                recent,
+                java.sql.Timestamp.from(Instant.now().minus(29, ChronoUnit.DAYS)));
 
         cleanup.cleanup("journal");
 

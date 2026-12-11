@@ -1,9 +1,10 @@
 import { Dropdown, Layout, Space } from 'antd';
-import { Link, Outlet } from 'react-router-dom';
+import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../shared/auth/authStore';
 import { logout } from '../../shared/auth/logout';
 
 export function PublicLayout() {
+  const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const label = user?.handle || user?.displayName || 'Account';
 
@@ -18,7 +19,9 @@ export function PublicLayout() {
             menu={{
               items: [
                 { key: 'account', label: <Link to="/account">My account</Link> },
-                { key: 'logout', label: 'Log out', onClick: () => void logout() },
+                { key: 'profile', label: <Link to="/account/profile">Profile</Link> },
+                { key: 'security', label: <Link to="/account/security">Security</Link> },
+                { key: 'logout', label: 'Log out', onClick: () => void logout().then(() => navigate('/')) },
               ],
             }}
           >

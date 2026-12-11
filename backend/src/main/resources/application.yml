@@ -78,6 +78,10 @@ platform:
     sender-interval: ${PLATFORM_NOTIFICATION_SENDER_INTERVAL:10000}
     # Daily clean-up of sent deliveries older than 90 days; '-' switches it off (tests).
     delivery-cleanup-cron: ${PLATFORM_NOTIFICATION_DELIVERY_CLEANUP_CRON:0 45 3 * * *}
+  admin:
+    # Audit-log retention (ADM-02): rows older than this are deleted daily; the cron '-' switches the job off (tests).
+    audit-retention: ${PLATFORM_ADMIN_AUDIT_RETENTION:P730D}
+    audit-retention-cron: ${PLATFORM_ADMIN_AUDIT_RETENTION_CRON:0 15 4 * * *}
   events:
     # Milliseconds between two relay rounds of one schema (ARCHITECTURE 6.2); 0 switches the relays off (tests).
     relay-interval: ${PLATFORM_EVENTS_RELAY_INTERVAL:1000}
@@ -102,10 +106,40 @@ platform:
   public-url: ${APP_PUBLIC_URL:http://localhost:5183}
   identity:
     access-token-ttl: PT15M
+    # Address of the first Administrator (IDN-06): used only while no Administrator exists; empty switches it off.
+    bootstrap-admin-email: ${BOOTSTRAP_ADMIN_EMAIL:}
     # Cron of the job that retires rotated keys; '-' switches it off (tests).
     signing-key-retire-cron: 0 0 * * * *
+    # Cron of the token clean-up job (IDN-04); '-' switches it off (tests).
+    token-cleanup-cron: 0 15 * * * *
+    # Cron of the data export job (IDN-12); '-' switches it off (tests).
+    exports-cron: 0 * * * * *
+    # Account deletion (IDN-13): the grace period before an account is deleted, how recent a session must be to delete an
+    # account that has no password, and the cron of the job that executes due deletions ('-' switches it off, tests).
+    deletion-grace: ${PLATFORM_IDENTITY_DELETION_GRACE:P7D}
+    deletion-recent-login: PT10M
+    deletions-cron: 0 0 * * * *
+    # Two-factor setup (IDN-09): how recent a session must be to start it for an account that has no password.
+    totp-recent-login: PT10M
+    # A used refresh token shown again within this time is a second tab, not theft (ADR 0006).
+    refresh-race-window: PT10S
+  # TOTP secrets are encrypted with this key (IDN-09; Base64 of 32 bytes); a missing key stops the start outside `local`.
+  totp:
+    encryption-key: ${TOTP_ENCRYPTION_KEY:}
+    generate-missing-key: false
   jwt:
     signing-keys-dir: ${JWT_SIGNING_KEYS_DIR:/keys}
     active-kid: ${JWT_ACTIVE_KID:dev-1}
     # true only in the local profile: a missing key file of the active kid is generated instead of stopping the start.
     generate-missing-key: false
+  # OAuth login (IDN-08, ADR 0007): a provider is on when its client id is set; the fake provider is for local use only
+  # (the app refuses to start with it unless APP_PUBLIC_URL starts with http://localhost).
+  oauth:
+    google:
+      client-id: ${OAUTH_GOOGLE_CLIENT_ID:}
+      client-secret: ${OAUTH_GOOGLE_CLIENT_SECRET:}
+    github:
+      client-id: ${OAUTH_GITHUB_CLIENT_ID:}
+      client-secret: ${OAUTH_GITHUB_CLIENT_SECRET:}
+    fake:
+      enabled: ${OAUTH_FAKE_ENABLED:false}

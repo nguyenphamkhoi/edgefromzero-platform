@@ -5,17 +5,15 @@ set -eu
 
 root="$(cd "$(dirname "$0")/../../.." && pwd)"
 example="$root/deploy/prod/.env.example"
-files="$root/deploy/prod/compose.prod.yml"
-for f in "$root"/deploy/backup/compose*.yml; do
-  [ -f "$f" ] && files="$files $f"
-done
 
 used="$(mktemp)"
 listed="$(mktemp)"
 trap 'rm -f "$used" "$listed"' EXIT
 
-# shellcheck disable=SC2086
-grep -ho '\${[A-Za-z_][A-Za-z0-9_]*' $files | sed 's/^\${//' | sort -u >"$used"
+# One file per iteration, so a path with spaces stays whole.
+for f in "$root/deploy/prod/compose.prod.yml" "$root"/deploy/backup/compose*.yml; do
+  [ -f "$f" ] && grep -ho '\${[A-Za-z_][A-Za-z0-9_]*' "$f"
+done | sed 's/^\${//' | sort -u >"$used"
 grep -E '^[A-Za-z_][A-Za-z0-9_]*=' "$example" | cut -d= -f1 | sort -u >"$listed"
 
 status=0

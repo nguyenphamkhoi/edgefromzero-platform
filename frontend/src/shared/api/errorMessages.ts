@@ -3,7 +3,7 @@ const messages: Record<string, string> = {
   VALIDATION_FAILED: 'Please check the highlighted fields.',
   UNAUTHENTICATED: 'Please log in to continue.',
   REFRESH_TOKEN_INVALID: 'Your session has expired. Please log in again.',
-  TOKEN_REUSED: 'Your session was closed for safety. Please log in again.',
+  TOKEN_REUSED: 'Your session ended; log in again.',
   FORBIDDEN: 'You do not have permission to do that.',
   NOT_FOUND: 'We could not find what you asked for.',
   MALFORMED_REQUEST: 'We could not read that request. Please try again.',
@@ -19,12 +19,42 @@ const messages: Record<string, string> = {
   HANDLE_INVALID: 'Use 3 to 20 lowercase letters, digits or underscores.',
   HANDLE_RESERVED: 'That handle is reserved. Please choose another.',
   HANDLE_TAKEN: 'That handle is already taken. Please choose another.',
+  HANDLE_CHANGE_TOO_SOON: 'You changed your handle recently. You can change it again 30 days after the last change.',
   PASSWORD_TOO_WEAK: 'That password is too common or too weak. Please choose another.',
+  INVALID_CREDENTIALS: 'The email or password is not correct.',
+  MFA_CODE_INVALID: 'That code is not valid. Check the code in your authenticator app and try again.',
+  MFA_TICKET_INVALID: 'Your login step has expired. Please log in again.',
+  MFA_REQUIRED: 'Set up two-factor authentication to continue.',
+  TOTP_ALREADY_ENABLED: 'Two-factor authentication is already on.',
+  TOTP_NOT_PENDING: 'Start the setup again to get a new secret.',
+  TOTP_NOT_ENABLED: 'Two-factor authentication is not on.',
+  TOTP_REQUIRED_FOR_STAFF: 'Two-factor authentication is required for staff accounts and cannot be turned off.',
+  TOKEN_INVALID: 'This link is invalid or expired.',
   TOO_MANY_REQUESTS: 'Too many attempts. Please wait a moment and try again.',
+  CURRENT_PASSWORD_INVALID: 'The current password is not correct.',
+  PASSWORD_NOT_SET: 'Your account has no password yet. Use "Forgot password" to set one.',
+  EMAIL_UNCHANGED: 'That is already your email address.',
+  EMAIL_TAKEN: 'That email address is already in use.',
+  OAUTH_FAILED: 'We could not sign you in with that provider. Try again or use another way to log in.',
+  PASSWORD_REQUIRED: 'Set a password first, so you can still log in after unlinking.',
+  ALREADY_BANNED: 'This account is already banned.',
+  ALREADY_MUTED: 'This account is already muted.',
+  ALREADY_VERIFIED: 'This email address is already verified.',
+  LAST_ADMINISTRATOR: 'This would leave no Administrator. Give the role to another member first.',
+  SANCTION_TARGET_PROTECTED: 'You cannot ban or mute this account.',
+  EXPORT_TOO_SOON: 'You can request one data export every 24 hours. Please try again later.',
+  RECENT_LOGIN_REQUIRED: 'Log out, log in again with Google or GitHub, then try again within 10 minutes.',
 };
 
 export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';
 
-export function errorMessage(code: string | undefined): string {
+/** `retryAfterSeconds` (the `Retry-After` of a 429) makes the rate-limit message name the wait. */
+export function errorMessage(code: string | undefined, retryAfterSeconds?: number): string {
+  if (code === 'RATE_LIMITED' && retryAfterSeconds) {
+    const minutes = Math.ceil(retryAfterSeconds / 60);
+    const wait =
+      retryAfterSeconds < 60 ? `${retryAfterSeconds} seconds` : `${minutes} minute${minutes === 1 ? '' : 's'}`;
+    return `Too many attempts. Please wait ${wait} and try again.`;
+  }
   return (code && messages[code]) || GENERIC_ERROR_MESSAGE;
 }

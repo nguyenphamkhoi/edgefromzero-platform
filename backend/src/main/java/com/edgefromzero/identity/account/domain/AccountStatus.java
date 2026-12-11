@@ -5,5 +5,10 @@ public enum AccountStatus {
     PENDING_VERIFICATION,
     ACTIVE,
     DELETION_SCHEDULED,
-    DELETED
+    DELETED;
+
+    /** The status after the Member opened the verification link: only a pending account becomes active. */
+    public AccountStatus afterEmailVerified() {
+        return this == PENDING_VERIFICATION ? ACTIVE : this;
+    }
 }

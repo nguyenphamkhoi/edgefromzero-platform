@@ -1,5 +1,6 @@
 package com.edgefromzero.identity.attempt.infrastructure;
 
+import com.edgefromzero.identity.attempt.application.AttemptCounterReset;
 import com.edgefromzero.identity.attempt.application.AttemptCounters;
 import com.edgefromzero.identity.attempt.domain.AttemptState;
 import java.sql.Timestamp;
@@ -9,7 +10,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @Repository
-class JdbcAttemptCounters implements AttemptCounters {
+class JdbcAttemptCounters implements AttemptCounters, AttemptCounterReset {
 
     private static final String HIT = """
             INSERT INTO identity.attempt_counters AS c (key, window_start, count)
@@ -38,5 +39,15 @@ class JdbcAttemptCounters implements AttemptCounters {
                 start,
                 expiredBefore,
                 expiredBefore);
+    }
+
+    @Override
+    public void clear(String key) {
+        jdbc.update("DELETE FROM identity.attempt_counters WHERE key = ?", key);
+    }
+
+    @Override
+    public void release(String key) {
+        jdbc.update("UPDATE identity.attempt_counters SET count = GREATEST(count - 1, 0) WHERE key = ?", key);
     }
 }

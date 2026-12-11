@@ -15,8 +15,11 @@ interface AuthState {
   user: AuthUser | null;
   /** False until the silent session restore at start has finished (guards wait for it). */
   ready: boolean;
+  /** True after the server ended the session (a stolen refresh token was replayed): the login page says so. */
+  sessionEnded: boolean;
   setSession: (accessToken: string) => void;
   clear: () => void;
+  endSession: () => void;
   markReady: () => void;
 }
 
@@ -50,8 +53,10 @@ export const useAuthStore = create<AuthState>()((set) => ({
   accessToken: null,
   user: null,
   ready: false,
-  setSession: (accessToken) => set({ accessToken, user: decodeUser(accessToken) }),
+  sessionEnded: false,
+  setSession: (accessToken) => set({ accessToken, user: decodeUser(accessToken), sessionEnded: false }),
   clear: () => set({ accessToken: null, user: null }),
+  endSession: () => set({ accessToken: null, user: null, sessionEnded: true }),
   markReady: () => set({ ready: true }),
 }));
 

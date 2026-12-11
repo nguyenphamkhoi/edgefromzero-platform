@@ -17,6 +17,15 @@ export function setSessionLostHandler(handler: () => void): void {
   onSessionLost = handler;
 }
 
+/** A `403 MFA_REQUIRED` means the staff account has no second factor yet: the default goes to the setup page. */
+let onMfaRequired = (): void => {
+  if (window.location.pathname !== '/account/totp-setup') window.location.assign('/account/totp-setup');
+};
+
+export function setMfaRequiredHandler(handler: () => void): void {
+  onMfaRequired = handler;
+}
+
 let refreshing: Promise<string> | null = null;
 
 /** Exchanges the HttpOnly refresh cookie for a new access token; concurrent callers share one request. */
@@ -26,6 +35,11 @@ export function refreshAccessToken(): Promise<string> {
     .then((response) => {
       useAuthStore.getState().setSession(response.data.accessToken);
       return response.data.accessToken;
+    })
+    .catch((error: unknown) => {
+      const data = error instanceof AxiosError ? (error.response?.data as { code?: unknown } | undefined) : undefined;
+      if (data?.code === 'TOKEN_REUSED') useAuthStore.getState().endSession();
+      throw error;
     })
     .finally(() => {
       refreshing = null;
@@ -49,7 +63,9 @@ function toApiError(error: AxiosError): ApiError {
         (e): e is FieldError => typeof e?.field === 'string' && typeof e.message === 'string',
       )
     : [];
-  return new ApiError(error.response?.status ?? 0, code, errorMessage(code), fieldErrors);
+  const header = Number(error.response?.headers?.['retry-after']);
+  const retryAfter = Number.isFinite(header) && header > 0 ? header : undefined;
+  return new ApiError(error.response?.status ?? 0, code, errorMessage(code, retryAfter), fieldErrors, retryAfter);
 }
 
 apiClient.interceptors.response.use(
@@ -58,7 +74,11 @@ apiClient.interceptors.response.use(
     if (!(error instanceof AxiosError)) throw error;
     const config = error.config as RetryableConfig | undefined;
     const isAuthCall = config?.url?.startsWith('/api/v1/auth/') ?? false;
-    if (error.response?.status === 401 && config && !config._retried && !isAuthCall) {
+    // A public endpoint asked without a token has nothing to refresh: its 401 (a stub, a proxy) must not send a guest
+    // page, the login page included, to the login page again.
+    const isAnonymousPublicCall =
+      (config?.url?.startsWith('/api/v1/public/') ?? false) && !config?.headers.has('Authorization');
+    if (error.response?.status === 401 && config && !config._retried && !isAuthCall && !isAnonymousPublicCall) {
       config._retried = true;
       try {
         await refreshAccessToken();
@@ -69,6 +89,8 @@ apiClient.interceptors.response.use(
       }
       return apiClient.request(config);
     }
-    throw toApiError(error);
+    const problem = toApiError(error);
+    if (problem.status === 403 && problem.code === 'MFA_REQUIRED') onMfaRequired();
+    throw problem;
   },
 );

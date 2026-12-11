@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | notification |
-| Status | Done (unverified: Testcontainers) |
+| Status | Done |
 | Depends on | NTF-02 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, NTF-03 |
 
@@ -84,3 +84,4 @@ Checks: `./mvnw clean verify -Dmodule=notification` green (59 unit and architect
 `SeededTemplatesTest`, `TemplateRenderingTest`). `EmailTemplatesIT` (5 tests: seed inserted once, an edit survives,
 rendering, unknown code, missing variable) is written but skipped, no Docker. On the work machine:
 `(cd backend && ./mvnw clean verify -Dmodule=notification -Dit.requireDocker=true)`.
+- Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.

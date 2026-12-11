@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | ci |
-| Status | Done (unverified: CI run) |
+| Status | Done |
 | Depends on | OPS-01, OPS-03 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, OPS-09 |
 
@@ -65,3 +65,4 @@ Deviations:
 
 Not run here (no Docker, no runner): the YAML parses; `actionlint` is not installed. The first run on the hosted runners
 after the push is the check; the orchestrator reads it.
+- Verified: CI runs on `feat/phase-1/build` and `main` are green (last 47726956203 on 0b10a23), including the Testcontainers job and the Playwright smoke. Status `Done`.

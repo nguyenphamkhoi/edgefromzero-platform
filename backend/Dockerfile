@@ -11,7 +11,8 @@ RUN npm install -g corepack@0.31.0 && corepack enable
 COPY frontend/package.json frontend/pnpm-lock.yaml ./
 RUN corepack pnpm install --frozen-lockfile
 COPY frontend/ ./
-RUN corepack pnpm build
+# The bundle check inside the build has read dist/.vite/manifest.json; the build tool's folder is not served.
+RUN corepack pnpm build && rm -rf dist/.vite
 
 # --- jar: the Spring Boot application (CI has run the tests) ---
 FROM eclipse-temurin:21.0.5_11-jdk-noble AS jar

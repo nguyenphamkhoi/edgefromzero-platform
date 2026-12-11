@@ -2,7 +2,7 @@ import axios, { AxiosError, type AxiosAdapter, type InternalAxiosRequestConfig }
 import { useAuthStore } from '../auth/authStore';
 import { fakeToken } from '../../test/fakeToken';
 import { ApiError } from './ApiError';
-import { apiClient, setSessionLostHandler } from './client';
+import { apiClient, setMfaRequiredHandler, setSessionLostHandler } from './client';
 import { GENERIC_ERROR_MESSAGE, errorMessage } from './errorMessages';
 
 function respond(config: InternalAxiosRequestConfig, status: number, data: unknown) {
@@ -61,6 +61,19 @@ describe('apiClient', () => {
     expect(useAuthStore.getState().accessToken).toBeNull();
   });
 
+  it('does not refresh or leave the page when an anonymous public request gets a 401', async () => {
+    useAuthStore.setState({ accessToken: null, user: null, ready: true });
+    apiClient.defaults.adapter = ((config: InternalAxiosRequestConfig) => respond(config, 401, {})) as AxiosAdapter;
+    const refresh = vi.spyOn(axios, 'post');
+    const lost = vi.fn();
+    setSessionLostHandler(lost);
+
+    await expect(apiClient.get('/api/v1/public/auth/providers')).rejects.toBeInstanceOf(ApiError);
+
+    expect(refresh).not.toHaveBeenCalled();
+    expect(lost).not.toHaveBeenCalled();
+  });
+
   it('maps the ProblemDetail code to an ApiError with an English message', async () => {
     apiClient.defaults.adapter = ((config: InternalAxiosRequestConfig) =>
       respond(config, 400, { code: 'VALIDATION_FAILED', trace: 'java.lang.Stack' })) as AxiosAdapter;
@@ -80,5 +93,19 @@ describe('apiClient', () => {
     const error = (await apiClient.get('/api/v1/x').catch((e: unknown) => e)) as ApiError;
 
     expect(error.message).toBe(GENERIC_ERROR_MESSAGE);
+  });
+
+  it('calls the MFA handler and maps the code when a staff token without the second factor gets 403 MFA_REQUIRED', async () => {
+    apiClient.defaults.adapter = ((config: InternalAxiosRequestConfig) =>
+      respond(config, 403, { code: 'MFA_REQUIRED' })) as AxiosAdapter;
+    const handler = vi.fn();
+    setMfaRequiredHandler(handler);
+
+    const failure = await apiClient.get('/api/v1/admin/audit').catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(ApiError);
+    expect((failure as ApiError).message).toBe('Set up two-factor authentication to continue.');
+    expect(handler).toHaveBeenCalledTimes(1);
+    setMfaRequiredHandler(() => undefined);
   });
 });

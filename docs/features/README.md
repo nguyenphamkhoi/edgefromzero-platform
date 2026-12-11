@@ -23,7 +23,7 @@ docs/features/
 
 | Phase | Plan | Status |
 |---|---|---|
-| 1 — Foundation, identity, admin core, deploy | [phase-1/README.md](phase-1/README.md) | In progress |
+| 1 — Foundation, identity, admin core, deploy | [phase-1/README.md](phase-1/README.md) | Done |
 | 2 — Community | not written yet | Not started |
 | 3 — Trading journal | not written yet | Not started |
 | 4 — Migration and launch | not written yet | Not started |

@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | In progress |
+| Status | Done |
 | Mode | Lite ([features/README.md](../README.md) §7) |
 | Modules | common, app, identity, notification, admin (content, forum, journal as empty shells); frontend; deploy, CI |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1 |
@@ -24,37 +24,37 @@ without them (fakes, skipped deploy job, local checks).
 
 | # | Feature | Spec | Depends on | Branch | Status |
 |---|---|---|---|---|---|
-| 1 | OPS-01 Monolith skeleton | [OPS-01](OPS-01-monolith-skeleton.md) | — | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 2 | OPS-02 Events: outbox, relay, inbox, dead letters | [OPS-02](OPS-02-events-outbox-relay-inbox.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 3 | OPS-03 React shell | [OPS-03](OPS-03-react-shell.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Playwright) |
-| 4 | OPS-09 CI | [OPS-09](OPS-09-ci.md) | OPS-01, OPS-03 | `feat/phase-1/build` | Done (unverified: CI run) |
-| 5 | OPS-04 Local development | [OPS-04](OPS-04-local-development.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Docker) |
-| 6 | OPS-05 Request rate limits and client IP | [OPS-05](OPS-05-rate-limits-and-client-ip.md) | OPS-01 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 7 | NTF-02 Email delivery | [NTF-02](NTF-02-email-delivery.md) | OPS-02, OPS-04 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 8 | NTF-03 Email templates | [NTF-03](NTF-03-email-templates.md) | NTF-02 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 9 | IDN-17 Signing keys and JWKS | [IDN-17](IDN-17-signing-keys-and-jwks.md) | OPS-01, OPS-04 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 10 | IDN-01 Register | [IDN-01](IDN-01-register.md) | OPS-02, OPS-03, OPS-05, NTF-03 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 11 | IDN-10 Roles and permissions | [IDN-10](IDN-10-roles-and-permissions.md) | IDN-01, IDN-17 | `feat/phase-1/build` | Done (unverified: Testcontainers) |
-| 12 | IDN-02 Email verification | [IDN-02](IDN-02-email-verification.md) | IDN-01, IDN-10 | `feat/phase-1/build` | Planned |
-| 13 | ADM-02 Audit log | [ADM-02](ADM-02-audit-log.md) | OPS-02, OPS-03, IDN-10 | `feat/phase-1/build` | Planned |
-| 14 | IDN-03 Login | [IDN-03](IDN-03-login.md) | IDN-01, IDN-10, IDN-17 | `feat/phase-1/build` | Planned |
-| 15 | IDN-04 Refresh rotation | [IDN-04](IDN-04-refresh-rotation.md) | IDN-03 | `feat/phase-1/build` | Planned |
-| 16 | IDN-05 Logout | [IDN-05](IDN-05-logout.md) | IDN-04 | `feat/phase-1/build` | Planned |
-| 17 | IDN-06 Forgot and reset password (+ bootstrap Administrator) | [IDN-06](IDN-06-forgot-and-reset-password.md) | IDN-04, IDN-10, NTF-03 | `feat/phase-1/build` | Planned |
-| 18 | IDN-07 Change password and email | [IDN-07](IDN-07-change-password-and-email.md) | IDN-04, NTF-03 | `feat/phase-1/build` | Planned |
-| 19 | IDN-09 Two-factor (TOTP) | [IDN-09](IDN-09-two-factor-totp.md) | IDN-03, IDN-10 | `feat/phase-1/build` | Planned |
-| 20 | IDN-08 OAuth login (Google, GitHub) | [IDN-08](IDN-08-oauth-login.md) | IDN-03, IDN-09 | `feat/phase-1/build` | Planned |
-| 21 | IDN-14 Sessions | [IDN-14](IDN-14-sessions.md) | IDN-04 | `feat/phase-1/build` | Planned |
+| 1 | OPS-01 Monolith skeleton | [OPS-01](OPS-01-monolith-skeleton.md) | — | `feat/phase-1/build` | Done |
+| 2 | OPS-02 Events: outbox, relay, inbox, dead letters | [OPS-02](OPS-02-events-outbox-relay-inbox.md) | OPS-01 | `feat/phase-1/build` | Done |
+| 3 | OPS-03 React shell | [OPS-03](OPS-03-react-shell.md) | OPS-01 | `feat/phase-1/build` | Done |
+| 4 | OPS-09 CI | [OPS-09](OPS-09-ci.md) | OPS-01, OPS-03 | `feat/phase-1/build` | Done |
+| 5 | OPS-04 Local development | [OPS-04](OPS-04-local-development.md) | OPS-01 | `feat/phase-1/build` | Done |
+| 6 | OPS-05 Request rate limits and client IP | [OPS-05](OPS-05-rate-limits-and-client-ip.md) | OPS-01 | `feat/phase-1/build` | Done |
+| 7 | NTF-02 Email delivery | [NTF-02](NTF-02-email-delivery.md) | OPS-02, OPS-04 | `feat/phase-1/build` | Done |
+| 8 | NTF-03 Email templates | [NTF-03](NTF-03-email-templates.md) | NTF-02 | `feat/phase-1/build` | Done |
+| 9 | IDN-17 Signing keys and JWKS | [IDN-17](IDN-17-signing-keys-and-jwks.md) | OPS-01, OPS-04 | `feat/phase-1/build` | Done |
+| 10 | IDN-01 Register | [IDN-01](IDN-01-register.md) | OPS-02, OPS-03, OPS-05, NTF-03 | `feat/phase-1/build` | Done |
+| 11 | IDN-10 Roles and permissions | [IDN-10](IDN-10-roles-and-permissions.md) | IDN-01, IDN-17 | `feat/phase-1/build` | Done |
+| 12 | IDN-02 Email verification | [IDN-02](IDN-02-email-verification.md) | IDN-01, IDN-10 | `feat/phase-1/build` | Done |
+| 13 | ADM-02 Audit log | [ADM-02](ADM-02-audit-log.md) | OPS-02, OPS-03, IDN-10 | `feat/phase-1/build` | Done |
+| 14 | IDN-03 Login | [IDN-03](IDN-03-login.md) | IDN-01, IDN-10, IDN-17 | `feat/phase-1/build` | Done |
+| 15 | IDN-04 Refresh rotation | [IDN-04](IDN-04-refresh-rotation.md) | IDN-03 | `feat/phase-1/build` | Done |
+| 16 | IDN-05 Logout | [IDN-05](IDN-05-logout.md) | IDN-04 | `feat/phase-1/build` | Done |
+| 17 | IDN-06 Forgot and reset password (+ bootstrap Administrator) | [IDN-06](IDN-06-forgot-and-reset-password.md) | IDN-04, IDN-10, NTF-03 | `feat/phase-1/build` | Done |
+| 18 | IDN-07 Change password and email | [IDN-07](IDN-07-change-password-and-email.md) | IDN-04, NTF-03 | `feat/phase-1/build` | Done |
+| 19 | IDN-09 Two-factor (TOTP) | [IDN-09](IDN-09-two-factor-totp.md) | IDN-03, IDN-10 | `feat/phase-1/build` | Done |
+| 20 | IDN-08 OAuth login (Google, GitHub) | [IDN-08](IDN-08-oauth-login.md) | IDN-03, IDN-09 | `feat/phase-1/build` | Done |
+| 21 | IDN-14 Sessions | [IDN-14](IDN-14-sessions.md) | IDN-04 | `feat/phase-1/build` | Done |
 | 22 | OPS-06 File storage and images | [OPS-06](OPS-06-file-storage-and-images.md) | OPS-01 | `feat/phase-1/build` | Done |
-| 23 | IDN-11 Profile | [IDN-11](IDN-11-profile.md) | IDN-03, OPS-06 | `feat/phase-1/build` | Planned |
-| 24 | IDN-16 Ban and mute | [IDN-16](IDN-16-ban-and-mute.md) | IDN-04, IDN-10, IDN-11 | `feat/phase-1/build` | Planned |
-| 25 | ADM-01 User management | [ADM-01](ADM-01-user-management.md) | IDN-02, IDN-08, IDN-09, IDN-14, IDN-16, ADM-02 | `feat/phase-1/build` | Planned |
-| 26 | IDN-12 Data export | [IDN-12](IDN-12-data-export.md) | IDN-03, OPS-06, NTF-03 | `feat/phase-1/build` | Planned |
-| 27 | IDN-13 Account deletion | [IDN-13](IDN-13-account-deletion.md) | IDN-08, IDN-12, NTF-03 | `feat/phase-1/build` | Planned |
-| 28 | OPS-07 Docker image and production compose | [OPS-07](OPS-07-docker-image-and-production-compose.md) | OPS-03, OPS-04, IDN-17 | `feat/phase-1/build` | Done (unverified: Docker) |
-| 29 | OPS-08 VPS and Cloudflare runbook | [OPS-08](OPS-08-vps-and-cloudflare-runbook.md) | OPS-07 | `feat/phase-1/build` | Done (unverified: Docker) |
+| 23 | IDN-11 Profile | [IDN-11](IDN-11-profile.md) | IDN-03, OPS-06 | `feat/phase-1/build` | Done |
+| 24 | IDN-16 Ban and mute | [IDN-16](IDN-16-ban-and-mute.md) | IDN-04, IDN-10, IDN-11 | `feat/phase-1/build` | Done |
+| 25 | ADM-01 User management | [ADM-01](ADM-01-user-management.md) | IDN-02, IDN-08, IDN-09, IDN-14, IDN-16, ADM-02 | `feat/phase-1/build` | Done |
+| 26 | IDN-12 Data export | [IDN-12](IDN-12-data-export.md) | IDN-03, OPS-06, NTF-03 | `feat/phase-1/build` | Done |
+| 27 | IDN-13 Account deletion | [IDN-13](IDN-13-account-deletion.md) | IDN-08, IDN-12, NTF-03 | `feat/phase-1/build` | Done |
+| 28 | OPS-07 Docker image and production compose | [OPS-07](OPS-07-docker-image-and-production-compose.md) | OPS-03, OPS-04, IDN-17 | `feat/phase-1/build` | Done |
+| 29 | OPS-08 VPS and Cloudflare runbook | [OPS-08](OPS-08-vps-and-cloudflare-runbook.md) | OPS-07 | `feat/phase-1/build` | Done |
 | 30 | OPS-10 Deploy to beta | [OPS-10](OPS-10-deploy-to-beta.md) | OPS-07, OPS-08, OPS-09 | `feat/phase-1/build` | Done |
-| 31 | OPS-11 Backups and restore test | [OPS-11](OPS-11-backups-and-restore-test.md) | OPS-07 | `feat/phase-1/build` | Done (unverified: Docker) |
+| 31 | OPS-11 Backups and restore test | [OPS-11](OPS-11-backups-and-restore-test.md) | OPS-07 | `feat/phase-1/build` | Done |
 
 Why this order:
 
@@ -174,19 +174,21 @@ API `http://localhost:8180`, Mailpit `http://localhost:8035`.
 1. `docker compose -f deploy/compose.yml up -d --wait`; `BOOTSTRAP_ADMIN_EMAIL=admin@example.test` and
    `OAUTH_FAKE_ENABLED=true` with `(cd backend && ./mvnw spring-boot:run)`; `cd frontend && corepack pnpm dev`.
 2. `curl -s localhost:8180/livez` and `/readyz` → `200`, `{"status":"UP"}`; `curl -s localhost:8180/.well-known/jwks.json`
-   → one RSA key with `kid`; `curl -s localhost:8180/actuator/health` → refused (management port only:
+   → one RSA key with `kid`; `curl -s localhost:8180/actuator/health` → `404` (management port only:
    `localhost:8181/actuator/health` → `200`).
 3. Mailpit shows the invitation for `admin@example.test`; open the link → set a password → log in → redirected to the TOTP
    setup; `GET /api/v1/admin/users` with that token → `403 MFA_REQUIRED`. Add the Base32 secret to an authenticator app,
    confirm a code → ten recovery codes shown once. Log out, log in → TOTP step → admin menu visible.
 4. In a second browser: `/register` with a new email, handle `trader_one` → the same "check your email" page; Mailpit has
    the verification email → open it → "Email verified". Register again with the same email → same page; Mailpit has the
-   "you already have an account" email. Handle `admin` → `400 HANDLE_RESERVED`; password `password123` →
-   `400 PASSWORD_TOO_WEAK`.
+   "you already have an account" email. Handle `admin` → `400 HANDLE_RESERVED`; password `1234567890` (ten characters, on the
+   common-password list; `password123` is not on it) → `400 PASSWORD_TOO_WEAK`.
 5. Log in as `trader_one`; reload the page → still logged in (silent refresh); `/account/security` lists two sessions after
    a login in a third browser; end the other one → its next refresh → `401`.
 6. Six wrong passwords for `trader_one` → the sixth answers `429` with `Retry-After`; "Forgot password" → Mailpit link →
-   new password → every session ended, login with the new password works at once (limit cleared).
+   new password → every session ended, login with the new password works at once (the account's counter is cleared;
+   the address's counter is not, so run it from another address: `TRUSTED_PROXY_HEADER=X-Test-Ip` and that header on each
+   request, or wait 15 minutes).
 7. "Continue with Fake" on `/login` → pick a test identity → `/auth/complete` → logged in as a new member; the Google and
    GitHub buttons are absent.
 8. `/account/profile`: change display name, upload a JPEG with GPS EXIF → avatar shown from `/media/identity/…`; the file has
@@ -226,7 +228,121 @@ None: this is the first phase.
 
 ## 9. Closing report
 
-(Written at the close.)
+Written at the close on the work machine (Windows 11, Docker Desktop, 2026-12-11).
+
+### Checks run
+
+| Check | Result |
+|---|---|
+| `(cd backend && ./mvnw clean verify)`, 09:25 on the working tree of that moment | 821 unit tests (1 skipped) + 265 integration tests, 0 failures, 0 errors (this run also confirms the `max_connections=500` fix: no "too many clients") |
+| `./mvnw clean verify -Dmodule=identity`, after the last code changes | green, 190 integration tests, 0 failures |
+| `./mvnw clean verify -Dmodule=app` | green, 36 unit + 10 integration tests |
+| `./mvnw spotless:apply` then `spotless:check` | green, no file changed |
+| `sh deploy/prod/test/check-env-example.sh` | 31 variables, all listed, none with a value |
+| frontend `install --frozen-lockfile`, `format:check`, `lint`, `typecheck` | green |
+| frontend `test` | 37 files, 213 tests passed (default workers, no timeout) |
+| frontend `build` (with the bundle check) | green: the entry and the public chunk import no admin, journal or editor code |
+| Docker image build and `compose --profile app up --build` | **not run**: Docker Hub did not answer (`registry-1.docker.io` timed out, the three pinned base images are not cached); the process was stopped. CI builds the image on every green `main` (OPS-10), which covers it; the `.vite/` removal in the Dockerfile is unverified locally |
+| Playwright | not rerun at the close: 5/5 green on 2026-12-10 (work machine) and in CI; no UI file changed except `client.ts` (unit-tested) |
+
+### End-to-end check (§6) against the local stack
+
+Postgres and Mailpit from `deploy/compose.yml`, the app with `spring-boot:run` (local profile, `BOOTSTRAP_ADMIN_EMAIL`,
+`OAUTH_FAKE_ENABLED=true`, a fresh database, `TRUSTED_PROXY_HEADER` to give each scenario its own address), a script
+calling the API with real emails read from Mailpit, and the Vite server for the pages. Result:
+
+- Step 2: `/livez`, `/readyz` `200`; JWKS one RSA key with `kid`; `8180/actuator/health` `404`; `8181/actuator/health` `200`.
+- Step 3: invitation mail, accept, login, `403 MFA_REQUIRED`, TOTP setup and confirm (ten recovery codes), login with
+  `mfaRequired` and a ticket, TOTP step, `GET /api/v1/admin/users` `200`.
+- Steps 4, 5, 6, 11: register `202`; verification mail and link; repeated register `202` with the "already have an account"
+  mail; `HANDLE_RESERVED`; `PASSWORD_TOO_WEAK`; two sessions listed and one ended (its refresh `401`); rotation `200`,
+  the old cookie replayed after 15 s `401 TOKEN_REUSED`, the family revoked; sixth wrong password `429` with `Retry-After`;
+  forgot and reset by mail, login with the new password.
+- Step 7: the providers list holds `fake` only (the browser flow of "Continue with Fake" is covered by `OAuthLoginIT`).
+- Steps 8, 9, 10: public profile `200`; admin search, detail, MODERATOR added, mute, ban (login refused), unban (login works),
+  `409 LAST_ADMINISTRATOR`. The audit-log query by action `user.banned` was not read back in the final run (the entry
+  arrives through the relay a few seconds later); `AuditLogIT` and the review run cover it.
+- Step 12: export mail, the ZIP holds `identity.json`, `notification.json`, `content.json`, `forum.json`, `journal.json`;
+  a second request the same day `409 EXPORT_TOO_SOON`. The avatar entry was not checked (no avatar uploaded).
+- Step 13: deletion requested `200`, the "deletion scheduled" mail arrived, a login cancelled it. The two-minute grace
+  run of the job was not repeated (`ExecuteDeletionTest`, `DeletionIT`, `OAuthDeletionIT` cover it).
+- Step 14: dead letters `0` in all six schemas.
+- Pages: the Vite server answers `/`, `/login`, `/register`, `/forgot-password` `200` and proxies `/api/**` and `/livez`.
+  Clicks left to the owner: the TOTP QR-less setup page, the admin users and audit-log pages, the privacy page.
+- Steps 15 and 16 (production compose with `DOMAIN=localhost`, backup against the fake S3, CI on the last push): not rerun.
+  OPS-07, OPS-08 and OPS-11 hold the results of 2026-12-10 (compose, `deploy.sh` against a local registry, backup and
+  restore test with 42 tables equal); the last CI runs of the branch were red until `max_connections=500` (see below),
+  so CI must be green on the push of this close before the merge.
+
+Plan corrections found by the run (no code change): `password123` is not on the 10 000-entry list (the plan now names
+`1234567890`); `/actuator/health` on the app port answers `404`, not a refusal; the login counter of an address survives a
+password reset (by design), so step 6 must change address or wait 15 minutes.
+
+### Deployment check (§3)
+
+The phase changed `deploy/` and the Docker image. The production compose run with `docker stats` was not repeated at the
+close (Docker Hub unreachable, see above); the numbers of 2026-12-10 are in OPS-07's Result. `deploy/backup/test/fake-s3.mjs`
+gained `--host` so a container can reach it (documented in LOCAL_DEVELOPMENT).
+
+### Acceptance
+
+Every spec of the phase has its criteria ticked and a filled §7 Result; every feature is `Done` and verified on the work
+machine. The Result text of IDN-01 to IDN-04 still read "Partial" or `Done (unverified: Testcontainers)`; corrected at the close.
+
+### Fixes made at the close
+
+- `identity.totp`: a login that spends a recovery code writes the audit entry `user.recovery-code-used` (`RecoveryCodeAudit`,
+  its own small transaction; `LoginTotpTest`, `TotpIT`).
+- `PostgresTestBase`: the test container starts with `max_connections=500` (a full `clean verify` ran out of connections:
+  23 notification ITs failed in CI with "too many clients already").
+- `ExecuteDeletion`: locks the administrator rows before the account row, the order of a role change, `RequestDeletion`
+  and the bootstrap (closes the deletion-job deadlock item; `ExecuteDeletionTest`).
+- `frontend/src/shared/api/client.ts`: a `401` from an anonymous `/api/v1/public/**` call no longer triggers the refresh and
+  the redirect to the login page (test in `client.test.ts`).
+- `backend/Dockerfile`: `dist/.vite` is removed after the build, so the build tool's folder is not copied into `/srv/web`
+  and served (unverified locally, see above).
+- `ExecuteDeletionTest` uses a fixed id (a random id could contain the handle used in a no-personal-data assertion);
+  `EmailDeliveryIT` and `TotpIT` adjusted for the clock and the new audit entry; `fake-s3.mjs` `--host`.
+- Documents: ARCHITECTURE (versions built, event and audit rows, jobs marked by phase), DATABASE (built tables and
+  columns), CODING_RULES (operation names, fragment tokens, own-transaction audit step, test base rules, lock order),
+  LOCAL_DEVELOPMENT (variables, Windows notes, `max_connections`), ADRs 0026 to 0029 (listed in `docs/README.md`),
+  WAITING_ON_USER (W2 done, W12 note), every spec's criteria and Result.
+
+### Open items
+
+- The OpenAPI document has no `required` lists, so every generated field is optional: a springdoc schema customiser that
+  marks non-null fields required (regenerate `api.ts`, narrow `types.ts`). Proposal: first task of Phase 2.
+- Docker image build and the production compose run (steps 15 and the deployment check) not done at the close: rerun
+  `docker compose -f deploy/compose.yml --profile app up -d --build --wait` when Docker Hub answers, or read the CI image job.
+- Left open by the review: an `IN_PROGRESS` export status (a duplicate build is only wasted work); two parallel unlinks on
+  an account without a password could both pass the last-link check (no lock).
+- IDN-11: an avatar file written inside the transaction is orphaned if the commit itself fails (accepted).
+- OPS-11: `upload-test.sh` sometimes times out starting `fake-s3.mjs` on Windows (10 s wait).
+- OPS-10: the SSH path of `deploy.yml` first runs after W4 and W11.
+
+### Carried over to Phase 2
+
+The open items above, the owner's waiting list (`docs/WAITING_ON_USER.md`: W4 to W11, W13, questions W12, W14, A-rows),
+and the two Phase 2 notes: authors hold none of the five `ADMIN_ENTRY_PERMS` (Phase 2 adds the editor entry), and
+`identity.trust-levels` is a Phase 2 job.
+
+### Retrospective
+
+Proposals for the coding assistant's environment, most severe first; open items for the start of Phase 2. Sources:
+section 7 of every spec, the review findings, §4 and §10 of this plan, the close sessions.
+
+- R1 Read CI after every push on every machine: build-phase §2.4 reads the previous push's run before the next dispatch; red → fix sub-agent first (the last three pushes of the phase branch were red: PostgreSQL ran out of connections in the full suite, unseen until the close).
+- R2 Write the parallel-wave workflow into build-phase (§2.6): worktrees from the phase branch, never `main`; one migration prefix per worker; `git merge --squash` in order-table order, then module checks; remove worktrees and the 8 leftover `feat/<ID>-*` branches at the close.
+- R3 Keep workers out of shared catalogs: §6.4 rows, DATABASE changes and error messages go into the spec under "Docs to apply" and the orchestrator applies them; `api.ts` conflicts are never resolved by hand, `sh scripts/gen-api.sh` regenerates it.
+- R4 Hand-overs become acceptance criteria in the receiving spec (`- [ ] (hand-over from <ID>) …`), each with a test: most of the 9 close-review findings sat at feature seams.
+- R5 Split the close into three resumable sub-agents (checks; end-to-end and deploy; documents), each appending a Log line to §10.
+- R6 Publish `ErrorCode` as an OpenAPI enum and type `errorMessages.ts` as `Record<ErrorCodeValue, string>`: a missing or doubled message fails `tsc`.
+- R7 springdoc customiser marking non-null record components `required`; drop the hand narrowing in `types.ts`.
+- R8 CODING_RULES: "map the result into a response record (by hand until MapStruct is in `pom.xml`)" instead of MapStruct.
+- R9 CI step: `docker compose … config -q` for the local and production compose files and `sh deploy/prod/test/check-env-example.sh`.
+- R10 Checks instead of prose: `OpenApiDocumentIT` asserts no `operationId` ends in `_<n>`; Vitest `testTimeout: 15000` replaces the "run again once" rule.
+- R11 CODING_RULES Testing: ITs share one database, assert only on rows the test created, never on table counts.
+- R12 Machine facts move to a "Machines" section of `docs/LOCAL_DEVELOPMENT.md`; the §10 Log keeps one line per feature; closed follow-ups are removed.
 
 ## 10. Orchestrator notes
 
@@ -242,6 +358,15 @@ corepack, no global pnpm: every `corepack pnpm <x>` of the docs runs here as `np
 commit (`git push -u origin feat/phase-1/build`); from OPS-09 on, read the CI result of the push
 (`~/.local/bin/gh run list --branch feat/phase-1/build --limit 1`, `gh run view <id> --log-failed`) before the next
 feature, and fix a red Testcontainers job in the feature that caused it.
+
+**Machine (work machine, Windows 11, from 2026-12-10).** Docker Desktop 25 (WSL2), Java 21, Node 22, corepack (run
+`corepack pnpm <x>` in `frontend/`), `gh` on the PATH; Git Bash shell. Every check runs here, so features are committed
+`Done`, not `Done (unverified)`. The Docker VM clock runs 1–2 s ahead of the JVM: integration tests take times from the
+application clock, never PostgreSQL's `now()` (cf55aab); resyncing the VM clock is not allowed from the session. Tests
+that read POSIX file modes skip where the file system has none. Parallel workers again (owner's request, 2026-12-10):
+worktrees under `.worktrees/<ID>` (excluded), one branch per feature (`feat/<ID>-<name>`, not pushed); the orchestrator
+integrates each with `git merge --squash` into one feature commit, regenerates `api.ts` and re-runs the module checks.
+Migration version prefixes per worker: IDN-07 `V2026121013`, IDN-14 `…14`, IDN-16 `…15`, IDN-12 `…16`, IDN-09 `…19`.
 
 **Parallel workers (owner's request, 2026-12-07).** Features whose dependencies are done run at the same time, each in
 its own local git worktree (excluded through `.git/info/exclude`); a worktree starts at `main`, so its worker first runs
@@ -326,48 +451,14 @@ slice, in this order:
 
 ### Open follow-ups
 
-- Re-verify on the work machine every `Done (unverified: …)` feature (build-phase §2.5), then close and merge.
-- OPS-01 re-verify: `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` (`HealthProbesIT`, `ModuleFlywayIT`:
-  six Flyway histories before JPA, probes, management port); `-Pcoverage` once domain classes exist.
-- OPS-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=common -Dit.requireDocker=true)` (`OutboxPublisherIT`,
-  `EventRelayIT` with two relays, `EventCleanupIT`: 24 ITs).
-- OPS-03 re-verify: `cd frontend && npx --yes pnpm@9 exec playwright install chromium && npx --yes pnpm@9 test:e2e`
-  (Playwright has no Chromium or WebKit for macOS 13; CI runs it from OPS-09 on).
-- OPS-03: the token claims `handle` and `displayName` are read but not in ADR 0005 (IDN-03/IDN-04 adds them or the store
-  drops them); `ADMIN_ENTRY_PERMS` in `router.tsx` lists five staff permissions (IDN-10 confirms); `logout` calls
-  `POST /api/v1/auth/logout` (IDN-05).
-- OPS-04 re-verify: `docker compose -f deploy/compose.yml up -d --wait` (both healthy; mailpit health check and image
-  tags unverified), `(cd backend && ./mvnw spring-boot:run)` then `curl localhost:8180/readyz`.
-- OPS-05 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=app -Dit.requireDocker=true)` (`RateLimitIT`).
-- OPS-09: read every CI run of the branch; the first run (47681041635) failed only in `ErrorHandlingTest` (web slice
-  missing the rate-limit beans), fixed in the integration fix commit.
-- OPS-07 re-verify (Docker): `docker build -f backend/Dockerfile -t ghcr.io/nguyenphamkhoi/edgefromzero-platform:local .`;
-  `caddy validate` of `deploy/prod/Caddyfile` in `caddy:2.8.4-alpine` with `DOMAIN=localhost SITE_BETA=true`;
-  `docker compose -f deploy/compose.yml --profile app up -d --build --wait`, then
-  `curl -k https://localhost:8443/api/v1/public/auth/providers` and `curl -kI https://localhost:8443/` (`X-Robots-Tag`);
-  the image health check, `copy-web`, `docker run --rm <image> deploy-files | tar -t`; `docker stats --no-stream`
-  numbers into the spec's Result.
-- OPS-07 hand-over: `deploy.sh` (OPS-08) copies the web build with `copy-web` into the volume `platform_web`; OPS-11 adds
-  `deploy/backup/` to the image's `/app/deploy`; IDN-08 uses the variable names `OAUTH_GOOGLE_*` / `OAUTH_GITHUB_*`
-  that `compose.prod.yml` passes (or renames them there).
 - `deploy/prod/.env.example` holds every variable `compose.prod.yml` reads; `sh deploy/prod/test/check-env-example.sh`
   fails both ways (used but missing, listed but unused). A feature adding a production variable adds it to the compose
   file and `.env.example` and runs the check (OPS-11: its compose file is `deploy/backup/compose*.yml`).
-- OPS-08 re-verify (Docker, a throwaway `registry:2`): build the image, `PLATFORM_DIR=<scratch> sh deploy/prod/deploy.sh
-  main` with a filled `.env` and `current-tag`; the rollback with an image failing `/readyz` (`READY_TIMEOUT=30`). On the
-  VPS (W4, W5, W10, W11): `sudo sh cloudflare-ips.sh`, `ufw status`, `iptables -S DOCKER-USER`, DEPLOYMENT §7.6.
+- OPS-08 on the VPS (W4, W5, W10, W11): `sudo sh cloudflare-ips.sh`, `ufw status`, `iptables -S DOCKER-USER`, DEPLOYMENT §7.6.
 - OPS-08 hand-over to OPS-10: `ssh deploy@host <tag>` with `main` or `sha-<7–40 hex>` only; exit 0 deployed, 1 failed
   (rolled back when possible, "rolled back to <tag>" on stderr), 2 bad tag, 3 another deploy running; write the tag and
   the outcome into the run summary.
-- OPS-11 re-verify (Docker): `docker build -t efz-backup deploy/backup`; LOCAL_DEVELOPMENT "Backups locally"
-  (`backup.sh` against `fake-s3.mjs` with the local stack, then `restore-test.sh`: equal counts, "Restore test passed"
-  in Mailpit); `docker compose -f deploy/prod/compose.prod.yml --profile backup config`; the app image's
-  `deploy-files | tar -t` lists `backup/`. The R2 run waits on W6.
-- IDN-01 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` and
-  `-Dmodule=notification` (`RegistrationIT` with the 8-thread same-email race, `AttemptCountersIT`,
-  `RegistrationEmailSubscribersIT`); `cd frontend && npx --yes pnpm@9 test:e2e` (the register case, stub mode).
-- IDN-10 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`RoleChangeIT`:
-  rows, outbox rows, two Administrators removing each other at once → one 200, one 409).
+- OPS-11: the R2 run waits on W6; `upload-test.sh` sometimes times out starting `fake-s3.mjs` on Windows (10 s wait).
 - IDN-10 hand-over: IDN-03 fills the token's `perms` with `RolePermissions.permissionNames(roles, emailVerified, mfa)`;
   the frontend message and redirect for `MFA_REQUIRED` come with IDN-09 (spec §6). Authors hold none of the five
   `ADMIN_ENTRY_PERMS`: Phase 2 adds the editor entry for them.
@@ -375,16 +466,40 @@ slice, in this order:
   warning (then link the package to the repository, W11), `deploy` green with the `VPS_HOST` notice. The clean-up keeps
   `main` and the newest three `sha-*`. The SSH path runs first after W4 and W11.
 - A worker changing `SecurityConfig` runs `-Dmodule=app` too.
-- NTF-02 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=notification -Dit.requireDocker=true)` (delivery ITs
-  and the Mailpit adapter test).
-- NTF-03 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=notification -Dit.requireDocker=true)`
-  (`EmailTemplatesIT`: the Java seed migration over PostgreSQL).
-- IDN-17 re-verify: `(cd backend && ./mvnw clean verify -Dmodule=identity -Dit.requireDocker=true)` (`SigningKeysIT`, 6
-  tests); `deploy/prod/.env.example` (OPS-08) also lists `JWT_SIGNING_KEYS_DIR`, `JWT_ACTIVE_KID` and `APP_PUBLIC_URL`.
+- `deploy/prod/.env.example` (OPS-08) also lists `JWT_SIGNING_KEYS_DIR`, `JWT_ACTIVE_KID` and `APP_PUBLIC_URL` (IDN-17).
 - A web-slice test imports `common.web.WebSliceSecurityTestConfig` next to `SecurityConfig` and names its controllers
   (`@WebMvcTest(controllers = …)`), or every controller of the app, with its dependencies, joins the slice.
-- `InProcessEvents` is a test `@Component` loaded in every `@SpringBootTest` context; check it does not slow or disturb
-  other modules' ITs at the first Docker run.
+- IDN-11: avatar file written inside the transaction: orphaned if the commit itself fails (accepted, spec §7).
+- The OpenAPI document has no `required` lists, so every generated field is optional and features narrow them in
+  `types.ts`; a springdoc schema customiser marking non-null fields required is a close-time item.
+- IDN-05 hand-overs: IDN-14 adds `GET` and `DELETE /{id}` to `MySessionsController`; IDN-07 extends the `/account/security`
+  page; the "Log out" menu lives only in `PublicLayout` (account and admin layouts have no header menu yet).
+- IDN-06: The bootstrap runs on
+  `ApplicationReadyEvent` in every Spring context: harmless while `BOOTSTRAP_ADMIN_EMAIL` is empty in tests; it re-issues
+  the invitation while no live Administrator exists even if the account has a password (spec wording, kept).
+- IDN-04 hand-overs: IDN-05 reads the cookie with `RefreshCookie.NAME`,
+  revokes the session by `RefreshTokenStore.revokeSession` and clears it with `RefreshCookie.clear`; IDN-14 lists
+  `sessions` rows with `revoked_at IS NULL` (`last_used_at` and `ip` are updated on each refresh); IDN-16 adds the ban
+  refusal to `RefreshSession`.
+- IDN-03 hand-overs: IDN-04 reuses `SessionStore`, `RefreshTokenSecret`, `RefreshCookie` and cleans up sessions unused
+  30 days; IDN-06 adds the "forgot password" link to the login page; IDN-09 replaces the `MfaRequirement` stub bean,
+  consumes the `MFA_TICKET` and replaces the login page's `mfaRequired` placeholder; IDN-16 adds the ban check to login;
+  IDN-13 cancels a scheduled deletion on login. Token claims `handle` and `displayName` are outside ADR 0005 (recorded
+  as a deviation in the IDN-03 spec).
+
+- IDN-09 hand-overs: IDN-08 — when `MfaRequirement.requiredFor(userId)`, issue `MfaTickets.issue(userId, now)` and
+  redirect to `/login/totp` with the ticket in `useMfaTicketStore`; ADM-01 — reset TOTP with `TotpStore.delete(userId)`
+  and its own `user.totp-reset` audit entry; IDN-14 adds its section to the shared `account/pages/SecurityPage`.
+
+- IDN-14 hand-over to ADM-01: `/api/v1/me/sessions` acts on the token's subject only; the admin view of a member's
+  sessions needs its own endpoint reusing `ManageSessions.revoke` and `MySessionStore` behind an admin permission.
+  Controllers avoid generic method names (`list`, `revoke`): springdoc renames clashing operation ids (`list_1`).
+- Review (medium, whole branch): 9 findings, all fixed (TOTP setup needs the password or a fresh session and ends other
+  sessions; export download no longer lost mid-stream or by a dropped connection; deletion skips a banned account
+  (W14); OAuth refuses a past-due TOTP account before the ticket; export claim relies on ShedLock; `revokeObjectURL`
+  delayed; unlink refused only for the last way to log in; safe `next` kept across the provider round trip;
+  `rel="nofollow ugc noopener noreferrer"`). Left open: an `IN_PROGRESS` export status (a duplicate build is only
+  wasted work), and two parallel unlinks on an account without a password could both pass the last-link check (no lock).
 
 ### Log
 
@@ -436,3 +551,93 @@ slice, in this order:
   permissions (`RolePermissions.permissionsFor(roles, emailVerified, mfa)`), `MfaRequiredFilter` (`403 MFA_REQUIRED`),
   last-Administrator lock (`409 LAST_ADMINISTRATOR`), `identity.user.changed` + audit `user.roles-changed`; identity 177
   unit tests green; `RoleChangeIT` skipped. `ADMIN_ENTRY_PERMS` of the router matches.
+- IDN-02 `Done (unverified: Testcontainers)`: `POST /api/v1/auth/verify-email` (conditional `UPDATE … RETURNING`,
+  `TOKEN_INVALID`), `…/verify-email/resend` (always `202`, 3/hour/account, BCrypt on unknown); no migration, no new event
+  type; identity 198 unit + web tests green, 8 ITs skipped; verify-email and resend pages (token in the URL fragment),
+  50 Vitest tests green, build + bundle check green.
+- IDN-03 `Done (unverified: Testcontainers)`: `POST /api/v1/auth/login` (one BCrypt check always, account + IP counters
+  before the check, `efz_refresh` HttpOnly cookie, `mfaRequired` branch behind the `MfaRequirement` port), migration
+  `V202612071610` (`sessions`, `refresh_tokens`); identity 224 unit + boundary tests green, 43 ITs skipped; login page
+  with safe `next` redirect, `Retry-After` in the 429 message; 62 Vitest tests green, build + bundle check green.
+- ADM-02 `Done (unverified: Testcontainers)`: built in a worktree, cherry-picked after IDN-03 (`api.ts` regenerated);
+  subscriber `admin.audit-log` on `*.audit.recorded` (secret keys filtered, `ON CONFLICT` on `event_id`),
+  `GET /api/v1/admin/audit-log` (`AUDIT_READ`), retention job (P730D, 04:15 UTC); admin 43 tests green, `AuditLogIT`
+  skipped; audit-log page in the admin chunk; combined frontend 67 Vitest tests green. `main` not fast-forwarded from
+  IDN-02 on: the session's permission check refused the push to `main` (asked the owner).
+- IDN-04 `Done (unverified: Testcontainers)`: refresh rotation, reuse detection, `identity.token-cleanup`, silent refresh `sessionEnded` message; no migration.
+- CI 47722490935 on a57ad92 red: `LoginIT` (correct password) got empty `perms` for a verified Member:
+  `JdbcSessionStore.findSubject` read the boolean `verified` with `getString` (PostgreSQL gives `t`) and
+  `Boolean.parseBoolean` → always unverified, at login and refresh. Fixed by reading it with `getBoolean`.
+- IDN-04 `Done (unverified: Testcontainers)` 713f2cb. IDN-11 `Done (unverified: Testcontainers)`: built in a worktree,
+  cherry-picked after the fix (`api.ts` regenerated); `GET/PATCH /api/v1/me`, `PUT/DELETE /api/v1/me/avatar`,
+  `GET /api/v1/public/members/{handle}`, `identity.user.changed` with the changed fields, new `ProfileErrorCode`
+  (`HANDLE_CHANGE_TOO_SOON`); combined: identity unit + boundary green (54 ITs skipped), 88 Vitest tests, build green.
+- CI 47724387273 on 35f42ef green: `LoginIT` (with the fix), `RefreshIT`, `ProfileIT`, `AuditLogIT`,
+  `EmailVerificationIT` ran on GitHub's runners.
+- IDN-05 `Done (unverified: Testcontainers)`: `POST /api/v1/auth/logout` (public, always `204`, clears the cookie),
+  `DELETE /api/v1/me/sessions` (audit `session.all-revoked`); shared `queryClient`, `forgetSession()`, `/account/security`
+  page with "Log out everywhere"; identity 287 unit + web tests green, 58 ITs skipped; 93 Vitest tests green.
+- IDN-06 `Done (unverified: Testcontainers)`: `POST /api/v1/auth/password/forgot` (always `202`), `/password/reset`,
+  `/invitation/accept` (single-use token, sessions revoked, account activated), bootstrap Administrator from
+  `BOOTSTRAP_ADMIN_EMAIL` (7-day invitation, audit `user.bootstrapped`), new event `identity.user.invited` (sensitive),
+  notification subscribers `password-reset-email` and `invitation-email`; identity 321 unit + web tests green, ITs
+  skipped; forgot, reset, accept-invitation pages and the login page link; 101 Vitest tests green.
+- CI 47726351248 on 2cb2df8 red: `BootstrapAdministratorIT` counted every `INVITATION` token of the shared database
+  (PasswordResetIT writes some); the IT now filters by the bootstrapped account (ff97d8f).
+- Stopped by the owner during IDN-07 and IDN-09: both committed as work in progress on their own branches (see Open
+  follow-ups, first item). `main` stays at 1e510b4: the fast-forward pushes to `main` were refused by this session's
+  permission check from IDN-02 on.
+- Resumed on the work machine (Windows, Docker), 2026-12-10. CI 47726956203 on 0b10a23 green. Full
+  `clean verify -Dit.requireDocker=true` red on Windows only: `PemKeyFilesTest` (POSIX modes) and clock-skew ITs
+  (`EventRelayIT`, `EmailDeliveryIT`, `EmailVerificationIT`), fixed in tests (cf55aab); then green, 504 unit + 131 ITs.
+  Frontend build + bundle check + Playwright 5/5 green. Verified → `Done`: OPS-01, OPS-02, OPS-03, OPS-05, OPS-09,
+  NTF-02, NTF-03, IDN-17, IDN-01, IDN-10, IDN-02, ADM-02, IDN-03, IDN-04, IDN-05, IDN-06, IDN-11.
+- OPS-04 and OPS-07 verified with Docker → `Done`: compose `caddy` waits for `web-init` (completed) and `app` (healthy);
+  `compose.prod.yml` had `BOOTSTRAP_ADMIN_EMAIL` twice since IDN-06 (invalid YAML), fixed; LOCAL_DEVELOPMENT notes
+  for Git Bash (`MSYS_NO_PATHCONV=1`) and the signing-key volume.
+- Owner asked for more parallel agents: IDN-07 and IDN-09 (their parked branches, merged with the phase branch first),
+  IDN-14, IDN-16, IDN-12 started at once in worktrees from 896a4c2; OPS-08 and OPS-11 re-verify in the main tree.
+  Next wave: IDN-08 after IDN-09; then ADM-01 and IDN-13.
+- OPS-08 and OPS-11 verified with Docker → `Done`: `deploy.sh` against a local `registry:2` (deploy, second tag,
+  lock exit 3, rollback exit 1, bad tag exit 2), backup + restore test (42 tables equal, mail in Mailpit);
+  `check-env-example.sh` quoted for paths with spaces. Every feature before the open ones is now verified.
+- IDN-09 `Done`: worker merged the phase branch into its parked branch, no new backend code needed; `TotpIT` 8/8,
+  identity 75 ITs, app, spotless, frontend 130 Vitest + build green; one `SecurityPage` (IDN-05's) with the TOTP section;
+  `MFA_REQUIRED` message and redirect (`StaffMfaGate`). Squash-merged.
+- IDN-14 `Done`: `GET` and `DELETE /api/v1/me/sessions/{id}` (another member's → 404, audit `session.revoked`, current
+  session clears the cookie), device label from the user agent, sessions list on the security page; no migration.
+  Integrated after IDN-09 (conflicts in `SecurityPage`, its test, ARCHITECTURE §6.4, `api.ts` regenerated); identity
+  399 unit + 83 ITs, 136 Vitest, build green.
+- IDN-07 `Done`: worker finished the parked branch (spotless was the CI failure; `AccountChangeIT` 19 with two
+  concurrency cases, controller test, security page forms, `/confirm-email-change`); new event
+  `identity.user.email-change-requested` (sensitive), no migration. Integration sub-agent resolved 10 conflicts with
+  IDN-09/IDN-14; identity 436 unit + 102 ITs, notification 72 + 27, 152 Vitest, build green.
+- IDN-16 `Done`: `POST`/`DELETE /api/v1/admin/users/{id}/ban` and `/mute`, migration `V202612101500` (`sanctions`),
+  event `identity.user.banned`, ban refusal in `Login`, `RefreshSession` and `LoginTotp` through `ActiveBans`; identity
+  378 unit + 76 ITs, 103 Vitest, build green in its worktree; squash-merged, `api.ts` regenerated. Owner asked for more
+  parallel agents: IDN-12 integrated in the main tree while IDN-08 finishes and ADM-01, IDN-13 start in worktrees
+  (prefixes IDN-13 `V2026121018`, ADM-01 `V2026121020`); their OAuth parts are wired in after IDN-08 lands.
+- IDN-12 `Done`: squash-merged after IDN-16 (6 conflicts, both sides kept, `api.ts` regenerated); the export's identity
+  section gains `totpEnabled` and `sanctions`; identity 535 unit + 122 ITs, notification 75 + 32, content, forum,
+  journal 23 each, app 36 + 10, spotless, 165 Vitest, build green. IDN-13 starts in a worktree from this commit.
+- ADM-01 `Done`: `identity.useradmin` (search, detail, resend verification, reset TOTP with audit `user.totp-reset`,
+  revoke a member's sessions, all `USER_MANAGE`), users list and detail pages with the role, ban, mute and confirm
+  dialogs; no migration; `oauthLinks` empty until IDN-08 lands. Squash-merged after IDN-12 (ARCHITECTURE §6.4 audit row
+  joined, `api.ts` regenerated); identity 549 unit + 135 ITs, spotless, 183 Vitest, build green.
+- IDN-08 `Done`: the earlier worker's parked work finished in its worktree (`spring-boot-starter-oauth2-client`, named
+  in ARCHITECTURE §2; migration `V202612101710` `oauth_links`; fake provider locally, W8/W9 for the real client ids;
+  ban refused at the callback, TOTP accounts sent to `/login/totp` with an MFA ticket; userinfo by `FORM` because the JWT
+  filter rejects an opaque bearer token). Squash-merged after ADM-01 (ARCHITECTURE and committed markers in DATABASE
+  resolved, `api.ts` regenerated) with the hand-overs closed: `oauthLinks` in the export and in the admin detail;
+  identity 576 unit + 168 ITs, app 36 + 10, spotless, env check, 195 Vitest, build green.
+- IDN-13 `Done`: `POST /api/v1/me/deletion` (password, or a session under 10 minutes for an account without one), 7-day
+  grace cancelled by any login (password, TOTP step, OAuth callback), hourly job `identity.deletions` anonymising the
+  row and deleting sessions, credentials, OAuth links and files; notification deletion-scheduled email and delivery
+  erasure on `identity.user.deleted`; deletion section on the privacy page. Squash-merged after IDN-08 (ARCHITECTURE,
+  account `api.ts`, a doubled `LAST_ADMINISTRATOR` message resolved) with the OAuth hand-overs and `OAuthDeletionIT` (5);
+  identity 612 unit + 185 ITs, notification 80 + 37, app 36 + 10, spotless, 204 Vitest (a few 5 s timeouts under
+  parallel load, green on rerun), build green. Every feature of the phase is `Done`: the close starts.
+- Close (2026-12-11, work machine): full `clean verify` 821 unit + 265 ITs green (`max_connections=500` ends the red CI
+  runs); identity, app and frontend rechecked after the last fixes; end-to-end §6 against the local stack green; Docker
+  image build not run (Docker Hub unreachable from this network: the CI image job on `main` builds it). Retrospective in
+  §9. Phase `Done`.

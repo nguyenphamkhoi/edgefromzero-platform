@@ -60,6 +60,15 @@ owner's approval (CODING_RULES → Do not); a question goes to [`WAITING_ON_USER
 | Runtime | Docker Compose: Caddy 2, the app image, PostgreSQL 16; GitHub Actions, GHCR |
 | Outside services | Cloudflare (DNS, proxy, R2 backups), Resend (SMTP), Google and GitHub (OAuth login) |
 
+**Versions built in Phase 1:** Java 21 (Temurin), Spring Boot 3.5.16, PostgreSQL 16.4 (`postgres:16.4-alpine`), Flyway and
+Testcontainers as managed by the Boot BOM, ShedLock 7.10.1, springdoc-openapi 2.8.17, ArchUnit 1.5.1, Spotless 3.10.3;
+Node 22 (image `node:22.12.0`, pnpm 9.15.9 through corepack 0.31.0), React 18, Vite 8, Ant Design 6, TanStack Query 5,
+React Router 7, Zustand 5, react-hook-form 7, zod 4, axios 1, Vitest 5, Playwright 1.65, TypeScript 5.9; Caddy 2.8.4,
+Mailpit 1.20. In the table but not yet in `pom.xml`: MapStruct (Phase 1 maps by hand: the response records are small) and
+jsoup (the sanitizer is a Phase 2 feature); each is added with its first use. Phase 1 reads and writes with Spring's
+`JdbcTemplate` and Flyway; `spring-boot-starter-data-jpa` is in the `pom.xml` but no entity exists yet, so `ddl-auto:
+validate` validates nothing until Phase 2's aggregates. Thymeleaf renders the account email templates.
+
 **Not used** ([ADR 0003](adr/0003-dropped-infrastructure.md)): RabbitMQ, Redis, Azure Blob, Jaeger / OpenTelemetry export,
 an API gateway, Kubernetes, server-side rendering, Lombok, Spring Modulith, a chart library, a syntax-highlighting library,
 a QR-code library.
@@ -197,15 +206,18 @@ subscribers raises `version`.
 
 | Event | Producer | Subscribers | Purpose |
 |---|---|---|---|
-| `identity.user.registered` (v1) | identity | none in Phase 1 | A guest registered. Payload: `userId`, `handle` (no welcome email, plan decision 34) |
-| `identity.user.verification-requested` (sensitive, v1) | identity | notification (`notification.registration-verification-email`: `sendNow` of `ACCOUNT_VERIFY_EMAIL`) | Email with the verification link. Payload: `userId`, `email`, `displayName`, `link` (`APP_PUBLIC_URL/verify-email#token=<raw>`), `expiresAt` |
-| `identity.user.registration-repeated` (sensitive, v1) | identity | notification (`notification.registration-repeated-email`: `sendNow` of `ACCOUNT_ALREADY_REGISTERED`) | "You already have an account" email, sent when a registration names an address that has an account. Payload: `userId` (the existing account), `email`, `displayName` |
-| `identity.user.password-reset-requested` (sensitive) | identity | notification | Email with the reset link |
-| `identity.user.changed` (v1) | identity | forum (Phase 2) | Display name, handle, avatar, roles, trust level, mute or ban changed (cache eviction, mute enforcement). Payload: `userId`, `changed` (names of what changed, for example `["roles"]`); published by IDN-10 on a role change |
-| `identity.user.banned` | identity | forum, notification | Hide the member's pending content from the queue; stop their emails |
-| `identity.user.deletion-scheduled`, `identity.user.deleted` | identity | content, forum, journal, notification | Anonymise or delete the module's personal data |
-| `identity.export.ready` (sensitive) | identity | notification | Email with the download link of a data export |
-| `<module>.audit.recorded` (v1) | every module | admin | One audit-log entry. Payload: `actorId` (UUID, null for `system`), `actorLabel` (handle or `system`), `action` (`<aggregate>.<verb>`, e.g. `user.banned`), `targetType`, `targetId`, `ip` (or null), `before`, `after` (JSON objects without secrets, or null), `occurredAt`. Published with `AuditRecorder.record(module, AuditEntry)` in the business transaction |
+| `identity.user.registered` (v1) | identity | none in Phase 1 | A guest registered, or a first OAuth login created the account (IDN-08). Payload: `userId`, `handle` (no welcome email, plan decision 34) |
+| `identity.user.verification-requested` (sensitive, v1) | identity | notification (`notification.registration-verification-email`: `sendNow` of `ACCOUNT_VERIFY_EMAIL`) | Email with the verification link. Payload: `userId`, `email`, `displayName`, `link` (`APP_PUBLIC_URL/verify-email#token=<raw>`), `expiresAt`; published by IDN-01 on registration and by IDN-02 on a resend |
+| `identity.user.registration-repeated` (sensitive, v1) | identity | notification (`notification.registration-repeated-email`: `sendNow` of `ACCOUNT_ALREADY_REGISTERED`) | "You already have an account" email, sent when a registration, or an email-change request of IDN-07, names an address that has an account. Payload: `userId` (the existing account), `email`, `displayName` |
+| `identity.user.email-change-requested` (sensitive, v1) | identity | notification (`notification.email-change-confirm-email`: `sendNow` of `ACCOUNT_EMAIL_CHANGE_CONFIRM` to the new address; `notification.email-change-notice-email`: `sendNow` of `ACCOUNT_EMAIL_CHANGE_NOTICE` to the old address) | Email with the confirm link to the new address and a notice, with the masked new address, to the old one. Payload: `userId`, `oldEmail`, `newEmail`, `displayName`, `link` (`APP_PUBLIC_URL/confirm-email-change#token=<raw>`), `expiresAt` (24 hours); published by IDN-07 only when no other live account holds the new address |
+| `identity.user.password-reset-requested` (sensitive, v1) | identity | notification (`notification.password-reset-email`: `sendNow` of `ACCOUNT_RESET_PASSWORD`) | Email with the reset link. Payload: `userId`, `email`, `displayName`, `link` (`APP_PUBLIC_URL/reset-password#token=<raw>`), `expiresAt` (30 minutes); published by IDN-06 |
+| `identity.user.invited` (sensitive, v1) | identity | notification (`notification.invitation-email`: `sendNow` of `ACCOUNT_INVITATION`) | Email with the set-password link of the bootstrap Administrator. Payload: `userId`, `email`, `link` (`APP_PUBLIC_URL/accept-invitation#token=<raw>`), `expiresAt` (7 days); published by IDN-06 at start-up |
+| `identity.user.changed` (v1) | identity | forum (Phase 2) | Display name, handle, avatar, roles, trust level, mute or ban changed (cache eviction, mute enforcement). Payload: `userId`, `changed` (names of what changed, for example `["roles"]`); published by IDN-10 on a role change (`["roles"]`) by IDN-11 on a profile change (`["displayName","handle","bio","websiteUrl","timeZone","avatar"]`, only the names that changed; one event per request) by IDN-02 when an address is verified and the status becomes `ACTIVE` (`["status"]`) and by IDN-07 when an email change is confirmed (`["email"]`, plus `"status"` when a pending account becomes `ACTIVE`), and by IDN-16 on a mute (`["mute"]`) and when a ban or a mute is lifted (`["ban"]` or `["mute"]`) |
+| `identity.user.banned` (v1) | identity | forum, notification (Phase 2; no subscriber in Phase 1) | Hide the member's pending content from the queue; stop their emails. Payload: `userId`, `until` (null for a permanent ban); published by IDN-16 in the transaction that inserts the ban and revokes the account's sessions |
+| `identity.user.deletion-scheduled` (sensitive, v1) | identity | notification (`notification.deletion-scheduled-email`: `sendNow` of `ACCOUNT_DELETION_SCHEDULED`) | Email "your account will be deleted on <date>; log in before then to cancel". Payload: `userId`, `email`, `displayName`, `timeZone` (null = UTC), `deletionDueAt`, `loginUrl` (`APP_PUBLIC_URL/login`); published by IDN-13 in the transaction that schedules the deletion. Only notification subscribes: the other modules act on `deleted`, after the grace period |
+| `identity.user.deleted` (v1) | identity | notification (`notification.account-deletion`: deletes the account's `email_deliveries`; Phase 2 adds notifications, preferences and subscriptions), content, forum, journal (their phases) | Delete or anonymise the module's personal data of the account. Payload: `userId`; published by the job `identity.deletions` (IDN-13) in the transaction that anonymises the account row. Each subscriber checks its inbox and is idempotent |
+| `identity.export.ready` (sensitive, v1) | identity | notification (`notification.export-ready-email`: `sendNow` of `ACCOUNT_EXPORT_READY`) | Email with the download link of a data export. Payload: `userId`, `email`, `displayName`, `link` (`APP_PUBLIC_URL/account/export#token=<raw>`), `expiresAt` (24 hours); published by the job `identity.exports` (IDN-12) in the transaction that marks the export `READY`. The verb is "ready" by the spec, the one event type that does not end in a past tense |
+| `<module>.audit.recorded` (v1) | every module | admin (`admin.audit-log`: one insert, `event_id` unique) | One audit-log entry. Payload: `actorId` (UUID, null for `system`), `actorLabel` (handle or `system`), `action` (`<aggregate>.<verb>`, e.g. `user.banned`), `targetType`, `targetId`, `ip` (or null), `before`, `after` (JSON objects without secrets, or null), `occurredAt`. Published with `AuditRecorder.record(module, AuditEntry)` in the business transaction. IDN-04 adds the action `session.token-reused` (actor `system`, target `user`/id, `after {sessionId}`); IDN-06 adds `user.password-reset` and `user.invitation-accepted` (actor = the account, `after {status}`) and `user.bootstrapped` (actor `system`, `after {roles, existingAccount}`); IDN-08 adds `user.oauth-linked` (actor and target the member, `after {provider, created}`; `created` is true when the login made the account) and `user.oauth-unlinked` (`before {provider}`); IDN-09 adds `user.totp-enabled` and `user.totp-disabled` (actor and target the member, `before`/`after` `{totp: false|true}`, no secret or code) and `user.recovery-code-used` (actor and target the member, `after {recoveryCodesLeft}`, written by the login that spends a recovery code, in its own transaction after the code is marked used); IDN-07 adds `user.password-changed` (actor = the account, `after {revokedSessions}`) and `user.email-changed` (actor = the account, `after {emailVerified}`, no address); IDN-14 adds `session.revoked` (actor = the member, target `session`/id, `after {device}`); IDN-12 adds `user.data-exported` (actor = the account, `after {exportId}`, written when the ZIP is ready); IDN-16 adds `user.banned`, `user.unbanned`, `user.muted` and `user.unmuted` (actor = the staff member, target `user`/id, `before`/`after` hold the reason and the end of the sanction); ADM-01 adds `user.verification-resent` (actor = the Administrator, target `user`/id), `user.totp-reset` (`before {totp: true}`, `after {totp: false, revokedSessions}`) and writes `session.all-revoked` with the Administrator as actor and `after {revokedSessions}`; IDN-13 adds `user.deletion-requested` (actor = the account, `after {deletionDueAt}`), `user.deletion-cancelled` (actor = the account, written by the login that cancels) and `user.deleted` (actor `system`, `after {status}`, no personal data) |
 | `content.post.published` | content | forum, notification | Create the post's Discussion thread; newsletter draft; notify series followers |
 | `content.post.unpublished`, `content.post.slug-changed` | content | forum | Lock or relink the Discussion thread |
 | `forum.reply.created` | forum | notification | Notify thread subscribers and mentioned members |
@@ -229,8 +241,11 @@ subscribers raises `version`.
   Stored as a SHA-256 hash in `identity.refresh_tokens`; a session is a token family. Rotation is single use under a row
   lock; a reuse within 10 seconds of the rotation is a race (`401`, nothing revoked), later the whole family is revoked
   (`401 TOKEN_REUSED`) ([ADR 0006](adr/0006-sessions-and-rate-limits-in-postgresql.md)).
-- **Single-use tokens** (email verification 24 h, password reset 30 min, data export download 24 h, newsletter
-  confirmation 7 days): 256 random bits, SHA-256 hash stored with an expiry.
+- **MFA ticket** (5 minutes, single use, an `MFA_TICKET` one-time token): what a password login with TOTP on returns instead of a
+  session; `POST /api/v1/auth/login/totp` exchanges it with a code or a recovery code (5 attempts per ticket, 10 per account in
+  15 minutes, [ADR 0008](adr/0008-totp-two-factor-for-staff-without-a-library.md)).
+- **Single-use tokens** (email verification 24 h, email change 24 h, password reset 30 min, invitation 7 days, data export download 24 h,
+  newsletter confirmation 7 days): 256 random bits, SHA-256 hash stored with an expiry.
 - **Passwords:** BCrypt; at least 10 characters, checked against a list of 10 000 common passwords shipped as a resource.
 
 ### 7.2 Flows
@@ -357,17 +372,19 @@ All with `@SchedulerLock(name = "<module>.<job>")`, idempotent and batched; a cr
 |---|---|---|---|
 | `<module>.outbox-relay` | each | every 1 s | In-process event delivery (§6.2) |
 | `<module>.event-cleanup` | each | daily 03:30 UTC | Deletes `PUBLISHED` outbox rows older than 7 days and inbox rows older than 30 days (dead letters stay) |
-| `identity.token-cleanup` | identity | hourly | Deletes expired refresh tokens, single-use tokens, attempt counters |
-| `identity.trust-levels` | identity | nightly | Recomputes trust levels from `forum.facade.ForumActivity` |
-| `identity.exports` / `identity.deletions` | identity | every minute / hourly | Builds requested data exports; executes deletions after the 7-day grace |
+| `identity.token-cleanup` | identity | hourly (`platform.identity.token-cleanup-cron`) | Deletes refresh tokens expired over a day ago, single-use tokens past `expires_at` + 1 day, attempt counters started over a day ago, sessions revoked over a day ago or unused for 30 days; batches of 1000 (IDN-04); also (IDN-12) marks `READY` data exports past `expires_at` as `EXPIRED` and deletes the ZIP of every `EXPIRED` export |
+| `identity.trust-levels` (Phase 2) | identity | nightly | Recomputes trust levels from `forum.facade.ForumActivity` |
+| `identity.exports` | identity | every minute (`platform.identity.exports-cron`) | Builds requested data exports (IDN-12): the oldest `REQUESTED` row (no row lock: ShedLock keeps runs apart, the conditional `markReady` lets one win), at most five per run; one ZIP per request from every module's `PersonalDataExporter`, stored under `private/identity/exports/`; a failure marks the row `FAILED` |
+| `identity.deletions` | identity | hourly (`platform.identity.deletions-cron`) | Executes deletions after the 7-day grace (IDN-13): accounts with `status = 'DELETION_SCHEDULED' AND deletion_due_at <= now`, at most 50 per run, each in its own transaction (`FOR UPDATE SKIP LOCKED`, status checked under the lock; an account under an active ban waits until the ban ends): anonymises the `users` row, deletes the account's other identity rows, writes `identity.user.deleted` and the audit entry; the avatar and export files are deleted after the commit |
 | `identity.signing-key-retire` | identity | hourly | Retires a rotated key after the last token it signed expired |
-| `content.publish-scheduled` | content | every minute | Publishes posts whose scheduled time passed |
-| `content.view-rollup` | content | hourly | Folds raw view counts into daily totals |
+| `content.publish-scheduled` (Phase 2) | content | every minute | Publishes posts whose scheduled time passed |
+| `content.view-rollup` (Phase 2) | content | hourly | Folds raw view counts into daily totals |
+| `admin.audit-retention` | admin | daily 04:15 UTC | Deletes audit-log rows older than 2 years (`platform.admin.audit-retention`, `P730D`), in batches of 1000 |
 | `notification.email-sender` | notification | every 10 s | Sends due email deliveries (outside any transaction), retries 1/5/30 min, then `FAILED` |
 | `notification.delivery-cleanup` | notification | daily 03:45 UTC | Deletes `SENT` email deliveries older than 90 days |
-| `notification.digests` | notification | daily 07:00 UTC, weekly Monday | Builds digest emails |
-| `notification.newsletter-sender` | notification | every minute | Sends a newsletter issue within the daily mail cap |
-| `journal.weekly-review` | journal | Monday 06:00 UTC | Creates the week's review draft and publishes `journal.weekly-review.due` |
+| `notification.digests` (Phase 2) | notification | daily 07:00 UTC, weekly Monday | Builds digest emails |
+| `notification.newsletter-sender` (Phase 2) | notification | every minute | Sends a newsletter issue within the daily mail cap |
+| `journal.weekly-review` (Phase 3) | journal | Monday 06:00 UTC | Creates the week's review draft and publishes `journal.weekly-review.due` |
 
 ## 12. Monthly cost
 

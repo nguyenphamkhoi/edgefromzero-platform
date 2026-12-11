@@ -13,6 +13,6 @@ public interface AccountStore {
 
     Optional<ExistingAccount> findLiveByEmail(EmailAddress email);
 
-    /** Stores the account, its roles and its password hash; throws {@link AccountConflictException} on a duplicate. */
+    /** Stores the account, its roles and its password hash (null: no credential yet, the bootstrap Administrator); throws {@link AccountConflictException} on a duplicate. */
     void insert(Account account, String passwordHash);
 }

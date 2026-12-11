@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuthStore } from './authStore';
-import { RequireAuth, RequirePerm } from './guards';
+import { RequireAuth, RequirePerm, StaffMfaGate } from './guards';
 
 const user = { id: 'u1', handle: 'h', displayName: 'H', roles: [], perms: ['USER_MANAGE'], mfa: false };
 
@@ -60,5 +60,28 @@ describe('route guards', () => {
     useAuthStore.setState({ ready: true });
     renderAt('/secret', <RequirePerm perm="USER_MANAGE" />);
     expect(screen.getByText('at /login?next=%2Fsecret')).toBeInTheDocument();
+  });
+});
+
+describe('StaffMfaGate', () => {
+  const staff = { ...user, roles: ['ADMIN'], mfa: false };
+  afterEach(() => useAuthStore.setState({ accessToken: null, user: null, ready: false }));
+
+  it('sends a staff account without the second factor to the setup page from any route', () => {
+    useAuthStore.setState({ ready: true, user: staff });
+    renderAt('/secret', <StaffMfaGate />);
+    expect(screen.getByText('at /account/totp-setup')).toBeInTheDocument();
+  });
+
+  it('lets a staff account that passed the second factor through', () => {
+    useAuthStore.setState({ ready: true, user: { ...staff, mfa: true } });
+    renderAt('/secret', <StaffMfaGate />);
+    expect(screen.getByText('secret')).toBeInTheDocument();
+  });
+
+  it('lets a member without the second factor through', () => {
+    useAuthStore.setState({ ready: true, user: { ...user, roles: ['MEMBER'] } });
+    renderAt('/secret', <StaffMfaGate />);
+    expect(screen.getByText('secret')).toBeInTheDocument();
   });
 });

@@ -7,6 +7,7 @@ import { errorMessage } from '../../../shared/api/errorMessages';
 import { zodResolver } from '../../../shared/forms/zodResolver';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
 import { useRegister } from '../api';
+import { OAuthButtons } from '../components/OAuthButtons';
 import { registerSchema, type RegisterFormData, type RegisterFormValues } from '../schemas';
 
 type Field = keyof RegisterFormValues;
@@ -133,6 +134,7 @@ export function RegisterPage() {
           Create account
         </Button>
       </Form>
+      <OAuthButtons />
     </div>
   );
 }

@@ -38,7 +38,8 @@ secret, never reused outside `deploy/compose.yml`. Mailpit catches every email; 
 | Frontend dev server | `cd frontend && corepack pnpm dev` | `npx --yes pnpm@9 dev` |
 | Frontend checks | `corepack pnpm test`, `lint`, `typecheck`, `format:check`, `build` | `npx --yes pnpm@9 <script>` |
 
-The frontend and `scripts/gen-api.sh` arrive with later Phase 1 features.
+On a slow machine `corepack pnpm test` can fail with 5-second timeouts because Vitest starts one worker per core; run
+`corepack pnpm test -- --maxWorkers=3` (all 213 tests pass that way on the Windows work machine).
 
 ## Ports
 
@@ -56,7 +57,7 @@ The ports avoid EduMng's (5432/5433, 1025/1026, 8025/8026, 8080-8090, 5173), so 
 
 ## Variables
 
-Every value of `application-local.yml` can be overridden by an environment variable. Later features add their rows here.
+Every value of `application-local.yml` can be overridden by an environment variable. Every environment variable of `application*.yml` has a row here (checked at each phase close).
 
 | Name | Default locally | Meaning |
 |---|---|---|
@@ -72,22 +73,47 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `MAIL_AUTH`, `MAIL_SSL` | `false` | `true` when the provider needs a login and TLS on connect (Resend, port 465) |
 | `MAIL_FROM` | `no-reply@edgefromzero.dev` | `From` address of every email |
 | `PLATFORM_NOTIFICATION_SENDER_INTERVAL` | `10000` | Milliseconds between two rounds of the email sender job; `0` switches it off |
+| `PLATFORM_ADMIN_AUDIT_RETENTION_CRON` | `0 15 4 * * *` | Daily purge of audit-log rows past retention; `-` switches it off |
+| `PLATFORM_ADMIN_AUDIT_RETENTION` | `P730D` | How long audit-log rows are kept (ISO-8601 duration) |
 | `PLATFORM_NOTIFICATION_DELIVERY_CLEANUP_CRON` | `0 45 3 * * *` | Daily clean-up of sent deliveries older than 90 days; `-` switches it off |
 | `APP_PUBLIC_URL` | `http://localhost:5183` | Public base URL used in links and emails |
+| `BOOTSTRAP_ADMIN_EMAIL` | empty | Address of the first Administrator (`platform.identity.bootstrap-admin-email`, IDN-06). Used only while no live account holds ADMIN; creates the account `efz_admin` and an invitation link valid 7 days (`/accept-invitation`), sent by email. Empty switches it off |
 | `CAPTCHA_PROVIDER` | `none` | Bot check of anonymous forms (`platform.captcha.provider`): `none` accepts every request; a provider needs an adapter and its keys (ADR 0012, not built yet) |
 | `FILE_STORAGE_ROOT` | `./.local/uploads` | Root of uploaded files (`platform.storage.root`), relative to `backend/`; `public/` is served at `/media`, `private/` never (ignored by git) |
 | `TRUSTED_PROXY_HEADER` | empty | Header that carries the client IP behind a proxy (`CF-Connecting-IP` in production); empty uses the socket address. Never set it where clients reach the app directly |
 | `PLATFORM_RATELIMIT_PER_SECOND` | `20` | Refill rate of each rate-limit bucket (per client IP and per account), requests per second |
 | `PLATFORM_RATELIMIT_BURST` | `40` | Size of each rate-limit bucket (largest burst) |
 | `JWT_SIGNING_KEYS_DIR` | `./.local/keys` | Folder of the signing keys, relative to `backend/` (ignored by git) |
+| `TOTP_ENCRYPTION_KEY` | generated | Base64 of 32 bytes that encrypts TOTP secrets (`platform.totp.encryption-key`). Unset with the `local` profile: a key is generated once into `TOTP_KEY_FILE` and reused. Unset anywhere else: the app does not start. Never commit a real key; production: `openssl rand -base64 32` (`deploy/prod/.env.example`) |
+| `TOTP_KEY_FILE` | `./.local/totp.key` | Where the `local` profile keeps its generated key, relative to `backend/` (ignored by git). Deleting it makes every local TOTP secret unreadable: turn TOTP off in the database (`DELETE FROM identity.totp_factors`) |
 | `JWT_ACTIVE_KID` | `dev-1` | Kid of the active signing key; a new kid rotates the previous key to retiring |
+| `platform.identity.refresh-race-window` | `PT10S` | Property in `application.yml`: a used refresh token shown again within this time is a second tab (`401 REFRESH_TOKEN_INVALID`); later it ends the session (`TOKEN_REUSED`) |
+| `platform.identity.token-cleanup-cron` | `0 15 * * * *` | Property in `application.yml`: hourly job `identity.token-cleanup`; `-` switches it off (tests) |
+| `platform.identity.exports-cron` | `0 * * * * *` | Property in `application.yml`: every-minute job `identity.exports` that builds requested data exports; `-` switches it off (tests). The ZIP is built into a temp file in the JVM temp directory, then stored under `private/identity/exports/` |
+| `PLATFORM_IDENTITY_DELETION_GRACE` | `P7D` | Property `platform.identity.deletion-grace`: how long an account waits between the deletion request and its deletion (ISO-8601 duration); a login in that time cancels it |
+| `platform.identity.totp-recent-login` | `PT10M` | Property in `application.yml` (IDN-09): the newest session an account without a password (OAuth only) may have to start two-factor setup; an older one answers `403 RECENT_LOGIN_REQUIRED` |
+| `platform.identity.deletion-recent-login` | `PT10M` | Property in `application.yml` (IDN-13): the newest session an account without a password (OAuth only) may have to request its deletion; an older one answers `403 RECENT_LOGIN_REQUIRED` |
+| `platform.identity.deletions-cron` | `0 0 * * * *` | Property in `application.yml`: hourly job `identity.deletions` that executes due account deletions (50 per run); `-` switches it off (tests) |
 | `PLATFORM_EVENTS_RELAY_INTERVAL` | `1000` | Milliseconds between two outbox relay rounds; `0` switches them off |
 | `PLATFORM_EVENTS_CLEANUP_CRON` | `0 30 3 * * *` | Daily event clean-up; `-` switches it off |
+| `OAUTH_FAKE_ENABLED` | `false` | `true` turns on the local fake OAuth provider (IDN-08, `platform.oauth.fake.enabled`): "Continue with Fake" on `/login` and `/register`, three test identities (`alice@fake.test`, `bob@fake.test` verified, `eve@fake.test` not verified, which is refused). The app refuses to start with it unless `APP_PUBLIC_URL` starts with `http://localhost`; never set it in production |
+| `OAUTH_GOOGLE_CLIENT_ID`, `OAUTH_GOOGLE_CLIENT_SECRET` | empty | Google OAuth client (W8); the Google button appears only when the id is set. Redirect URI `APP_PUBLIC_URL/api/v1/auth/oauth/google/callback` |
+| `OAUTH_GITHUB_CLIENT_ID`, `OAUTH_GITHUB_CLIENT_SECRET` | empty | GitHub OAuth app (W9); same rule. Redirect URI `APP_PUBLIC_URL/api/v1/auth/oauth/github/callback` |
 
 `backend/.local/` is ignored by git. The development signing key `dev-1` is generated on first start into
-`backend/.local/keys/` (local profile only; any other profile stops the start when the file is missing). Planned for later
-features: the first Administrator comes from `BOOTSTRAP_ADMIN_EMAIL` with an invitation email
-(IDN-06).
+`backend/.local/keys/` (local profile only; any other profile stops the start when the file is missing). The first
+Administrator comes from `BOOTSTRAP_ADMIN_EMAIL` (see the table): at the start, while no Administrator exists, the app
+creates the account `efz_admin` (or adds ADMIN to the live account with that address) and emails an invitation link;
+Mailpit shows it locally.
+
+## Logging in with the fake provider
+
+Start the app with `OAUTH_FAKE_ENABLED=true ./mvnw spring-boot:run` (from `backend/`) and the Vite server (`corepack pnpm dev`),
+open `http://localhost:5183/login` and press "Continue with Fake": the app's own page lists the test identities; picking
+one returns to `/auth/complete` and logs in. A first visit creates a Member account (handle from the address, no password);
+an account that already has the identity's address is linked instead. The identity `eve@fake.test` has an unverified
+address: it is refused, like any provider address that is not verified. The same flow runs in the integration tests
+(`OAuthLoginIT`), with the real HTTP calls between the app and its fake provider on the test server's port.
 
 ## Production stack locally
 
@@ -104,7 +130,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=localhost" -addex
 
 ```bash
 docker compose -f deploy/compose.yml --profile app up -d --build --wait   # keys-init, web-init, app, caddy
-curl -k https://localhost:8443/api/v1/public/auth/providers                # the API through Caddy
+curl -k https://localhost:8443/api/v1/public/auth/providers                # the API through Caddy: the list of configured login providers
 docker compose -f deploy/compose.yml --profile app down                    # -v also deletes the volumes
 ```
 
@@ -124,7 +150,7 @@ MAIL_HOST=localhost
 MAIL_PORT=1025
 EOF2
 P="docker compose -f deploy/prod/compose.prod.yml --env-file deploy/prod/.env"
-$P run --rm --no-deps app generate-signing-key local-1                    # once, into the keys volume
+$P run --rm --no-deps -v platform_keys:/keys app generate-signing-key local-1   # once; the service mounts keys read-only, so -v
 $P run --rm --no-deps -v platform_web:/srv/web app copy-web /srv/web      # the SPA into the web volume
 $P up -d --wait
 curl -kI https://localhost/            # the SPA, with X-Robots-Tag: noindex, nofollow
@@ -132,6 +158,10 @@ curl -k https://localhost/api/v1/public/auth/providers
 docker stats --no-stream               # memory after the first page load
 $P down
 ```
+
+On Windows with Git Bash, set `MSYS_NO_PATHCONV=1` before these commands: otherwise Git Bash rewrites container paths such as
+`/srv/web` or `/keys` into `C:/...`. `curl -k https://localhost/api/v1/public/auth/providers` answers `200 []` (no provider configured); any
+other `/api/v1/public/...` URL (for example `/api/v1/public/members/nobody`) shows that Caddy reaches the app.
 
 Image commands: `docker run --rm <image> deploy-files | tar -t` lists the deploy files; `generate-signing-key <kid>
 [--if-missing]`, `copy-web <dir>` and `deploy-files` are the entrypoint's other commands. Caddy redirects `http` to
@@ -152,18 +182,21 @@ kill %1                                       # stop the fake server
 ```
 
 The full run needs Docker: the stack of "Production stack locally" (profile `app`) must be up, then the backup image
-reaches the fake server on the host:
+reaches a fake server that runs in a container on the same network (the script listens on 127.0.0.1 unless given `--host`,
+and a container cannot reach a server bound to the host's loopback; on Windows `host.docker.internal` is blocked as well):
 
 ```bash
 docker build -t efz-backup deploy/backup
-node deploy/backup/test/fake-s3.mjs --port 9090 --root /tmp/fake-s3 &
+docker run -d --name fakes3 --network efz-platform_default -v "$PWD/deploy/backup/test/fake-s3.mjs:/f/fake-s3.mjs:ro" \
+  -v /tmp/fake-s3:/data node:22-alpine node /f/fake-s3.mjs --host 0.0.0.0 --port 9090 --root /data
 B="docker run --rm --network efz-platform_default -e PGPASSWORD=platform -e PGHOST=postgres \
-  -e R2_ENDPOINT=http://host.docker.internal:9090 -e R2_ACCESS_KEY_ID=fake-access-key -e R2_SECRET_ACCESS_KEY=local-only \
+  -e R2_ENDPOINT=http://fakes3:9090 -e R2_ACCESS_KEY_ID=fake-access-key -e R2_SECRET_ACCESS_KEY=local-only \
   -e R2_BUCKET=edgefromzero-backups -e BACKUP_PASSPHRASE=local-only -e BACKUP_REPORT_EMAIL=owner@example.test \
   -e MAIL_HOST=mailpit -e MAIL_PORT=1025 -v efz-keys:/keys:ro -v efz-uploads:/data/uploads:ro -v /tmp/efz-status:/status"
 mkdir -p /tmp/efz-status && chmod 777 /tmp/efz-status
 $B efz-backup backup.sh && cat /tmp/efz-status/backup-status
 $B efz-backup restore-test.sh                  # counts equal; the mail "Restore test passed" is in Mailpit (http://localhost:8035)
+docker rm -f fakes3                             # stop the fake server
 ```
 
 ## Mailpit
@@ -181,3 +214,9 @@ memory and vanish when the container restarts.
 - **No Docker**: integration tests are skipped; run them on a machine with Docker, or rely on CI.
 - **The app cannot connect**: check `docker compose -f deploy/compose.yml ps` shows both services `healthy` and that
   `spring-boot:run` runs with the `local` profile (the log line "The following 1 profile is active: local").
+- **`FATAL: sorry, too many clients already` in a full `clean verify`**: every cached Spring context of the integration
+  tests holds its own pools; `PostgresTestBase` starts its container with `max_connections=500`. A different test database
+  needs the same setting.
+- **Windows (Git Bash)**: put `MSYS_NO_PATHCONV=1` before `docker run`/`exec` commands that pass container paths, and
+  expect the Docker VM's clock to run 1-2 seconds away from the host's: integration tests take times from the application
+  clock, never PostgreSQL's `now()`.

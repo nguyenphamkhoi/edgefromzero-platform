@@ -1,7 +1,15 @@
 import { HomePage } from '../../features/blog/pages/HomePage';
 import { NotFoundPage } from '../../features/blog/pages/NotFoundPage';
+import { MemberPage } from '../../features/profile/pages/MemberPage';
 
 // Route group `public`: blog, series and forum reading pages join here. Never import admin or journal code.
-export default function PublicGroup({ page }: { page: 'home' | 'notFound' }) {
-  return page === 'home' ? <HomePage /> : <NotFoundPage />;
+export default function PublicGroup({ page }: { page: 'home' | 'member' | 'notFound' }) {
+  switch (page) {
+    case 'home':
+      return <HomePage />;
+    case 'member':
+      return <MemberPage />;
+    case 'notFound':
+      return <NotFoundPage />;
+  }
 }

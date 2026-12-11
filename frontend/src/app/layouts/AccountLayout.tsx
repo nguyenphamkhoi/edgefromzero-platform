@@ -6,7 +6,15 @@ export function AccountLayout() {
   return (
     <Layout>
       <Layout.Sider theme="light" breakpoint="md" collapsedWidth={0}>
-        <Menu mode="inline" items={[{ key: 'overview', label: <Link to="/account">Overview</Link> }]} />
+        <Menu
+          mode="inline"
+          items={[
+            { key: 'overview', label: <Link to="/account">Overview</Link> },
+            { key: 'profile', label: <Link to="/account/profile">Profile</Link> },
+            { key: 'security', label: <Link to="/account/security">Security</Link> },
+            { key: 'privacy', label: <Link to="/account/privacy">Privacy</Link> },
+          ]}
+        />
       </Layout.Sider>
       <Layout.Content style={{ padding: 24 }}>
         <Outlet />

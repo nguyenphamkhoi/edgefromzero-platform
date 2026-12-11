@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | deploy (`deploy/backup/`) |
-| Status | Done (unverified: Docker) |
+| Status | Done |
 | Depends on | OPS-07 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, OPS-11 |
 
@@ -117,3 +117,5 @@ tar to `/opt/platform/backup/` (the compose build context), runs `touch backup-s
 `mkdir -p restore` (mode 777 only while a restore runs is fine; DEPLOYMENT §9 creates it) and must not start the profile
 `backup`. `.env.example`: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`, `BACKUP_PASSPHRASE`,
 `BACKUP_REPORT_EMAIL` (and the existing `POSTGRES_PASSWORD`, `MAIL_*`, which the backup service reads).
+
+- Verified 2026-12-10 on the work machine (Windows, Git Bash, Docker 25): `docker build -t efz-backup deploy/backup` ok; with the `app` profile stack of `deploy/compose.yml` up and `fake-s3.mjs` on port 9090, `backup.sh` exit 0 (`daily/2026-12-10/` four objects, copied to `monthly/2026-12/`, status line ok) and `restore-test.sh` exit 0 ("Restored daily/2026-12-10: 42 tables, every row count equals counts.tsv", mail "Restore test passed" in Mailpit); `compose.prod.yml --profile backup config` ok; `deploy-files | tar -t` lists `backup/` (known); `upload-test.sh` all 14 checks ok (slow on Windows: two earlier runs ended "fake-s3.mjs did not start" within its 10 s wait, then green three times). The R2 run waits on W6.

@@ -2,8 +2,10 @@ package com.edgefromzero.identity.signingkey;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.edgefromzero.identity.signingkey.application.PemKeyFiles;
+import java.nio.file.FileSystems;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermissions;
@@ -37,6 +39,9 @@ class PemKeyFilesTest {
 
         var file = dir.resolve("nested/k1.pem");
         assertThat(Files.readString(file)).startsWith("-----BEGIN PRIVATE KEY-----");
+        assumeTrue(
+                FileSystems.getDefault().supportedFileAttributeViews().contains("posix"),
+                "the file system has no POSIX modes (Windows)");
         assertThat(Files.getPosixFilePermissions(file)).isEqualTo(PosixFilePermissions.fromString("rw-------"));
     }
 

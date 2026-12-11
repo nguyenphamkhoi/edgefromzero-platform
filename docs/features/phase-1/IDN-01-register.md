@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity (+ notification subscriber, + frontend) |
-| Status | Done (unverified: Testcontainers) |
+| Status | Done |
 | Depends on | OPS-02, OPS-03, OPS-05, NTF-03 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-01 |
 
@@ -21,34 +21,34 @@ learn from the answer whether an email is registered.
 
 ## 3. Rules and acceptance criteria
 
-- [ ] `POST /api/v1/auth/register` (email, password, display name, handle); email unique case-insensitive; handle 3–20 of
+- [x] `POST /api/v1/auth/register` (email, password, display name, handle); email unique case-insensitive; handle 3–20 of
       `[a-z0-9_]`, unique, reserved words refused; password ≥ 10 characters and not in the common-password list; status
       `PENDING_VERIFICATION`, role MEMBER; honeypot; 5/hour/IP; the same answer whether or not the email exists (an
       existing address gets an "you already have an account" email instead)
-- [ ] Email trimmed and lower-cased, ≤ 254, a valid address; display name trimmed, 1–50 characters, plain text; password
+- [x] Email trimmed and lower-cased, ≤ 254, a valid address; display name trimmed, 1–50 characters, plain text; password
       ≤ 128 characters (derived)
-- [ ] Reserved handles: a list in code (`admin`, `administrator`, `api`, `auth`, `account`, `me`, `root`, `system`,
+- [x] Reserved handles: a list in code (`admin`, `administrator`, `api`, `auth`, `account`, `me`, `root`, `system`,
       `support`, `help`, `moderator`, `staff`, `edgefromzero`, `deleted`, `null`, `undefined`, `login`, `register`,
       `settings`, `forum`, `journal`, `posts`, `series`, `topics`, `media`) (derived)
-- [ ] Common passwords (plan decision 29): `identity/common-passwords.txt` resource, 10 000 lower-cased entries with a
+- [x] Common passwords (plan decision 29): `identity/common-passwords.txt` resource, 10 000 lower-cased entries with a
       header line naming the source and licence; compared lower-cased (derived)
-- [ ] Limit 5/hour/IP: key `register:ip:<ip>` in `identity.attempt_counters`, counted **before** any check with one
+- [x] Limit 5/hour/IP: key `register:ip:<ip>` in `identity.attempt_counters`, counted **before** any check with one
       `INSERT … ON CONFLICT … RETURNING count` (window reset in the same statement); over → `429` with `Retry-After`
       (derived, ADR 0006)
-- [ ] Honeypot `website` non-empty → `202`, nothing stored, nothing sent (derived, ADR 0012)
-- [ ] `CaptchaVerifier` port in `common.captcha` with the no-op adapter (`CAPTCHA_PROVIDER` unset); register calls it
+- [x] Honeypot `website` non-empty → `202`, nothing stored, nothing sent (derived, ADR 0012)
+- [x] `CaptchaVerifier` port in `common.captcha` with the no-op adapter (`CAPTCHA_PROVIDER` unset); register calls it
       (derived, ADR 0012)
-- [ ] The same answer and similar time: an existing email still hashes the password with BCrypt (cost 12) and answers
+- [x] The same answer and similar time: an existing email still hashes the password with BCrypt (cost 12) and answers
       `202`; it publishes `identity.user.registration-repeated` instead of creating anything (derived)
-- [ ] A concurrent duplicate is caught by `users_email_live_uq` / `users_handle_live_uq` and translated by constraint name
+- [x] A concurrent duplicate is caught by `users_email_live_uq` / `users_handle_live_uq` and translated by constraint name
       (email → the "repeated" path, handle → `409 HANDLE_TAKEN`) (derived)
-- [ ] New account: `users` row (status `PENDING_VERIFICATION`, `trust_level` 0), `user_roles` MEMBER, `credentials`
+- [x] New account: `users` row (status `PENDING_VERIFICATION`, `trust_level` 0), `user_roles` MEMBER, `credentials`
       BCrypt hash; a `VERIFY_EMAIL` one-time token (24 h, SHA-256 hash stored), the link
       `APP_PUBLIC_URL/verify-email#token=<raw>` (plan decision 21) (derived)
-- [ ] Slice B: notification subscribers `notification.account-email` for `identity.user.verification-requested` →
+- [x] Slice B: notification subscribers `notification.account-email` for `identity.user.verification-requested` →
       `ACCOUNT_VERIFY_EMAIL` and `identity.user.registration-repeated` → `ACCOUNT_ALREADY_REGISTERED`, both through
       `sendNow` with `transactional = false` (derived, ADR 0025)
-- [ ] Endpoint tests: success, validation error, reserved handle, taken handle (`409`), existing email (`202`, no row, the
+- [x] Endpoint tests: success, validation error, reserved handle, taken handle (`409`), existing email (`202`, no row, the
       event), honeypot, the sixth request in an hour (`429`), duplicate delivery of each event (no second email)
 
 ## 4. Data and events
@@ -82,7 +82,7 @@ their fields. Link from the public header.
 
 ## 7. Result
 
-Partial: slices A1 (migrations and domain) and A2 (application, API, events, tests) done; B (subscribers) and C (frontend) follow.
+Status `Done`: slices A1 (migrations and domain), A2 (application, API, events, tests), B (subscribers) and C (frontend) are built.
 
 - Migrations: `V202612070140__identity_users.sql` (`users`, `user_roles`, `credentials`),
   `V202612070141__identity_tokens_and_counters.sql` (`one_time_tokens`, `attempt_counters`); `docs/DATABASE.md` updated.
@@ -163,3 +163,4 @@ Slice C (frontend):
   of the form state and the schema. (3) The server's field messages are shown as the API gives them.
 - Not run here: the Playwright case (`test:e2e`: no browser installed, macOS 13 has no Chromium build). Run: `format:check`,
   `lint`, `typecheck`, `test` (42 passed), `build` (bundle check ok).
+- Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.

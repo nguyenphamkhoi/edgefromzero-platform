@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | identity |
-| Status | Done (unverified: Testcontainers) |
+| Status | Done |
 | Depends on | IDN-01, IDN-17 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, IDN-10 |
 
@@ -93,3 +93,4 @@ Slice A done (no frontend slice).
   `AUDIT_READ`) are all defined here. A Moderator enters through `FORUM_MODERATE`; an Author holds none of the five,
   so the admin entry stays closed to Authors until a later phase gives them a page.
 - Not run here (no Docker): `RoleChangeIT`.
+- Verified 2026-12-10 on the work machine (Docker): `(cd backend && ./mvnw clean verify -Dit.requireDocker=true)` green, 504 unit tests and 131 integration tests (commit cf55aab made the ITs independent of the database clock). Status `Done`.

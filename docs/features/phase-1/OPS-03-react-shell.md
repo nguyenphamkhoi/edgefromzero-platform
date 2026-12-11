@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 1 — Foundation, identity, admin core, deploy |
 | Module | frontend (+ the OpenAPI document test in the backend) |
-| Status | Done (unverified: Playwright) |
+| Status | Done |
 | Depends on | OPS-01 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 1, OPS-03 |
 
@@ -52,7 +52,7 @@ it by permission; the public chunk stays free of admin and journal code.
 - [x] `OpenApiDocumentIT` starts **the web layer only**: every `@RestController`, each constructor dependency of a
       controller registered as a Mockito mock automatically, no DataSource, Flyway or JPA; it runs without Docker and a
       new controller needs no change to it (derived, plan decision 5)
-- [ ] Playwright (written, not run here: Playwright 1.65 has no browser for macOS 13): `frontend/e2e/smoke.spec.ts` against `vite preview`; `SMOKE_API=stub` (default) answers `/api` with
+- [x] Playwright (written, not run here: Playwright 1.65 has no browser for macOS 13): `frontend/e2e/smoke.spec.ts` against `vite preview`; `SMOKE_API=stub` (default) answers `/api` with
       `page.route` (refresh → `401`), `SMOKE_API=live` uses the real API (CI, OPS-09); checks the home page title and the
       404 page (derived, plan decision 7)
 - [x] Component tests: the client's single refresh under two concurrent 401s, `<Can>`, the guards, `usePageTitle`, the 404
@@ -124,3 +124,4 @@ antd `Menu` item cannot be wrapped in a component. (4) `logout` calls `POST /api
 Checks (in `frontend/`, `npx --yes pnpm@9`): `install`, `format:check`, `lint`, `typecheck`, `test` (23 tests in 7
 files), `build` (bundle check ok) green. `playwright install chromium` (and webkit) failed: "Playwright does not support
 chromium on mac13", so `test:e2e` did not run: `Done (unverified: Playwright)`; run it on the work machine or in CI.
+- Verified 2026-12-10 on the work machine: `corepack pnpm build` (bundle check) and `corepack pnpm test:e2e` green, 5 Playwright tests in Chromium. Status `Done`.

@@ -1,8 +1,9 @@
 # EdgeFromZero platform — Database
 
 > One PostgreSQL 16 database `platform`, one schema per module (ADR 0001), one Flyway history per schema
-> (`backend/src/main/resources/db/migration/<module>/`). This is the **first draft**: each phase turns the sections of its
-> modules from "draft" into "built" and corrects them against the migrations it wrote.
+> (`backend/src/main/resources/db/migration/<module>/`). Each phase turns the sections of its
+> modules from "draft" into "built" and corrects them against the migrations it wrote (Phase 1 built the identity,
+> notification and admin audit parts; the other sections are still the first draft).
 
 ## Contents
 
@@ -13,12 +14,12 @@
 
 | Schema | Status | Built in | Main tables |
 |---|---|---|---|
-| `identity` | draft | Phase 1 (trust levels Phase 2) | `users`, `user_roles`, `credentials`, `oauth_links`, `sessions`, `refresh_tokens`, `one_time_tokens`, `totp_factors`, `attempt_counters`, `sanctions`, `signing_keys`, `data_exports` |
+| `identity` | built (Phase 1; trust levels Phase 2) | Phase 1 (trust levels Phase 2) | `users`, `user_roles`, `credentials`, `oauth_links`, `sessions`, `refresh_tokens`, `one_time_tokens`, `totp_factors`, `recovery_codes`, `attempt_counters`, `sanctions`, `signing_keys`, `data_exports` |
 | `content` | draft | Phase 2 | `posts`, `post_revisions`, `series`, `series_lessons`, `topics`, `post_topics`, `redirects`, `post_views_daily`, `reading_progress`, `site_pages` |
 | `forum` | draft | Phase 2 | `categories`, `tags`, `threads`, `thread_tags`, `replies`, `reply_revisions`, `reactions`, `subscriptions`, `read_states`, `reports`, `mentions`, `shared_trade_threads` |
 | `journal` | draft | Phase 3 | `trading_accounts`, `instruments`, `setups`, `trades`, `trade_exits`, `trade_plans`, `trade_reviews`, `trade_images`, `mistakes`, `trade_mistakes`, `trade_checklist_answers`, `import_batches`, `weekly_reviews`, `rule_settings`, `rule_alerts`, `shared_trades` |
-| `notification` | draft | Phase 1 (email), Phase 2 (rest) | `email_templates`, `email_deliveries`, `notifications`, `preferences`, `digest_runs`, `newsletter_subscribers`, `newsletter_issues`, `newsletter_sends`, `daily_mail_count` |
-| `admin` | draft | Phase 1 (audit), Phase 2 (settings) | `audit_log`, `site_settings` |
+| `notification` | built (email part, Phase 1) | Phase 1 (email), Phase 2 (rest) | `email_templates`, `email_deliveries`, `notifications`, `preferences`, `digest_runs`, `newsletter_subscribers`, `newsletter_issues`, `newsletter_sends`, `daily_mail_count` |
+| `admin` | built (audit log, Phase 1) | Phase 1 (audit), Phase 2 (settings) | `audit_log`, `site_settings` |
 
 `public` holds no table; the connection's `search_path` is `public`, so every statement names its schema.
 
@@ -87,23 +88,23 @@ changed). Columns are as listed; timestamps are `TIMESTAMPTZ`; constraint names 
 | `shedlock` | `name`, `lock_until`, `locked_at`, `locked_by` | ShedLock's JDBC table; the lock name's first segment picks the schema |
 | `flyway_schema_history` | Flyway's | One per schema |
 
-## 4. identity (draft)
+## 4. identity (built in Phase 1; `trust_level` columns wait for Phase 2)
 
 | Table | Key columns | Constraints and notes |
 |---|---|---|
-| `users` (S, V) | `email` (lower-cased), `handle`, `display_name`, `status` (`PENDING_VERIFICATION`/`ACTIVE`/`DELETION_SCHEDULED`/`DELETED`; a ban is a sanction, plan decision 18), `email_verified_at`, `bio`, `website_url`, `avatar_key`, `time_zone`, `trust_level` (0–3), `trust_level_locked`, `handle_changed_at`, `last_login_at`, `deletion_due_at` | `users_email_live_uq`, `users_handle_live_uq` (partial unique where `status <> 'DELETED'`), `users_live_chk` (email and handle may be NULL only when `DELETED`), `users_status_chk`, `users_trust_level_chk`. Built by IDN-01: `V202612070140__identity_users.sql` (with `user_roles`, `credentials`) |
+| `users` (S, V) | `email` (lower-cased), `handle`, `display_name`, `status` (`PENDING_VERIFICATION`/`ACTIVE`/`DELETION_SCHEDULED`/`DELETED`; a ban is a sanction, plan decision 18), `email_verified_at`, `bio`, `website_url`, `avatar_key`, `time_zone`, `trust_level` (0–3), `trust_level_locked`, `handle_changed_at`, `last_login_at`, `deletion_due_at` | `users_email_live_uq`, `users_handle_live_uq` (partial unique where `status <> 'DELETED'`), `users_live_chk` (email and handle may be NULL only when `DELETED`), `users_status_chk`, `users_trust_level_chk`. Built by IDN-01: `V202612070140__identity_users.sql` (with `user_roles`, `credentials`). IDN-11 adds no migration: `avatar_key` holds `public/identity/avatars/<yyyy>/<uuid>.<png|jpg>` (shown as `/media/identity/avatars/...`), `time_zone` NULL means `UTC`, `handle_changed_at` is set only by a handle change (the next one is allowed 30 days later). IDN-13: `V202612101800__identity_users_deletion_due_index.sql` adds the partial index `users_deletion_due_idx` on `(deletion_due_at)` where `status = 'DELETION_SCHEDULED'` (the hourly job `identity.deletions` finds due accounts with it). A deleted account stays as an anonymised row so ids held by other modules stay valid: `email`, `handle`, `bio`, `website_url`, `avatar_key`, `time_zone`, `email_verified_at`, `last_login_at` and `deletion_due_at` are NULL, `display_name` is `Deleted member`, `status` is `DELETED`; its `user_roles`, `credentials`, `oauth_links`, `sessions` and `refresh_tokens`, `one_time_tokens`, `totp_factors`, `recovery_codes`, `sanctions`, `data_exports` and `attempt_counters` rows are deleted, and the unique indexes (partial on live accounts) free the email and handle |
 | `user_roles` | (`user_id`, `role`) | `role IN ('ADMIN','MODERATOR','AUTHOR','MEMBER')`; `created_at`; foreign key to `users` (IDN-01). IDN-10 changes rows with `DELETE`/`INSERT` and locks the `ADMIN` rows (`FOR UPDATE`, in `user_id` order) to keep the last Administrator; no migration |
 | `credentials` | `user_id` primary key, `password_hash` (BCrypt), `changed_at` | Absent for an OAuth-only account |
-| `oauth_links` (S) | `user_id`, `provider` (`google`/`github`/`fake`), `subject`, `email_at_link` | Unique (`provider`, `subject`) |
-| `sessions` (S) | `user_id`, `user_agent`, `ip`, `last_used_at`, `revoked_at`, `mfa_passed` | Index (`user_id`) ; deleted 30 days after the last use |
-| `refresh_tokens` | `token_hash` primary key, `session_id`, `issued_at`, `expires_at`, `used_at`, `replaced_by_hash` | Row-locked on refresh (ADR 0006) |
-| `one_time_tokens` | `token_hash` primary key, `purpose` (`VERIFY_EMAIL`/`RESET_PASSWORD`/`CHANGE_EMAIL`/`MFA_TICKET`/`EXPORT_DOWNLOAD`/`INVITATION`), `user_id`, `data JSONB` (the new email of a change), `expires_at`, `used_at` | Consumed by one conditional `UPDATE`; `created_at`, index (`user_id`). Built by IDN-01: `V202612070141__identity_tokens_and_counters.sql` |
-| `totp_factors` | `user_id` primary key, `secret_encrypted BYTEA`, `confirmed_at`, `last_used_step BIGINT` | |
-| `recovery_codes` | (`user_id`, `code_hash`), `used_at` | Ten per user |
-| `attempt_counters` | `key` primary key (`login:acct:<id>`, `login:ip:<ip>` …), `window_start`, `count` | One upsert per attempt; `count` reset with `window_start` in the same statement. Built by IDN-01 (same migration as `one_time_tokens`); IDN-01 counts `register:ip:<ip>` (5 per hour) |
-| `sanctions` (S) | `user_id`, `kind` (`BAN`/`MUTE`), `reason`, `until` (null = permanent), `lifted_at`, `issued_by` | At most one active sanction per kind and user (partial unique index) |
+| `oauth_links` (S) | `user_id`, `provider` (`google`/`github`/`fake`), `subject`, `email_at_link` | Unique (`provider`, `subject`). Built by IDN-08: `V202612101710__identity_oauth_links.sql`; `id` UUID primary key, `created_at` is the time of the link, `user_id` foreign key to `users` and indexed (`oauth_links_user_idx`), constraints `oauth_links_provider_chk`, `oauth_links_provider_subject_uq`; `email_at_link` is the address the provider verified when linking (personal data: exported, deleted with the account) |
+| `sessions` (S) | `user_id`, `user_agent`, `ip`, `last_used_at`, `revoked_at`, `mfa_passed` | Index (`user_id`) ; deleted 30 days after the last use. Built by IDN-03: `V202612071610__identity_sessions.sql` (with `refresh_tokens`); `id` UUID primary key, `created_at`, `user_agent` at most 255 characters, `ip` at most 45, foreign key to `users`, index `sessions_user_idx`. IDN-14 adds no migration: the list reads sessions with `revoked_at IS NULL` that have a refresh token with `expires_at` in the future (newest `last_used_at` first, at most 100); a revoke is one `UPDATE … WHERE id AND user_id AND revoked_at IS NULL` |
+| `refresh_tokens` | `token_hash` primary key, `session_id`, `issued_at`, `expires_at`, `used_at`, `replaced_by_hash` | Row-locked on refresh (ADR 0006). Built by IDN-03: `token_hash` and `replaced_by_hash` are `CHAR(64)` SHA-256 hex, foreign key to `sessions`, index `refresh_tokens_session_idx`; IDN-03 inserts the first token of a session (`expires_at` = issue + 30 days); IDN-04 rotates it (`used_at`, `replaced_by_hash`, a new row; sessions revoked on token reuse) and `identity.token-cleanup` deletes old rows, no migration |
+| `one_time_tokens` | `token_hash` primary key, `purpose` (`VERIFY_EMAIL`/`RESET_PASSWORD`/`CHANGE_EMAIL`/`MFA_TICKET`/`EXPORT_DOWNLOAD`/`INVITATION`), `user_id`, `data JSONB` (the new email of a change), `expires_at`, `used_at` | Consumed by one conditional `UPDATE`; `created_at`, index (`user_id`). Built by IDN-01: `V202612070141__identity_tokens_and_counters.sql`. IDN-02 consumes a `VERIFY_EMAIL` token with `UPDATE … RETURNING user_id` and expires an account's unused ones on a resend (sets `expires_at` to now); IDN-06 does the same for `RESET_PASSWORD` (30 minutes) and consumes `RESET_PASSWORD` and `INVITATION` (7 days, issued by the bootstrap Administrator) tokens; IDN-07 issues `CHANGE_EMAIL` tokens (24 hours, `data {"newEmail": …}`, earlier unused ones expired) and consumes them with `UPDATE … RETURNING user_id, data`, no migration |
+| `totp_factors` | `user_id` primary key, `secret_encrypted BYTEA`, `confirmed_at`, `last_used_step BIGINT` | `confirmed_at` is null while setup is pending (a new setup replaces it). The secret is AES-256-GCM cipher text (12-byte IV first) under `TOTP_ENCRYPTION_KEY`. A code is accepted by one conditional `UPDATE … SET last_used_step = ? WHERE … AND (last_used_step IS NULL OR last_used_step < ?)`. Built by IDN-09: `V202612071910__identity_totp.sql` (with `recovery_codes`); `created_at`, foreign key to `users` |
+| `recovery_codes` | (`user_id`, `code_hash`), `used_at` | Ten per user, BCrypt hashes, shown once; `created_at`, foreign key to `users`; a code is marked used by one conditional `UPDATE … WHERE used_at IS NULL`. Replaced as a set on confirm, deleted with the factor |
+| `attempt_counters` | `key` primary key (`login:acct:<id>`, `login:ip:<ip>` …), `window_start`, `count` | One upsert per attempt; `count` reset with `window_start` in the same statement. Built by IDN-01 (same migration as `one_time_tokens`); IDN-01 counts `register:ip:<ip>` (5 per hour); IDN-02 counts `resend:acct:<id>` (3 per hour); IDN-06 counts `reset:acct:<id>` (3 per hour) and deletes `login:acct:<sha256 of the email>` on a reset |
+| `sanctions` (S) | `user_id`, `kind` (`BAN`/`MUTE`), `reason` (at most 500), `until` (null = permanent), `lifted_at`, `lifted_by`, `issued_by` | At most one active sanction per kind and user: partial unique index `sanctions_active_uq` (`user_id`, `kind` where `lifted_at IS NULL`); index `sanctions_user_idx`. Built by IDN-16: `V202612101500__identity_sanctions.sql`; `issued_by` and `lifted_by` hold the account id as text (`system` for an expired sanction lifted by the next one); checks `sanctions_kind_chk`, `sanctions_mute_until_chk` (a mute has an end), `sanctions_lifted_chk`. Active = `lifted_at IS NULL AND (until IS NULL OR until > now)`; `users.status` has no `BANNED` 
 | `signing_keys` | `kid` primary key, `status` (`ACTIVE`/`RETIRING`/`RETIRED`), `public_jwk JSONB`, `private_key_file`, `activated_at`, `retire_after` | Exactly one `ACTIVE` (partial unique index `signing_keys_one_active_uq`); `retire_after` is null unless `RETIRING`. Built by IDN-17: `V202612070130__identity_signing_keys.sql` |
-| `data_exports` (S) | `user_id`, `status` (`REQUESTED`/`READY`/`EXPIRED`/`FAILED`), `file_key`, `ready_at`, `expires_at` | One request per user per 24 h (code check) |
+| `data_exports` (S) | `user_id`, `status` (`REQUESTED`/`READY`/`EXPIRED`/`FAILED`), `file_key`, `ready_at`, `expires_at` | One request per user per 24 h (code check under a lock on the user row; the check counts every row except `FAILED`, by `created_at`). Built by IDN-12: `V202612101601__identity_data_exports.sql`; foreign key `data_exports_user_fk`, check `data_exports_status_chk`, index `data_exports_user_idx` (`user_id`, `created_at DESC`). `file_key` is `private/identity/exports/<yyyy>/<uuid>.zip`, null until the ZIP exists and again after the clean-up deleted it. The download token is a `one_time_tokens` row of purpose `EXPORT_DOWNLOAD` with `data {"exportId": "<id>"}`; a download marks the export `EXPIRED` at once (`expires_at` = the download time), or `FAILED` when its stream ended before the last byte (the 24-hour rule then does not count it), and `identity.token-cleanup` deletes the file of an `EXPIRED` or such a `FAILED` row one hour after `expires_at` |
 
 ## 5. content (draft)
 
@@ -165,7 +166,7 @@ Every table carries `user_id` (the owner) and every query filters on it (ADR 002
 | `rule_alerts` (S) | `user_id`, `trade_id`, `rule` (`AFTER_LOSS`/`MAX_PER_DAY`), `details JSONB` | |
 | `shared_trades` (S) | `user_id`, `trade_id`, `projection JSONB` (the anonymised copy), `image_keys`, `status` (`SHARED`/`UNSHARED`) | |
 
-## 8. notification (draft)
+## 8. notification (email tables built in Phase 1; the rest draft)
 
 | Table | Key columns | Constraints and notes |
 |---|---|---|
@@ -179,11 +180,11 @@ Every table carries `user_id` (the owner) and every query filters on it (ADR 002
 | `newsletter_issues` (S, V) | `subject`, `body_html`, `post_id`, `status` (`DRAFT`/`SENDING`/`SENT`), `recipient_count`, `sent_count`, `started_at`, `finished_at` | |
 | `newsletter_sends` | (`issue_id`, `subscriber_id`), `delivery_id` | Idempotency of a send |
 
-## 9. admin (draft)
+## 9. admin (`audit_log` built in Phase 1; `site_settings` draft)
 
 | Table | Key columns | Constraints and notes |
 |---|---|---|
-| `audit_log` | `id`, `event_id` (unique), `occurred_at`, `actor_id`, `actor_label`, `action`, `target_type`, `target_id`, `ip`, `before JSONB`, `after JSONB`, `module` | Index (`occurred_at DESC`), (`actor_id`), (`target_type`, `target_id`); deleted after 2 years |
+| `audit_log` (built, ADM-02: `V202612070210__admin_audit_log.sql`, constraints `audit_log_pk`, `audit_log_event_uq`) | `id`, `event_id` (unique `audit_log_event_uq`), `occurred_at`, `actor_id`, `actor_label`, `action`, `target_type`, `target_id`, `ip`, `before JSONB`, `after JSONB`, `module` | Indexes `audit_log_occurred_idx` (`occurred_at DESC`), `audit_log_actor_idx`, `audit_log_target_idx` (`target_type`, `target_id`), `audit_log_action_idx`; deleted after 2 years by `admin.audit-retention` |
 | `site_settings` (S, V) | `key` (unique), `value JSONB` | Keys and their validation defined in code |
 
 ## 10. Open questions

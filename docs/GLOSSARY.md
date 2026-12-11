@@ -30,7 +30,8 @@ _Avoid_: Anonymous user, visitor
 
 **Handle**:
 A Member's unique public name (3–20 lower-case letters, digits or underscores), used in profile addresses and mentions;
-changeable once per 30 days.
+changeable once per 30 days (the old Handle is free at once, with no redirect). A Member's profile is shown by Handle at
+`/members/<handle>`; its bio is plain text.
 _Avoid_: Username, nickname, slug
 
 **Reserved handle**:
@@ -116,14 +117,31 @@ _Avoid_: Block, suspension, lock
 A Sanction by a Moderator, until a date, with a reason: the Member keeps reading but cannot post in the forum.
 _Avoid_: Silence, timeout
 
+**Active sanction**:
+A Sanction that is not lifted and has not run out: no end date, or an end date in the future. It is the only source of whether a Member is banned or muted; an expired Ban needs no job.
+_Avoid_: Current ban, ban status
+
+**Lift**:
+To end a Sanction early (unban, unmute); the Sanction stays on record with the time and the account that lifted it.
+_Avoid_: Remove, delete, revoke
+
 **Session**:
 One logged-in browser or device of an Account, from login until logout, revocation or 30 days without use; a Member can
 list and end their Sessions.
 _Avoid_: Refresh-token family (its technical form), device, login
 
+**Token reuse**:
+A refresh token that was already exchanged is shown again more than 10 seconds later (a second tab within 10 seconds is a
+race, not reuse). The platform treats it as theft: the Session ends and the event is audited as `session.token-reused`.
+_Avoid_: Replay, token theft
+
 **Linked login**:
 A Google or GitHub identity attached to an Account, so the Member can log in through that provider.
 _Avoid_: Social login, OAuth account, connection
+
+**Fake provider**:
+The local stand-in for Google and GitHub, served by the application itself, that lets a developer or a test pick one of three test identities; it exists only with `OAUTH_FAKE_ENABLED=true` and only on a localhost URL.
+_Avoid_: Mock login, test login
 
 **Signing key**:
 The RSA key pair with which Identity signs Access tokens, named by a key id (kid); `ACTIVE` signs, `RETIRING` (a rotated
@@ -134,6 +152,10 @@ _Avoid_: Secret, certificate, JWT key
 A 6-digit code from an authenticator app asked after the password (or after a Linked login); required for Staff,
 optional for Members.
 _Avoid_: 2FA code, OTP, MFA (in text for people)
+
+**MFA ticket**:
+A single-use token (5 minutes) that a password login gives instead of a session when the account has Two-factor authentication; it is exchanged with a code or a Recovery code for the session.
+_Avoid_: Login token, 2FA token
 
 **Recovery code**:
 One of ten single-use codes shown once when Two-factor authentication is set up, accepted instead of a code when the app
