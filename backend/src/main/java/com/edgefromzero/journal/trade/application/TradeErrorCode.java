@@ -14,7 +14,9 @@ public enum TradeErrorCode implements ErrorCode {
     /** A new Trade (or a Trade moved to another account) on an archived Trading account. */
     ACCOUNT_ARCHIVED(HttpStatus.CONFLICT),
     /** A retired Setup chosen on a new Trade, or newly chosen on a Trade (hand-over from JRN-04). */
-    SETUP_RETIRED(HttpStatus.CONFLICT);
+    SETUP_RETIRED(HttpStatus.CONFLICT),
+    /** "Require plan" is on and the Trade opens (or is created as open) without a complete Plan (JRN-05). */
+    TRADE_PLAN_REQUIRED(HttpStatus.CONFLICT);
 
     private final HttpStatus status;
 

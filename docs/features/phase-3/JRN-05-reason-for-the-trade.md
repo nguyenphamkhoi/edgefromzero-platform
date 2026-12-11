@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 3 — Trading journal |
 | Module | journal (+ frontend) |
-| Status | Planned |
+| Status | Done |
 | Depends on | JRN-02, JRN-04 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 3, JRN-05 |
 
@@ -63,3 +63,40 @@ Open. `/journal/settings` (require plan, minutes after a loss, trades per day; t
 Menu entry "Settings". Tests: confluence suggestions follow the setup, the intensity is required with an emotion.
 
 ## 7. Result
+
+Built in slices A (journal) and C (frontend).
+
+- **A.** Migration `V202612130500__journal_trade_plans.sql` (`trade_plans`, `trade_checklist_answers`, `rule_settings`;
+  both plan tables reach the trade through `(trade_id, user_id)` with `ON DELETE CASCADE`). Package `journal.plan`:
+  `domain` (`PlanDetails` with every rule of §3, `Emotion`, `ChecklistAnswer`, `TradePlan`), `application`
+  (`TradePlans`, `TradePlanStore`, `TradePlanExport`, `TradePlanErasure`), `infrastructure` (`JdbcTradePlanStore`), `api`
+  (`TradePlanController`: `getTradePlan`, `saveTradePlan`). Package `journal.settings` (`JournalSettings`,
+  `MyJournalSettings`, `JournalSettingsData`, `JdbcJournalSettingsStore`, `JournalSettingsController`:
+  `getJournalSettings`, `saveJournalSettings`). The trade: `PlanRequirement` and `TRADE_PLAN_REQUIRED`, checked by
+  `Trade.open` and by `Trade.enter` when the trade ends `OPEN`; `createTrade` takes an optional `plan`.
+  `JournalDataExporter` adds `"plans"` and `"settings"`; `JournalAccountDeletion` erases plans and settings before trades.
+- **C.** `features/journal/plan/` (`api.ts`, `types.ts`, `schemas.ts`, components `PlanFields`, `PlanForm`) and
+  `features/journal/settings/` (`api.ts`, `types.ts`, `schemas.ts`, page `JournalSettingsPage`); the Plan tab on
+  `/journal/trades/:id` (`?tab=plan`), the optional plan section of `/journal/trades/new` for an open trade, the "Write
+  the plan" link in the open dialog on `TRADE_PLAN_REQUIRED`, `/journal/settings` with the menu entry "Settings"; one
+  error message.
+- **Checks run.** `./mvnw clean verify -Dmodule=journal` (203 unit and boundary tests, 93 integration tests with
+  `TradePlansIT` 18; JaCoCo check passed), `-Dmodule=identity` (220 tests, the data export test), `spotless:check`;
+  `sh scripts/gen-api.sh` (with `OpenApiDocumentIT`); frontend `format:check`, `lint`, `typecheck`, `test` (797 tests),
+  `build` with `check-bundles.mjs`. All green.
+
+Decisions taken in the build:
+
+- The trade service reads the plan and settings stores directly (same module); the plan package uses only
+  `TradeErrorCode` of the trade package. Saving a plan with another setup updates `trades.setup_id` (and the trade's
+  version) from the plan store, checking `SETUP_NOT_FOUND` / `SETUP_RETIRED` for a newly chosen setup only.
+- `trade_checklist_answers.position` (new column, DATABASE §7) keeps the order of the answers.
+- Confluences are de-duplicated case-insensitively (first spelling kept) before the limit of 20 is counted; an intensity
+  without an emotion is refused (`400`), like an emotion without an intensity.
+- The require-plan check also runs when a trade is created by hand and ends `OPEN` (a full set of exits makes it
+  `CLOSED`, which is exempt); imports keep the old `Trade.enter` signature with no check.
+- The `plan` of `createTrade` has no `setupId` (the trade's setup is the plan's); the API takes it for every stage, the
+  SPA shows the section only for an open trade.
+- `"settings"` in the export is `null` until the member saves settings (the defaults are not stored).
+- Confidence and intensity are 1-5 button scales instead of a slider (keyboard-friendly, testable); the stored checklist
+  answers show read-only on the Plan tab and are sent back unchanged until JRN-12 makes them editable.

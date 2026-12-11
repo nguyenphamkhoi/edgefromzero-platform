@@ -125,6 +125,8 @@ const messages: Record<ErrorCodeValue, string> = {
   IMPORT_ACCOUNT_MISMATCH: 'This report is of another MT5 login than the one imported into this account before.',
   IMPORT_NOT_FOUND: 'That import does not exist or was deleted.',
   IMPORT_ALREADY_UNDONE: 'This import was already undone.',
+  TRADE_PLAN_REQUIRED:
+    'Your settings require a complete plan (thesis, invalidation and confidence) before a trade opens. Write the plan first.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

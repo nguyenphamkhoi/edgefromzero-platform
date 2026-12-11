@@ -13,6 +13,10 @@ import com.edgefromzero.journal.instrument.FakeInstrumentStore;
 import com.edgefromzero.journal.instrument.application.ExportedInstrument;
 import com.edgefromzero.journal.instrument.application.InstrumentDefaults;
 import com.edgefromzero.journal.instrument.application.InstrumentExport;
+import com.edgefromzero.journal.plan.FakeTradePlanStore;
+import com.edgefromzero.journal.plan.application.TradePlanExport;
+import com.edgefromzero.journal.settings.FakeJournalSettingsStore;
+import com.edgefromzero.journal.settings.application.JournalSettingsData;
 import com.edgefromzero.journal.setup.FakeSetupStore;
 import com.edgefromzero.journal.setup.application.SetupExport;
 import com.edgefromzero.journal.setup.application.SetupView;
@@ -47,15 +51,19 @@ class JournalDataExporterTest {
                 new InstrumentExport(instruments),
                 new SetupExport(setups),
                 new TradeExport(new FakeTradeStore()),
-                new ImportBatchExport(new FakeImportBatchStore()));
+                new ImportBatchExport(new FakeImportBatchStore()),
+                new TradePlanExport(new FakeTradePlanStore(new FakeTradeStore())),
+                new JournalSettingsData(new FakeJournalSettingsStore()));
 
         var part = exporter.export(ada);
 
         assertThat(exporter.section()).isEqualTo("journal");
         var data = (Map<String, Object>) part.data();
-        assertThat(data).containsOnlyKeys("accounts", "instruments", "setups", "trades", "imports");
+        assertThat(data).containsOnlyKeys("accounts", "instruments", "setups", "trades", "imports", "plans", "settings");
         assertThat((List<?>) data.get("trades")).isEmpty();
         assertThat((List<?>) data.get("imports")).isEmpty();
+        assertThat((List<?>) data.get("plans")).isEmpty();
+        assertThat(data.get("settings")).isNull();
         assertThat((List<ExportedTradingAccount>) data.get("accounts"))
                 .extracting(ExportedTradingAccount::name)
                 .containsExactly("Main");

@@ -5,6 +5,8 @@ import com.edgefromzero.common.event.EventSubscriber;
 import com.edgefromzero.journal.account.application.TradingAccountErasure;
 import com.edgefromzero.journal.importing.application.ImportBatchErasure;
 import com.edgefromzero.journal.instrument.application.InstrumentErasure;
+import com.edgefromzero.journal.plan.application.TradePlanErasure;
+import com.edgefromzero.journal.settings.application.JournalSettingsData;
 import com.edgefromzero.journal.setup.application.SetupErasure;
 import com.edgefromzero.journal.trade.application.TradeErasure;
 import java.util.UUID;
@@ -26,18 +28,24 @@ public class JournalAccountDeletion {
     private final SetupErasure setups;
     private final TradeErasure trades;
     private final ImportBatchErasure imports;
+    private final TradePlanErasure plans;
+    private final JournalSettingsData settings;
 
     JournalAccountDeletion(
             TradingAccountErasure accounts,
             InstrumentErasure instruments,
             SetupErasure setups,
             TradeErasure trades,
-            ImportBatchErasure imports) {
+            ImportBatchErasure imports,
+            TradePlanErasure plans,
+            JournalSettingsData settings) {
         this.accounts = accounts;
         this.instruments = instruments;
         this.setups = setups;
         this.trades = trades;
         this.imports = imports;
+        this.plans = plans;
+        this.settings = settings;
     }
 
     @EventSubscriber(name = NAME, patterns = "identity.user.deleted", schema = "journal")
@@ -49,6 +57,8 @@ public class JournalAccountDeletion {
         var member = UUID.fromString(userId);
         // Children first: later features add the rows that reference accounts, Instruments and Setups above these
         // lines.
+        plans.eraseOf(member); // with their checklist answers; before the Trades
+        settings.eraseOf(member);
         trades.eraseOf(member); // with their Exits and Tags; before accounts, Instruments and Setups
         imports.eraseOf(member); // Import batches: after the Trades that reference them, before the accounts
         accounts.eraseOf(member);

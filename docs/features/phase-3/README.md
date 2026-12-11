@@ -33,7 +33,7 @@ Every feature runs on `feat/phase-3/build` (built in a worktree branch `feat/<ID
 | 2 | JRN-04 Setups | [JRN-04](JRN-04-setups.md) | — (C after JRN-01's merge) | `feat/phase-3/build` | Done |
 | 3 | JRN-02 Trades by hand | [JRN-02](JRN-02-trades-by-hand.md) | JRN-01, JRN-04 | `feat/phase-3/build` | Done |
 | 4 | JRN-03 MT5 report import | [JRN-03](JRN-03-mt5-report-import.md) | JRN-02 | `feat/phase-3/build` | Done |
-| 5 | JRN-05 Reason for the trade | [JRN-05](JRN-05-reason-for-the-trade.md) | JRN-02, JRN-04 | `feat/phase-3/build` | Planned |
+| 5 | JRN-05 Reason for the trade | [JRN-05](JRN-05-reason-for-the-trade.md) | JRN-02, JRN-04 | `feat/phase-3/build` | Done |
 | 6 | JRN-06 Screenshots | [JRN-06](JRN-06-screenshots.md) | JRN-02 | `feat/phase-3/build` | Planned |
 | 7 | JRN-09 Mistake taxonomy | [JRN-09](JRN-09-mistake-taxonomy.md) | JRN-02 | `feat/phase-3/build` | Planned |
 | 8 | JRN-07 Chart image reading | [JRN-07](JRN-07-chart-image-reading.md) | JRN-06, JRN-05 | `feat/phase-3/build` | Planned |
@@ -332,6 +332,8 @@ line here. The §9 report lists the retrospective's proposals.
 - JRN-06: delete the image files of the trades that `ImportTrades.undoImport` removes, after the commit, as for
   `deleteTrade` (decision 15).
 - W16: check the MT5 parser against a real report (the list in JRN-03 §7) once the owner provides one.
+- JRN-12: replace the read-only checklist on the Plan tab (`PlanForm`'s `checklistSlot`) and add one to the new trade's
+  plan section (`NewTradePage`); JRN-13 reads `rule_settings` through `JournalSettingsStore`.
 
 ### Log
 
@@ -346,3 +348,6 @@ line here. The §9 report lists the retrospective's proposals.
 - JRN-03 built (A journal, C frontend): `import_batches`, the MT5 HTML and CSV readers on hand-made fixtures, dry run,
   upsert by position id, login hash, undo, the exporter and deletion parts, `ImportDialog` and `/journal/imports`;
   journal, app and frontend checks green.
+- JRN-05 built (A journal, C frontend): trade plans, checklist answers and journal settings, the require-plan check on
+  opening and on creating as open, the exporter and deletion parts, the Plan tab and `/journal/settings`; journal,
+  identity and frontend checks green.

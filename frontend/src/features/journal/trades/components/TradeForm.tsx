@@ -1,5 +1,5 @@
 import { Alert, Button, Col, Divider, Form, Input, Radio, Row, Segmented, Select, Space } from 'antd';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { Controller, useForm, useWatch, type Control, type FieldErrors } from 'react-hook-form';
 import { ApiError } from '../../../../shared/api/ApiError';
 import { errorMessage } from '../../../../shared/api/errorMessages';
@@ -92,6 +92,8 @@ interface TradeFormProps {
   error: unknown;
   onSubmit: (values: TradeFormValues) => void;
   onCancel: () => void;
+  /** A section shown above the tags for the chosen stage and Setup (JRN-05: the optional Plan of a new open Trade). */
+  planSection?: (stage: Stage, setupId: string) => ReactNode;
 }
 
 /**
@@ -108,6 +110,7 @@ export function TradeForm({
   error,
   onSubmit,
   onCancel,
+  planSection,
 }: TradeFormProps) {
   const {
     control,
@@ -118,6 +121,7 @@ export function TradeForm({
   const stage = useWatch({ control, name: 'stage' });
   const size = useWatch({ control, name: 'size' });
   const accountId = useWatch({ control, name: 'accountId' });
+  const setupId = useWatch({ control, name: 'setupId' });
 
   const accounts = useTradingAccounts('all', 0, 100);
   const instruments = useInstruments(0, 100);
@@ -347,6 +351,7 @@ export function TradeForm({
         </>
       )}
 
+      {planSection?.(stage, setupId)}
       <TextInput
         name="tags"
         label="Tags (optional)"

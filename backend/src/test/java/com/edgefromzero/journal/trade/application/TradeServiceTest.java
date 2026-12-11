@@ -12,6 +12,11 @@ import com.edgefromzero.journal.account.domain.TradingAccount;
 import com.edgefromzero.journal.instrument.FakeInstrumentStore;
 import com.edgefromzero.journal.instrument.domain.Instrument;
 import com.edgefromzero.journal.instrument.domain.InstrumentSpec;
+import com.edgefromzero.journal.plan.FakeTradePlanStore;
+import com.edgefromzero.journal.plan.application.PlanCommand;
+import com.edgefromzero.journal.plan.domain.TradePlan;
+import com.edgefromzero.journal.settings.FakeJournalSettingsStore;
+import com.edgefromzero.journal.settings.domain.JournalSettings;
 import com.edgefromzero.journal.setup.application.ActiveFilter;
 import com.edgefromzero.journal.setup.application.SetupErrorCode;
 import com.edgefromzero.journal.setup.application.SetupStore;
@@ -43,6 +48,8 @@ class TradeServiceTest {
     private final FakeTradingAccountStore accounts = new FakeTradingAccountStore();
     private final FakeInstrumentStore instruments = new FakeInstrumentStore();
     private final InMemorySetups setups = new InMemorySetups();
+    private final FakeTradePlanStore plans = new FakeTradePlanStore(trades);
+    private final FakeJournalSettingsStore settings = new FakeJournalSettingsStore();
     private final List<TradeEntered> entered = new ArrayList<>();
     private final UUID ada = UUID.randomUUID();
     private TradeService service;
@@ -59,6 +66,8 @@ class TradeServiceTest {
                 instruments,
                 setups,
                 factory.getBeanProvider(TradeEntryHook.class),
+                plans,
+                settings,
                 Clock.fixed(NOW, ZoneOffset.UTC));
         account = account(false);
         var xau = Instrument.create(
@@ -142,7 +151,7 @@ class TradeServiceTest {
 
     @Test
     void createTrade_open_runsTheEntryHookOnce() {
-        var view = service.createTrade(ada, "OPEN", open(null), List.of());
+        var view = service.createTrade(ada, "OPEN", open(null), List.of(), null);
 
         assertThat(view.status()).isEqualTo(TradeStatus.OPEN);
         assertThat(view.tags()).containsExactly("london");
@@ -153,7 +162,7 @@ class TradeServiceTest {
 
     @Test
     void createTrade_closed_computesTheResultsAndRunsTheHook() {
-        var view = service.createTrade(ada, "CLOSED", open(null), List.of(exit("2010.00", "1")));
+        var view = service.createTrade(ada, "CLOSED", open(null), List.of(exit("2010.00", "1")), null);
 
         assertThat(view.status()).isEqualTo(TradeStatus.CLOSED);
         assertThat(view.grossResult()).isEqualTo("1000");
@@ -166,14 +175,14 @@ class TradeServiceTest {
     @Test
     void createTrade_closedWithPartialExits_isValidationFailed() {
         assertCode(
-                () -> service.createTrade(ada, "CLOSED", open(null), List.of(exit("2010", "0.5"))),
+                () -> service.createTrade(ada, "CLOSED", open(null), List.of(exit("2010", "0.5")), null),
                 CommonErrorCode.VALIDATION_FAILED);
         assertThat(entered).isEmpty();
     }
 
     @Test
     void createTrade_plannedThenOpened_runsTheHookAtTheOpening() {
-        var view = service.createTrade(ada, "PLANNED", planned(), List.of());
+        var view = service.createTrade(ada, "PLANNED", planned(), List.of(), null);
         assertThat(entered).isEmpty();
 
         var opened = service.openTrade(
@@ -184,9 +193,77 @@ class TradeServiceTest {
         assertThat(entered).extracting(TradeEntered::tradeId).containsExactly(view.id());
     }
 
+    private static PlanCommand plan(String thesis, String invalidation, Integer confidence) {
+        return new PlanCommand(
+                thesis, List.of("Session open"), null, null, invalidation, confidence, List.of(), null, List.of());
+    }
+
+    @Test
+    void openTrade_planRequiredWithoutCompletePlan_isTradePlanRequiredAndRunsNoHook() {
+        settings.rows.put(ada, new JournalSettings(true, 30, 3));
+        var view = service.createTrade(ada, "PLANNED", planned(), List.of(), plan("Breakout", null, 4));
+        var entry = new TradeCommand.OpenCommand(ENTRY, "2001", "1", "2011", null);
+
+        assertCode(() -> service.openTrade(ada, view.id(), view.version(), entry), TradeErrorCode.TRADE_PLAN_REQUIRED);
+        assertThat(entered).isEmpty();
+        assertThat(trades.findOwned(ada, view.id()).orElseThrow().status()).isEqualTo(TradeStatus.PLANNED);
+
+        plans.save(withComplete(view.id()));
+        var opened = service.openTrade(ada, view.id(), view.version(), entry);
+
+        assertThat(opened.status()).isEqualTo(TradeStatus.OPEN);
+        assertThat(entered).hasSize(1);
+    }
+
+    private TradePlan withComplete(UUID tradeId) {
+        return TradePlan.written(
+                tradeId, ada, plan("Breakout", "Close below 1990", 4).details(), NOW);
+    }
+
+    @Test
+    void createTrade_openWithPlanRequired_needsACompletePlanInTheSameRequest() {
+        settings.rows.put(ada, new JournalSettings(true, 30, 3));
+
+        assertCode(
+                () -> service.createTrade(ada, "OPEN", open(null), List.of(), null),
+                TradeErrorCode.TRADE_PLAN_REQUIRED);
+        assertCode(
+                () -> service.createTrade(ada, "OPEN", open(null), List.of(), plan("Breakout", "Below 1990", null)),
+                TradeErrorCode.TRADE_PLAN_REQUIRED);
+        assertThat(trades.findAllOf(ada)).isEmpty();
+        assertThat(plans.rows).isEmpty();
+
+        var view = service.createTrade(ada, "OPEN", open(null), List.of(), plan("Breakout", "Below 1990", 3));
+
+        assertThat(plans.rows.get(view.id()).details().complete()).isTrue();
+        assertThat(entered).hasSize(1);
+    }
+
+    @Test
+    void createTrade_closedOrSettingOff_needsNoPlan() {
+        settings.rows.put(ada, new JournalSettings(true, 30, 3));
+        var closed = service.createTrade(ada, "CLOSED", open(null), List.of(exit("2010", "1")), null);
+        settings.rows.put(ada, JournalSettings.DEFAULTS);
+        var open = service.createTrade(ada, "OPEN", open(null), List.of(), null);
+
+        assertThat(closed.status()).isEqualTo(TradeStatus.CLOSED);
+        assertThat(open.status()).isEqualTo(TradeStatus.OPEN);
+        assertThat(plans.rows).isEmpty();
+    }
+
+    @Test
+    void createTrade_withAnInvalidPlan_isValidationFailedAndStoresNothing() {
+        var invalid = new PlanCommand(null, List.of(), null, null, null, 6, List.of(), null, List.of());
+
+        assertCode(
+                () -> service.createTrade(ada, "PLANNED", planned(), List.of(), invalid),
+                CommonErrorCode.VALIDATION_FAILED);
+        assertThat(trades.findAllOf(ada)).isEmpty();
+    }
+
     @Test
     void replaceTradeExits_closingAnOpenTrade_runsNoHook() {
-        var view = service.createTrade(ada, "OPEN", open(null), List.of());
+        var view = service.createTrade(ada, "OPEN", open(null), List.of(), null);
         entered.clear();
 
         var closed = service.replaceTradeExits(ada, view.id(), view.version(), List.of(exit("1990", "1")));
@@ -217,9 +294,12 @@ class TradeServiceTest {
                 "0",
                 List.of());
 
-        assertCode(() -> service.createTrade(ada, "PLANNED", withEntry, List.of()), CommonErrorCode.VALIDATION_FAILED);
         assertCode(
-                () -> service.createTrade(ada, "CANCELLED", planned(), List.of()), CommonErrorCode.VALIDATION_FAILED);
+                () -> service.createTrade(ada, "PLANNED", withEntry, List.of(), null),
+                CommonErrorCode.VALIDATION_FAILED);
+        assertCode(
+                () -> service.createTrade(ada, "CANCELLED", planned(), List.of(), null),
+                CommonErrorCode.VALIDATION_FAILED);
     }
 
     @Test
@@ -243,17 +323,20 @@ class TradeServiceTest {
                 "0",
                 List.of());
 
-        assertCode(() -> service.createTrade(ada, "OPEN", onArchived, List.of()), TradeErrorCode.ACCOUNT_ARCHIVED);
-        assertCode(() -> service.createTrade(ada, "OPEN", open(setup(false)), List.of()), TradeErrorCode.SETUP_RETIRED);
         assertCode(
-                () -> service.createTrade(ada, "OPEN", open(UUID.randomUUID()), List.of()),
+                () -> service.createTrade(ada, "OPEN", onArchived, List.of(), null), TradeErrorCode.ACCOUNT_ARCHIVED);
+        assertCode(
+                () -> service.createTrade(ada, "OPEN", open(setup(false)), List.of(), null),
+                TradeErrorCode.SETUP_RETIRED);
+        assertCode(
+                () -> service.createTrade(ada, "OPEN", open(UUID.randomUUID()), List.of(), null),
                 SetupErrorCode.SETUP_NOT_FOUND);
     }
 
     @Test
     void updateTrade_keepingARetiredSetup_isAllowedButChoosingOne_isRefused() {
         var breakout = setup(true);
-        var view = service.createTrade(ada, "OPEN", open(breakout), List.of());
+        var view = service.createTrade(ada, "OPEN", open(breakout), List.of(), null);
         setups.rows.get(breakout).edit(setups.rows.get(breakout).details(), false, NOW);
 
         var kept = service.updateTrade(ada, view.id(), view.version(), open(breakout));
@@ -267,14 +350,14 @@ class TradeServiceTest {
 
     @Test
     void updateTrade_staleVersion_isConflict() {
-        var view = service.createTrade(ada, "OPEN", open(null), List.of());
+        var view = service.createTrade(ada, "OPEN", open(null), List.of(), null);
 
         assertCode(() -> service.updateTrade(ada, view.id(), view.version() + 1, open(null)), CommonErrorCode.CONFLICT);
     }
 
     @Test
     void everyCall_onAnotherMembersTrade_isNotFound() {
-        var view = service.createTrade(ada, "PLANNED", planned(), List.of());
+        var view = service.createTrade(ada, "PLANNED", planned(), List.of(), null);
         var bob = UUID.randomUUID();
 
         assertCode(() -> service.getMyTrade(bob, view.id()), TradeErrorCode.TRADE_NOT_FOUND);
@@ -285,7 +368,7 @@ class TradeServiceTest {
 
     @Test
     void cancelTrade_thenOpen_isTransitionInvalid() {
-        var view = service.createTrade(ada, "PLANNED", planned(), List.of());
+        var view = service.createTrade(ada, "PLANNED", planned(), List.of(), null);
 
         var cancelled = service.cancelTrade(ada, view.id(), view.version());
 
@@ -304,7 +387,7 @@ class TradeServiceTest {
 
     @Test
     void replaceTradeExits_moreThanTheSize_isExitsInvalid() {
-        var view = service.createTrade(ada, "OPEN", open(null), List.of());
+        var view = service.createTrade(ada, "OPEN", open(null), List.of(), null);
 
         assertCode(
                 () -> service.replaceTradeExits(ada, view.id(), view.version(), List.of(exit("2010", "2"))),
@@ -319,7 +402,7 @@ class TradeServiceTest {
 
     @Test
     void exportAndErasure_coverTheOwnersTradesOnly() {
-        service.createTrade(ada, "CLOSED", open(null), List.of(exit("2010.00", "1")));
+        service.createTrade(ada, "CLOSED", open(null), List.of(exit("2010.00", "1")), null);
 
         var exported = new TradeExport(trades).tradesOf(ada);
 

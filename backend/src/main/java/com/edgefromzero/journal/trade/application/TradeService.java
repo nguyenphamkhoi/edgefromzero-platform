@@ -9,6 +9,11 @@ import com.edgefromzero.journal.account.domain.TradingAccount;
 import com.edgefromzero.journal.instrument.application.InstrumentErrorCode;
 import com.edgefromzero.journal.instrument.application.InstrumentStore;
 import com.edgefromzero.journal.instrument.domain.InstrumentSpec;
+import com.edgefromzero.journal.plan.application.PlanCommand;
+import com.edgefromzero.journal.plan.application.TradePlanStore;
+import com.edgefromzero.journal.plan.domain.PlanDetails;
+import com.edgefromzero.journal.plan.domain.TradePlan;
+import com.edgefromzero.journal.settings.application.JournalSettingsStore;
 import com.edgefromzero.journal.setup.application.SetupErrorCode;
 import com.edgefromzero.journal.setup.application.SetupStore;
 import com.edgefromzero.journal.setup.domain.SetupRejectedException;
@@ -16,11 +21,13 @@ import com.edgefromzero.journal.setup.domain.Timeframe;
 import com.edgefromzero.journal.trade.domain.Direction;
 import com.edgefromzero.journal.trade.domain.Execution;
 import com.edgefromzero.journal.trade.domain.ExitDraft;
+import com.edgefromzero.journal.trade.domain.PlanRequirement;
 import com.edgefromzero.journal.trade.domain.PlannedLevels;
 import com.edgefromzero.journal.trade.domain.Tags;
 import com.edgefromzero.journal.trade.domain.Trade;
 import com.edgefromzero.journal.trade.domain.TradeExitsInvalidException;
 import com.edgefromzero.journal.trade.domain.TradeNumbers;
+import com.edgefromzero.journal.trade.domain.TradePlanRequiredException;
 import com.edgefromzero.journal.trade.domain.TradeRejectedException;
 import com.edgefromzero.journal.trade.domain.TradeStatus;
 import com.edgefromzero.journal.trade.domain.TradeTerms;
@@ -53,6 +60,8 @@ public class TradeService {
     private final InstrumentStore instruments;
     private final SetupStore setups;
     private final ObjectProvider<TradeEntryHook> entryHooks;
+    private final TradePlanStore plans;
+    private final JournalSettingsStore settings;
     private final Clock clock;
 
     public TradeService(
@@ -61,12 +70,16 @@ public class TradeService {
             InstrumentStore instruments,
             SetupStore setups,
             ObjectProvider<TradeEntryHook> entryHooks,
+            TradePlanStore plans,
+            JournalSettingsStore settings,
             Clock clock) {
         this.trades = trades;
         this.accounts = accounts;
         this.instruments = instruments;
         this.setups = setups;
         this.entryHooks = entryHooks;
+        this.plans = plans;
+        this.settings = settings;
         this.clock = clock;
     }
 
@@ -90,13 +103,15 @@ public class TradeService {
      * A new Trade at the stage {@code status} ({@code PLANNED}, {@code OPEN} or {@code CLOSED}): planned needs the planned
      * entry, SL and size and takes no execution fields or Exits; open and closed need the entry, and closed needs Exits
      * whose sizes add up to the size. An archived account is {@code 409 ACCOUNT_ARCHIVED}, a retired Setup
-     * {@code 409 SETUP_RETIRED}.
+     * {@code 409 SETUP_RETIRED}. The optional {@code plan} (JRN-05) is stored with the Trade; with the owner's "require
+     * plan" on, a Trade that is open after its Exits needs it complete ({@code 409 TRADE_PLAN_REQUIRED}).
      */
     @PreAuthorize("hasAuthority('JOURNAL_USE')")
     @Transactional
     public TradeView createTrade(
-            UUID member, String status, TradeCommand command, List<TradeCommand.ExitCommand> exits) {
+            UUID member, String status, TradeCommand command, List<TradeCommand.ExitCommand> exits, PlanCommand plan) {
         var stage = stage(status);
+        var planDetails = plan == null ? null : plan.details();
         var account = account(member, command.accountId());
         if (account.archived()) {
             throw new BusinessException(
@@ -123,6 +138,7 @@ public class TradeService {
                     execution(command, instrument),
                     drafts(exits, instrument),
                     instrument,
+                    stage == TradeStatus.OPEN ? planRequirement(member, planDetails) : PlanRequirement.NONE,
                     now);
             if (stage == TradeStatus.CLOSED && entered.status() != TradeStatus.CLOSED) {
                 throw new TradeRejectedException("A closed trade needs exits whose sizes add up to its size.");
@@ -130,6 +146,9 @@ public class TradeService {
             return entered;
         });
         trades.insert(trade, member.toString());
+        if (planDetails != null) {
+            plans.save(TradePlan.written(trade.id(), member, planDetails, now));
+        }
         if (trade.status().entered()) {
             entered(trade);
         }
@@ -163,12 +182,17 @@ public class TradeService {
         return stored(member, trade, version);
     }
 
-    /** {@code PLANNED} → {@code OPEN} with the entry; any other status is {@code 409 TRADE_TRANSITION_INVALID}. */
+    /**
+     * {@code PLANNED} → {@code OPEN} with the entry; any other status is {@code 409 TRADE_TRANSITION_INVALID}. With the
+     * owner's "require plan" on, the Trade needs a complete Plan ({@code 409 TRADE_PLAN_REQUIRED}, JRN-05).
+     */
     @PreAuthorize("hasAuthority('JOURNAL_USE')")
     @Transactional
     public TradeView openTrade(UUID member, UUID id, long version, TradeCommand.OpenCommand command) {
         var trade = owned(member, id, version);
         var instrument = instrument(member, trade.terms().instrumentId());
+        var planRequirement = planRequirement(
+                member, plans.find(member, id).map(TradePlan::details).orElse(null));
         domain(() -> {
             var spec = instrument;
             trade.open(
@@ -181,6 +205,7 @@ public class TradeService {
                             null,
                             null),
                     spec,
+                    planRequirement,
                     clock.instant());
             return trade;
         });
@@ -235,6 +260,11 @@ public class TradeService {
         var event =
                 new TradeEntered(trade.userId(), trade.id(), trade.execution().openedAt(), trade.source());
         entryHooks.orderedStream().forEach(hook -> hook.entered(event));
+    }
+
+    /** The owner's "require plan" and whether {@code plan} (null: none) is complete (decision 16). */
+    private PlanRequirement planRequirement(UUID member, PlanDetails plan) {
+        return new PlanRequirement(settings.of(member).requirePlan(), plan != null && plan.complete());
     }
 
     private TradeView view(Trade trade) {
@@ -357,6 +387,8 @@ public class TradeService {
             throw new BusinessException(TradeErrorCode.TRADE_EXITS_INVALID, exits.getMessage());
         } catch (TradeTransitionException transition) {
             throw new BusinessException(TradeErrorCode.TRADE_TRANSITION_INVALID, transition.getMessage());
+        } catch (TradePlanRequiredException required) {
+            throw new BusinessException(TradeErrorCode.TRADE_PLAN_REQUIRED, required.getMessage());
         }
     }
 

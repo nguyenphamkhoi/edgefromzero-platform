@@ -92,7 +92,8 @@ class TradeController {
                 member(authentication),
                 request.status(),
                 request.toCommand(),
-                TradeExitRequest.toCommands(request.exits()));
+                TradeExitRequest.toCommands(request.exits()),
+                request.plan() == null ? null : request.plan().toCommand());
     }
 
     @PutMapping("/{id}")

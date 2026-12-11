@@ -3,6 +3,7 @@ import { AccountsPage } from '../../features/journal/accounts/pages/AccountsPage
 import { ImportsPage } from '../../features/journal/imports/pages/ImportsPage';
 import { InstrumentsPage } from '../../features/journal/instruments/pages/InstrumentsPage';
 import { JournalHomePage } from '../../features/journal/pages/JournalHomePage';
+import { JournalSettingsPage } from '../../features/journal/settings/pages/JournalSettingsPage';
 import { SetupEditorPage } from '../../features/journal/setups/pages/SetupEditorPage';
 import { SetupsPage } from '../../features/journal/setups/pages/SetupsPage';
 import { EditTradePage } from '../../features/journal/trades/pages/EditTradePage';
@@ -27,6 +28,7 @@ export default function JournalGroup() {
         <Route path="trades/new" element={<NewTradePage />} />
         <Route path="trades/:id" element={<TradePage />} />
         <Route path="trades/:id/edit" element={<EditTradePage />} />
+        <Route path="settings" element={<JournalSettingsPage />} />
       </Route>
     </Routes>
   );

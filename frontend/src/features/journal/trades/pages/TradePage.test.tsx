@@ -2,7 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { ApiError } from '../../../../shared/api/ApiError';
 import { apiClient } from '../../../../shared/api/client';
+import { errorMessage } from '../../../../shared/api/errorMessages';
 import { useAuthStore } from '../../../../shared/auth/authStore';
 import type { Trade } from '../types';
 import { TradePage } from './TradePage';
@@ -139,5 +141,25 @@ describe('TradePage', () => {
       initialTp: '2045',
       version: 3,
     });
+  });
+
+  it('links to the plan tab when the opening needs a complete plan', async () => {
+    const user = userEvent.setup();
+    const planned: Trade = { ...closed, status: 'PLANNED', openedAt: null, closedAt: null, exits: [] };
+    vi.spyOn(apiClient, 'post').mockRejectedValue(
+      new ApiError(409, 'TRADE_PLAN_REQUIRED', errorMessage('TRADE_PLAN_REQUIRED')),
+    );
+    renderPage(planned);
+
+    await user.click(await screen.findByRole('button', { name: 'Open' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Opened at'), '2026-03-02T09:00');
+    await user.click(within(dialog).getByRole('button', { name: 'Open' }));
+
+    expect(await within(dialog).findByText(errorMessage('TRADE_PLAN_REQUIRED'))).toBeInTheDocument();
+    expect(within(dialog).getByRole('link', { name: 'Write the plan' })).toHaveAttribute(
+      'href',
+      '/journal/trades/t1?tab=plan',
+    );
   });
 });

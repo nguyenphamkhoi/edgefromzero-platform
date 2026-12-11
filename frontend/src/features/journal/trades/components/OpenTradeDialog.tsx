@@ -1,5 +1,6 @@
 import { Alert, Form, Input, Modal } from 'antd';
 import { Controller, useForm } from 'react-hook-form';
+import { Link } from 'react-router-dom';
 import { ApiError } from '../../../../shared/api/ApiError';
 import { errorMessage } from '../../../../shared/api/errorMessages';
 import { zodResolver } from '../../../../shared/forms/zodResolver';
@@ -52,6 +53,13 @@ export function OpenTradeDialog({ trade, timeZone, onClose }: OpenTradeDialogPro
             role="alert"
             showIcon
             title={open.error instanceof ApiError ? open.error.message : errorMessage(undefined)}
+            description={
+              open.error instanceof ApiError && open.error.code === 'TRADE_PLAN_REQUIRED' ? (
+                <Link to={`/journal/trades/${trade.id}?tab=plan`} onClick={onClose}>
+                  Write the plan
+                </Link>
+              ) : undefined
+            }
             style={{ marginBottom: 16 }}
           />
         )}

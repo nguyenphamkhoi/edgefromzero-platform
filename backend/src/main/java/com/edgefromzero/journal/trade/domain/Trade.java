@@ -103,6 +103,23 @@ public final class Trade {
             List<ExitDraft> exits,
             InstrumentSpec instrument,
             Instant now) {
+        return enter(id, userId, terms, execution, exits, instrument, PlanRequirement.NONE, now);
+    }
+
+    /**
+     * {@link #enter(UUID, UUID, TradeTerms, Execution, List, InstrumentSpec, Instant)} by hand under the owner's "require
+     * plan" (JRN-05): a Trade that is {@code OPEN} after its Exits needs a complete Plan when {@code plan} requires one
+     * ({@link TradePlanRequiredException}); one entered as {@code CLOSED} is exempt.
+     */
+    public static Trade enter(
+            UUID id,
+            UUID userId,
+            TradeTerms terms,
+            Execution execution,
+            List<ExitDraft> exits,
+            InstrumentSpec instrument,
+            PlanRequirement plan,
+            Instant now) {
         var trade = new Trade(
                 id,
                 userId,
@@ -120,6 +137,9 @@ public final class Trade {
                 now,
                 0);
         trade.applyExits(exits, instrument);
+        if (trade.status == TradeStatus.OPEN) {
+            plan.check();
+        }
         return trade;
     }
 
@@ -147,11 +167,15 @@ public final class Trade {
         updatedAt = now;
     }
 
-    /** {@code PLANNED} → {@code OPEN} with its entry; any other status is refused. */
-    public void open(Execution entry, InstrumentSpec instrument, Instant now) {
+    /**
+     * {@code PLANNED} → {@code OPEN} with its entry; any other status is refused. With the owner's "require plan" on,
+     * the Trade needs a complete Plan ({@link TradePlanRequiredException}, JRN-05).
+     */
+    public void open(Execution entry, InstrumentSpec instrument, PlanRequirement plan, Instant now) {
         if (status != TradeStatus.PLANNED) {
             throw new TradeTransitionException("Only a planned trade can be opened; this one is " + status + ".");
         }
+        plan.check();
         status = TradeStatus.OPEN;
         execution = entry;
         applyExits(List.of(), instrument);

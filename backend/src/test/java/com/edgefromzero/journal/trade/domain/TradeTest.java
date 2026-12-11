@@ -185,7 +185,7 @@ class TradeTest {
     void open_plannedTrade_isOpenWithItsEntry() {
         var trade = Trade.plan(UUID.randomUUID(), UUID.randomUUID(), terms(plan()), NOW);
 
-        trade.open(execution("2"), XAUUSD, NOW.plusSeconds(1));
+        trade.open(execution("2"), XAUUSD, PlanRequirement.NONE, NOW.plusSeconds(1));
 
         assertThat(trade.status()).isEqualTo(TradeStatus.OPEN);
         assertThat(trade.execution().openedAt()).isEqualTo(ENTRY);
@@ -196,7 +196,56 @@ class TradeTest {
     void open_notPlanned_isRefused() {
         var trade = entered("1");
 
-        assertThatThrownBy(() -> trade.open(execution("1"), XAUUSD, NOW)).isInstanceOf(TradeTransitionException.class);
+        assertThatThrownBy(() -> trade.open(execution("1"), XAUUSD, PlanRequirement.NONE, NOW))
+                .isInstanceOf(TradeTransitionException.class);
+    }
+
+    @Test
+    void open_planRequiredWithoutCompletePlan_isRefusedAndStaysPlanned() {
+        var trade = Trade.plan(UUID.randomUUID(), UUID.randomUUID(), terms(plan()), NOW);
+
+        assertThatThrownBy(() -> trade.open(execution("2"), XAUUSD, new PlanRequirement(true, false), NOW))
+                .isInstanceOf(TradePlanRequiredException.class);
+        assertThat(trade.status()).isEqualTo(TradeStatus.PLANNED);
+
+        trade.open(execution("2"), XAUUSD, new PlanRequirement(true, true), NOW);
+        assertThat(trade.status()).isEqualTo(TradeStatus.OPEN);
+    }
+
+    @Test
+    void open_settingOff_needsNoPlan() {
+        var trade = Trade.plan(UUID.randomUUID(), UUID.randomUUID(), terms(plan()), NOW);
+
+        trade.open(execution("2"), XAUUSD, new PlanRequirement(false, false), NOW);
+
+        assertThat(trade.status()).isEqualTo(TradeStatus.OPEN);
+    }
+
+    @Test
+    void enter_planRequired_refusesAnOpenTradeButNotAClosedOne() {
+        var required = new PlanRequirement(true, false);
+
+        assertThatThrownBy(() -> Trade.enter(
+                        UUID.randomUUID(),
+                        UUID.randomUUID(),
+                        terms(),
+                        execution("1"),
+                        List.of(),
+                        XAUUSD,
+                        required,
+                        NOW))
+                .isInstanceOf(TradePlanRequiredException.class);
+        var closed = Trade.enter(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                terms(),
+                execution("1"),
+                List.of(exit(1, "2010", "1")),
+                XAUUSD,
+                required,
+                NOW);
+
+        assertThat(closed.status()).isEqualTo(TradeStatus.CLOSED);
     }
 
     @Test
@@ -207,7 +256,8 @@ class TradeTest {
 
         assertThat(trade.status()).isEqualTo(TradeStatus.CANCELLED);
         assertThatThrownBy(() -> trade.cancel(NOW)).isInstanceOf(TradeTransitionException.class);
-        assertThatThrownBy(() -> trade.open(execution("1"), XAUUSD, NOW)).isInstanceOf(TradeTransitionException.class);
+        assertThatThrownBy(() -> trade.open(execution("1"), XAUUSD, PlanRequirement.NONE, NOW))
+                .isInstanceOf(TradeTransitionException.class);
     }
 
     @Test

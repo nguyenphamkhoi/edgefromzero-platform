@@ -1,5 +1,6 @@
 package com.edgefromzero.journal.trade.api;
 
+import com.edgefromzero.journal.plan.api.TradePlanRequests.PlanFieldsRequest;
 import com.edgefromzero.journal.trade.application.TradeCommand;
 import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -59,7 +60,10 @@ final class TradeRequests {
         }
     }
 
-    /** A new Trade at the stage {@code status}; the execution fields and exits only for {@code OPEN} and {@code CLOSED}. */
+    /**
+     * A new Trade at the stage {@code status}; the execution fields and exits only for {@code OPEN} and {@code CLOSED};
+     * the optional {@code plan} (JRN-05) is stored with it, its Setup being {@code setupId}.
+     */
     record CreateTradeRequest(
             @NotNull UUID accountId,
             @NotNull UUID instrumentId,
@@ -91,7 +95,9 @@ final class TradeRequests {
             String swap,
 
             @NotNull @Size(max = 20) @ArraySchema(schema = @Schema(example = "breakout"))
-            List<@NotNull String> tags) {
+            List<@NotNull String> tags,
+
+            @Nullable @Valid PlanFieldsRequest plan) {
 
         TradeCommand toCommand() {
             return new TradeCommand(

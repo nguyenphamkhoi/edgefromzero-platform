@@ -637,6 +637,11 @@ _Avoid_: Rule (alone; a Setup's Rule is something else), limit (a forum term)
 The flag on a Trade entered against a Discipline rule, and the in-app Notification it causes when the entry is recent.
 _Avoid_: Warning, violation, breach (in the UI)
 
+**Journal settings**:
+The Member's own settings of the Journal: "Require plan" and the limits of the two Discipline rules (0 turns one off);
+the defaults (no plan required, 30 minutes, 3 Trades a day) hold until the Member saves their own.
+_Avoid_: Preferences (a Notification term), rule settings, configuration
+
 **Shared trade**:
 An anonymised copy of one Closed trade the owner posted as a Thread in "Trade reviews": the Instrument, direction,
 timeframe, Setup, days, R-multiple and the texts and Screenshots they ticked, never money, sizes, prices or account

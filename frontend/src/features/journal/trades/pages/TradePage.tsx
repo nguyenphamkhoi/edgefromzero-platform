@@ -1,11 +1,12 @@
 import { Alert, Button, Descriptions, Space, Spin, Table, Tabs, Tag, Typography } from 'antd';
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../../shared/api/ApiError';
 import { errorMessage } from '../../../../shared/api/errorMessages';
 import { usePageTitle } from '../../../../shared/hooks/usePageTitle';
 import { formatInZone } from '../../../../shared/time/zonedTime';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { PlanForm } from '../../plan/components/PlanForm';
 import { useCancelTrade, useDeleteTrade, useTimeZone, useTrade } from '../api';
 import { ExitsDialog } from '../components/ExitsDialog';
 import { OpenTradeDialog } from '../components/OpenTradeDialog';
@@ -125,6 +126,8 @@ export function TradePage() {
   const cancel = useCancelTrade(id);
   const remove = useDeleteTrade(id);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tab = searchParams.get('tab') ?? 'overview';
 
   function close() {
     cancel.reset();
@@ -162,7 +165,12 @@ export function TradePage() {
         <Link to="/journal/trades">Back to trades</Link>
       </Space>
       <Tabs
-        items={[{ key: 'overview', label: 'Overview', children: <Overview trade={trade} timeZone={timeZone} /> }]}
+        activeKey={tab}
+        onChange={(key) => setSearchParams(key === 'overview' ? {} : { tab: key }, { replace: true })}
+        items={[
+          { key: 'overview', label: 'Overview', children: <Overview trade={trade} timeZone={timeZone} /> },
+          { key: 'plan', label: 'Plan', children: <PlanForm trade={trade} /> },
+        ]}
       />
 
       {dialog === 'open' && <OpenTradeDialog trade={trade} timeZone={timeZone} onClose={close} />}
