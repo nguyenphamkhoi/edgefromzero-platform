@@ -3,6 +3,7 @@ package com.edgefromzero.identity.profile.application;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.lang.Nullable;
 
 /** The account as its owner sees it ({@code GET /api/v1/me}). {@code avatarUrl} is {@code /media/<key>} or null. */
 public record ProfileView(
@@ -11,12 +12,12 @@ public record ProfileView(
         boolean emailVerified,
         String handle,
         String displayName,
-        String bio,
-        String websiteUrl,
+        @Nullable String bio,
+        @Nullable String websiteUrl,
         String timeZone,
-        String avatarUrl,
+        @Nullable String avatarUrl,
         List<String> roles,
         int trustLevel,
         String status,
-        Instant handleChangeableAt,
+        @Nullable Instant handleChangeableAt,
         Instant createdAt) {}

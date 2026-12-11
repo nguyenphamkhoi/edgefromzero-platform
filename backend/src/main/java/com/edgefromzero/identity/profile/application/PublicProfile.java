@@ -4,6 +4,7 @@ import com.edgefromzero.identity.sanction.application.SanctionView;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.lang.Nullable;
 
 /**
  * The public fields only: never the email, the status or sessions. {@code sanctions} (the active ones) is set only
@@ -12,9 +13,9 @@ import java.util.List;
 public record PublicProfile(
         String handle,
         String displayName,
-        String avatarUrl,
-        String bio,
-        String websiteUrl,
+        @Nullable String avatarUrl,
+        @Nullable String bio,
+        @Nullable String websiteUrl,
         Instant joinedAt,
         int trustLevel,
         List<String> roles,

@@ -59,7 +59,7 @@ Then commit with the **commit procedure** (§5): `docs: plan phase $ARGUMENTS`.
 
 ## 2. Features, one sub-agent per slice
 
-For each feature of the order table, in order, that is not `Done`:
+For each feature of the order table, in order, that is not `Done` (in waves when the plan lists them, step 6):
 
 1. If a feature it depends on is `Blocked`, set it `Blocked` too (reason: the dependency) and go to the next one.
 2. **Cut the feature into slices before dispatching.** A sub-agent whose context grows past about 200k tokens becomes slow
@@ -73,9 +73,9 @@ For each feature of the order table, in order, that is not `Done`:
 
    A feature that needs only one slice (small, one module, no frontend) stays one agent. Give each slice the **feature
    prompt** below with its scope added ("Slice A of A–C: backend of the forum module only; do not start B or C") and what
-   the earlier slices left (files, endpoints, event types). Run slices one after another, never in parallel (one Maven
-   build at a time). Every slice runs only its own checks: the module check (`-Dmodule=<module>`, CODING_RULES → Commands)
-   and `spotless:check` for A and B, the frontend commands for C; the spec's Result is written by the last slice from the
+   the earlier slices left (files, endpoints, event types). Run the slices of a feature one after another, never in
+   parallel (in a wave, step 6 says how many features build at once). Every slice runs only its own checks: the module
+   check (`-Dmodule=<module>`, CODING_RULES → Commands) and `spotless:check` for A and B, the frontend commands for C; the spec's Result is written by the last slice from the
    earlier reports. A slice never runs the whole `./mvnw clean verify`: that runs once per phase, in the close (§3).
 3. **A sub-agent is never resumed.** If one stops early (rate limit, error, timeout) or you need a correction, dispatch a new
    sub-agent for the unfinished part with a fresh context: the feature prompt, the slice, and "Continue from the uncommitted
@@ -94,10 +94,32 @@ For each feature of the order table, in order, that is not `Done`:
      order table, list the exact commands to run later in the plan's §10 Open follow-ups, and go on. Integration tests are
      still written: they only cannot run here.
    - After every commit, `git push -u origin feat/phase-$ARGUMENTS/build`, so the run can continue on another machine.
+   - **Read CI after every push**, on every machine, before the next dispatch or merge: `gh run list --branch
+     feat/phase-$ARGUMENTS/build --limit 1` (wait while it runs), and when it is red `gh run view <id> --log-failed`. Red →
+     one fix sub-agent with the failing job's log first, its commit pushed and its run read again; only then the next
+     feature. A full-suite failure that no module check shows (shared database, connection pools, rate limits) is found
+     here, not at the close. Without `gh` or a remote, say so in the §10 Log line and go on.
 5. **Re-verify** (at a resume, on a machine that has the missing tool): for each `Done (unverified: …)` feature, in order,
    dispatch one fresh sub-agent with the feature prompt, "the code is committed; run only its checks and fix what fails",
    and the commands from §10. Green: status `Done`, commit `fix(<scope>): <FEATURE-ID> verified …` (or
    `docs: <FEATURE-ID> verified` when nothing changed but the status), push. Red: the usual red path above.
+
+6. **Parallel waves** (when the phase plan's §2 lists waves; otherwise build in order as above). A wave's features start
+   together, at most 5, each in its own worktree: `git worktree add .worktrees/<ID> -b feat/<ID>-<name>
+   feat/phase-$ARGUMENTS/build` (the branch from the current phase branch, **never** from `main`; `.worktrees/` excluded
+   through `.git/info/exclude`; the branch is never pushed). In each worktree fresh sub-agents build the slices one after
+   another, with the feature prompt and the worktree's absolute path as the repository; a worker never commits. Each
+   feature has its own migration prefix from the plan (`V<prefix>00__…`), so versions never clash and an `ALTER` sorts
+   after its `CREATE`. At most three A/B slices run Maven checks at once (Testcontainers memory); C slices fill the rest.
+   Workers keep out of the shared catalogs (CODING_RULES Workflow 6).
+   - **Merge in the wave's listed order**, one feature at a time, on the phase branch: `git merge --squash
+     feat/<ID>-<name>`; conflicts go to one integration sub-agent; then `sh scripts/gen-api.sh` (`api.ts` is regenerated,
+     never merged by hand), the module checks of every module the feature touched (`-Dmodule=<m>`; `-Dmodule=app` too when
+     `app` or `SecurityConfig` changed), `spotless:check`, the frontend checks. Green → one commit per feature with the
+     commit procedure (`feat(<scope>): <ID> <summary>`), push, read CI (step 4). A later worktree of the same wave that
+     touches the files the plan lists for the wave merges the phase branch into itself before its own merge.
+   - After the merge: `git worktree remove .worktrees/<ID>` and `git branch -D feat/<ID>-<name>`. At the close no
+     worktree and no `feat/<ID>-*` branch of the phase is left (`git worktree list`, `git branch --list 'feat/*'`).
 
 **Feature prompt** (fill the `<…>`):
 
@@ -143,11 +165,18 @@ Docker (it resumes, re-verifies, closes and merges).
 
 1. **Review.** If the `code-review` skill is available, run it at `medium` on the branch against `main`. Hand the confirmed
    findings to one fix sub-agent (same verify commands), then commit `fix(<scope>): phase $ARGUMENTS review fixes`.
-2. **Checks and documents.** Dispatch a sub-agent: follow `.claude/skills/close-phase/SKILL.md` §1–§4 for phase $ARGUMENTS on
-   the current branch (no `chore/…` branch, no commit); this is the only place that runs the whole
-   `(cd backend && ./mvnw clean verify)` (once, after the review fixes); `Blocked` features are carried over; a failing
-   check is fixed when the fix is small, otherwise recorded as an open item; write the results into a draft of the plan's §9
-   Closing report.
+2. **Checks and documents, in three sub-agents** (one after another; each follows the part of
+   `.claude/skills/close-phase/SKILL.md` §1–§4 named here for phase $ARGUMENTS on the current branch, no `chore/…` branch,
+   no commit, and appends one Log line to the plan's §10 when it ends, so a new sub-agent can continue from there if one
+   stops; never resume an old one):
+   - **a. Checks:** the only run of the whole `(cd backend && ./mvnw clean verify)` (once, after the review fixes),
+     `spotless:check`, the frontend checks, the deploy checks (`check-env-example.sh`, compose `config -q`). A failing
+     check is fixed when the fix is small, otherwise recorded as an open item.
+   - **b. End-to-end and deploy:** the end-to-end check of the plan's §6 against the local stack, Playwright, the Docker
+     image build and the production compose (`docker compose -f deploy/compose.yml --profile app up -d --build --wait`,
+     then `down`).
+   - **c. Documents:** every spec's criteria and Result, `docs/` in sync with the code, `Blocked` features carried over,
+     and the results of a and b written into a draft of the plan's §9 Closing report.
 3. Run the `retro` skill over the phase yourself (sources: section 7 of every spec, the review findings, the plan's §4 and
    §10, this session) and add its proposals to the plan's §9 as open items. Set the phase `Done` in the plan, in
    `docs/features/README.md` and in the phase overview table of `docs/FEATURES.md`.

@@ -28,7 +28,7 @@ class PublicMemberController {
     }
 
     @GetMapping("/{handle}")
-    PublicProfile get(@PathVariable String handle, Authentication authentication) {
+    PublicProfile getPublicProfile(@PathVariable String handle, Authentication authentication) {
         var profile = profiles.byHandle(handle);
         if (canSeeSanctions(authentication)) {
             return profile.withSanctions(sanctions.activeByHandle(handle));

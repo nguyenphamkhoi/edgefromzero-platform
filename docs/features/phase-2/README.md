@@ -26,7 +26,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 
 | # | Feature | Spec | Depends on | Branch | Status |
 |---|---|---|---|---|---|
-| 0 | P0 Platform groundwork (chore, no spec) | §2 Slices | — | `feat/phase-2/build` | Planned |
+| 0 | P0 Platform groundwork (chore, no spec) | §2 Slices | — | `feat/phase-2/build` | Done |
 | 1 | CMS-01 Posts | [CMS-01](CMS-01-posts.md) | P0 | `feat/phase-2/build` | Planned |
 | 2 | FRM-01 Categories | [FRM-01](FRM-01-categories.md) | P0 | `feat/phase-2/build` | Planned |
 | 3 | NTF-01 In-app notifications | [NTF-01](NTF-01-in-app-notifications.md) | P0 | `feat/phase-2/build` | Planned |
@@ -554,6 +554,13 @@ does not commit to the phase branch. The orchestrator merges finished features i
 (`feat(<scope>): <ID> <summary>`), push. A later worktree of the same wave merges the phase branch into itself before
 its own merge when it touches the files listed for the wave. Remove the worktree and its branch after the merge.
 
+**Cloud machine (from P0 on).** The run continues on a Linux cloud machine with Docker (started by hand with
+`dockerd`), Java 21 and Node 22, so every check runs and features are `Done`. There the features are built one after
+another directly on `feat/phase-2/build` (no worktrees, one commit per feature in the order table), because one Maven
+build with Testcontainers at a time is what the machine carries; the order of the table and the waves' dependencies are
+kept. The owner may push to the same branch: `git pull --ff-only` (or a merge, never a rebase of pushed commits) before
+every push, never a force-push.
+
 **Shared files (R3).** `api.ts` is never merged by hand. ARCHITECTURE §6.4 and §11 rows for the planned events and jobs
 are written by this plan: a worker adjusts its own row only. DATABASE: a worker edits only the rows of its own tables.
 `errorMessages.ts`: one line per new code (typed, so `typecheck` catches a lost line).
@@ -569,11 +576,30 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
 
 ### Open follow-ups
 
-- Docker image build and production compose of Phase 1 not rerun (Docker Hub was unreachable): P0 tries it.
+- Docker image build and production compose of Phase 1 not rerun: P0 slice A tried `--profile app build` again and
+  Docker Hub answered `429 Too Many Requests` for the pinned `eclipse-temurin` images; the Phase 2 close (R5 b) runs it.
 - W12 (CI as verification) and W14 (deleting a banned member) are still the owner's questions.
+- Phase 1 worktrees and their 8 `feat/<ID>-*` branches (P0): they exist only on the work machine; remove them there
+  (`git worktree list`, `git worktree remove`, `git branch -D`) before wave 1 starts its own worktrees.
+- The generated document lists `@AuthenticationPrincipal Jwt jwt` as a required `jwt` query parameter (and a `Jwt`
+  schema) on every authenticated operation: `OpenApiDocumentIT` does not import springdoc's security configuration. Only
+  `operations[…]['parameters']` types see it; fix when a feature first reads them.
 
 ### Log
 
 - Plan written (44 features in 9 waves after P0; ADRs 0030, 0031; W15).
 - 44 specs written and reconciled: decisions 39–58, §4 items 15–28; CMS-08 and CMS-10 swapped between waves 5 and 6;
   ADR 0013 and 0030 amended; DATABASE, ARCHITECTURE §6.1, §6.4, §7.3, §11, CODING_RULES, GLOSSARY updated.
+- P0 slice A (backend, deploy, docs): `common.openapi` (`RequiredRecordComponents` marks record components `required`
+  unless `@Nullable` or `@JsonInclude(NON_NULL)`, R7; `ErrorCodeValue` enum from every public `ErrorCode` enum and a
+  `ProblemDetail` schema, R6); `OpenApiDocumentIT` fails on `_<n>` operation ids (R10; `login_1`, `get_1` renamed to
+  `loginWithTotp`, `getPublicProfile`, and `get` to `getMyProfile`); nullable identity/admin record components annotated;
+  `DASHBOARD_VIEW`, `CATEGORY_MANAGE` (d13, no migration: the role map is code); CI job `deploy-files` (R9);
+  `upload-test.sh` waits 30 s; CODING_RULES R3, R8, R11, LOCAL_DEVELOPMENT "Machines" (R12), build-phase §2.4 CI read,
+  §2.6 waves, close in three sub-agents (R1, R2, R5). Checks: `-Dmodule=app|identity|common|admin` and `spotless:check`
+  green. Phase 1 worktrees and branches: on the owner's machine, not removed here.
+- P0 slice C (frontend): `api.ts` regenerated; the features' `types.ts` alias the generated types (hand narrowing
+  dropped); `errorMessages.ts` typed `Record<ErrorCodeValue, string>` with `TEMPLATE_INVALID`, `OAUTH_FAILED` and
+  `TOO_MANY_REQUESTS` in a separate map; Vitest `testTimeout: 15000` (CODING_RULES worded with 15 s);
+  `ADMIN_ENTRY_PERMS` + `POST_WRITE`, `MODERATION_QUEUE`, `DASHBOARD_VIEW` (d13; the frontend keeps no permission list).
+  Checks: `format:check`, `lint`, `typecheck`, `test` (221), `build` with the bundle check green.

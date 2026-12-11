@@ -47,7 +47,7 @@ owner's approval (CODING_RULES → Do not); a question goes to [`WAITING_ON_USER
 |---|---|
 | Language, framework | Java 21, Spring Boot 3.5 (web, validation, data JPA, security, OAuth2 resource server and OAuth2 client, mail, actuator) |
 | Database | PostgreSQL 16, Flyway (one history per module schema), Hibernate `ddl-auto: validate` |
-| Mapping, validation | MapStruct, Bean Validation |
+| Mapping, validation | By hand into response records (MapStruct approved, not used: Phase 2 decision 6), Bean Validation |
 | Tokens | JWT RS256 issued in-house with Nimbus JOSE (part of Spring Security) |
 | Rich text | TipTap (frontend editor), jsoup allowlist sanitizer (backend); jsoup also parses MT5 HTML reports and the old site's HTML |
 | Email | Spring Mail over SMTP, Thymeleaf engine for templates stored in the database |
@@ -64,8 +64,9 @@ owner's approval (CODING_RULES → Do not); a question goes to [`WAITING_ON_USER
 Testcontainers as managed by the Boot BOM, ShedLock 7.10.1, springdoc-openapi 2.8.17, ArchUnit 1.5.1, Spotless 3.10.3;
 Node 22 (image `node:22.12.0`, pnpm 9.15.9 through corepack 0.31.0), React 18, Vite 8, Ant Design 6, TanStack Query 5,
 React Router 7, Zustand 5, react-hook-form 7, zod 4, axios 1, Vitest 5, Playwright 1.65, TypeScript 5.9; Caddy 2.8.4,
-Mailpit 1.20. In the table but not yet in `pom.xml`: MapStruct (Phase 1 maps by hand: the response records are small) and
-jsoup (the sanitizer is a Phase 2 feature); each is added with its first use. Phase 1 reads and writes with Spring's
+Mailpit 1.20. In the table but not in `pom.xml`: jsoup (added with its first use, the Phase 2 sanitizer) and MapStruct,
+which stays out: results are mapped by hand into response records, which are small, and a processor added in parallel
+worktrees conflicts in `pom.xml` (Phase 2 decision 6). Phase 1 reads and writes with Spring's
 `JdbcTemplate` and Flyway; `spring-boot-starter-data-jpa` is in the `pom.xml` but no entity exists yet, so `ddl-auto:
 validate` validates nothing until Phase 2's aggregates. Thymeleaf renders the account email templates.
 
@@ -117,9 +118,9 @@ change at runtime.
 | Role | Has, besides what a Member has |
 |---|---|
 | MEMBER | Every registered account: profile, forum participation (within trust-level limits), own journal, own notifications |
-| AUTHOR | Write posts and series, submit for review, upload post images |
-| MODERATOR | Moderation queue, hide and restore replies, pin, lock, move threads, mute members, see reports |
-| ADMIN | Everything: review and publish posts, manage users and roles, ban, site settings, audit log, newsletter, redirects |
+| AUTHOR | Write posts and series, submit for review, upload post images, see the admin dashboard |
+| MODERATOR | Moderation queue, hide and restore replies, pin, lock, move threads, mute members, see reports, see the admin dashboard |
+| ADMIN | Everything: review and publish posts, manage users and roles, ban, site settings, forum categories, audit log, newsletter, redirects |
 
 Staff roles (AUTHOR, MODERATOR, ADMIN) must have two-factor authentication on (§7). Nobody, an Administrator included,
 can read another account's journal.
@@ -156,7 +157,7 @@ edgefromzero-platform/
 com.edgefromzero.forum
 ├── facade/                       # ForumActivity, ThreadDirectory … (interfaces + records); implemented in infrastructure
 ├── thread/
-│   ├── api/                      # ThreadController, request and response records, MapStruct mapper
+│   ├── api/                      # ThreadController, request and response records (mapped by hand)
 │   ├── application/              # ThreadService (@Transactional, @PreAuthorize, data-level checks)
 │   ├── domain/                   # Thread aggregate, ThreadStatus, rules; no Spring Web, no JPA implementation
 │   └── infrastructure/           # ThreadRepository (Spring Data), facade implementations, event subscribers

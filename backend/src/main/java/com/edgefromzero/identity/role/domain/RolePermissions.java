@@ -10,14 +10,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** The one tested map from role to permissions, and the permissions of a token (IDN-10, plan decisions 16 and 17). */
+/**
+ * The one tested map from role to permissions, and the permissions of a token (IDN-10, plan decisions 16 and 17; Phase 2
+ * decision 13).
+ */
 public final class RolePermissions {
 
     private static final Map<Role, Set<Permission>> MAP = new EnumMap<>(Role.class);
 
     static {
-        var moderator = EnumSet.of(USER_MUTE, SANCTION_VIEW, MODERATION_QUEUE, FORUM_MODERATE, REPORT_READ);
-        var author = EnumSet.of(POST_WRITE, POST_SUBMIT, POST_IMAGE_UPLOAD);
+        var moderator =
+                EnumSet.of(USER_MUTE, SANCTION_VIEW, MODERATION_QUEUE, FORUM_MODERATE, REPORT_READ, DASHBOARD_VIEW);
+        var author = EnumSet.of(POST_WRITE, POST_SUBMIT, POST_IMAGE_UPLOAD, DASHBOARD_VIEW);
         var admin = EnumSet.allOf(Permission.class);
         admin.remove(FORUM_PARTICIPATE);
         admin.remove(JOURNAL_USE);

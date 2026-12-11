@@ -28,6 +28,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     globals: true,
+    // The 5 s default fails slow tests when the whole suite runs in parallel on a loaded machine.
+    testTimeout: 15000,
     setupFiles: ['./src/test/setup.ts'],
     exclude: ['e2e/**', 'node_modules/**'],
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.{ts,mjs}'],

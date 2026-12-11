@@ -285,7 +285,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["login_1"];
+        post: operations["loginWithTotp"];
         delete?: never;
         options?: never;
         head?: never;
@@ -379,7 +379,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get"];
+        get: operations["getMyProfile"];
         put?: never;
         post?: never;
         delete?: never;
@@ -395,7 +395,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        get: operations["getPublicProfile"];
         put?: never;
         post?: never;
         delete?: never;
@@ -612,61 +612,61 @@ export interface components {
             claims?: {
                 [key: string]: unknown;
             };
+            subject?: string;
             id?: string;
+            /** Format: url */
+            issuer?: string;
             audience?: string[];
             /** Format: date-time */
             notBefore?: string;
-            /** Format: url */
-            issuer?: string;
-            subject?: string;
         };
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
         };
         AvatarResponse: {
-            avatarUrl?: string;
+            avatarUrl: string;
         };
         RolesRequest: {
             roles: string[];
         };
         RolesResponse: {
             /** Format: uuid */
-            userId?: string;
-            roles?: string[];
+            userId: string;
+            roles: string[];
         };
         DownloadExportRequest: {
             token: string;
         };
         SetupRequest: {
-            password?: string;
+            password?: string | null;
         };
         SetupResponse: {
-            secret?: string;
-            otpauthUrl?: string;
+            secret: string;
+            otpauthUrl: string;
         };
         CodeRequest: {
             code: string;
         };
         RecoveryCodesResponse: {
-            recoveryCodes?: string[];
+            recoveryCodes: string[];
         };
         ExportRequestedResponse: {
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** @enum {string} */
-            status?: "REQUESTED" | "READY" | "EXPIRED" | "FAILED";
+            status: "REQUESTED" | "READY" | "EXPIRED" | "FAILED";
         };
         EmailChangeRequest: {
             newEmail: string;
             currentPassword: string;
         };
         DeletionRequest: {
-            password?: string;
+            password?: string | null;
         };
         DeletionScheduledResponse: {
             /** Format: date-time */
-            deletionDueAt?: string;
+            deletionDueAt: string;
         };
         VerifyEmailRequest: {
             token: string;
@@ -679,13 +679,13 @@ export interface components {
             password: string;
             displayName: string;
             handle: string;
-            website?: string;
-            captchaToken?: string;
+            website?: string | null;
+            captchaToken?: string | null;
         };
         RefreshResponse: {
-            accessToken?: string;
+            accessToken: string;
             /** Format: int64 */
-            expiresIn?: number;
+            expiresIn: number;
         };
         ResetPasswordRequest: {
             token: string;
@@ -702,7 +702,7 @@ export interface components {
             accessToken?: string;
             /** Format: int64 */
             expiresIn?: number;
-            mfaRequired?: boolean;
+            mfaRequired: boolean;
             mfaTicket?: string;
         };
         LoginTotpRequest: {
@@ -719,200 +719,223 @@ export interface components {
         SanctionRequest: {
             reason: string;
             /** Format: date-time */
-            until?: string;
+            until?: string | null;
         };
         SanctionView: {
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** @enum {string} */
-            kind?: "BAN" | "MUTE";
-            reason?: string;
+            kind: "BAN" | "MUTE";
+            reason: string;
             /** Format: date-time */
-            until?: string;
-            issuedBy?: string;
+            until?: string | null;
+            issuedBy: string;
             /** Format: date-time */
-            issuedAt?: string;
+            issuedAt: string;
         };
         UpdateProfileRequest: {
-            displayName?: string;
-            handle?: string;
-            bio?: string;
-            websiteUrl?: string;
-            timeZone?: string;
+            displayName?: string | null;
+            handle?: string | null;
+            bio?: string | null;
+            websiteUrl?: string | null;
+            timeZone?: string | null;
         };
         ProfileView: {
             /** Format: uuid */
-            id?: string;
-            email?: string;
-            emailVerified?: boolean;
-            handle?: string;
-            displayName?: string;
-            bio?: string;
-            websiteUrl?: string;
-            timeZone?: string;
-            avatarUrl?: string;
-            roles?: string[];
+            id: string;
+            email: string;
+            emailVerified: boolean;
+            handle: string;
+            displayName: string;
+            bio?: string | null;
+            websiteUrl?: string | null;
+            timeZone: string;
+            avatarUrl?: string | null;
+            roles: string[];
             /** Format: int32 */
-            trustLevel?: number;
-            status?: string;
+            trustLevel: number;
+            status: string;
             /** Format: date-time */
-            handleChangeableAt?: string;
+            handleChangeableAt?: string | null;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
         };
         PublicProfile: {
-            handle?: string;
-            displayName?: string;
-            avatarUrl?: string;
-            bio?: string;
-            websiteUrl?: string;
+            handle: string;
+            displayName: string;
+            avatarUrl?: string | null;
+            bio?: string | null;
+            websiteUrl?: string | null;
             /** Format: date-time */
-            joinedAt?: string;
+            joinedAt: string;
             /** Format: int32 */
-            trustLevel?: number;
-            roles?: string[];
+            trustLevel: number;
+            roles: string[];
             sanctions?: components["schemas"]["SanctionView"][];
         };
         ProviderResponse: {
-            id?: string;
-            name?: string;
+            id: string;
+            name: string;
         };
         TotpStatusResponse: {
-            enabled?: boolean;
+            enabled: boolean;
             /** Format: date-time */
-            confirmedAt?: string;
+            confirmedAt?: string | null;
             /** Format: int32 */
-            recoveryCodesLeft?: number;
+            recoveryCodesLeft: number;
         };
         MySession: {
             /** Format: uuid */
-            id?: string;
-            device?: string;
-            ip?: string;
+            id: string;
+            device: string;
+            ip?: string | null;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: date-time */
-            lastUsedAt?: string;
-            current?: boolean;
+            lastUsedAt: string;
+            current: boolean;
         };
         LinkedLoginResponse: {
-            provider?: string;
+            provider: string;
             /** Format: date-time */
-            linkedAt?: string;
+            linkedAt: string;
         };
         ExportResponse: {
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** @enum {string} */
-            status?: "REQUESTED" | "READY" | "EXPIRED" | "FAILED";
+            status: "REQUESTED" | "READY" | "EXPIRED" | "FAILED";
             /** Format: date-time */
-            requestedAt?: string;
+            requestedAt: string;
             /** Format: date-time */
-            readyAt?: string;
+            readyAt?: string | null;
             /** Format: date-time */
-            expiresAt?: string;
+            expiresAt?: string | null;
         };
         UserListItem: {
             /** Format: uuid */
-            id?: string;
-            email?: string;
-            handle?: string;
-            displayName?: string;
-            roles?: string[];
-            status?: string;
-            banned?: boolean;
-            muted?: boolean;
+            id: string;
+            email?: string | null;
+            handle?: string | null;
+            displayName: string;
+            roles: string[];
+            status: string;
+            banned: boolean;
+            muted: boolean;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: date-time */
-            lastLoginAt?: string;
+            lastLoginAt?: string | null;
         };
         UserPage: {
-            items?: components["schemas"]["UserListItem"][];
+            items: components["schemas"]["UserListItem"][];
             /** Format: int32 */
-            page?: number;
+            page: number;
             /** Format: int32 */
-            size?: number;
+            size: number;
             /** Format: int64 */
-            total?: number;
+            total: number;
         };
         OauthLinkInfo: {
-            provider?: string;
+            provider: string;
             /** Format: date-time */
-            linkedAt?: string;
+            linkedAt: string;
         };
         SanctionEntry: {
             /** Format: uuid */
-            id?: string;
-            kind?: string;
-            reason?: string;
+            id: string;
+            kind: string;
+            reason: string;
             /** Format: date-time */
-            until?: string;
-            issuedBy?: string;
+            until?: string | null;
+            issuedBy: string;
             /** Format: date-time */
-            issuedAt?: string;
+            issuedAt: string;
             /** Format: date-time */
-            liftedAt?: string;
-            liftedBy?: string;
-            active?: boolean;
+            liftedAt?: string | null;
+            liftedBy?: string | null;
+            active: boolean;
         };
         SessionInfo: {
             /** Format: uuid */
-            id?: string;
-            device?: string;
-            ip?: string;
+            id: string;
+            device: string;
+            ip?: string | null;
             /** Format: date-time */
-            lastUsedAt?: string;
+            lastUsedAt: string;
         };
         UserDetail: {
             /** Format: uuid */
-            id?: string;
-            email?: string;
-            handle?: string;
-            displayName?: string;
-            roles?: string[];
-            status?: string;
-            banned?: boolean;
-            muted?: boolean;
+            id: string;
+            email?: string | null;
+            handle?: string | null;
+            displayName: string;
+            roles: string[];
+            status: string;
+            banned: boolean;
+            muted: boolean;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             /** Format: date-time */
-            lastLoginAt?: string;
+            lastLoginAt?: string | null;
             /** Format: date-time */
-            emailVerifiedAt?: string;
-            sessions?: components["schemas"]["SessionInfo"][];
-            oauthLinks?: components["schemas"]["OauthLinkInfo"][];
-            totpEnabled?: boolean;
-            sanctions?: components["schemas"]["SanctionEntry"][];
+            emailVerifiedAt?: string | null;
+            sessions: components["schemas"]["SessionInfo"][];
+            oauthLinks: components["schemas"]["OauthLinkInfo"][];
+            totpEnabled: boolean;
+            sanctions: components["schemas"]["SanctionEntry"][];
         };
         AuditLogItem: {
             /** Format: uuid */
-            id?: string;
+            id: string;
             /** Format: date-time */
-            occurredAt?: string;
+            occurredAt: string;
             /** Format: uuid */
-            actorId?: string;
-            actorLabel?: string;
-            action?: string;
-            targetType?: string;
-            targetId?: string;
-            ip?: string;
+            actorId?: string | null;
+            actorLabel: string;
+            action: string;
+            targetType: string;
+            targetId: string;
+            ip?: string | null;
             before?: {
                 [key: string]: unknown;
-            };
+            } | null;
             after?: {
                 [key: string]: unknown;
-            };
-            module?: string;
+            } | null;
+            module: string;
         };
         AuditLogResponse: {
-            items?: components["schemas"]["AuditLogItem"][];
+            items: components["schemas"]["AuditLogItem"][];
             /** Format: int32 */
-            page?: number;
+            page: number;
             /** Format: int32 */
-            size?: number;
+            size: number;
             /** Format: int64 */
-            total?: number;
+            total: number;
+        };
+        /**
+         * @description Every value of the `code` property of a problem document.
+         * @enum {string}
+         */
+        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NOT_FOUND" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REFRESH_TOKEN_INVALID" | "SANCTION_TARGET_PROTECTED" | "STORAGE_KEY_INVALID" | "TEMPLATE_INVALID" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
+        FieldProblem: {
+            field: string;
+            message: string;
+        };
+        /** @description RFC 7807 problem document of every error answer. */
+        ProblemDetail: {
+            /** Format: uri */
+            type?: string;
+            title: string;
+            /** Format: int32 */
+            status: number;
+            detail?: string;
+            /** Format: uri */
+            instance?: string;
+            code: components["schemas"]["ErrorCodeValue"];
+            /** @description The rejected fields, only with VALIDATION_FAILED. */
+            errors?: components["schemas"]["FieldProblem"][];
         };
     };
     responses: never;
@@ -1365,7 +1388,7 @@ export interface operations {
             };
         };
     };
-    login_1: {
+    loginWithTotp: {
         parameters: {
             query?: never;
             header?: never;
@@ -1555,7 +1578,7 @@ export interface operations {
             };
         };
     };
-    get: {
+    getMyProfile: {
         parameters: {
             query: {
                 jwt: components["schemas"]["Jwt"];
@@ -1603,7 +1626,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    getPublicProfile: {
         parameters: {
             query?: never;
             header?: never;

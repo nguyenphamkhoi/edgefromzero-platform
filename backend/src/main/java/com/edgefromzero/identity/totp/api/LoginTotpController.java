@@ -27,7 +27,7 @@ class LoginTotpController {
     }
 
     @PostMapping("/totp")
-    LoginResponse login(
+    LoginResponse loginWithTotp(
             @Valid @RequestBody LoginTotpRequest request, HttpServletRequest http, HttpServletResponse response) {
         response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
         var session = loginTotp.login(

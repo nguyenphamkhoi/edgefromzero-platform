@@ -83,6 +83,19 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # The deploy files: both compose files parse, and .env.example lists exactly the production variables (retro R9).
+  deploy-files:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Local compose file is valid
+        run: docker compose -f deploy/compose.yml --profile app config -q
+      - name: Production compose file is valid
+        run: docker compose -f deploy/prod/compose.prod.yml --env-file deploy/prod/.env.example config -q
+      - name: .env.example matches the compose files
+        run: sh deploy/prod/test/check-env-example.sh
+
   smoke:
     needs: [backend, frontend]
     runs-on: ubuntu-24.04

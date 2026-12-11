@@ -10,4 +10,4 @@ export type ForgotPasswordRequest = components['schemas']['ForgotPasswordRequest
 export type ResetPasswordRequest = components['schemas']['ResetPasswordRequest'];
 export type AcceptInvitationRequest = components['schemas']['AcceptInvitationRequest'];
 export type ConfirmEmailChangeRequest = components['schemas']['ConfirmEmailChangeRequest'];
-export type OAuthProvider = Required<components['schemas']['ProviderResponse']>;
+export type OAuthProvider = components['schemas']['ProviderResponse'];

@@ -9,8 +9,20 @@ function lazyGroup(node: ReactNode) {
   return <Suspense fallback={<PageSpinner />}>{node}</Suspense>;
 }
 
-/** Staff permissions that open the admin area; each page and menu item checks its own permission again. */
-export const ADMIN_ENTRY_PERMS = ['USER_MANAGE', 'POST_PUBLISH', 'FORUM_MODERATE', 'SITE_SETTINGS', 'AUDIT_READ'];
+/**
+ * Staff permissions that open the admin area (an Author enters with `POST_WRITE`); each page and menu item checks its own
+ * permission again.
+ */
+export const ADMIN_ENTRY_PERMS = [
+  'USER_MANAGE',
+  'POST_WRITE',
+  'POST_PUBLISH',
+  'MODERATION_QUEUE',
+  'FORUM_MODERATE',
+  'SITE_SETTINGS',
+  'AUDIT_READ',
+  'DASHBOARD_VIEW',
+];
 
 export const routes: RouteObject[] = [
   {

@@ -13,6 +13,28 @@ How to run the platform on a developer machine: PostgreSQL and Mailpit in Docker
 Without Docker the unit tests run and the integration tests (`*IT`) are skipped, unless `-Dit.requireDocker=true` makes
 a missing Docker an error (CI and the phase close use it).
 
+## Machines
+
+The facts about each machine the project is built on live here, not in a phase plan, so every phase and every machine
+reads the same list.
+
+| Machine | System and tools | What runs there |
+|---|---|---|
+| Work machine | Windows 11, Docker Desktop (WSL2, at least 8 GB for parallel Testcontainers builds), Java 21, Node 22, `gh`, Git Bash | Every check: unit and integration tests, the frontend checks, Playwright, the Docker image build. A phase closes and merges only here |
+| Home Mac | macOS, Java 21, Node 22; no Docker (the owner's choice) | Unit tests and the frontend checks; integration tests are written but skipped. Features are committed as `Done (unverified: <check>)` and pushed on the phase branch; the work machine re-verifies them |
+| CI (GitHub Actions) | `ubuntu-24.04`, Temurin 21, Node 22, Docker | `ci.yml` on every push: backend `clean verify -Pcoverage -Dit.requireDocker=true`, Spotless, frontend checks, the compose files and `.env.example` check, the Playwright smoke test |
+
+Notes for the work machine:
+
+- Git Bash rewrites container paths: put `MSYS_NO_PATHCONV=1` before `docker run`/`exec` commands that pass them.
+- The Docker VM's clock runs 1-2 seconds away from the host's: integration tests take times from the application clock,
+  never PostgreSQL's `now()`, and bounds on a duration leave a second of room.
+- Tests that read POSIX file modes skip on its file system.
+- In `frontend/` run `corepack pnpm <script>`; on a loaded machine pass `-- --maxWorkers=3` to `test`.
+
+On every machine, start a session with `git fetch origin` and `git pull --ff-only` on the branch in use, and push before
+stopping, so the other machine continues from the latest state.
+
 ## Start, stop, reset
 
 ```bash
@@ -217,6 +239,4 @@ memory and vanish when the container restarts.
 - **`FATAL: sorry, too many clients already` in a full `clean verify`**: every cached Spring context of the integration
   tests holds its own pools; `PostgresTestBase` starts its container with `max_connections=500`. A different test database
   needs the same setting.
-- **Windows (Git Bash)**: put `MSYS_NO_PATHCONV=1` before `docker run`/`exec` commands that pass container paths, and
-  expect the Docker VM's clock to run 1-2 seconds away from the host's: integration tests take times from the application
-  clock, never PostgreSQL's `now()`.
+- **Windows (Git Bash)**: see [Machines](#machines) (`MSYS_NO_PATHCONV=1`, the Docker VM's clock).

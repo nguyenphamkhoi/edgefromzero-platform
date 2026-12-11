@@ -1,5 +1,12 @@
-/** The one place that maps API error codes to English messages. Features add their codes here. */
-const messages: Record<string, string> = {
+import type { components } from '../types/api';
+
+export type ErrorCodeValue = components['schemas']['ErrorCodeValue'];
+
+/**
+ * The one place that maps API error codes to English messages. Typed by the generated `ErrorCodeValue`, so a code the
+ * server adds fails `typecheck` until it has a message here.
+ */
+const messages: Record<ErrorCodeValue, string> = {
   VALIDATION_FAILED: 'Please check the highlighted fields.',
   UNAUTHENTICATED: 'Please log in to continue.',
   REFRESH_TOKEN_INVALID: 'Your session has expired. Please log in again.',
@@ -30,12 +37,10 @@ const messages: Record<string, string> = {
   TOTP_NOT_ENABLED: 'Two-factor authentication is not on.',
   TOTP_REQUIRED_FOR_STAFF: 'Two-factor authentication is required for staff accounts and cannot be turned off.',
   TOKEN_INVALID: 'This link is invalid or expired.',
-  TOO_MANY_REQUESTS: 'Too many attempts. Please wait a moment and try again.',
   CURRENT_PASSWORD_INVALID: 'The current password is not correct.',
   PASSWORD_NOT_SET: 'Your account has no password yet. Use "Forgot password" to set one.',
   EMAIL_UNCHANGED: 'That is already your email address.',
   EMAIL_TAKEN: 'That email address is already in use.',
-  OAUTH_FAILED: 'We could not sign you in with that provider. Try again or use another way to log in.',
   PASSWORD_REQUIRED: 'Set a password first, so you can still log in after unlinking.',
   ALREADY_BANNED: 'This account is already banned.',
   ALREADY_MUTED: 'This account is already muted.',
@@ -44,7 +49,18 @@ const messages: Record<string, string> = {
   SANCTION_TARGET_PROTECTED: 'You cannot ban or mute this account.',
   EXPORT_TOO_SOON: 'You can request one data export every 24 hours. Please try again later.',
   RECENT_LOGIN_REQUIRED: 'Log out, log in again with Google or GitHub, then try again within 10 minutes.',
+  TEMPLATE_INVALID: 'That template is not valid. Check its placeholders and try again.',
 };
+
+/** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */
+const otherMessages: Record<string, string> = {
+  OAUTH_FAILED: 'We could not sign you in with that provider. Try again or use another way to log in.',
+  TOO_MANY_REQUESTS: 'Too many attempts. Please wait a moment and try again.',
+};
+
+function isErrorCode(code: string): code is ErrorCodeValue {
+  return Object.hasOwn(messages, code);
+}
 
 export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';
 
@@ -56,5 +72,7 @@ export function errorMessage(code: string | undefined, retryAfterSeconds?: numbe
       retryAfterSeconds < 60 ? `${retryAfterSeconds} seconds` : `${minutes} minute${minutes === 1 ? '' : 's'}`;
     return `Too many attempts. Please wait ${wait} and try again.`;
   }
-  return (code && messages[code]) || GENERIC_ERROR_MESSAGE;
+  if (!code) return GENERIC_ERROR_MESSAGE;
+  if (isErrorCode(code)) return messages[code];
+  return (Object.hasOwn(otherMessages, code) ? otherMessages[code] : undefined) ?? GENERIC_ERROR_MESSAGE;
 }
