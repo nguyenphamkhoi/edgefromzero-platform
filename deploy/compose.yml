@@ -74,6 +74,7 @@ services:
       APP_PUBLIC_URL: https://localhost:8443
       SITE_BETA: "true"
       OG_INDEX_HTML_PATH: /app/web/index.html # the build in the image (OPS-12)
+      CHART_READER: tesseract # the image installs it (JRN-07, ADR 0019)
       FILE_STORAGE_ROOT: /data/uploads
       JWT_SIGNING_KEYS_DIR: /keys
       JWT_ACTIVE_KID: local-1

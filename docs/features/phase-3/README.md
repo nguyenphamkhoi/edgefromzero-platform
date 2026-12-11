@@ -36,7 +36,7 @@ Every feature runs on `feat/phase-3/build` (built in a worktree branch `feat/<ID
 | 5 | JRN-05 Reason for the trade | [JRN-05](JRN-05-reason-for-the-trade.md) | JRN-02, JRN-04 | `feat/phase-3/build` | Done |
 | 6 | JRN-06 Screenshots | [JRN-06](JRN-06-screenshots.md) | JRN-02 | `feat/phase-3/build` | Done |
 | 7 | JRN-09 Mistake taxonomy | [JRN-09](JRN-09-mistake-taxonomy.md) | JRN-02 | `feat/phase-3/build` | Done |
-| 8 | JRN-07 Chart image reading | [JRN-07](JRN-07-chart-image-reading.md) | JRN-06, JRN-05 | `feat/phase-3/build` | Planned |
+| 8 | JRN-07 Chart image reading | [JRN-07](JRN-07-chart-image-reading.md) | JRN-06, JRN-05 | `feat/phase-3/build` | Done |
 | 9 | JRN-08 Review after the trade | [JRN-08](JRN-08-review-after-the-trade.md) | JRN-06, JRN-09 | `feat/phase-3/build` | Planned |
 | 10 | JRN-12 Pre-trade checklist | [JRN-12](JRN-12-pre-trade-checklist.md) | JRN-04, JRN-05, JRN-09 | `feat/phase-3/build` | Planned |
 | 11 | JRN-13 Rule alerts | [JRN-13](JRN-13-rule-alerts.md) | JRN-02, JRN-05 | `feat/phase-3/build` | Planned |
@@ -334,6 +334,9 @@ line here. The §9 report lists the retrospective's proposals.
   plan section (`NewTradePage`); JRN-13 reads `rule_settings` through `JournalSettingsStore`.
 - JRN-08: move `TradeMistakesField` into the review form and drop the "Mistakes" tab (`TradeMistakesPanel`) from
   `TradePage`; JRN-09 added `MISTAKE_LIMIT_REACHED` (200 per member), outside its spec's table.
+- JRN-07: run `TesseractChartImageReaderIT` and re-record the OCR fixtures of `ChartTextParserTest` from real MT5 and
+  TradingView screenshots on a machine with `tesseract` (the app image, or W3); reading from an image on the new-trade
+  form needs an image before the trade exists (not in JRN-06), left out.
 
 ### Log
 
@@ -359,3 +362,7 @@ line here. The §9 report lists the retrospective's proposals.
   `TradeMistakesField` on a "Mistakes" tab of the trade page; journal and frontend checks green.
 - JRN-03 follow-ups closed: the undo of an import runs every `TradeDeletionHook` (image bytes and files of the created
   trades), and `TradesWithNotes` beans for plans and images count them in the undo confirmation; journal checks green.
+- JRN-07 built (A journal, D deploy, C frontend): `ChartImageReader` port with `TesseractChartImageReader` (one process,
+  20 s, `429 CHART_READER_BUSY`) and `NoChartImageReader`, `ChartTextParser` for MT5 and TradingView texts,
+  `CHART_READER` in the compose files and `.env.example`, "Read from image" with confirm marks in the edit form and the
+  open dialog; journal, common and frontend checks green (`TesseractChartImageReaderIT` skipped without `tesseract`).

@@ -1124,6 +1124,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/journal/images/{id}/reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["readTradeImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/journal/accounts": {
         parameters: {
             query?: never;
@@ -2188,6 +2204,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getTradeImageContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/chart-reader": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getChartReaderStatus"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3453,6 +3485,24 @@ export interface components {
             /** Format: int32 */
             deletedTrades: number;
         };
+        ChartReadValue: {
+            value: string;
+            /** Format: double */
+            confidence: number;
+            sourceText: string;
+        };
+        ChartReadingFields: {
+            symbol?: components["schemas"]["ChartReadValue"];
+            timeframe?: components["schemas"]["ChartReadValue"];
+            direction?: components["schemas"]["ChartReadValue"];
+            entry?: components["schemas"]["ChartReadValue"];
+            stopLoss?: components["schemas"]["ChartReadValue"];
+            takeProfit?: components["schemas"]["ChartReadValue"];
+            time?: components["schemas"]["ChartReadValue"];
+        };
+        ChartReadingView: {
+            fields: components["schemas"]["ChartReadingFields"];
+        };
         CreateTradingAccountRequest: {
             name: string;
             broker?: string | null;
@@ -4246,6 +4296,9 @@ export interface components {
             outcome: "CREATE" | "UPDATE" | "REFUSED";
             reason?: string | null;
         };
+        ChartReaderStatusView: {
+            available: boolean;
+        };
         TradingAccountPage: {
             items: components["schemas"]["TradingAccountView"][];
             /** Format: int32 */
@@ -4570,7 +4623,7 @@ export interface components {
          * @description Every value of the `code` property of a problem document.
          * @enum {string}
          */
-        ErrorCodeValue: "ACCOUNT_ARCHIVED" | "ACCOUNT_IN_USE" | "ACCOUNT_NAME_TAKEN" | "ALREADY_BANNED" | "ALREADY_HIDDEN" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_NOT_AVAILABLE" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_NOT_FOUND" | "IMAGE_TOO_LARGE" | "IMPORT_ACCOUNT_MISMATCH" | "IMPORT_ALREADY_UNDONE" | "IMPORT_FILE_TOO_LARGE" | "IMPORT_FORMAT_UNKNOWN" | "IMPORT_LAYOUT_UNKNOWN" | "IMPORT_NOT_FOUND" | "INSTRUMENT_IN_USE" | "INSTRUMENT_NOT_FOUND" | "INSTRUMENT_SYMBOL_TAKEN" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "ISSUE_NOT_EDITABLE" | "ISSUE_NOT_SENDABLE" | "ISSUE_SEND_IN_PROGRESS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "MISTAKE_LIMIT_REACHED" | "MISTAKE_MERGED" | "MISTAKE_MERGE_INVALID" | "MISTAKE_NAME_TAKEN" | "MISTAKE_NOT_FOUND" | "MISTAKE_RETIRED" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_A_QA_CATEGORY" | "NOT_FOUND" | "NOT_HIDDEN" | "NO_RECIPIENTS" | "OWN_POST_REACTION" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_IMAGE_ALT_MISSING" | "POST_IN_OTHER_SERIES" | "POST_NOT_EDITABLE" | "POST_NOT_PUBLISHED" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "PREVIEW_NOT_FOUND" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REDIRECT_EXISTS" | "REDIRECT_FROM_IN_USE" | "REDIRECT_LOOP" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "SAME_CATEGORY" | "SANCTION_TARGET_PROTECTED" | "SERIES_NOT_EMPTY" | "SERIES_SLUG_TAKEN" | "SETTING_INVALID" | "SETUP_IN_USE" | "SETUP_NAME_TAKEN" | "SETUP_NOT_FOUND" | "SETUP_RETIRED" | "SLUG_NOT_FROZEN" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "SYSTEM_CATEGORY_PROTECTED" | "TAG_NOT_FOUND" | "TAG_SLUG_TAKEN" | "TEMPLATE_INVALID" | "TEMPLATE_VERSION_CONFLICT" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "TRADE_EXITS_INVALID" | "TRADE_IMAGE_LIMIT" | "TRADE_NOT_FOUND" | "TRADE_PLAN_REQUIRED" | "TRADE_TRANSITION_INVALID" | "TRADINGVIEW_LINK_INVALID" | "TRADING_ACCOUNT_NOT_FOUND" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
+        ErrorCodeValue: "ACCOUNT_ARCHIVED" | "ACCOUNT_IN_USE" | "ACCOUNT_NAME_TAKEN" | "ALREADY_BANNED" | "ALREADY_HIDDEN" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CHART_READER_BUSY" | "CHART_READER_UNAVAILABLE" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_NOT_AVAILABLE" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_NOT_FOUND" | "IMAGE_NOT_READABLE" | "IMAGE_TOO_LARGE" | "IMPORT_ACCOUNT_MISMATCH" | "IMPORT_ALREADY_UNDONE" | "IMPORT_FILE_TOO_LARGE" | "IMPORT_FORMAT_UNKNOWN" | "IMPORT_LAYOUT_UNKNOWN" | "IMPORT_NOT_FOUND" | "INSTRUMENT_IN_USE" | "INSTRUMENT_NOT_FOUND" | "INSTRUMENT_SYMBOL_TAKEN" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "ISSUE_NOT_EDITABLE" | "ISSUE_NOT_SENDABLE" | "ISSUE_SEND_IN_PROGRESS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "MISTAKE_LIMIT_REACHED" | "MISTAKE_MERGED" | "MISTAKE_MERGE_INVALID" | "MISTAKE_NAME_TAKEN" | "MISTAKE_NOT_FOUND" | "MISTAKE_RETIRED" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_A_QA_CATEGORY" | "NOT_FOUND" | "NOT_HIDDEN" | "NO_RECIPIENTS" | "OWN_POST_REACTION" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_IMAGE_ALT_MISSING" | "POST_IN_OTHER_SERIES" | "POST_NOT_EDITABLE" | "POST_NOT_PUBLISHED" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "PREVIEW_NOT_FOUND" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REDIRECT_EXISTS" | "REDIRECT_FROM_IN_USE" | "REDIRECT_LOOP" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "SAME_CATEGORY" | "SANCTION_TARGET_PROTECTED" | "SERIES_NOT_EMPTY" | "SERIES_SLUG_TAKEN" | "SETTING_INVALID" | "SETUP_IN_USE" | "SETUP_NAME_TAKEN" | "SETUP_NOT_FOUND" | "SETUP_RETIRED" | "SLUG_NOT_FROZEN" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "SYSTEM_CATEGORY_PROTECTED" | "TAG_NOT_FOUND" | "TAG_SLUG_TAKEN" | "TEMPLATE_INVALID" | "TEMPLATE_VERSION_CONFLICT" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "TRADE_EXITS_INVALID" | "TRADE_IMAGE_LIMIT" | "TRADE_NOT_FOUND" | "TRADE_PLAN_REQUIRED" | "TRADE_TRANSITION_INVALID" | "TRADINGVIEW_LINK_INVALID" | "TRADING_ACCOUNT_NOT_FOUND" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
         FieldProblem: {
             field: string;
             message: string;
@@ -7214,6 +7267,28 @@ export interface operations {
             };
         };
     };
+    readTradeImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChartReadingView"];
+                };
+            };
+        };
+    };
     listMyTradingAccounts: {
         parameters: {
             query?: {
@@ -8954,6 +9029,26 @@ export interface operations {
                 content: {
                     "image/png": string;
                     "image/jpeg": string;
+                };
+            };
+        };
+    };
+    getChartReaderStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChartReaderStatusView"];
                 };
             };
         };

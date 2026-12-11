@@ -1,8 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useSyncExternalStore } from 'react';
 import { apiClient } from '../../../shared/api/client';
+import { ApiError } from '../../../shared/api/ApiError';
 import type {
   AddTradeImageLinkRequest,
+  ChartReaderStatus,
+  ChartReading,
   ImageStage,
   JournalStorage,
   TradeImage,
@@ -14,6 +17,7 @@ export const imagesKeys = {
   trade: (tradeId: string) => [...imagesKeys.all, 'trade', tradeId] as const,
   content: (id: string) => [...imagesKeys.all, 'content', id] as const,
   storage: () => [...imagesKeys.all, 'storage'] as const,
+  chartReader: () => [...imagesKeys.all, 'chart-reader'] as const,
 };
 
 /** `GET …/trades/{id}/images` (`listTradeImages`): by stage, then time added. Errors: `404 TRADE_NOT_FOUND`. */
@@ -137,6 +141,35 @@ export function useDeleteTradeImage(tradeId: string) {
     onSuccess: (_data, id) => {
       queryClient.removeQueries({ queryKey: imagesKeys.content(id) });
       return changed();
+    },
+  });
+}
+
+/** `GET /api/v1/journal/chart-reader` (`getChartReaderStatus`, JRN-07): whether "Read from image" can work here. */
+export function useChartReaderStatus() {
+  return useQuery({
+    queryKey: imagesKeys.chartReader(),
+    queryFn: async (): Promise<ChartReaderStatus> =>
+      (await apiClient.get<ChartReaderStatus>('/api/v1/journal/chart-reader')).data,
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+/**
+ * `POST /api/v1/journal/images/{id}/reading` (`readTradeImage`, JRN-07): the values read from a screenshot; nothing is
+ * stored. Errors: `404 IMAGE_NOT_FOUND`, `409 CHART_READER_UNAVAILABLE` (the status is read again),
+ * `409 IMAGE_NOT_READABLE`, `429 CHART_READER_BUSY`.
+ */
+export function useReadTradeImage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string): Promise<ChartReading> =>
+      (await apiClient.post<ChartReading>(`/api/v1/journal/images/${id}/reading`)).data,
+    onError: (error) => {
+      if (error instanceof ApiError && error.code === 'CHART_READER_UNAVAILABLE') {
+        return queryClient.invalidateQueries({ queryKey: imagesKeys.chartReader() });
+      }
+      return undefined;
     },
   });
 }

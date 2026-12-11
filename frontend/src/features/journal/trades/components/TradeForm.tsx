@@ -1,10 +1,15 @@
-import { Alert, Button, Col, Divider, Form, Input, Radio, Row, Segmented, Select, Space } from 'antd';
+import { Alert, Button, Col, Divider, Form, Input, Radio, Row, Segmented, Select, Space, Typography } from 'antd';
 import { useEffect, type ReactNode } from 'react';
 import { Controller, useForm, useWatch, type Control, type FieldErrors } from 'react-hook-form';
 import { ApiError } from '../../../../shared/api/ApiError';
 import { errorMessage } from '../../../../shared/api/errorMessages';
 import { zodResolver } from '../../../../shared/forms/zodResolver';
 import { useTradingAccounts } from '../../accounts/api';
+import { ReadMark } from '../../images/components/ReadMark';
+import { readingFills } from '../../images/reading';
+import { useRegisterReadingTarget } from '../../images/readingTarget';
+import type { ChartReadingFields } from '../../images/types';
+import { useReadMarks, type ReadMarks } from '../../images/useReadMarks';
 import { useInstruments } from '../../instruments/api';
 import { useActiveSetups } from '../api';
 import { tradeSchema, type TradeFormValues } from '../schemas';
@@ -26,6 +31,9 @@ type TextField =
   | 'commission'
   | 'swap'
   | 'tags';
+
+/** The fields a chart reading may fill (JRN-07). */
+type ReadableField = TextField | 'instrumentId' | 'direction' | 'timeframe';
 
 /** The API's field names (`planned.entry`) as the form's. */
 const SERVER_FIELDS: Record<string, keyof TradeFormValues> = {
@@ -53,22 +61,34 @@ interface FieldProps {
   label: string;
   control: Control<TradeFormValues>;
   errors: FieldErrors<TradeFormValues>;
+  reads: ReadMarks<ReadableField>;
   type?: 'datetime-local';
   placeholder?: string;
   extra?: string;
 }
 
-function TextInput({ name, label, control, errors, type, placeholder, extra }: FieldProps) {
+function TextInput({ name, label, control, errors, reads, type, placeholder, extra }: FieldProps) {
   const id = `trade-${name}`;
   const error = errors[name];
+  const read = reads.marks[name];
   return (
     <Controller
       name={name}
       control={control}
       render={({ field }) => (
-        <Form.Item label={label} htmlFor={id} validateStatus={error ? 'error' : ''} help={error?.message} extra={extra}>
+        <Form.Item
+          label={label}
+          htmlFor={id}
+          validateStatus={error ? 'error' : ''}
+          help={error?.message}
+          extra={<ReadMark read={read} label={label} onConfirm={() => reads.confirm(name)} extra={extra} />}
+        >
           <Input
             {...field}
+            onChange={(event) => {
+              field.onChange(event);
+              if (read) reads.confirm(name);
+            }}
             id={id}
             type={type}
             inputMode={type ? undefined : 'decimal'}
@@ -94,6 +114,11 @@ interface TradeFormProps {
   onCancel: () => void;
   /** A section shown above the tags for the chosen stage and Setup (JRN-05: the optional Plan of a new open Trade). */
   planSection?: (stage: Stage, setupId: string) => ReactNode;
+  /**
+   * JRN-07: the saved Trade whose screenshots may fill this form ("Read from image" on its panel) and the profile's time
+   * zone; only empty fields are filled, each marked until confirmed, and the form is not saved while a mark waits.
+   */
+  reading?: { tradeId: string; timeZone: string };
 }
 
 /**
@@ -111,12 +136,15 @@ export function TradeForm({
   onSubmit,
   onCancel,
   planSection,
+  reading,
 }: TradeFormProps) {
   const {
     control,
     handleSubmit,
     setError,
-    formState: { errors },
+    getValues,
+    setValue,
+    formState: { errors, dirtyFields },
   } = useForm<TradeFormValues>({ resolver: zodResolver(tradeSchema), defaultValues });
   const stage = useWatch({ control, name: 'stage' });
   const size = useWatch({ control, name: 'size' });
@@ -126,6 +154,36 @@ export function TradeForm({
   const accounts = useTradingAccounts('all', 0, 100);
   const instruments = useInstruments(0, 100);
   const setups = useActiveSetups();
+  const reads = useReadMarks<ReadableField>();
+
+  /** Fills the empty fields from a reading (a direction counts as empty only on a new Trade not yet touched). */
+  function applyReading(fields: ChartReadingFields): number {
+    if (!reading) return 0;
+    const values = getValues();
+    const planned = values.stage === 'PLANNED';
+    const fills = readingFills<ReadableField>(
+      fields,
+      {
+        symbol: 'instrumentId',
+        direction: 'direction',
+        timeframe: 'timeframe',
+        entry: planned ? 'plannedEntry' : 'entryPrice',
+        stopLoss: planned ? 'plannedSl' : 'initialSl',
+        takeProfit: planned ? 'plannedTp' : 'initialTp',
+        ...(planned ? {} : { time: 'openedAt' as const }),
+      },
+      (name) => (name === 'direction' ? mode === 'create' && !dirtyFields.direction : values[name] === ''),
+      { timeZone: reading.timeZone, instruments: instruments.data?.items ?? [] },
+    );
+    for (const fill of fills) setValue(fill.field, fill.value as never, { shouldDirty: true });
+    reads.add(fills);
+    return fills.length;
+  }
+  useRegisterReadingTarget(reading?.tradeId, applyReading);
+
+  function submit(values: TradeFormValues) {
+    if (reads.unconfirmed === 0) onSubmit(values);
+  }
 
   useEffect(() => {
     if (!(error instanceof ApiError)) return;
@@ -150,10 +208,13 @@ export function TradeForm({
       : []),
   ];
   const planned = stage === 'PLANNED';
-  const field = { control, errors };
+  const field = { control, errors, reads };
+  const mark = (name: ReadableField, label: string) => (
+    <ReadMark read={reads.marks[name]} label={label} onConfirm={() => reads.confirm(name)} />
+  );
 
   return (
-    <Form layout="vertical" noValidate onSubmitCapture={(e) => void handleSubmit(onSubmit)(e)}>
+    <Form layout="vertical" noValidate onSubmitCapture={(e) => void handleSubmit(submit)(e)}>
       {error !== null && error !== undefined && (
         <Alert
           type="error"
@@ -218,13 +279,17 @@ export function TradeForm({
                 htmlFor="trade-instrument"
                 validateStatus={errors.instrumentId ? 'error' : ''}
                 help={errors.instrumentId?.message}
+                extra={mark('instrumentId', 'Instrument')}
               >
                 <Select
                   id="trade-instrument"
                   showSearch
                   optionFilterProp="label"
                   value={select.value || undefined}
-                  onChange={(value: string) => select.onChange(value)}
+                  onChange={(value: string) => {
+                    select.onChange(value);
+                    reads.confirm('instrumentId');
+                  }}
                   onBlur={select.onBlur}
                   options={instrumentOptions}
                   loading={instruments.isPending}
@@ -240,11 +305,14 @@ export function TradeForm({
             name="direction"
             control={control}
             render={({ field: radio }) => (
-              <Form.Item label="Direction">
+              <Form.Item label="Direction" extra={mark('direction', 'Direction')}>
                 <Radio.Group
                   aria-label="Direction"
                   value={radio.value}
-                  onChange={(e) => radio.onChange(e.target.value as Direction)}
+                  onChange={(e) => {
+                    radio.onChange(e.target.value as Direction);
+                    reads.confirm('direction');
+                  }}
                   options={(Object.keys(DIRECTION_LABELS) as Direction[]).map((value) => ({
                     value,
                     label: DIRECTION_LABELS[value],
@@ -277,11 +345,14 @@ export function TradeForm({
             name="timeframe"
             control={control}
             render={({ field: select }) => (
-              <Form.Item label="Timeframe" htmlFor="trade-timeframe">
+              <Form.Item label="Timeframe" htmlFor="trade-timeframe" extra={mark('timeframe', 'Timeframe')}>
                 <Select
                   id="trade-timeframe"
                   value={select.value}
-                  onChange={(value: Timeframe | '') => select.onChange(value)}
+                  onChange={(value: Timeframe | '') => {
+                    select.onChange(value);
+                    reads.confirm('timeframe');
+                  }}
                   onBlur={select.onBlur}
                   options={[{ value: '', label: 'None' }, ...TIMEFRAMES.map((value) => ({ value, label: value }))]}
                 />
@@ -358,11 +429,14 @@ export function TradeForm({
         extra="Separated by commas, such as breakout, london."
         {...field}
       />
-      <Space>
-        <Button type="primary" htmlType="submit" loading={pending}>
+      <Space wrap>
+        <Button type="primary" htmlType="submit" loading={pending} disabled={reads.unconfirmed > 0}>
           {submitText}
         </Button>
         <Button onClick={onCancel}>Cancel</Button>
+        {reads.unconfirmed > 0 && (
+          <Typography.Text type="secondary">Confirm the values read from the image to save.</Typography.Text>
+        )}
       </Space>
     </Form>
   );

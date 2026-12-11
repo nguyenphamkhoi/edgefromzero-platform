@@ -7,6 +7,13 @@ export type AddTradeImageLinkRequest = components['schemas']['AddTradeImageLinkR
 export type UpdateTradeImageRequest = components['schemas']['UpdateTradeImageRequest'];
 /** The member's journal image usage and quota, in bytes (`getJournalStorage`). */
 export type JournalStorage = components['schemas']['JournalStorageView'];
+/** Whether the server reads chart images (`getChartReaderStatus`, JRN-07). */
+export type ChartReaderStatus = components['schemas']['ChartReaderStatusView'];
+/** A chart reading (`readTradeImage`, JRN-07): each field is absent when nothing was read; never stored. */
+export type ChartReading = components['schemas']['ChartReadingView'];
+export type ChartReadingFields = components['schemas']['ChartReadingFields'];
+/** One value read: as text, how sure (0–1) and the text it came from. */
+export type ChartReadValue = components['schemas']['ChartReadValue'];
 
 /** The stages in the order the panel shows them. */
 export const STAGES: readonly ImageStage[] = ['BEFORE_ENTRY', 'AT_ENTRY', 'AT_EXIT', 'REVIEW'];

@@ -4,10 +4,12 @@ import { ApiError } from '../../../../shared/api/ApiError';
 import { errorMessage } from '../../../../shared/api/errorMessages';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useDeleteTradeImage, useJournalStorage, useTradeImages } from '../api';
+import { useReadingTarget, type ApplyReading } from '../readingTarget';
 import { LIMITS } from '../schemas';
 import { formatMegabytes, STAGE_LABELS, STAGES, type ImageStage, type TradeImage } from '../types';
 import { AddFileDialog, AddLinkDialog, EditImageDialog } from './ImageDialogs';
 import { JournalImageView } from './JournalImageView';
+import { ReadFromImageButton } from './ReadFromImageButton';
 
 const ACCEPTED = ['image/png', 'image/jpeg'];
 
@@ -31,7 +33,15 @@ function UsageMeter() {
   );
 }
 
-function ImageCard({ image, onEdit, onDelete }: { image: TradeImage; onEdit: () => void; onDelete: () => void }) {
+interface ImageCardProps {
+  image: TradeImage;
+  onEdit: () => void;
+  onDelete: () => void;
+  /** JRN-07: set while a form of the Trade is open; a file then offers "Read from image". */
+  onRead: ApplyReading | null;
+}
+
+function ImageCard({ image, onEdit, onDelete, onRead }: ImageCardProps) {
   const label = image.caption ?? `${STAGE_LABELS[image.stage]} screenshot`;
   return (
     <Card
@@ -54,6 +64,11 @@ function ImageCard({ image, onEdit, onDelete }: { image: TradeImage; onEdit: () 
         <JournalImageView image={image} alt={label} />
       )}
       {image.caption && <Typography.Paragraph style={{ margin: '8px 0 0' }}>{image.caption}</Typography.Paragraph>}
+      {onRead && image.kind === 'FILE' && (
+        <div style={{ marginTop: 8 }}>
+          <ReadFromImageButton imageId={image.id} label={label} onRead={onRead} />
+        </div>
+      )}
     </Card>
   );
 }
@@ -72,11 +87,13 @@ function pastedImage(event: ClipboardEvent<HTMLElement>): File | null {
 /**
  * JRN-06: a Trade's screenshots grouped by stage. A file is picked, dropped or pasted (the panel listens for a paste and
  * asks for the stage, the last one preselected); a TradingView snapshot link is stored and shown as a link only. Private
- * files load as blobs through the API client. The usage meter shows the member's storage against the quota.
+ * files load as blobs through the API client. The usage meter shows the member's storage against the quota. JRN-07: while a
+ * form of the Trade is open, each file offers "Read from image", whose values fill that form's empty fields.
  */
 export function TradeImagesPanel({ tradeId }: { tradeId: string }) {
   const { data: images, isPending, error } = useTradeImages(tradeId);
   const remove = useDeleteTradeImage(tradeId);
+  const onRead = useReadingTarget(tradeId);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [lastStage, setLastStage] = useState<ImageStage>('AT_ENTRY');
   const [refused, setRefused] = useState<string | null>(null);
@@ -172,6 +189,7 @@ export function TradeImagesPanel({ tradeId }: { tradeId: string }) {
                     image={image}
                     onEdit={() => setDialog({ kind: 'edit', image })}
                     onDelete={() => setDialog({ kind: 'delete', image })}
+                    onRead={onRead}
                   />
                 ))}
               </Space>
