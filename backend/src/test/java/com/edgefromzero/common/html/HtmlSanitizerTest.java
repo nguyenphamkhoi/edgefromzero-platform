@@ -149,4 +149,76 @@ class HtmlSanitizerTest {
         assertThat(sanitizer.sanitize(forum, SanitizerPolicy.POST).html()).hasSize(50_001);
         assertThatThrownBy(() -> sanitizer.sanitize(post, SanitizerPolicy.POST)).isInstanceOf(BusinessException.class);
     }
+
+    // --- Quote blocks (FRM-04, FORUM only)
+
+    private String forum(String html) {
+        return sanitizer.sanitize(html, SanitizerPolicy.FORUM).html();
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "/forum/t/12/how-much-do-you-risk",
+                "/forum/t/12/how-much-do-you-risk#reply-3",
+                "/forum/t/1/thread"
+            })
+    void sanitize_forumQuoteWithHandleAndLink_isKept(String link) {
+        var quote = "<blockquote data-quote=\"ada_1\" data-quote-link=\"" + link + "\"><p>Risk 1 %</p></blockquote>";
+
+        assertThat(forum(quote)).isEqualTo(quote);
+        assertThat(forum(forum(quote))).isEqualTo(quote);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "data-quote=\"Ada\" data-quote-link=\"/forum/t/12/x\"",
+                "data-quote=\"ada\" data-quote-link=\"https://evil.example/forum/t/12/x\"",
+                "data-quote=\"ada\" data-quote-link=\"/forum/t/12/x#reply-0\"",
+                "data-quote=\"ada\" data-quote-link=\"/forum/t/0/x\"",
+                "data-quote=\"ada\" data-quote-link=\"javascript:alert(1)\"",
+                "data-quote=\"ada\"",
+                "data-quote-link=\"/forum/t/12/x\""
+            })
+    void sanitize_forumQuoteWithAnotherValue_isAPlainBlockquote(String attributes) {
+        assertThat(forum("<blockquote " + attributes + "><p>x</p></blockquote>"))
+                .isEqualTo("<blockquote><p>x</p></blockquote>");
+    }
+
+    @Test
+    void sanitize_forumQuoteLinkWithTooLongSlug_isAPlainBlockquote() {
+        var link = "/forum/t/12/" + "a".repeat(81);
+
+        assertThat(forum("<blockquote data-quote=\"ada\" data-quote-link=\"" + link + "\">x</blockquote>"))
+                .isEqualTo("<blockquote>x</blockquote>");
+    }
+
+    @Test
+    void sanitize_postPolicy_dropsQuoteAttributes() {
+        assertThat(post("<blockquote data-quote=\"ada\" data-quote-link=\"/forum/t/1/x\">x</blockquote>"))
+                .isEqualTo("<blockquote>x</blockquote>");
+    }
+
+    @Test
+    void sanitize_quoteInsideAQuote_isFlattened() {
+        var nested = "<blockquote data-quote=\"ada\" data-quote-link=\"/forum/t/1/x\"><blockquote data-quote=\"bob\""
+                + " data-quote-link=\"/forum/t/1/x#reply-1\"><p>inner</p></blockquote><p>outer</p></blockquote>";
+
+        assertThat(forum(nested))
+                .isEqualTo("<blockquote data-quote=\"ada\" data-quote-link=\"/forum/t/1/x\"><p>inner</p><p>outer</p>"
+                        + "</blockquote>");
+    }
+
+    @Test
+    void sanitize_quoteOverAThousandCharacters_isValidationFailed() {
+        var open = "<blockquote data-quote=\"ada\" data-quote-link=\"/forum/t/1/x\">";
+
+        assertThat(forum(open + "a".repeat(1_000) + "</blockquote>")).contains("a".repeat(1_000));
+        assertThatThrownBy(() -> forum(open + "a".repeat(1_001) + "</blockquote>"))
+                .isInstanceOfSatisfying(
+                        BusinessException.class,
+                        e -> assertThat(e.errorCode()).isEqualTo(CommonErrorCode.VALIDATION_FAILED));
+        assertThat(forum("<blockquote>" + "a".repeat(1_001) + "</blockquote>")).contains("a".repeat(1_001));
+    }
 }

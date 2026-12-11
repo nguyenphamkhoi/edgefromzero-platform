@@ -13,11 +13,20 @@ export type StartedThread = components['schemas']['StartedThread'];
 export type StartThreadRequest = components['schemas']['StartThreadRequest'];
 export type EditThreadRequest = components['schemas']['EditThreadRequest'];
 
+/** A reply (`listReplies`, `postReply`, `editReply`); a deleted one has no body, author or edited marker. */
+export type ReplyView = components['schemas']['ReplyView'];
+export type ReplyPage = components['schemas']['ReplyPage'];
+export type PostReplyRequest = components['schemas']['PostReplyRequest'];
+export type EditReplyRequest = components['schemas']['EditReplyRequest'];
+
 /** The list tabs (`listThreads`); `top` comes with FRM-06. */
 export type ThreadSort = NonNullable<NonNullable<operations['listThreads']['parameters']['query']>['sort']>;
 
 /** Threads per page of a Category (FRM-03 §6). */
 export const THREADS_PAGE_SIZE = 20;
+
+/** Replies per page of a thread (FRM-04 §6). */
+export const REPLIES_PAGE_SIZE = 20;
 
 /** How long the author may edit a thread after posting it (Phase 2 decision 36). */
 export const EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;

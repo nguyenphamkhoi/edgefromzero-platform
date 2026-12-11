@@ -1,5 +1,5 @@
 import type { AuthUser } from '../../shared/auth/authStore';
-import type { ForumCategory, ThreadListItem, ThreadView } from './types';
+import type { ForumCategory, ReplyPage, ReplyView, ThreadListItem, ThreadView } from './types';
 
 // Fixtures shared by the forum tests.
 
@@ -66,4 +66,24 @@ export function listItem(number: number, title: string): ThreadListItem {
 
 export function member(perms: string[], id = 'u1'): AuthUser {
   return { id, handle: 'ada', displayName: 'Ada', roles: ['MEMBER'], perms, mfa: false };
+}
+
+export const otherAuthor = { id: 'u2', handle: 'bob_2', displayName: 'Bob', avatarUrl: null, trustLevel: 0 };
+
+export function reply(number: number, overrides: Partial<ReplyView> = {}): ReplyView {
+  return {
+    number,
+    replyToNumber: null,
+    author,
+    bodyHtml: `<p>Reply ${number} text</p>`,
+    createdAt: '2026-12-11T10:00:00Z',
+    editedAt: null,
+    deleted: false,
+    version: 0,
+    ...overrides,
+  };
+}
+
+export function replyPage(items: ReplyView[], total = items.length, page = 0): ReplyPage {
+  return { items, page, size: 20, total };
 }

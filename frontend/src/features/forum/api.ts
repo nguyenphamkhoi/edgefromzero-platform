@@ -1,15 +1,19 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
 import type {
+  EditReplyRequest,
   EditThreadRequest,
   ForumCategory,
+  PostReplyRequest,
+  ReplyPage,
+  ReplyView,
   StartedThread,
   StartThreadRequest,
   ThreadPage,
   ThreadSort,
   ThreadView,
 } from './types';
-import { THREADS_PAGE_SIZE } from './types';
+import { REPLIES_PAGE_SIZE, THREADS_PAGE_SIZE } from './types';
 
 export interface ThreadListParams {
   category: string;
@@ -24,6 +28,8 @@ export const forumKeys = {
   threads: () => [...forumKeys.all, 'threads'] as const,
   threadList: (params: ThreadListParams) => [...forumKeys.threads(), 'list', params] as const,
   thread: (number: number) => [...forumKeys.threads(), 'detail', number] as const,
+  replies: (number: number) => [...forumKeys.thread(number), 'replies'] as const,
+  replyPage: (number: number, page: number) => [...forumKeys.replies(number), page] as const,
 };
 
 const PUBLIC_THREADS = '/api/v1/public/forum/threads';
@@ -102,5 +108,68 @@ export function useEditThread(number: number) {
         queryClient.invalidateQueries({ queryKey: [...forumKeys.threads(), 'list'] }),
       ]);
     },
+  });
+}
+
+/**
+ * `GET /api/v1/public/forum/threads/{number}/replies` (`listReplies`): one page (from 0) of 20 replies by number, hidden
+ * ones left out, deleted ones as placeholders. Errors: `404 THREAD_NOT_FOUND`.
+ */
+export function useReplies(number: number, page: number) {
+  return useQuery({
+    queryKey: forumKeys.replyPage(number, page),
+    queryFn: async (): Promise<ReplyPage> =>
+      (
+        await apiClient.get<ReplyPage>(`${PUBLIC_THREADS}/${number}/replies`, {
+          params: { page, size: REPLIES_PAGE_SIZE },
+        })
+      ).data,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** After a reply changes: the thread (its count and the replies) and the lists (activity and counts) are stale. */
+function invalidateReplies(queryClient: ReturnType<typeof useQueryClient>, number: number) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: forumKeys.thread(number) }),
+    queryClient.invalidateQueries({ queryKey: forumKeys.categories() }),
+    queryClient.invalidateQueries({ queryKey: [...forumKeys.threads(), 'list'] }),
+  ]);
+}
+
+/**
+ * `POST /api/v1/forum/threads/{number}/replies` (`postReply`). Errors: `400 VALIDATION_FAILED`, `403 MEMBER_MUTED`,
+ * `404 THREAD_NOT_FOUND`, `404 REPLY_NOT_FOUND` (the answered reply), `409 THREAD_LOCKED`.
+ */
+export function usePostReply(number: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (request: PostReplyRequest): Promise<ReplyView> =>
+      (await apiClient.post<ReplyView>(`${MEMBER_THREADS}/${number}/replies`, request)).data,
+    onSuccess: () => invalidateReplies(queryClient, number),
+  });
+}
+
+/**
+ * `PUT /api/v1/forum/threads/{number}/replies/{replyNumber}` (`editReply`) with the loaded `version`. Errors:
+ * `400 VALIDATION_FAILED`, `403 MEMBER_MUTED`, `404 REPLY_NOT_FOUND`, `409 EDIT_WINDOW_CLOSED`, `409 CONFLICT`.
+ */
+export function useEditReply(number: number, replyNumber: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (request: EditReplyRequest): Promise<ReplyView> =>
+      (await apiClient.put<ReplyView>(`${MEMBER_THREADS}/${number}/replies/${replyNumber}`, request)).data,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: forumKeys.replies(number) }),
+  });
+}
+
+/** `DELETE /api/v1/forum/threads/{number}/replies/{replyNumber}` (`deleteOwnReply`). Errors: `404 REPLY_NOT_FOUND`. */
+export function useDeleteReply(number: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (replyNumber: number): Promise<void> => {
+      await apiClient.delete(`${MEMBER_THREADS}/${number}/replies/${replyNumber}`);
+    },
+    onSuccess: () => invalidateReplies(queryClient, number),
   });
 }

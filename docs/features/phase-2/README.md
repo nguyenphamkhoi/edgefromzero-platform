@@ -39,7 +39,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 10 | NTF-06 Newsletter subscription | [NTF-06](NTF-06-newsletter-subscription.md) | NTF-01 | `feat/phase-2/build` | Done |
 | 11 | CMS-12 Public blog pages | [CMS-12](CMS-12-public-blog-pages.md) | CMS-02, NTF-06 | `feat/phase-2/build` | Planned |
 | 12 | CMS-03 Revisions | [CMS-03](CMS-03-revisions.md) | CMS-02 | `feat/phase-2/build` | Done |
-| 13 | FRM-04 Replies and quotes | [FRM-04](FRM-04-replies-and-quotes.md) | FRM-03 | `feat/phase-2/build` | Planned |
+| 13 | FRM-04 Replies and quotes | [FRM-04](FRM-04-replies-and-quotes.md) | FRM-03 | `feat/phase-2/build` | Done |
 | 14 | NTF-07 Newsletter issues | [NTF-07](NTF-07-newsletter-issues.md) | NTF-06, NTF-04, CMS-02 | `feat/phase-2/build` | Planned |
 | 15 | CMS-07 Post images | [CMS-07](CMS-07-post-images.md) | CMS-01 | `feat/phase-2/build` | Planned |
 | 16 | CMS-04 Series and lessons | [CMS-04](CMS-04-series-and-lessons.md) | CMS-12 | `feat/phase-2/build` | Planned |
@@ -587,6 +587,8 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
 - CMS-12 reuses `app/TrailingSlashRoute.tsx` (CMS-18) for its slash paths instead of writing its own.
 - NTF-06: a Member's newsletter row follows the verified address at the time they subscribe; a row of an earlier
   address stays linked to them. Decide with IDN email-change work whether a confirmed address change moves the row.
+- FRM-04's "reply to #n" and `#reply-<n>` links open page ⌈n / 20⌉; once FRM-08 hides replies, a reply can sit on an
+  earlier page. A position lookup (`replyPage(number)` on the server) would make it exact if that matters.
 
 ### Log
 
@@ -694,3 +696,13 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (413),
   `build` with the bundle check green. Hand-overs: `PostRevisions.lastPublished` to ADM-07; `PostRevisions.latestNumber`,
   `find` and `PostRevisionStore.append(…, PREVIEW, …)` to CMS-15.
+- FRM-04 Replies and quotes: A forum `replies` (`V202612111300`), `postReply` (number and count under the thread's row
+  lock, `409 THREAD_LOCKED`, `404 REPLY_NOT_FOUND`), `listReplies` (20 a page, hidden left out, deleted as placeholders),
+  `editReply` (24-hour window, `FORUM_MODERATE` always, audit `reply.edited`), `deleteOwnReply` (soft, recount,
+  `clearAcceptedAnswer`), `forum.reply.created` with `recipientIds: []`, replies in the exporter (d33); `common.html` Quote
+  block in the FORUM policy (ADR 0009 amended); C `ReplyList` in the thread page's slot, Reply, Quote on a selection,
+  composer and edit dialog in `forum-write`. Checks: `-Dmodule=forum|common`, `spotless:check`, `gen-api.sh`; frontend
+  `format:check`, `lint`, `typecheck`, `test` (427), `build` with the bundle check green. Hand-overs: the event to FRM-10
+  (`recipientIds`) and FRM-05; `threads_accepted_reply_fk` to FRM-07 (the table exists now); reply hide/restore to FRM-08
+  (`replies.status`, recount through `ThreadStore.updateReplies`); `reply_revisions` to FRM-09 (the edit sets
+  `edited_at` only).

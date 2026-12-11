@@ -27,6 +27,18 @@ public interface ThreadStore {
     /** A {@code VISIBLE} Thread that is not deleted. */
     Optional<Thread> findVisibleByNumber(long number);
 
+    /**
+     * A {@code VISIBLE} Thread that is not deleted, its row locked until the transaction ends (FRM-04: a Reply's number
+     * and the reply count are taken under this lock).
+     */
+    Optional<Thread> lockVisibleByNumber(long number);
+
+    /**
+     * Writes the reply count, the last activity and the accepted answer (FRM-04); the version and the "edited" marker do
+     * not move, so an open edit of the first post stays valid.
+     */
+    void updateReplies(Thread thread);
+
     /** One page of visible Threads, newest activity first. */
     List<Thread> listVisible(ListFilter filter, int page, int size);
 

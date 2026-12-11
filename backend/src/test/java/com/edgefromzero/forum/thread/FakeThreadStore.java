@@ -69,6 +69,32 @@ public class FakeThreadStore implements ThreadStore {
     }
 
     @Override
+    public Optional<Thread> lockVisibleByNumber(long number) {
+        return findVisibleByNumber(number);
+    }
+
+    @Override
+    public void updateReplies(Thread thread) {
+        writes++;
+        var stored = rows.get(thread.number());
+        rows.put(
+                thread.number(),
+                new Thread(
+                        stored.id(),
+                        stored.number(),
+                        stored.slug(),
+                        stored.categoryId(),
+                        stored.authorId(),
+                        stored.content(),
+                        thread.activity(),
+                        thread.acceptedReplyId(),
+                        stored.createdAt(),
+                        stored.updatedAt(),
+                        stored.editedAt(),
+                        stored.version()));
+    }
+
+    @Override
     public List<Thread> listVisible(ListFilter filter, int page, int size) {
         return matching(filter).stream()
                 .sorted(Comparator.comparing((Thread t) -> t.activity().lastReplyAt())

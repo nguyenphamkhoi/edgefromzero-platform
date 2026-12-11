@@ -1,0 +1,20 @@
+package com.edgefromzero.forum.reply.application;
+
+import com.edgefromzero.forum.thread.application.ThreadAuthor;
+import java.time.Instant;
+import org.springframework.lang.Nullable;
+
+/**
+ * A Reply as shown: {@code replyToNumber} is null when it answers the Thread; {@code author} is null for a deleted
+ * account. A deleted Reply keeps its number, the answered number and its creation, with {@code deleted} true and no
+ * body, author or "edited" marker. {@code version} goes back with an edit.
+ */
+public record ReplyView(
+        int number,
+        @Nullable Integer replyToNumber,
+        @Nullable ThreadAuthor author,
+        @Nullable String bodyHtml,
+        Instant createdAt,
+        @Nullable Instant editedAt,
+        boolean deleted,
+        long version) {}

@@ -1,0 +1,186 @@
+import { Alert, Button, Pagination, Popconfirm, Space, Typography } from 'antd';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { ApiError } from '../../../shared/api/ApiError';
+import { errorMessage } from '../../../shared/api/errorMessages';
+import { useAuthStore } from '../../../shared/auth/authStore';
+import { PageSpinner } from '../../../shared/components/PageSpinner';
+import type { QuoteSource } from '../../../shared/richtext/quote';
+import { RichTextView } from '../../../shared/richtext/RichTextView';
+import { useDeleteReply, useReplies } from '../api';
+import { canDeleteReply, canEditReply, replyPage, replyPath } from '../threadRules';
+import { REPLIES_PAGE_SIZE, type ReplyView, type ThreadView } from '../types';
+import { AuthorName } from './AuthorName';
+import { QuotablePost } from './QuotablePost';
+
+/** What a member who may reply can do on a reply; absent for guests and in a locked thread. */
+export interface ReplyActions {
+  onReply: (replyNumber: number) => void;
+  onQuote: (source: QuoteSource, text: string) => void;
+}
+
+interface ReplyListProps {
+  thread: ThreadView;
+  /** From 1. */
+  page: number;
+  onPage: (page: number) => void;
+  actions?: ReplyActions;
+  /** Opens the edit dialog of a reply (from the lazy group `forum-write`). */
+  onEdit: (reply: ReplyView) => void;
+}
+
+/** Scrolls to `#reply-<n>` once the page holding it is shown. */
+function useReplyAnchor(loaded: boolean) {
+  const { hash } = useLocation();
+  useEffect(() => {
+    if (!loaded || !/^#reply-\d+$/.test(hash)) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: 'start' });
+  }, [loaded, hash]);
+}
+
+function ReplyItem({
+  thread,
+  reply,
+  shown,
+  actions,
+  onEdit,
+  openedAt,
+}: {
+  thread: ThreadView;
+  reply: ReplyView;
+  /** The numbers on this page, so a "reply to" link stays on the page when it can. */
+  shown: Set<number>;
+  actions?: ReplyActions;
+  onEdit: (reply: ReplyView) => void;
+  openedAt: number;
+}) {
+  const user = useAuthStore((s) => s.user);
+  const remove = useDeleteReply(thread.number);
+  const target = reply.replyToNumber;
+  const source: QuoteSource | null =
+    reply.deleted || !reply.author
+      ? null
+      : { handle: reply.author.handle, link: replyPath(thread.number, thread.slug, reply.number) };
+
+  const buttons = (
+    <>
+      {actions && !reply.deleted && (
+        <Button size="small" onClick={() => actions.onReply(reply.number)}>
+          Reply
+        </Button>
+      )}
+      {canEditReply(user, reply, openedAt) && (
+        <Button size="small" onClick={() => onEdit(reply)}>
+          Edit
+        </Button>
+      )}
+      {canDeleteReply(user, reply) && (
+        <Popconfirm
+          title="Delete this reply?"
+          okText="Yes, delete"
+          cancelText="Keep it"
+          onConfirm={() => remove.mutate(reply.number)}
+        >
+          <Button size="small" danger loading={remove.isPending}>
+            Delete
+          </Button>
+        </Popconfirm>
+      )}
+    </>
+  );
+
+  return (
+    <article
+      id={`reply-${reply.number}`}
+      aria-label={`Reply #${reply.number}`}
+      style={{ padding: '12px 0', borderTop: '1px solid #f0f0f0' }}
+    >
+      <Typography.Text type="secondary">
+        #{reply.number} · {reply.deleted ? 'deleted' : <AuthorName author={reply.author} />} ·{' '}
+        {new Date(reply.createdAt).toLocaleString()}
+        {reply.editedAt && ' · edited'}
+        {target != null && (
+          <>
+            {' · '}
+            <Link
+              to={{
+                search: shown.has(target) ? undefined : `?page=${replyPage(target)}`,
+                hash: `reply-${target}`,
+              }}
+            >
+              reply to #{target}
+            </Link>
+          </>
+        )}
+      </Typography.Text>
+      {remove.error && (
+        <Alert
+          type="error"
+          role="alert"
+          showIcon
+          title={remove.error instanceof ApiError ? remove.error.message : errorMessage(undefined)}
+        />
+      )}
+      {reply.deleted ? (
+        <Typography.Paragraph type="secondary" italic style={{ marginTop: 8 }}>
+          This reply was deleted.
+        </Typography.Paragraph>
+      ) : (
+        <QuotablePost source={source} onQuote={actions?.onQuote} actions={buttons}>
+          <RichTextView html={reply.bodyHtml ?? ''} />
+        </QuotablePost>
+      )}
+    </article>
+  );
+}
+
+/**
+ * FRM-04: the thread page's replies, 20 a page by number (`?page=`), each at `#reply-<number>`: hidden ones are left out
+ * by the server, deleted ones show as a placeholder. Reply, Quote, Edit and Delete show by ownership and permission.
+ */
+export function ReplyList({ thread, page, onPage, actions, onEdit }: ReplyListProps) {
+  const { data, isPending, isError, error } = useReplies(thread.number, page - 1);
+  // The edit button's window is judged when the list opens; the server checks again on save.
+  const [openedAt] = useState(() => Date.now());
+  useReplyAnchor(data !== undefined);
+
+  if (isPending) return <PageSpinner />;
+  if (isError) {
+    return (
+      <Alert
+        type="error"
+        role="alert"
+        showIcon
+        title={error instanceof ApiError ? error.message : errorMessage(undefined)}
+      />
+    );
+  }
+  if (data.total === 0) return <Typography.Text type="secondary">No replies yet.</Typography.Text>;
+
+  const shown = new Set(data.items.map((reply) => reply.number));
+  return (
+    <Space orientation="vertical" size={0} style={{ width: '100%' }}>
+      {data.items.map((reply) => (
+        <ReplyItem
+          key={reply.number}
+          thread={thread}
+          reply={reply}
+          shown={shown}
+          actions={actions}
+          onEdit={onEdit}
+          openedAt={openedAt}
+        />
+      ))}
+      {data.total > REPLIES_PAGE_SIZE && (
+        <Pagination
+          current={page}
+          pageSize={REPLIES_PAGE_SIZE}
+          total={data.total}
+          showSizeChanger={false}
+          onChange={onPage}
+          style={{ marginTop: 16 }}
+        />
+      )}
+    </Space>
+  );
+}

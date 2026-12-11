@@ -1,4 +1,4 @@
-import { Node, type Attributes, type Extensions } from '@tiptap/core';
+import { Extension, Node, type Attributes, type Extensions } from '@tiptap/core';
 import { Image } from '@tiptap/extension-image';
 import { Link } from '@tiptap/extension-link';
 import { TableKit } from '@tiptap/extension-table';
@@ -109,6 +109,35 @@ export const Callout = Node.create({
   },
 });
 
+/**
+ * `blockquote[data-quote][data-quote-link]`, a forum Quote block (FRM-04): the editor keeps both attributes so a quote
+ * survives an edit; the server checks their values.
+ */
+export const QuoteAttributes = Extension.create({
+  name: 'quoteAttributes',
+
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['blockquote'],
+        attributes: {
+          quote: {
+            default: null,
+            parseHTML: (element) => element.getAttribute('data-quote'),
+            renderHTML: (attributes) => (attributes.quote ? { 'data-quote': attributes.quote as string } : {}),
+          },
+          quoteLink: {
+            default: null,
+            parseHTML: (element) => element.getAttribute('data-quote-link'),
+            renderHTML: (attributes) =>
+              attributes.quoteLink ? { 'data-quote-link': attributes.quoteLink as string } : {},
+          },
+        },
+      },
+    ];
+  },
+});
+
 /** A link that keeps only `href`: no `target`, `rel`, `class` or `title` (ADR 0009; the forum's `rel` is the server's). */
 const SafeLink = Link.extend({
   addAttributes() {
@@ -119,8 +148,9 @@ const SafeLink = Link.extend({
 
 /**
  * The editor's extensions. Both variants produce only ADR 0009's allowlist; the server sanitizes again. `post` adds
- * headings (h2–h4), tables, callouts and YouTube; `forum` keeps paragraphs, marks, lists, quotes, code and links (FRM-03
- * adds its trust-level gates). Images are parsed so stored ones survive an edit; inserting one is the image picker's.
+ * headings (h2–h4), tables, callouts and YouTube; `forum` keeps paragraphs, marks, lists, quotes (with the Quote block's
+ * author and link, FRM-04), code and links (FRM-03 adds its trust-level gates). Images are parsed so stored ones
+ * survive an edit; inserting one is the image picker's.
  */
 export function editorExtensions(variant: EditorVariant): Extensions {
   const post = variant === 'post';
@@ -141,5 +171,6 @@ export function editorExtensions(variant: EditorVariant): Extensions {
     Image.configure({ inline: false, allowBase64: false }),
   ];
   if (post) extensions.push(TableKit.configure({ table: { resizable: false } }), Callout, YouTube);
+  else extensions.push(QuoteAttributes);
   return extensions;
 }
