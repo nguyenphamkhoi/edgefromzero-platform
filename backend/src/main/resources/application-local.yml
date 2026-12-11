@@ -22,6 +22,9 @@ platform:
   # Relative paths: the app runs from backend/ (./mvnw spring-boot:run).
   storage:
     root: ${FILE_STORAGE_ROOT:./.local/uploads}
+  # The Open Graph template (OPS-12): the frontend's last `pnpm build`; without one those routes answer 503.
+  seo:
+    index-html-path: ${OG_INDEX_HTML_PATH:../frontend/dist/index.html}
   jwt:
     signing-keys-dir: ${JWT_SIGNING_KEYS_DIR:./.local/keys}
     active-kid: ${JWT_ACTIVE_KID:dev-1}

@@ -265,6 +265,12 @@ _Avoid_: Admonition, alert, box
 A rule that sends an old address to a new one; a published Post's Slug changes only together with a Redirect.
 _Avoid_: Alias, forward
 
+**Share preview**:
+The card a social network or chat app shows for a shared Post or Thread link: title, description and image, read from
+the Open Graph tags the server writes into the SPA's `index.html` (OPS-12). Only published Posts and visible Threads get
+one.
+_Avoid_: Link card, OG card, preview tag
+
 **Publishing workflow**:
 The states a Post moves through: Draft, In review, Scheduled, Published, Unpublished; an Author submits, an
 Administrator approves (now or at a time), sends back with a Review comment, or unpublishes.

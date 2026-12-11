@@ -39,6 +39,7 @@ services:
       SITE_BETA: ${SITE_BETA:-true}
       CAPTCHA_PROVIDER: ${CAPTCHA_PROVIDER:-none}
       TRADING_REPO_URL: ${TRADING_REPO_URL:-https://github.com/nguyenphamkhoi/edgefromzero-trading}
+      OG_INDEX_HTML_PATH: ${OG_INDEX_HTML_PATH:-/app/web/index.html}
       FILE_STORAGE_ROOT: /data/uploads
       JWT_SIGNING_KEYS_DIR: /keys
       JWT_ACTIVE_KID: ${JWT_ACTIVE_KID}

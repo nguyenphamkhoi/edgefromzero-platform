@@ -51,7 +51,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 22 | CMS-10 RSS | [CMS-10](CMS-10-rss.md) | CMS-02 | `feat/phase-2/build` | Done |
 | 23 | FRM-06 Reactions | [FRM-06](FRM-06-reactions.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 24 | FRM-10 Subscriptions | [FRM-10](FRM-10-subscriptions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Done |
-| 25 | OPS-12 Open Graph injection | [OPS-12](OPS-12-open-graph-injection.md) | CMS-06, FRM-03 | `feat/phase-2/build` | Planned |
+| 25 | OPS-12 Open Graph injection | [OPS-12](OPS-12-open-graph-injection.md) | CMS-06, FRM-03 | `feat/phase-2/build` | Done |
 | 26 | CMS-08 Discussion thread per post | [CMS-08](CMS-08-discussion-thread-per-post.md) | CMS-06, CMS-12, FRM-04, FRM-08, FRM-10 | `feat/phase-2/build` | Planned |
 | 27 | CMS-13 View counts | [CMS-13](CMS-13-view-counts.md) | CMS-12 | `feat/phase-2/build` | Done |
 | 28 | FRM-02 Tags | [FRM-02](FRM-02-tags.md) | FRM-03 | `feat/phase-2/build` | Planned |
@@ -595,6 +595,9 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   link yet (the spec asked for none).
 - FRM-10: a category's subscription rows stay when the (empty) category is deleted; lookups and the export ignore
   them. `ManageCategories.delete` could delete them in the same transaction.
+- OPS-12: `frontend/public/og-default.png` (decision 35) is missing: copy the old site's `public/og-default.png` from
+  `../edgefromzero.dev` on a machine that has it (not on the cloud build machine). Until then the default `og:image`
+  points to a missing file.
 
 ### Log
 
@@ -786,3 +789,10 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `-Dmodule=forum|notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test`
   (528), `build` with the bundle check green. Hand-overs: `Subscriptions.watch` to CMS-08, the mentioned-ids parameter
   of `RecipientPicker` to FRM-05, the recipients on approval to FRM-14, `REPLY_IN_WATCHED` rows to NTF-05.
+- OPS-12 Open Graph injection: A app `app.seo` (`IndexHtmlTemplate` read once from `platform.seo.index-html-path`,
+  `OpenGraphTags` writer with every value escaped, `PreviewPages`, `@Hidden` `OpenGraphController` on `/posts/{slug}/`,
+  `/posts/{slug}` and `/forum/t/{number}/{slug}`: `200` with the tags, `404` plain shell for drafts and unknown or
+  hidden pages, `301` from the Redirect table and to the canonical Thread slug, `503` without a template); D Caddy
+  `@preview` matcher (GET/HEAD, `Accept *text/html*`), `OG_INDEX_HTML_PATH` in both compose files and `.env.example`.
+  No migration. Checks: `-Dmodule=app`, `spotless:check`, `check-env-example.sh`, `caddy validate` and a live routing
+  check in `caddy:2.8.4-alpine`; no frontend change. Open: `og-default.png` (old site missing on the build machine).
