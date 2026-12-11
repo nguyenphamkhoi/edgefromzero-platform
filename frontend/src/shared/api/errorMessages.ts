@@ -61,6 +61,7 @@ const messages: Record<ErrorCodeValue, string> = {
   SERIES_SLUG_TAKEN: 'Another series already uses this slug. Choose another, or leave it empty to use the title.',
   SERIES_NOT_EMPTY: 'This series still has lessons. Remove them before deleting the series.',
   POST_IN_OTHER_SERIES: 'This post became a lesson of another series at the same moment. Reload and try again.',
+  PREVIEW_NOT_FOUND: 'This preview link is not valid. It may have expired or been replaced by a newer link.',
   CATEGORY_NOT_FOUND: 'That forum category no longer exists.',
   CATEGORY_SLUG_TAKEN: 'Another category already uses this slug. Choose another.',
   CATEGORY_SYSTEM_PROTECTED:

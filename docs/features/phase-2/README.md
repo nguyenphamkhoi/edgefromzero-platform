@@ -63,7 +63,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 34 | FRM-12 Reports and moderation queue | [FRM-12](FRM-12-reports-and-moderation-queue.md) | FRM-08, NTF-01 | `feat/phase-2/build` | Planned |
 | 35 | NTF-08 Template editor | [NTF-08](NTF-08-template-editor.md) | NTF-04 | `feat/phase-2/build` | Planned |
 | 36 | CMS-11 Sitemap and robots | [CMS-11](CMS-11-sitemap-and-robots.md) | CMS-04, CMS-05, FRM-03 | `feat/phase-2/build` | Planned |
-| 37 | CMS-15 Draft preview | [CMS-15](CMS-15-draft-preview.md) | CMS-03, CMS-12 | `feat/phase-2/build` | Planned |
+| 37 | CMS-15 Draft preview | [CMS-15](CMS-15-draft-preview.md) | CMS-03, CMS-12 | `feat/phase-2/build` | Done |
 | 38 | FRM-09 Edit history | [FRM-09](FRM-09-edit-history.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 39 | FRM-11 Forum search | [FRM-11](FRM-11-forum-search.md) | CMS-09, FRM-02, FRM-07 | `feat/phase-2/build` | Planned |
 | 40 | FRM-13 Member activity | [FRM-13](FRM-13-member-activity.md) | FRM-06, FRM-07, FRM-12, FRM-15 | `feat/phase-2/build` | Planned |
@@ -598,6 +598,10 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
 - OPS-12: `frontend/public/og-default.png` (decision 35) is missing: copy the old site's `public/og-default.png` from
   `../edgefromzero.dev` on a machine that has it (not on the cloud build machine). Until then the default `og:image`
   points to a missing file.
+- CMS-15: the SPA's `/preview` page is `noindex` by its meta tag only; Caddy could add `X-Robots-Tag` for `/preview`
+  (CMS-11 adds `Disallow: /preview`, d56). Caddy's global `Referrer-Policy` may sit beside the API's `no-referrer` on
+  `/api/v1/public/preview` (`header ?Referrer-Policy …` would keep the upstream value); the token is in the fragment, so
+  no `Referer` carries it either way.
 
 ### Log
 
@@ -811,3 +815,10 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   page (sentinel, one `PUT` per page view, button with `aria-pressed`) and CMS-04's Series progress slots. Checks:
   `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (580), `build`
   with the bundle check green.
+- CMS-15 Draft preview: A content `preview_tokens` (`V202612121400`, hash only, foreign key to the pinned Revision),
+  `sharePostPreview` (`POST_WRITE`, own post or `POST_PUBLISH`, post row lock, the newest equal Revision or a new
+  `PREVIEW` one, earlier tokens of the post deleted, audit `post.preview-shared`), public `readPostPreview`
+  (`PREVIEW_NOT_FOUND` for unknown, expired and replaced, `X-Robots-Tag`, `no-store`, `no-referrer` on every answer);
+  C "Share preview" dialog on `PostEditorPage`, `/preview` (`features/preview`, public chunk, robots meta while mounted).
+  Checks: `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test`
+  (586), `build` with the bundle check green. Docs to apply: the §6.4 audit row (spec §7).

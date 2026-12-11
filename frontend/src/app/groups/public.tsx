@@ -13,6 +13,7 @@ import { ThreadPage } from '../../features/forum/pages/ThreadPage';
 import { UnsubscribePage } from '../../features/notifications/pages/UnsubscribePage';
 import { SubscribeConfirmPage } from '../../features/newsletter/pages/SubscribeConfirmPage';
 import { SubscribePage } from '../../features/newsletter/pages/SubscribePage';
+import { PreviewPage } from '../../features/preview/pages/PreviewPage';
 import { MemberPage } from '../../features/profile/pages/MemberPage';
 import { SearchPage } from '../../features/search/pages/SearchPage';
 
@@ -33,6 +34,7 @@ type PublicPage =
         | 'topic'
         | 'gotchas'
         | 'search'
+        | 'preview'
         | 'notFound';
     }
   | { page: 'sitePage'; slug: SitePageSlug };
@@ -70,6 +72,8 @@ export default function PublicGroup(props: PublicPage) {
       return <GotchasPage />;
     case 'search':
       return <SearchPage />;
+    case 'preview':
+      return <PreviewPage />;
     case 'notFound':
       return <NotFoundPage />;
   }

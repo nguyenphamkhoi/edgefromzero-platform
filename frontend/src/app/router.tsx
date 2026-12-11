@@ -82,6 +82,7 @@ export const routes: RouteObject[] = [
             element: <TrailingSlashRoute>{lazyGroup(<PublicGroup page="subscribe" />)}</TrailingSlashRoute>,
           },
           { path: 'subscribe/confirm', element: lazyGroup(<PublicGroup page="subscribeConfirm" />) },
+          { path: 'preview', element: lazyGroup(<PublicGroup page="preview" />) },
           { path: 'login', element: lazyGroup(<AuthGroup page="login" />) },
           { path: 'login/totp', element: lazyGroup(<AuthGroup page="login-totp" />) },
           { path: 'register', element: lazyGroup(<AuthGroup page="register" />) },

@@ -114,8 +114,8 @@ public class ReadPublicPosts {
                 ReadingTime.minutes(post.body().text()));
     }
 
-    /** {@code <base>/tree/<url-encoded Repo tag>}; null without a Repo tag. */
-    String repoUrl(String repoRef) {
+    /** {@code <base>/tree/<url-encoded Repo tag>}; null without a Repo tag (also the Preview page's, CMS-15). */
+    public String repoUrl(String repoRef) {
         return repoRef == null ? null : tradingRepoUrl + "/tree/" + URLEncoder.encode(repoRef, StandardCharsets.UTF_8);
     }
 
