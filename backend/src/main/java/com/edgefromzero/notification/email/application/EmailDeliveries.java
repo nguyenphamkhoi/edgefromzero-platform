@@ -129,8 +129,13 @@ class EmailDeliveries {
     }
 
     int sentToday() {
-        var rows = jdbc.queryForList(
-                "SELECT sent FROM notification.daily_mail_count WHERE day = ?", Integer.class, today());
+        return sentOn(today());
+    }
+
+    /** The emails counted against the Daily cap on this UTC day; 0 without a row. */
+    int sentOn(LocalDate day) {
+        var rows =
+                jdbc.queryForList("SELECT sent FROM notification.daily_mail_count WHERE day = ?", Integer.class, day);
         return rows.isEmpty() ? 0 : rows.get(0);
     }
 

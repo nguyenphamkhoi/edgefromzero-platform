@@ -189,7 +189,7 @@ Methods planned in Phase 2, each built by the feature named (the earliest wave t
 |---|---|---|
 | `identity.facade.MemberDirectory` | `find(Set<UUID>)` → handle, display name, avatar URL, trust level, roles (names), end of the active Mute (`mutedUntil`), live accounts only (a deleted id is absent), at most 500 ids, built (CMS-01); `findByHandles(Set<String>)` (live accounts, also banned or muted); `staffWith(Role)` → ids of live, unbanned holders | CMS-01; FRM-05; FRM-12 |
 | `identity.facade.MemberContacts` | `emailsOf(Set<UUID>)` → address by id of `ACTIVE` accounts with a verified email and no active Ban (≤ 500 ids), built (NTF-01); `verifiedMembers(afterId, limit)` → id and address pages | NTF-01 (slice B, for NTF-04 and NTF-06 in wave 2); NTF-05 |
-| `identity.facade.MemberStats` | dashboard counts | ADM-03 |
+| `identity.facade.MemberStats` | `counts()` → accounts not `DELETED` and those created in the last 7 days by the `Clock`; `DASHBOARD_VIEW`; built (ADM-03) | ADM-03 |
 | `content.facade.PostDirectory` | `findPublishedByIds`, `findPublishedBySlug` → id, slug, title, excerpt, kind, error text, cover key and alt, author id, `publishedAt`, `updatedContentAt`; `resolveRedirect(path)` | CMS-02; CMS-06 |
 | `content.facade.PostSearch` | `search(query, page, size)` → `PostHits(items, total)`: slug, display title, kind, excerpt, `publishedAt`, snippet segments of Published Posts, a Gotcha whose Error text contains the query first, then `ts_rank_cd`, built (CMS-09) | CMS-09 |
 | `content.facade.ContentSitemap` | pages of `SitemapEntry(path, lastModified)` for posts, Series, Topics, site pages | CMS-11 |
@@ -198,7 +198,8 @@ Methods planned in Phase 2, each built by the feature named (the earliest wave t
 | `forum.facade.ThreadSearch` | `search(ThreadSearchRequest, page, size)` → `ThreadHits(items, total)`: number, slug, title, Category slug and name, reply count, solved, `lastReplyAt`, snippet segments of visible Threads (title and first post), built (CMS-09); filters category, tag, solved | CMS-09; FRM-11 |
 | `forum.facade.ForumSitemap` | pages of `SitemapEntry` for categories and visible threads | CMS-11 |
 | `forum.facade.ForumActivity` | `activityOf(Set<UUID>)` → threads, replies, reactions received, accepted answers, upheld reports, visit data | FRM-13 |
-| `forum.facade.ForumStats`, `notification.facade.EmailStats` | dashboard counts | ADM-03 |
+| `forum.facade.ForumStats` | `lastSevenDays()` → visible, not deleted Threads and Replies created in the last 7 days; `DASHBOARD_VIEW`; built (ADM-03); open Reports | ADM-03; FRM-12 |
+| `notification.facade.EmailStats` | `counts()` → `sentToday` (Daily cap count of the UTC day), `dailyLimit` (`MAIL_DAILY_LIMIT`), `failed` deliveries; `EMAIL_HEALTH`; built (ADM-03) | ADM-03 |
 | `admin.facade.SiteSettings` | `get(SettingKey<T>)` with the defaults of `SiteSettingKeys`, built (ADM-05); `SiteProperties.beta()` (`platform.site.beta`, `SITE_BETA`) | ADM-05 |
 
 `common.event.DeadLetters` (infrastructure in `common`, not a facade) lists, counts, re-drives and discards the Dead

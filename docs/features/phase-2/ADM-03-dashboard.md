@@ -27,11 +27,11 @@ Daily cap, Dead letters and the last backup and restore test.
 
 - [ ] Members (total, new this week), posts (published, in review, scheduled), forum (threads and replies in 7 days, open reports), email (sent today against the cap, failed), dead letters per module, last backup and restore test result; staff only
 - [ ] Definitions: members = accounts not `DELETED`, new = created in the last 7 days; posts by `status`, `viewsLast7Days` from `PostStats`; threads and replies = visible, not deleted, created in the last 7 days; open reports = `forum.reports` rows with `status = 'OPEN'`; `sentToday` = `daily_mail_count.sent` of the UTC day from the injected `Clock` (0 without a row), `dailyLimit` = `MAIL_DAILY_LIMIT`, `failed` = deliveries with `status = 'FAILED'`; dead letters = rows with `status = 'DEAD'` for each of the six modules, zeros included (derived)
-- [ ] Each figure is one query in the owning module behind a read-only facade (`identity.facade.MemberStats`, `forum.facade.ForumStats`, `notification.facade.EmailStats`, `content.facade.PostStats`); `admin` calls the facades and `common.event.DeadLetters`, never another schema (derived)
-- [ ] (hand-over from ADM-06) `deadLetters` comes from `DeadLetters.countByModule(DEAD)`; a planted dead letter in a schema raises that module's count by one
-- [ ] (hand-over from CMS-13) `viewsLast7Days` comes from the `PostStats` facade; a post viewed on two of the last seven days by distinct visitors counts as the daily totals say
-- [ ] Least privilege: `email`, `deadLetters`, `backup` and `restoreTest` are null unless the caller has `EMAIL_HEALTH`; `forum.openReports` is null unless the caller has `MODERATION_QUEUE`; the rest needs only `DASHBOARD_VIEW` (derived)
-- [ ] Backup and restore state (decision 32): the app reads the first line of `BACKUP_STATUS_FILE` and `RESTORE_STATUS_FILE` (`<ISO time> backup|restore <ok|failed> <detail>`); an absent, empty or unparsable file is `unknown` with `at` null, never an error; the files are read per request (derived)
+- [x] Each figure is one query in the owning module behind a read-only facade (`identity.facade.MemberStats`, `forum.facade.ForumStats`, `notification.facade.EmailStats`, `content.facade.PostStats`); `admin` calls the facades and `common.event.DeadLetters`, never another schema (derived)
+- [x] (hand-over from ADM-06) `deadLetters` comes from `DeadLetters.countByModule(DEAD)`; a planted dead letter in a schema raises that module's count by one
+- [x] (hand-over from CMS-13) `viewsLast7Days` comes from the `PostStats` facade; a post viewed on two of the last seven days by distinct visitors counts as the daily totals say
+- [x] Least privilege: `email`, `deadLetters`, `backup` and `restoreTest` are null unless the caller has `EMAIL_HEALTH`; `forum.openReports` is null unless the caller has `MODERATION_QUEUE`; the rest needs only `DASHBOARD_VIEW` (derived)
+- [x] Backup and restore state (decision 32): the app reads the first line of `BACKUP_STATUS_FILE` and `RESTORE_STATUS_FILE` (`<ISO time> backup|restore <ok|failed> <detail>`); an absent, empty or unparsable file is `unknown` with `at` null, never an error; the files are read per request (derived)
 - [ ] `restore-test.sh` writes a status line to `RESTORE_STATUS_FILE` (default `/status/restore-status`) on success and on failure, in the format above (derived, OPS-11)
 - [ ] `deploy/prod/compose.prod.yml` mounts both status files into the app read-only and sets the two variables; `.env.example`, `docs/LOCAL_DEVELOPMENT.md` and `check-env-example.sh` agree; the deploy step creates a missing status file so Docker does not make a directory of it (derived)
 - [ ] Tests: each figure against planted rows (including the 7-day boundary with a fixed `Clock`); the gating per role (Author, Moderator, Administrator); `403` for a Member and for an Administrator without `mfa`; status-file parsing for ok, failed, absent, garbage; `restore-test.sh` writes the line (derived)
@@ -58,3 +58,42 @@ page (in review → `/admin/review`, open reports → `/admin/moderation`, faile
 `DASHBOARD_VIEW`.
 
 ## 7. Result
+
+Slices B (facades) and A (admin) done; C (frontend) and D (deploy) are separate. No migration, no event, no audit.
+
+- B identity: `identity.facade.MemberStats.counts()` → `MemberCounts(total, newThisWeek)`, one statement over
+  `identity.users` (`status <> 'DELETED'`; new = `created_at` from `now - 7 days` to `now` by the `Clock`, both
+  included), `JdbcMemberStats` in `identity.directory.infrastructure`, `DASHBOARD_VIEW`.
+- B forum: `forum.facade.ForumStats.lastSevenDays()` → `ForumCounts(threads, replies)`, one count each over
+  `forum.threads` and `forum.replies` (`status = 'VISIBLE'`, `deleted_at IS NULL`, same window; a Reply counts by its
+  own status), `JdbcForumStats` in `forum.stats.infrastructure`, `DASHBOARD_VIEW`.
+- B notification: `notification.facade.EmailStats.counts()` → `EmailCounts(sentToday, dailyLimit, failed)`,
+  `ReadEmailStats` (`EMAIL_HEALTH`): `EmailDeliveries.sentOn(day)` for the UTC day of the `Clock` (0 without a row;
+  `sentToday()` now calls it), `count(FAILED, null)`, the cap from `platform.mail.daily-limit` (`MAIL_DAILY_LIMIT`).
+  `content.facade.PostStats` (CMS-13) is reused: `viewsLast7Days` = `views(today - 6, today)`, UTC days.
+- A admin: `admin.dashboard` — `DashboardController.readDashboard` (`GET /api/v1/admin/dashboard`), `ReadDashboard`
+  (`@PreAuthorize DASHBOARD_VIEW`, read-only transaction; a token carries staff permissions only with `mfa: true`, so
+  an Administrator without it gets `403 MFA_REQUIRED`), body `DashboardView` (nested records prefixed `Dashboard…` so
+  the OpenAPI schema names stay unique). The controller passes whether the caller holds `EMAIL_HEALTH`; without it
+  `email`, `deadLetters`, `backup` and `restoreTest` are null and neither `EmailStats` nor `DeadLetters` is called.
+  `deadLetters` is `DeadLetters.countByModule(DEAD)` as `[{module, count}]`, the six modules with zeros.
+  `StatusFiles` reads the first line (at most 1024 characters) of `platform.admin.backup-status-file`
+  (`BACKUP_STATUS_FILE`, default `/status/backup-status`) and `platform.admin.restore-status-file`
+  (`RESTORE_STATUS_FILE`, default `/status/restore-status`) on every request; domain `StatusLine.parse(line, kind)`
+  turns `<ISO time> backup|restore <ok|failed> <detail>` into `{status, at, detail}` (detail cut to 200 characters);
+  absent file, directory, empty, garbage, bad time, wrong kind word or result → `unknown` with `at` and `detail` null.
+- Tests: `StatusLineTest` (7: ok, failed, no detail, absent/empty/blank, garbage, wrong kind word, long detail),
+  `StatusFilesTest` (6: both files, absent, empty, directory, rewritten file read again, huge line),
+  `ReadDashboardTest` (3: sections hidden without `EMAIL_HEALTH`, shown with it, the seven UTC days of views),
+  `DashboardIT` (6: Administrator sees every section with the six modules and `unknown` backup; Author and Moderator
+  get null email, Dead letters, backup, restore test and open reports; `403` for a Member and `403 MFA_REQUIRED` for an
+  Administrator without `mfa`; a planted Dead letter in `forum` raises only that count by one), `MemberStatsIT` (3),
+  `ForumStatsIT` (3), `EmailStatsIT` (5): each figure against planted rows with a fixed `Clock` in 2099 (the window's
+  both ends and one second outside, hidden, pending, deleted rows; the UTC day boundary of `sentToday`), compared as
+  before/after deltas, plus the permission check of each facade bean. The `viewsLast7Days` hand-over test stays
+  CMS-13's `PostViewsIT.postStats_withDashboardView_countsAndViewsInRange`.
+- Deviation: FRM-12 (`forum.reports`) is not built on this branch, so `forum.openReports` is always null and
+  `ForumStats` has no `openReports()` yet. The field is in the response, so the API shape is final. Follow-up with
+  FRM-12: `ForumStats.openReports()` counting `forum.reports` rows with `status = 'OPEN'`, called only when the caller
+  holds `MODERATION_QUEUE` (the controller passes it like `EMAIL_HEALTH`), and its test. Criteria 1 and 2 (open
+  reports) and the open-reports part of the test criterion stay unchecked until then.

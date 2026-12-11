@@ -108,6 +108,7 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `TRUSTED_PROXY_HEADER` | empty | Header that carries the client IP behind a proxy (`CF-Connecting-IP` in production); empty uses the socket address. Never set it where clients reach the app directly |
 | `PLATFORM_RATELIMIT_PER_SECOND` | `20` | Refill rate of each rate-limit bucket (per client IP and per account), requests per second |
 | `PLATFORM_RATELIMIT_BURST` | `40` | Size of each rate-limit bucket (largest burst) |
+| `BACKUP_STATUS_FILE`, `RESTORE_STATUS_FILE` | `/status/backup-status`, `/status/restore-status` | Status lines of the last backup and restore test (`<UTC time> backup\|restore <ok\|failed> <detail>`), read per request by the admin dashboard (ADM-03, `platform.admin.*`). Locally the files are usually absent: the dashboard shows `unknown`. Production sets them in `compose.prod.yml` (read-only mounts of `/opt/platform/backup-status` and `restore-status`), not in `.env` |
 | `JWT_SIGNING_KEYS_DIR` | `./.local/keys` | Folder of the signing keys, relative to `backend/` (ignored by git) |
 | `TOTP_ENCRYPTION_KEY` | generated | Base64 of 32 bytes that encrypts TOTP secrets (`platform.totp.encryption-key`). Unset with the `local` profile: a key is generated once into `TOTP_KEY_FILE` and reused. Unset anywhere else: the app does not start. Never commit a real key; production: `openssl rand -base64 32` (`deploy/prod/.env.example`) |
 | `TOTP_KEY_FILE` | `./.local/totp.key` | Where the `local` profile keeps its generated key, relative to `backend/` (ignored by git). Deleting it makes every local TOTP secret unreadable: turn TOTP off in the database (`DELETE FROM identity.totp_factors`) |
@@ -205,6 +206,7 @@ export R2_ENDPOINT=http://127.0.0.1:9090 R2_ACCESS_KEY_ID=fake-access-key R2_SEC
   R2_BUCKET=edgefromzero-backups BACKUP_PASSPHRASE=local-only
 sh deploy/backup/backup.sh --dry-run          # configuration, listing, retention and the keys it would write; writes nothing
 sh deploy/backup/test/upload-test.sh          # encrypt, put, list, get, decrypt, copy, retention, wrong passphrase
+sh deploy/backup/test/restore-status-test.sh  # restore-test.sh writes its status line (PostgreSQL tools and mail stubbed)
 kill %1                                       # stop the fake server
 ```
 
@@ -222,7 +224,7 @@ B="docker run --rm --network efz-platform_default -e PGPASSWORD=platform -e PGHO
   -e MAIL_HOST=mailpit -e MAIL_PORT=1025 -v efz-keys:/keys:ro -v efz-uploads:/data/uploads:ro -v /tmp/efz-status:/status"
 mkdir -p /tmp/efz-status && chmod 777 /tmp/efz-status
 $B efz-backup backup.sh && cat /tmp/efz-status/backup-status
-$B efz-backup restore-test.sh                  # counts equal; the mail "Restore test passed" is in Mailpit (http://localhost:8035)
+$B efz-backup restore-test.sh && cat /tmp/efz-status/restore-status   # counts equal; the mail "Restore test passed" is in Mailpit (http://localhost:8035)
 docker rm -f fakes3                             # stop the fake server
 ```
 
