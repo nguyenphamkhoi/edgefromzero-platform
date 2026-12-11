@@ -44,7 +44,8 @@ public final class ReplyViews {
                     true,
                     reply.version(),
                     reply.status() == ReplyStatus.HIDDEN,
-                    ReactionsView.none());
+                    ReactionsView.none(),
+                    reply.status() == ReplyStatus.PENDING_APPROVAL);
         }
         return new ReplyView(
                 reply.id(),
@@ -57,7 +58,8 @@ public final class ReplyViews {
                 false,
                 reply.version(),
                 reply.status() == ReplyStatus.HIDDEN,
-                reactions.getOrDefault(reply.id(), ReactionsView.none()));
+                reactions.getOrDefault(reply.id(), ReactionsView.none()),
+                reply.status() == ReplyStatus.PENDING_APPROVAL);
     }
 
     private static ThreadAuthor author(MemberDirectory.Member member) {

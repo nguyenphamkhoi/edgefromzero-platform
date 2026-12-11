@@ -17,7 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * FRM-12: the Moderation queue for holders of {@code MODERATION_QUEUE}: targets with open Reports, oldest first, and one
- * target with its content and open Reports. Who reported and what they wrote need {@code REPORT_READ}. Authors and
+ * target with its content and open Reports. FRM-14 adds the Threads and Replies that wait for approval
+ * ({@code kind PENDING_APPROVAL}), by their creation. Who reported and what they wrote need {@code REPORT_READ}. Authors and
  * reporters come from one batched {@link MemberDirectory} call per page.
  */
 @Service
@@ -53,7 +54,8 @@ public class ModerationQueue {
     }
 
     /**
-     * The target's content and open Reports; {@code 404 NOT_FOUND} when it has none open. {@code canReadReports} (the
+     * The target's content and open Reports; {@code 404 NOT_FOUND} when it has none open and does not wait for approval
+     * (FRM-14: a pending post is an item of kind {@code PENDING_APPROVAL} without Reports). {@code canReadReports} (the
      * caller holds {@code REPORT_READ}) adds the reporters and their texts.
      */
     @PreAuthorize("hasAuthority('MODERATION_QUEUE')")
@@ -61,12 +63,16 @@ public class ModerationQueue {
     public ModerationQueueDetail getModerationQueueItem(
             ReportTargetType targetType, UUID targetId, boolean canReadReports) {
         var open = reports.openReports(targetType, targetId);
-        if (open.isEmpty()) {
-            throw new BusinessException(CommonErrorCode.NOT_FOUND, "This target has no open reports.");
-        }
         var content = targetType == ReportTargetType.MEMBER
                 ? null
                 : reports.content(targetType, targetId).orElse(null);
+        var pending = open.isEmpty()
+                && content != null
+                && !content.deleted()
+                && TargetState.PENDING_APPROVAL.name().equals(content.status());
+        if (open.isEmpty() && !pending) {
+            throw new BusinessException(CommonErrorCode.NOT_FOUND, "This target has no open reports.");
+        }
         var authorId = targetType == ReportTargetType.MEMBER ? targetId : content == null ? null : content.authorId();
         var people = new ArrayList<UUID>();
         people.add(authorId);
@@ -85,7 +91,11 @@ public class ModerationQueue {
                         report.hidTarget()))
                 .toList();
         return new ModerationQueueDetail(
-                QueueItemKind.REPORT, targetType, targetId, target(targetType, content, authorId, found), views);
+                pending ? QueueItemKind.PENDING_APPROVAL : QueueItemKind.REPORT,
+                targetType,
+                targetId,
+                target(targetType, content, authorId, found),
+                views);
     }
 
     private static ModerationQueueItem item(ReportStore.QueueEntry entry, Map<UUID, MemberDirectory.Member> found) {
@@ -96,7 +106,7 @@ public class ModerationQueue {
                 ? (member == null ? "" : member.displayName())
                 : (entry.snippet() == null ? "" : entry.snippet());
         return new ModerationQueueItem(
-                QueueItemKind.REPORT,
+                entry.kind(),
                 entry.targetType(),
                 entry.targetId(),
                 snippet,

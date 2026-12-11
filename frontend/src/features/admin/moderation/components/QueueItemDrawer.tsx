@@ -6,7 +6,7 @@ import { Can } from '../../../../shared/auth/Can';
 import { PageSpinner } from '../../../../shared/components/PageSpinner';
 import { RichTextView } from '../../../../shared/richtext/RichTextView';
 import { replyPath, threadPath } from '../../../forum/threadRules';
-import { useModerationQueueItem } from '../api';
+import { useModerationQueueItem, type PendingDecision } from '../api';
 import {
   REASON_LABELS,
   TARGET_TYPE_LABELS,
@@ -15,6 +15,7 @@ import {
   type QueueTargetType,
   type ReportedTarget,
 } from '../types';
+import { PendingDecisionButtons } from './PendingDecisionButtons';
 import { ReportDecisionPanel } from './ReportDecisionPanel';
 
 interface QueueItemDrawerProps {
@@ -22,6 +23,8 @@ interface QueueItemDrawerProps {
   targetId: string;
   onClose: () => void;
   onDecided: (result: DecisionResult) => void;
+  /** FRM-14: after Approve or Reject of a post that waited for approval. */
+  onPendingDecided: (decision: PendingDecision) => void;
 }
 
 const STATE_LABELS: Record<ReportedTarget['state'], string> = {
@@ -103,8 +106,11 @@ function Reports({ item }: { item: ModerationQueueDetail }) {
   );
 }
 
-/** FRM-12: one queue item: the reported content, its open Reports and, with `FORUM_MODERATE`, the decision. */
-export function QueueItemDrawer({ targetType, targetId, onClose, onDecided }: QueueItemDrawerProps) {
+/**
+ * FRM-12: one queue item: the reported content, its open Reports and, with `FORUM_MODERATE`, the decision; FRM-14: a
+ * post that waits for approval, with Approve and Reject.
+ */
+export function QueueItemDrawer({ targetType, targetId, onClose, onDecided, onPendingDecided }: QueueItemDrawerProps) {
   const { data, isPending, error } = useModerationQueueItem(targetType, targetId);
   return (
     <Drawer title="Reported content" open onClose={onClose} size="large" destroyOnHidden>
@@ -123,6 +129,24 @@ export function QueueItemDrawer({ targetType, targetId, onClose, onDecided }: Qu
                 : errorMessage(undefined)
           }
         />
+      ) : data.kind === 'PENDING_APPROVAL' ? (
+        <Space orientation="vertical" size="large" style={{ width: '100%' }}>
+          <TargetContent item={data} />
+          <Can perm="FORUM_MODERATE">
+            <section aria-label="Approval">
+              <Typography.Title level={5}>Waiting for approval</Typography.Title>
+              <Typography.Paragraph type="secondary">
+                A new member posted this with a link; nobody else sees it until it is approved.
+              </Typography.Paragraph>
+              <PendingDecisionButtons
+                targetType={targetType}
+                targetId={targetId}
+                label="this post"
+                onDecided={onPendingDecided}
+              />
+            </section>
+          </Can>
+        </Space>
       ) : (
         <Space orientation="vertical" size="large" style={{ width: '100%' }}>
           <TargetContent item={data} />

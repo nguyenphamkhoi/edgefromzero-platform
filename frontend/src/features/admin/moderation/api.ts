@@ -55,3 +55,27 @@ export function useDecideReports(targetType: QueueTargetType, targetId: string) 
       ]),
   });
 }
+
+const PENDING = '/api/v1/admin/moderation/pending';
+
+/** Approve or Reject of a post that waits for a Moderator (FRM-14). */
+export type PendingDecision = 'approve' | 'reject';
+
+/**
+ * `POST /api/v1/admin/moderation/pending/{targetType}/{targetId}/approve` (`approvePendingPost`) or `…/reject`
+ * (`rejectPendingPost`), FRM-14, `FORUM_MODERATE`: Approve shows the post, Reject deletes it. Errors: `404`,
+ * `409 NOT_PENDING`. Afterwards the queue and the forum's pages are stale.
+ */
+export function useDecidePendingPost(targetType: QueueTargetType, targetId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (decision: PendingDecision): Promise<void> => {
+      await apiClient.post(`${PENDING}/${targetType}/${targetId}/${decision}`);
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: moderationKeys.all }),
+        queryClient.invalidateQueries({ queryKey: forumKeys.all }),
+      ]),
+  });
+}

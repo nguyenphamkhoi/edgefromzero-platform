@@ -40,10 +40,13 @@ public interface ReportStore {
     List<ClosedReport> closeOpen(
             ReportTargetType targetType, UUID targetId, ReportDecision decision, UUID decidedBy, Instant at);
 
-    /** One page of targets with open Reports, the oldest first Report first; {@code targetType} null for every type. */
+    /**
+     * One page of the Moderation queue, oldest first: targets with open Reports (by their first Report) and, FRM-14,
+     * Threads and Replies that wait for approval (by their creation); {@code targetType} null for every type.
+     */
     List<QueueEntry> queue(@Nullable ReportTargetType targetType, int page, int size);
 
-    /** How many targets have open Reports. */
+    /** How many items the queue holds: targets with open Reports and posts that wait for approval. */
     long countQueue(@Nullable ReportTargetType targetType);
 
     /** The target's open Reports, oldest first. */
@@ -81,11 +84,13 @@ public interface ReportStore {
     record ClosedReport(UUID reporterId, boolean hidTarget) {}
 
     /**
-     * A target with open Reports. For a Thread or a Reply, {@code snippet} is the title or the start of the body text and
+     * A queue item: a target with open Reports ({@code kind} {@code REPORT}) or a post that waits for approval
+     * ({@code PENDING_APPROVAL}: no Reports, {@code firstReportedAt} is its creation). For a Thread or a Reply, {@code snippet} is the title or the start of the body text and
      * {@code authorId} its author (null for a system Thread); for a Member both are null. {@code hidden} is true while
      * the Thread or Reply is {@code HIDDEN}.
      */
     record QueueEntry(
+            QueueItemKind kind,
             ReportTargetType targetType,
             UUID targetId,
             long reportCount,

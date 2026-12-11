@@ -1,6 +1,9 @@
 import type { components, operations } from '../../../shared/types/api';
 
-/** The Moderation queue (FRM-12): one item per reported target, oldest first; `kind` is `REPORT` until FRM-14. */
+/**
+ * The Moderation queue (FRM-12): one item per reported target (`kind` `REPORT`) and, FRM-14, per thread or reply that
+ * waits for approval (`kind` `PENDING_APPROVAL`: no reports, `firstReportedAt` is when it was posted), oldest first.
+ */
 export type ModerationQueuePage = components['schemas']['ModerationQueuePage'];
 export type ModerationQueueItem = components['schemas']['ModerationQueueItem'];
 /** An item opened: the reported content and its open Reports (reporters and texts only with `REPORT_READ`). */
@@ -33,3 +36,9 @@ export function parseTarget(value: string | null): { targetType: QueueTargetType
   const match = value ? /^(THREAD|REPLY|MEMBER):(.+)$/.exec(value) : null;
   return match ? { targetType: match[1] as QueueTargetType, targetId: match[2] as string } : null;
 }
+
+/** The notice after Approve or Reject of a post that waited for approval (FRM-14). */
+export const PENDING_DECIDED: Record<'approve' | 'reject', string> = {
+  approve: 'Post approved: everyone can see it now.',
+  reject: 'Post rejected and deleted.',
+};

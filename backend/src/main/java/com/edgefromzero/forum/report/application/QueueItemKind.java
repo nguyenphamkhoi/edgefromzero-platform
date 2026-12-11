@@ -1,6 +1,7 @@
 package com.edgefromzero.forum.report.application;
 
-/** What a Moderation queue item is: open Reports now; FRM-14 adds Forum posts pending approval. */
+/** What a Moderation queue item is: a target with open Reports, or a Forum post that waits for approval (FRM-14). */
 public enum QueueItemKind {
-    REPORT
+    REPORT,
+    PENDING_APPROVAL
 }

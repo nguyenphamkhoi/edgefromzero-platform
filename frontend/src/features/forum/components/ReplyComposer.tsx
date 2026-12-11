@@ -4,10 +4,13 @@ import { useForm } from 'react-hook-form';
 import { ApiError } from '../../../shared/api/ApiError';
 import { errorMessage } from '../../../shared/api/errorMessages';
 import { zodResolver } from '../../../shared/forms/zodResolver';
+import { honeypotField, PENDING_NOTICE } from '../antiSpam';
 import { usePostReply } from '../api';
 import { replySchema, type ReplyFormData, type ReplyFormValues } from '../schemas';
 import type { ReplyView, ThreadView } from '../types';
+import { Honeypot } from './Honeypot';
 import { ReplyBodyField } from './ReplyBodyField';
+import { useComposerAids } from './useComposerAids';
 
 /** A Quote block to add at the end of the composer; a new `id` adds it once. */
 export interface ComposerQuote {
@@ -32,6 +35,9 @@ export function ReplyComposer({ thread, replyTo, onClearReplyTo, quote, onPosted
   const post = usePostReply(thread.number);
   const [editorKey, setEditorKey] = useState(0);
   const added = useRef<number | null>(null);
+  const honeypot = useRef<HTMLInputElement>(null);
+  const aids = useComposerAids();
+  const [pendingPosted, setPendingPosted] = useState(false);
   const {
     control,
     handleSubmit,
@@ -54,9 +60,14 @@ export function ReplyComposer({ thread, replyTo, onClearReplyTo, quote, onPosted
 
   function submit(values: ReplyFormData) {
     post.mutate(
-      { bodyHtml: values.bodyHtml, ...(replyTo !== null ? { replyToNumber: replyTo } : {}) },
+      {
+        bodyHtml: values.bodyHtml,
+        ...(replyTo !== null ? { replyToNumber: replyTo } : {}),
+        ...honeypotField(honeypot),
+      },
       {
         onSuccess: (reply) => {
+          setPendingPosted(reply.pending);
           reset({ bodyHtml: '' });
           setEditorKey((key) => key + 1);
           onClearReplyTo();
@@ -98,7 +109,26 @@ export function ReplyComposer({ thread, replyTo, onClearReplyTo, quote, onPosted
           style={{ marginBottom: 16 }}
         />
       )}
-      <ReplyBodyField control={control} errors={errors} idPrefix="reply-new" editorKey={editorKey} />
+      {pendingPosted && (
+        <Alert
+          type="info"
+          role="status"
+          showIcon
+          closable
+          title={PENDING_NOTICE}
+          onClose={() => setPendingPosted(false)}
+          style={{ marginBottom: 16 }}
+        />
+      )}
+      <ReplyBodyField
+        control={control}
+        errors={errors}
+        idPrefix="reply-new"
+        editorKey={editorKey}
+        uploadImage={aids.uploadImage}
+        showLinkHint={aids.linkHint}
+      />
+      <Honeypot id="reply-new-website" inputRef={honeypot} />
       <Button type="primary" htmlType="submit" loading={post.isPending}>
         Post reply
       </Button>

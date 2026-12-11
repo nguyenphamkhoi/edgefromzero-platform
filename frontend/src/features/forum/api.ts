@@ -5,6 +5,7 @@ import type {
   EditReplyRequest,
   EditThreadRequest,
   ForumCategory,
+  ForumImageView,
   ForumSettings,
   ForumTag,
   MarkThreadSeenRequest,
@@ -117,7 +118,9 @@ export function useThreadViewPing() {
 
 /**
  * `POST /api/v1/forum/threads` (`startThread`). Errors: `400 VALIDATION_FAILED`, `403 MEMBER_MUTED`,
- * `403 CATEGORY_STAFF_ONLY`, `404 CATEGORY_NOT_FOUND`. Lists and Category counts are stale afterwards.
+ * `403 CATEGORY_STAFF_ONLY`, `404 CATEGORY_NOT_FOUND`; FRM-14 `429 RATE_LIMITED`, `400 LINK_LIMIT_EXCEEDED`,
+ * `400 IMAGES_NOT_ALLOWED`, `400 VIDEO_NOT_ALLOWED`, `400 CAPTCHA_FAILED`. A thread with `pending` waits for a
+ * Moderator. Lists and Category counts are stale afterwards.
  */
 export function useStartThread() {
   const queryClient = useQueryClient();
@@ -178,7 +181,8 @@ function invalidateReplies(queryClient: ReturnType<typeof useQueryClient>, numbe
 
 /**
  * `POST /api/v1/forum/threads/{number}/replies` (`postReply`). Errors: `400 VALIDATION_FAILED`, `403 MEMBER_MUTED`,
- * `404 THREAD_NOT_FOUND`, `404 REPLY_NOT_FOUND` (the answered reply), `409 THREAD_LOCKED`.
+ * `404 THREAD_NOT_FOUND`, `404 REPLY_NOT_FOUND` (the answered reply), `409 THREAD_LOCKED`; FRM-14 adds the limits of
+ * `startThread`. A reply with `pending` waits for a Moderator.
  */
 export function usePostReply(number: number) {
   const queryClient = useQueryClient();
@@ -444,5 +448,24 @@ export function usePostRevisions(number: number, replyNumber: number | null, pag
     queryFn: async (): Promise<ForumRevisionPage> =>
       (await apiClient.get<ForumRevisionPage>(path, { params: { page, size: REVISIONS_PAGE_SIZE } })).data,
     placeholderData: keepPreviousData,
+  });
+}
+/**
+ * `POST /api/v1/forum/images` (`uploadForumImage`, FRM-14, `FORUM_PARTICIPATE` and trust level 1 or more): multipart
+ * `file` (PNG or JPEG, at most 10 MB). Errors: `400 IMAGE_INVALID`, `403 IMAGES_NOT_ALLOWED`, `403 MEMBER_MUTED`,
+ * `413 IMAGE_TOO_LARGE`, `409 QUOTA_EXCEEDED`, `429 RATE_LIMITED`.
+ */
+export function useUploadForumImage() {
+  return useMutation({
+    mutationFn: async ({ file, onProgress }: { file: File; onProgress?: (percent: number) => void }) => {
+      const body = new FormData();
+      body.append('file', file);
+      const response = await apiClient.post<ForumImageView>('/api/v1/forum/images', body, {
+        onUploadProgress: (event) => {
+          if (onProgress && event.total) onProgress(Math.round((event.loaded * 100) / event.total));
+        },
+      });
+      return response.data;
+    },
   });
 }

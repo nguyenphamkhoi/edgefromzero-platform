@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * FRM-09: the author of a post and a holder of {@code FORUM_MODERATE} read its edit history, newest first, 20 to a page by
  * default. Anyone else gets the same {@code 404} as for an unknown post; a deleted Reply has no history. A hidden post
- * keeps its history. A page costs one post read, one page query, one count and one {@code MemberDirectory} call.
+ * keeps its history; a post that waits for approval (FRM-14) shows its history to its author only. A page costs one post read, one page query, one count and one {@code MemberDirectory} call.
  */
 @Service
 public class ReadEditHistory {
@@ -45,7 +45,7 @@ public class ReadEditHistory {
     public ForumRevisionPage listThreadRevisions(ForumActor actor, long number, int page, int size) {
         checkPaging(page, size);
         var thread = threads.findByNumber(number)
-                .filter(found -> actor.moderator() || actor.id().equals(found.authorId()))
+                .filter(found -> mayRead(actor, found.authorId(), found.pending()))
                 .orElseThrow(ReadEditHistory::threadNotFound);
         return page(
                 revisions.pageOfFirstPost(thread.id(), page, size),
@@ -64,9 +64,17 @@ public class ReadEditHistory {
         var thread = threads.findByNumber(number).orElseThrow(ReadEditHistory::threadNotFound);
         var reply = replies.findByNumber(thread.id(), replyNumber)
                 .filter(found -> !found.deleted())
-                .filter(found -> actor.moderator() || actor.id().equals(found.authorId()))
+                .filter(found -> mayRead(actor, found.authorId(), found.pending()))
                 .orElseThrow(() -> new BusinessException(ReplyErrorCode.REPLY_NOT_FOUND, "Reply not found."));
         return page(revisions.pageOfReply(reply.id(), page, size), page, size, revisions.countOfReply(reply.id()));
+    }
+
+    /**
+     * The author always; a Moderator unless the post waits for approval (FRM-14: a pending post is its author's alone
+     * outside the Moderation queue).
+     */
+    private static boolean mayRead(ForumActor actor, UUID authorId, boolean pending) {
+        return actor.id().equals(authorId) || (actor.moderator() && !pending);
     }
 
     private ForumRevisionPage page(List<Revision> rows, int page, int size, long total) {

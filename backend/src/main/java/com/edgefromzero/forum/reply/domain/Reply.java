@@ -87,6 +87,22 @@ public final class Reply {
                 0);
     }
 
+    /**
+     * FRM-14: a new Reply waits for a Moderator ({@code PENDING_APPROVAL}) instead of showing; only a Reply not stored
+     * yet ({@code VISIBLE}, version 0) can be held.
+     */
+    public void holdForApproval() {
+        if (status != ReplyStatus.VISIBLE || deletedAt != null || version != 0) {
+            throw new IllegalStateException("Only a new Reply can wait for approval.");
+        }
+        status = ReplyStatus.PENDING_APPROVAL;
+    }
+
+    /** FRM-14: true while the Reply waits for a Moderator's approval. */
+    public boolean pending() {
+        return status == ReplyStatus.PENDING_APPROVAL;
+    }
+
     /** A Reply another Reply may answer: visible and not deleted. */
     public boolean answerable() {
         return status == ReplyStatus.VISIBLE && deletedAt == null;

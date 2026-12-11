@@ -17,6 +17,9 @@ import com.edgefromzero.common.event.AuditEntry;
 import com.edgefromzero.common.event.AuditRecorder;
 import com.edgefromzero.common.event.OutboxPublisher;
 import com.edgefromzero.common.html.HtmlSanitizer;
+import com.edgefromzero.forum.antispam.FakeForumImageStore;
+import com.edgefromzero.forum.antispam.FakePostingStore;
+import com.edgefromzero.forum.antispam.application.PostingGuard;
 import com.edgefromzero.forum.category.FakeCategoryStore;
 import com.edgefromzero.forum.category.FakeMemberDirectory;
 import com.edgefromzero.forum.category.application.CategoryErrorCode;
@@ -46,6 +49,7 @@ import com.edgefromzero.forum.tag.domain.TagName;
 import com.edgefromzero.forum.thread.FakeAcceptedAnswerStore;
 import com.edgefromzero.forum.thread.FakeThreadStore;
 import com.edgefromzero.identity.facade.MemberDirectory;
+import com.edgefromzero.testsupport.FakeSiteSettings;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -128,6 +132,12 @@ class ManageThreadsTest {
                 new Mentions(mentions, members, new RecipientPicker(subscriptions), outbox, clock),
                 reads,
                 new EditHistory(new FakeRevisionStore()),
+                new PostingGuard(
+                        new FakeSiteSettings(),
+                        new FakePostingStore(),
+                        new FakeForumImageStore(),
+                        (token, ip) -> true,
+                        clock),
                 clock);
         open = Category.create(
                 UUID.randomUUID(),

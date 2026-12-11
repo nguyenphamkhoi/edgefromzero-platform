@@ -7,13 +7,14 @@ import { errorMessage } from '../../../../shared/api/errorMessages';
 import { Can } from '../../../../shared/auth/Can';
 import { usePageTitle } from '../../../../shared/hooks/usePageTitle';
 import { useModerationQueue } from '../api';
+import { PendingDecisionButtons } from '../components/PendingDecisionButtons';
 import { QueueItemDrawer } from '../components/QueueItemDrawer';
 import {
   parseTarget,
   QUEUE_PAGE_SIZE,
+  PENDING_DECIDED,
   REASON_LABELS,
   TARGET_TYPE_LABELS,
-  type DecisionResult,
   type ModerationQueueItem,
   type QueueTargetType,
 } from '../types';
@@ -24,7 +25,7 @@ function QueueContent() {
   const [params, setParams] = useSearchParams();
   const [filter, setFilter] = useState<Filter>('ALL');
   const [page, setPage] = useState(0);
-  const [decided, setDecided] = useState<DecisionResult | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const { data, isFetching, error } = useModerationQueue({
     page,
     size: QUEUE_PAGE_SIZE,
@@ -33,7 +34,7 @@ function QueueContent() {
   const selected = parseTarget(params.get('target'));
 
   const open = (item: ModerationQueueItem) => {
-    setDecided(null);
+    setNotice(null);
     setParams({ target: `${item.targetType}:${item.targetId}` });
   };
   const close = () => setParams({});
@@ -44,12 +45,13 @@ function QueueContent() {
       render: (_, item) => (
         <Space>
           <Tag>{TARGET_TYPE_LABELS[item.targetType]}</Tag>
+          {item.kind === 'PENDING_APPROVAL' && <Tag color="blue">Waiting for approval</Tag>}
           <Typography.Text>{item.snippet}</Typography.Text>
         </Space>
       ),
     },
     { title: 'Author', render: (_, item) => (item.authorHandle ? `@${item.authorHandle}` : '—') },
-    { title: 'Reports', dataIndex: 'reportCount' },
+    { title: 'Reports', render: (_, item) => (item.kind === 'PENDING_APPROVAL' ? '—' : item.reportCount) },
     {
       title: 'Reasons',
       render: (_, item) => item.reasons.map((reason) => <Tag key={reason}>{REASON_LABELS[reason]}</Tag>),
@@ -63,23 +65,35 @@ function QueueContent() {
     {
       title: 'Actions',
       render: (_, item) => (
-        <Button size="small" onClick={() => open(item)} aria-label={`Open ${item.snippet}`}>
-          Open
-        </Button>
+        <Space wrap>
+          <Button size="small" onClick={() => open(item)} aria-label={`Open ${item.snippet}`}>
+            Open
+          </Button>
+          {item.kind === 'PENDING_APPROVAL' && (
+            <Can perm="FORUM_MODERATE">
+              <PendingDecisionButtons
+                targetType={item.targetType}
+                targetId={item.targetId}
+                label={item.snippet}
+                onDecided={(decision) => setNotice(PENDING_DECIDED[decision])}
+              />
+            </Can>
+          )}
+        </Space>
       ),
     },
   ];
 
   return (
     <>
-      {decided && (
+      {notice && (
         <Alert
           type="success"
           role="status"
           showIcon
           closable
-          title={`Decision saved: ${decided.closedReports} ${decided.closedReports === 1 ? 'report' : 'reports'} closed.`}
-          onClose={() => setDecided(null)}
+          title={notice}
+          onClose={() => setNotice(null)}
           style={{ marginBottom: 16 }}
         />
       )}
@@ -109,7 +123,7 @@ function QueueContent() {
         />
       )}
       <Table<ModerationQueueItem>
-        rowKey={(item) => `${item.targetType}:${item.targetId}`}
+        rowKey={(item) => `${item.kind}:${item.targetType}:${item.targetId}`}
         columns={columns}
         dataSource={data?.items ?? []}
         loading={isFetching}
@@ -129,7 +143,13 @@ function QueueContent() {
           targetId={selected.targetId}
           onClose={close}
           onDecided={(result) => {
-            setDecided(result);
+            setNotice(
+              `Decision saved: ${result.closedReports} ${result.closedReports === 1 ? 'report' : 'reports'} closed.`,
+            );
+            close();
+          }}
+          onPendingDecided={(decision) => {
+            setNotice(PENDING_DECIDED[decision]);
             close();
           }}
         />
@@ -139,8 +159,9 @@ function QueueContent() {
 }
 
 /**
- * FRM-12: `/admin/moderation`, the Moderation queue: reported targets oldest first, filtered by type; an item opens in a
- * drawer (also from a notification's `?target=<type>:<id>`). ADM-04 turns the page into tabs.
+ * FRM-12: `/admin/moderation`, the Moderation queue: reported targets and, FRM-14, posts waiting for approval (with
+ * Approve and Reject) oldest first, filtered by type; an item opens in a drawer (also from a notification's
+ * `?target=<type>:<id>`). ADM-04 turns the page into tabs.
  */
 export function ModerationQueuePage() {
   usePageTitle('Moderation');

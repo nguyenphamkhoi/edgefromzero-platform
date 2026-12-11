@@ -61,7 +61,8 @@ public final class ThreadViews {
                 activity.status() == ThreadStatus.HIDDEN,
                 reactions,
                 tags,
-                firstUnread);
+                firstUnread,
+                activity.status() == ThreadStatus.PENDING_APPROVAL);
     }
 
     static ThreadListItem listItem(

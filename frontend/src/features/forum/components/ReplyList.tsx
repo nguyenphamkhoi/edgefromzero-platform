@@ -72,7 +72,8 @@ function ReplyItem({
       ? null
       : { handle: reply.author.handle, link: replyPath(thread.number, thread.slug, reply.number) };
 
-  const buttons = (
+  // A reply that waits for a Moderator (FRM-14) is shown to its author only, without actions.
+  const buttons = reply.pending ? null : (
     <>
       <ReplyReactionBar thread={thread} reply={reply} />
       {actions && !reply.deleted && (
@@ -156,6 +157,15 @@ function ReplyItem({
           showIcon
           title="Hidden"
           description="Members do not see this reply; moderators can restore it."
+          style={{ marginTop: 8 }}
+        />
+      )}
+      {reply.pending && (
+        <Alert
+          type="info"
+          showIcon
+          title="Waiting for a Moderator"
+          description="Only you can see this reply until a Moderator approves it."
           style={{ marginTop: 8 }}
         />
       )}

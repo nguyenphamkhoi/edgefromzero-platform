@@ -246,4 +246,50 @@ describe('ModerationQueuePage', () => {
 
     expect(screen.getByText('You may not open the moderation queue.')).toBeInTheDocument();
   });
+
+  it('approves a post that waits for approval from its row and says so when Approve is pressed', async () => {
+    const pendingItem: ModerationQueueItem = {
+      ...queueItem,
+      kind: 'PENDING_APPROVAL',
+      targetId: 'r9',
+      snippet: 'See this link',
+      reportCount: 0,
+      reasons: [],
+    };
+    const page: QueuePage = { items: [pendingItem], page: 0, size: 20, total: 1 };
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: page });
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: undefined });
+    useAuthStore.setState({ user: MODERATOR });
+    renderPage();
+
+    expect(await screen.findByText('Waiting for approval')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Approve See this link' }));
+
+    expect(await screen.findByText('Post approved: everyone can see it now.')).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith('/api/v1/admin/moderation/pending/REPLY/r9/approve');
+  });
+
+  it('rejects a post that waits for approval from its drawer after the confirmation', async () => {
+    mockGet({ ...detail({ state: 'PENDING_APPROVAL' }), kind: 'PENDING_APPROVAL', reports: [] });
+    const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: undefined });
+    useAuthStore.setState({ user: MODERATOR });
+    renderPage('/admin/moderation?target=REPLY:r1');
+
+    const drawer = await screen.findByRole('dialog', { name: 'Reported content' });
+    await userEvent.click(await within(drawer).findByRole('button', { name: 'Reject this post' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Yes, reject' }));
+
+    expect(await screen.findByText('Post rejected and deleted.')).toBeInTheDocument();
+    expect(post).toHaveBeenCalledWith('/api/v1/admin/moderation/pending/REPLY/r1/reject');
+  });
+
+  it('shows no Approve button when the member only reads the queue', async () => {
+    const pendingItem: ModerationQueueItem = { ...queueItem, kind: 'PENDING_APPROVAL', reportCount: 0, reasons: [] };
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { items: [pendingItem], page: 0, size: 20, total: 1 } });
+    useAuthStore.setState({ user: staff(['MODERATION_QUEUE']) });
+    renderPage();
+
+    expect(await screen.findByText('Waiting for approval')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Approve/ })).not.toBeInTheDocument();
+  });
 });

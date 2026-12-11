@@ -1,4 +1,5 @@
 import { Alert, Button, Form, Select, Space, Typography } from 'antd';
+import { useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/ApiError';
@@ -7,8 +8,11 @@ import { hasPerm, useAuthStore } from '../../../shared/auth/authStore';
 import { PageSpinner } from '../../../shared/components/PageSpinner';
 import { zodResolver } from '../../../shared/forms/zodResolver';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
+import { honeypotField } from '../antiSpam';
 import { useForumCategories, useForumTags, useStartThread } from '../api';
+import { Honeypot } from '../components/Honeypot';
 import { ThreadFields } from '../components/ThreadFields';
+import { useComposerAids } from '../components/useComposerAids';
 import { threadSchema, toTagIds, type ThreadFormData, type ThreadFormValues } from '../schemas';
 import { threadPath } from '../threadRules';
 import type { ForumCategory } from '../types';
@@ -17,6 +21,8 @@ function ThreadComposer({ categories, initial }: { categories: ForumCategory[]; 
   const navigate = useNavigate();
   const start = useStartThread();
   const tags = useForumTags();
+  const honeypot = useRef<HTMLInputElement>(null);
+  const aids = useComposerAids();
   const {
     control,
     handleSubmit,
@@ -29,19 +35,23 @@ function ThreadComposer({ categories, initial }: { categories: ForumCategory[]; 
 
   function submit({ tags: slugs, ...values }: ThreadFormData) {
     const tagIds = toTagIds(slugs, tags.data ?? []);
-    start.mutate(tagIds.length > 0 ? { ...values, tagIds } : values, {
-      onSuccess: (started) => navigate(threadPath(started.number, started.slug)),
-      onError: (error) => {
-        if (!(error instanceof ApiError)) return;
-        for (const problem of error.fieldErrors) {
-          if (problem.field === 'title' || problem.field === 'bodyHtml' || problem.field === 'categoryId') {
-            setError(problem.field, { message: problem.message });
-          } else if (problem.field.startsWith('tagIds')) {
-            setError('tags', { message: problem.message });
+    start.mutate(
+      { ...(tagIds.length > 0 ? { ...values, tagIds } : values), ...honeypotField(honeypot) },
+      {
+        // A thread that waits for a Moderator opens with its "waiting for a Moderator" notice (FRM-14).
+        onSuccess: (started) => navigate(threadPath(started.number, started.slug)),
+        onError: (error) => {
+          if (!(error instanceof ApiError)) return;
+          for (const problem of error.fieldErrors) {
+            if (problem.field === 'title' || problem.field === 'bodyHtml' || problem.field === 'categoryId') {
+              setError(problem.field, { message: problem.message });
+            } else if (problem.field.startsWith('tagIds')) {
+              setError('tags', { message: problem.message });
+            }
           }
-        }
+        },
       },
-    });
+    );
   }
 
   return (
@@ -78,7 +88,14 @@ function ThreadComposer({ categories, initial }: { categories: ForumCategory[]; 
           </Form.Item>
         )}
       />
-      <ThreadFields control={control} errors={errors} idPrefix="thread-new" />
+      <ThreadFields
+        control={control}
+        errors={errors}
+        idPrefix="thread-new"
+        uploadImage={aids.uploadImage}
+        showLinkHint={aids.linkHint}
+      />
+      <Honeypot id="thread-new-website" inputRef={honeypot} />
       <Space>
         <Button type="primary" htmlType="submit" loading={start.isPending}>
           Post thread

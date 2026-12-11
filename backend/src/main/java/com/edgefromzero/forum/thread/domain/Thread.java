@@ -103,6 +103,22 @@ public final class Thread {
     }
 
     /**
+     * FRM-14: a new Thread waits for a Moderator ({@code PENDING_APPROVAL}) instead of showing; only a Thread not stored
+     * yet ({@code VISIBLE}, version 0) can be held.
+     */
+    public void holdForApproval() {
+        if (activity.status() != ThreadStatus.VISIBLE || version != 0) {
+            throw new IllegalStateException("Only a new Thread can wait for approval.");
+        }
+        moderated(ThreadStatus.PENDING_APPROVAL, activity.pinned(), activity.locked(), updatedAt);
+    }
+
+    /** FRM-14: true while the Thread waits for a Moderator's approval. */
+    public boolean pending() {
+        return activity.status() == ThreadStatus.PENDING_APPROVAL;
+    }
+
+    /**
      * Who {@code memberId} edits as: a moderator always, the author while {@code now <= createdAt + 24 h}
      * ({@link EditWindowClosedException} after); empty for anyone else, who must not learn the Thread is theirs to see.
      */

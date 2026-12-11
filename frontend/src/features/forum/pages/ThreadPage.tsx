@@ -10,6 +10,7 @@ import { PageSpinner } from '../../../shared/components/PageSpinner';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
 import { quoteHtml, type QuoteSource } from '../../../shared/richtext/quote';
 import { RichTextView } from '../../../shared/richtext/RichTextView';
+import { PENDING_NOTICE } from '../antiSpam';
 import { useThread, useThreadViewPing } from '../api';
 import { AcceptedAnswer } from '../components/AcceptedAnswer';
 import { AuthorName } from '../components/AuthorName';
@@ -65,6 +66,16 @@ function ThreadHeader({ thread }: { thread: ThreadView }) {
           showIcon
           title="Hidden"
           description="Members do not see this thread; moderators can restore it."
+          style={{ marginTop: 12 }}
+        />
+      )}
+      {thread.pending && (
+        <Alert
+          type="info"
+          role="status"
+          showIcon
+          title="Waiting for a Moderator"
+          description={PENDING_NOTICE}
           style={{ marginTop: 12 }}
         />
       )}

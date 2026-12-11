@@ -163,6 +163,33 @@ class JdbcReplyStore implements ReplyStore {
     }
 
     @Override
+    public List<Reply> listShownTo(UUID threadId, boolean moderator, UUID viewerId, int page, int size) {
+        return jdbc.query(
+                SELECT + " WHERE r.thread_id = ? AND " + shownTo(moderator) + " ORDER BY r.number LIMIT ? OFFSET ?",
+                (rs, row) -> reply(rs),
+                threadId,
+                viewerId,
+                size,
+                (long) page * size);
+    }
+
+    @Override
+    public long countShownTo(UUID threadId, boolean moderator, UUID viewerId) {
+        var count = jdbc.queryForObject(
+                "SELECT count(*) FROM forum.replies r WHERE r.thread_id = ? AND " + shownTo(moderator),
+                Long.class,
+                threadId,
+                viewerId);
+        return count == null ? 0 : count;
+    }
+
+    /** The statuses a viewer sees; the one parameter is the viewer's id (their own pending Replies, FRM-14). */
+    private static String shownTo(boolean moderator) {
+        return "(r.status IN (" + (moderator ? "'VISIBLE', 'HIDDEN'" : "'VISIBLE'")
+                + ") OR (r.status = 'PENDING_APPROVAL' AND r.author_id = ?))";
+    }
+
+    @Override
     public List<ExportedReply> authoredBy(UUID authorId) {
         return jdbc.query(
                 "SELECT t.number AS thread_number, r.number, r.body_text, r.created_at FROM forum.replies r"

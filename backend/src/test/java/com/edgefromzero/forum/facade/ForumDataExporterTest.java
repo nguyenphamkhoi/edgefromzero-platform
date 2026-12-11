@@ -4,6 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.edgefromzero.forum.antispam.FakeForumImageStore;
+import com.edgefromzero.forum.antispam.application.ForumImageExport;
+import com.edgefromzero.forum.antispam.application.ForumImageStore;
 import com.edgefromzero.forum.reaction.FakeReactionStore;
 import com.edgefromzero.forum.reaction.application.ReactionExport;
 import com.edgefromzero.forum.readtracking.FakeMemberActivityStore;
@@ -41,7 +44,7 @@ import org.junit.jupiter.api.Test;
 class ForumDataExporterTest {
 
     @Test
-    void export_member_isTheirThreadsRepliesSubscriptionsSettingsReactionsReadTrackingAndReportsWithoutFiles() {
+    void export_member_isTheirThreadsRepliesSubscriptionsSettingsReactionsReadTrackingReportsAndImagesWithoutFiles() {
         var store = new FakeThreadStore();
         var member = UUID.randomUUID();
         var at = Instant.parse("2026-12-11T10:00:00Z");
@@ -80,13 +83,19 @@ class ForumDataExporterTest {
         var filed = new ReportStore.ExportedReport(
                 ReportTargetType.REPLY, ReportReason.OTHER, "Off-site link", ReportStatus.OPEN, at);
         when(reports.filedBy(member)).thenReturn(List.of(filed));
+        var images = new FakeForumImageStore();
+        images.insert(new ForumImageStore.ForumImage(
+                UUID.randomUUID(), member, "public/forum/2026/a.png", 1200, 640, 480, at));
+        images.insert(new ForumImageStore.ForumImage(
+                UUID.randomUUID(), UUID.randomUUID(), "public/forum/2026/b.png", 900, 10, 10, at));
         var exporter = new ForumDataExporter(
                 new ThreadExport(store),
                 new ReplyExport(replies),
                 new SubscriptionExport(subscriptions),
                 new ReactionExport(new FakeReactionStore()),
                 new ReadTrackingExport(readStates, activity),
-                new ReportExport(reports));
+                new ReportExport(reports),
+                new ForumImageExport(images));
 
         var part = exporter.export(member);
 
@@ -108,7 +117,9 @@ class ForumDataExporterTest {
                         "readThreads",
                         List.of(new ReadStateStore.ExportedReadThread(1, 2)),
                         "reports",
-                        List.of(filed)));
+                        List.of(filed),
+                        "images",
+                        List.of(new ForumImageStore.ExportedImage("/media/forum/2026/a.png", 1200, 640, 480, at))));
         assertThat(part.files()).isEmpty();
     }
 
@@ -120,7 +131,8 @@ class ForumDataExporterTest {
                 new SubscriptionExport(new FakeSubscriptionStore()),
                 new ReactionExport(new FakeReactionStore()),
                 new ReadTrackingExport(new FakeReadStateStore(), new FakeMemberActivityStore()),
-                new ReportExport(mock(ReportStore.class)));
+                new ReportExport(mock(ReportStore.class)),
+                new ForumImageExport(new FakeForumImageStore()));
 
         var expected = new HashMap<String, Object>();
         expected.put("threads", List.of());
@@ -131,6 +143,7 @@ class ForumDataExporterTest {
         expected.put("activity", null);
         expected.put("readThreads", List.of());
         expected.put("reports", List.of());
+        expected.put("images", List.of());
         assertThat(exporter.export(UUID.randomUUID()).data()).isEqualTo(expected);
     }
 }

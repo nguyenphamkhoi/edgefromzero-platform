@@ -65,3 +65,5 @@ export type ForumSettings = components['schemas']['ForumSettingsView'];
 export const MAX_THREAD_TAGS = 3;
 /** Earlier versions per page of an edit history (FRM-09 §2: default 20). */
 export const REVISIONS_PAGE_SIZE = 20;
+/** An image uploaded for a forum post (`uploadForumImage`, FRM-14): `url` is its public `/media/forum/…` address. */
+export type ForumImageView = components['schemas']['ForumImageView'];

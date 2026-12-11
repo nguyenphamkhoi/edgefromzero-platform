@@ -9,6 +9,9 @@ import com.edgefromzero.common.html.HtmlSanitizer;
 import com.edgefromzero.common.html.SanitizerPolicy;
 import com.edgefromzero.common.id.Ids;
 import com.edgefromzero.forum.ForumModuleConfig;
+import com.edgefromzero.forum.antispam.application.PostKind;
+import com.edgefromzero.forum.antispam.application.PostSignals;
+import com.edgefromzero.forum.antispam.application.PostingGuard;
 import com.edgefromzero.forum.history.application.EditHistory;
 import com.edgefromzero.forum.mention.application.LinkedBody;
 import com.edgefromzero.forum.mention.application.MentionedPost;
@@ -43,7 +46,11 @@ import org.springframework.transaction.annotation.Transactional;
  * another member's) and deletes it. A Reply's number and the Thread's reply count are taken under the Thread's row lock;
  * a new Reply publishes {@code forum.reply.created} in the same transaction. FRM-10: the new Reply makes its author
  * Watching through Auto-watch, and the event names the Thread's watchers ({@link RecipientPicker}). FRM-05: every body
- * goes through the Mention step after sanitizing; the Members a new Reply mentions leave the watcher list.
+ * goes through the Mention step after sanitizing; the Members a new Reply mentions leave the watcher list. FRM-14: a new
+ * Reply passes the anti-spam checks ({@link PostingGuard}); one that waits for approval changes no count, records no
+ * Mention, watches nothing, moves no Read position and publishes nothing until a Moderator approves it
+ * ({@code PendingPosts}); a filled honeypot is answered as a success with nothing stored; an edit keeps the media
+ * limits.
  */
 @Service
 public class ManageReplies {
@@ -64,6 +71,7 @@ public class ManageReplies {
     private final Mentions mentions;
     private final ReadTracking reads;
     private final EditHistory history;
+    private final PostingGuard guard;
     private final Clock clock;
 
     public ManageReplies(
@@ -80,6 +88,7 @@ public class ManageReplies {
             Mentions mentions,
             ReadTracking reads,
             EditHistory history,
+            PostingGuard guard,
             Clock clock) {
         this.replies = replies;
         this.threads = threads;
@@ -94,6 +103,7 @@ public class ManageReplies {
         this.mentions = mentions;
         this.reads = reads;
         this.history = history;
+        this.guard = guard;
         this.clock = clock;
     }
 
@@ -106,9 +116,40 @@ public class ManageReplies {
     @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
     @Transactional
     public ReplyView postReply(ForumActor actor, long threadNumber, String bodyHtml, Integer replyToNumber) {
+        return postReply(actor, threadNumber, bodyHtml, replyToNumber, PostSignals.NONE);
+    }
+
+    /**
+     * As {@link #postReply(ForumActor, long, String, Integer)} with the composer's bot signals (FRM-14): a filled honeypot
+     * answers a plausible new Reply and stores nothing; otherwise the captcha and the trust level's limits are checked
+     * before anything is stored, and a trust-level-0 Reply with a link waits for a Moderator ({@code pending}).
+     */
+    @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
+    @Transactional
+    public ReplyView postReply(
+            ForumActor actor, long threadNumber, String bodyHtml, Integer replyToNumber, PostSignals signals) {
         var linked = linked(bodyHtml);
         var body = body(linked);
         var writer = writers.checkMayWrite(actor.id());
+        if (signals.honeypotFilled()) {
+            var shown = threads.findVisibleByNumber(threadNumber).orElseThrow(ManageReplies::threadNotFound);
+            var decoy = new Reply(
+                    Ids.newId(),
+                    shown.id(),
+                    replies.nextNumber(shown.id()),
+                    actor.id(),
+                    null,
+                    replyToNumber,
+                    body,
+                    ReplyStatus.VISIBLE,
+                    clock.instant(),
+                    clock.instant(),
+                    null,
+                    null,
+                    0);
+            return ReplyViews.view(decoy, Map.of(writer.id(), writer));
+        }
+        var pending = guard.checkNewPost(actor, writer, PostKind.REPLY, body.html(), signals.captchaToken());
         var thread = threads.lockVisibleByNumber(threadNumber).orElseThrow(ManageReplies::threadNotFound);
         if (thread.activity().locked() && !actor.moderator()) {
             throw new BusinessException(ReplyErrorCode.THREAD_LOCKED, "This thread is locked.");
@@ -122,7 +163,13 @@ public class ManageReplies {
         var now = clock.instant();
         var reply =
                 Reply.post(Ids.newId(), thread.id(), replies.nextNumber(thread.id()), actor.id(), replyTo, body, now);
+        if (pending) {
+            reply.holdForApproval();
+        }
         replies.insert(reply, actor.id().toString());
+        if (pending) {
+            return ReplyViews.view(reply, Map.of(writer.id(), writer));
+        }
         recount(thread, now);
         subscriptions.autoWatch(actor.id(), thread.id());
         var mentioned = mentions.record(
@@ -162,6 +209,7 @@ public class ManageReplies {
         if (reply.version() != version) {
             throw versionConflict();
         }
+        guard.checkEdit(actor, writer, body.html());
         var replaced = reply.body();
         var keep = reply.edit(body, now);
         if (!replies.update(reply, version, actor.id().toString())) {

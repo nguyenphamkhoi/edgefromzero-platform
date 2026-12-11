@@ -317,6 +317,8 @@ class ThreadsIT extends PostgresTestBase {
     @Test
     void startThread_concurrentCreates_getDistinctNumbers() throws Exception {
         int writers = 8;
+        // FRM-14: trust level 3 has no daily thread limit, so the eight creates are all stored.
+        jdbc.update("UPDATE identity.users SET trust_level = 3 WHERE id = ?", ada);
         var pool = Executors.newFixedThreadPool(writers);
         var ready = new CountDownLatch(1);
         try {

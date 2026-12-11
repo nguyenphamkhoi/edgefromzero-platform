@@ -51,6 +51,7 @@ export function thread(overrides: Partial<ThreadView> = {}): ThreadView {
     hidden: false,
     reactions: reactions(),
     tags: [],
+    pending: false,
     ...overrides,
   };
 }
@@ -92,6 +93,7 @@ export function reply(number: number, overrides: Partial<ReplyView> = {}): Reply
     version: 0,
     hidden: false,
     reactions: reactions(),
+    pending: false,
     ...overrides,
   };
 }

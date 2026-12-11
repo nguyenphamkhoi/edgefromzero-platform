@@ -1,5 +1,6 @@
 package com.edgefromzero.forum.report.infrastructure;
 
+import com.edgefromzero.forum.report.application.QueueItemKind;
 import com.edgefromzero.forum.report.application.ReportStore;
 import com.edgefromzero.forum.report.domain.ReportDecision;
 import com.edgefromzero.forum.report.domain.ReportReason;
@@ -31,9 +32,18 @@ class JdbcReportStore implements ReportStore {
     /** The partial unique index of one open Report per reporter and target. */
     static final String OPEN_CONSTRAINT = "reports_open_uq";
 
-    private static final String QUEUE_GROUP = "SELECT target_type, target_id, count(*) AS report_count,"
-            + " array_agg(DISTINCT reason) AS reasons, min(created_at) AS first_at FROM forum.reports"
-            + " WHERE status = 'OPEN'";
+    private static final String QUEUE_GROUP =
+            "SELECT 'REPORT' AS kind, target_type, target_id, count(*) AS report_count,"
+                    + " array_agg(DISTINCT reason) AS reasons, min(created_at) AS first_at FROM forum.reports"
+                    + " WHERE status = 'OPEN'";
+    /** FRM-14: Threads and Replies that wait for approval, as queue items without Reports. */
+    private static final String PENDING_THREADS = "SELECT 'PENDING_APPROVAL' AS kind, 'THREAD' AS target_type,"
+            + " id AS target_id, 0 AS report_count, NULL::VARCHAR[] AS reasons, created_at AS first_at"
+            + " FROM forum.threads WHERE status = 'PENDING_APPROVAL' AND deleted_at IS NULL";
+
+    private static final String PENDING_REPLIES = "SELECT 'PENDING_APPROVAL' AS kind, 'REPLY' AS target_type,"
+            + " id AS target_id, 0 AS report_count, NULL::VARCHAR[] AS reasons, created_at AS first_at"
+            + " FROM forum.replies WHERE status = 'PENDING_APPROVAL' AND deleted_at IS NULL";
 
     private final JdbcTemplate jdbc;
 
@@ -130,19 +140,20 @@ class JdbcReportStore implements ReportStore {
         args.add(size);
         args.add((long) page * size);
         return jdbc.query(
-                "SELECT q.target_type, q.target_id, q.report_count, q.reasons, q.first_at,"
+                "SELECT q.kind, q.target_type, q.target_id, q.report_count, q.reasons, q.first_at,"
                         + " CASE q.target_type WHEN 'THREAD' THEN t.title WHEN 'REPLY' THEN left(p.body_text, 200)"
                         + " END AS snippet,"
                         + " CASE q.target_type WHEN 'THREAD' THEN t.author_id WHEN 'REPLY' THEN p.author_id END"
                         + " AS author_id,"
                         + " CASE q.target_type WHEN 'THREAD' THEN t.status = 'HIDDEN' WHEN 'REPLY' THEN p.status ="
                         + " 'HIDDEN' ELSE false END AS hidden"
-                        + " FROM (" + QUEUE_GROUP + filter + " GROUP BY target_type, target_id"
-                        + " ORDER BY min(created_at), target_type, target_id LIMIT ? OFFSET ?) q"
+                        + " FROM (" + items(targetType, filter) + " ORDER BY first_at, kind, target_type, target_id"
+                        + " LIMIT ? OFFSET ?) q"
                         + " LEFT JOIN forum.threads t ON q.target_type = 'THREAD' AND t.id = q.target_id"
                         + " LEFT JOIN forum.replies p ON q.target_type = 'REPLY' AND p.id = q.target_id"
-                        + " ORDER BY q.first_at, q.target_type, q.target_id",
+                        + " ORDER BY q.first_at, q.kind, q.target_type, q.target_id",
                 (rs, row) -> new QueueEntry(
+                        QueueItemKind.valueOf(rs.getString("kind")),
                         ReportTargetType.valueOf(rs.getString("target_type")),
                         rs.getObject("target_id", UUID.class),
                         rs.getLong("report_count"),
@@ -159,10 +170,7 @@ class JdbcReportStore implements ReportStore {
         var args = new ArrayList<Object>();
         var filter = filter(targetType, args);
         var count = jdbc.queryForObject(
-                "SELECT count(*) FROM (SELECT 1 FROM forum.reports WHERE status = 'OPEN'" + filter
-                        + " GROUP BY target_type, target_id) g",
-                Long.class,
-                args.toArray());
+                "SELECT count(*) FROM (" + items(targetType, filter) + ") g", Long.class, args.toArray());
         return count == null ? 0 : count;
     }
 
@@ -249,6 +257,21 @@ class JdbcReportStore implements ReportStore {
                     result.put(rs.getObject("author_id", UUID.class), rs.getLong("upheld"));
                 });
         return result;
+    }
+
+    /**
+     * The queue's items as one {@code UNION ALL}: the open Reports grouped per target (filtered by {@code filter}, whose
+     * parameter the caller added) and, for every type but {@code MEMBER}, the posts that wait for approval (FRM-14).
+     */
+    private static String items(@Nullable ReportTargetType targetType, String filter) {
+        var sql = new StringBuilder(QUEUE_GROUP + filter + " GROUP BY target_type, target_id");
+        if (targetType == null || targetType == ReportTargetType.THREAD) {
+            sql.append(" UNION ALL ").append(PENDING_THREADS);
+        }
+        if (targetType == null || targetType == ReportTargetType.REPLY) {
+            sql.append(" UNION ALL ").append(PENDING_REPLIES);
+        }
+        return sql.toString();
     }
 
     private static String filter(@Nullable ReportTargetType targetType, List<Object> args) {
