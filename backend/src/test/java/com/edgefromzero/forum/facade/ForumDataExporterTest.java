@@ -7,6 +7,9 @@ import com.edgefromzero.forum.reply.application.ReplyExport;
 import com.edgefromzero.forum.reply.application.ReplyStore;
 import com.edgefromzero.forum.reply.domain.Reply;
 import com.edgefromzero.forum.reply.domain.ReplyBody;
+import com.edgefromzero.forum.subscription.FakeSubscriptionStore;
+import com.edgefromzero.forum.subscription.application.ForumSettings;
+import com.edgefromzero.forum.subscription.application.SubscriptionExport;
 import com.edgefromzero.forum.thread.FakeThreadStore;
 import com.edgefromzero.forum.thread.application.ThreadExport;
 import com.edgefromzero.forum.thread.application.ThreadStore;
@@ -21,7 +24,7 @@ import org.junit.jupiter.api.Test;
 class ForumDataExporterTest {
 
     @Test
-    void export_member_isTheirThreadsAndRepliesWithoutFiles() {
+    void export_member_isTheirThreadsRepliesSubscriptionsAndSettingsWithoutFiles() {
         var store = new FakeThreadStore();
         var member = UUID.randomUUID();
         var at = Instant.parse("2026-12-11T10:00:00Z");
@@ -47,7 +50,10 @@ class ForumDataExporterTest {
         replies.put(gone);
         replies.put(
                 Reply.post(UUID.randomUUID(), threadId, 3, UUID.randomUUID(), null, ReplyBody.of("<p>o</p>", "o"), at));
-        var exporter = new ForumDataExporter(new ThreadExport(store), new ReplyExport(replies));
+        var subscriptions = new FakeSubscriptionStore();
+        subscriptions.saveAutoWatch(member, false, at);
+        var exporter = new ForumDataExporter(
+                new ThreadExport(store), new ReplyExport(replies), new SubscriptionExport(subscriptions));
 
         var part = exporter.export(member);
 
@@ -57,7 +63,11 @@ class ForumDataExporterTest {
                         "threads",
                         List.of(new ThreadStore.ExportedThread(1, "My first thread", "category", "t", at)),
                         "replies",
-                        List.of(new ReplyStore.ExportedReply(1, 1, "r", at))));
+                        List.of(new ReplyStore.ExportedReply(1, 1, "r", at)),
+                        "subscriptions",
+                        List.of(),
+                        "settings",
+                        new ForumSettings.ForumSettingsView(false)));
         assertThat(part.files()).isEmpty();
     }
 }

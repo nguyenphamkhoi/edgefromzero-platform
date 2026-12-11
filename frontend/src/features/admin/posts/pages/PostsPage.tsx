@@ -45,6 +45,7 @@ const columns: ColumnsType<PostListItem> = [
     render: (author: PostListItem['author']) => author?.displayName ?? SITE_AUTHOR,
   },
   { title: 'Updated', dataIndex: 'updatedAt', render: (value: string) => new Date(value).toLocaleString() },
+  { title: 'Views', dataIndex: 'views', align: 'right', render: (views: number) => views.toLocaleString() },
 ];
 
 function PostsContent() {

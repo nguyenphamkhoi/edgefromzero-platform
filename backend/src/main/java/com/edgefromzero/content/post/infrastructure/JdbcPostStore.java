@@ -66,6 +66,17 @@ class JdbcPostStore implements PostStore {
     }
 
     @Override
+    public boolean slugUnavailable(String slug, UUID exceptPostId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM content.posts WHERE slug = ? AND id IS DISTINCT FROM ?)"
+                        + " OR EXISTS (SELECT 1 FROM content.redirects WHERE from_path = '/posts/' || ? || '/')",
+                Boolean.class,
+                slug,
+                exceptPostId,
+                slug));
+    }
+
+    @Override
     public void insert(Post post, String actor) {
         var content = post.content();
         try {
@@ -228,6 +239,44 @@ class JdbcPostStore implements PostStore {
                         instant(rs, "first_published_at"),
                         List.of()),
                 userId);
+    }
+
+    // CMS-05: the Topic page and the Gotchas list. The Topic filter is a semi-join, so the Posts' own columns stay
+    // unqualified and a Post is listed once.
+    private static final String IN_TOPIC = " FROM content.posts WHERE status = 'PUBLISHED'"
+            + " AND id IN (SELECT post_id FROM content.post_topics WHERE topic_id = ?)";
+    private static final String GOTCHAS = " FROM content.posts WHERE kind = 'gotcha' AND status = 'PUBLISHED'";
+
+    @Override
+    public List<Post> publishedInTopic(UUID topicId, int page, int size) {
+        return jdbc.query(
+                "SELECT " + META_COLUMNS + ", body_text" + IN_TOPIC + " ORDER BY published_at DESC, id DESC"
+                        + " LIMIT ? OFFSET ?",
+                (rs, row) -> post(rs, new PostBody("", rs.getString("body_text"))),
+                topicId,
+                size,
+                (long) page * size);
+    }
+
+    @Override
+    public long countPublishedInTopic(UUID topicId) {
+        var count = jdbc.queryForObject("SELECT count(*)" + IN_TOPIC, Long.class, topicId);
+        return count == null ? 0 : count;
+    }
+
+    @Override
+    public List<Post> publishedGotchas(int page, int size) {
+        return jdbc.query(
+                "SELECT " + META_COLUMNS + GOTCHAS + " ORDER BY published_at DESC, id DESC LIMIT ? OFFSET ?",
+                (rs, row) -> post(rs, new PostBody("", "")),
+                size,
+                (long) page * size);
+    }
+
+    @Override
+    public long countPublishedGotchas() {
+        var count = jdbc.queryForObject("SELECT count(*)" + GOTCHAS, Long.class);
+        return count == null ? 0 : count;
     }
 
     private static String where(Filter filter, List<Object> args) {

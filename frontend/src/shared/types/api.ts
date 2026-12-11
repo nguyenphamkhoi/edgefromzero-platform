@@ -4,6 +4,38 @@
  */
 
 export interface paths {
+    "/api/v1/series/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["viewSeries"];
+        put: operations["editSeries"];
+        post?: never;
+        delete: operations["deleteSeries"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/series/{id}/lessons/{postId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["placeLesson"];
+        post?: never;
+        delete: operations["removeLesson"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/posts/{id}": {
         parameters: {
             query?: never;
@@ -15,6 +47,22 @@ export interface paths {
         put: operations["editPost"];
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reading-progress/{postId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["markPostRead"];
+        post?: never;
+        delete: operations["markPostUnread"];
         options?: never;
         head?: never;
         patch?: never;
@@ -68,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/forum-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyForumSettings"];
+        put: operations["setMyForumSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/avatar": {
         parameters: {
             query?: never;
@@ -100,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forum/threads/{number}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyThreadSubscription"];
+        put: operations["setMyThreadSubscription"];
+        post?: never;
+        delete: operations["clearMyThreadSubscription"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/forum/threads/{number}/replies/{replyNumber}": {
         parameters: {
             query?: never;
@@ -111,6 +191,22 @@ export interface paths {
         put: operations["editReply"];
         post?: never;
         delete: operations["deleteOwnReply"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forum/categories/{slug}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyCategorySubscription"];
+        put: operations["setMyCategorySubscription"];
+        post?: never;
+        delete: operations["clearMyCategorySubscription"];
         options?: never;
         head?: never;
         patch?: never;
@@ -141,6 +237,38 @@ export interface paths {
         };
         get: operations["readSettings"];
         put: operations["updateSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/redirects/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateRedirect"];
+        post?: never;
+        delete: operations["deleteRedirect"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/posts/{id}/slug": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["changePostSlug"];
         post?: never;
         delete?: never;
         options?: never;
@@ -212,6 +340,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSeries"];
+        put?: never;
+        post: operations["createSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/unsubscribe/{token}": {
         parameters: {
             query?: never;
@@ -222,6 +366,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["unsubscribeByToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["readPostPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/posts/{slug}/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recordPostView"];
         delete?: never;
         options?: never;
         head?: never;
@@ -366,6 +542,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["restorePostRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/posts/{id}/preview-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["sharePostPreview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -772,6 +964,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/redirects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["searchRedirects"];
+        put?: never;
+        post: operations["createRedirect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/newsletter/issues": {
         parameters: {
             query?: never;
@@ -932,6 +1140,22 @@ export interface paths {
         patch: operations["update"];
         trace?: never;
     };
+    "/api/v1/public/topics/{slug}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTopicPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/site": {
         parameters: {
             query?: never;
@@ -940,6 +1164,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["readPublicSite"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/series/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["viewPublicSeries"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["searchSite"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1004,6 +1260,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getPublicProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/gotchas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listGotchas"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1151,6 +1423,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["logoutEverywhere"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reading-progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyReadingProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1480,6 +1768,40 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        EditSeriesRequest: {
+            title: string;
+            description: string;
+            /** @enum {string} */
+            status: "ongoing" | "completed";
+        };
+        SeriesDetail: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            title: string;
+            description: string;
+            /** @enum {string} */
+            status: "ongoing" | "completed";
+            lessons: components["schemas"]["SeriesLessonView"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SeriesLessonView: {
+            /** Format: int32 */
+            position: number;
+            /** Format: uuid */
+            postId: string;
+            slug: string;
+            title: string;
+            /** @enum {string} */
+            status: "DRAFT" | "IN_REVIEW" | "SCHEDULED" | "PUBLISHED" | "UNPUBLISHED";
+        };
+        PlaceLessonRequest: {
+            /** Format: int32 */
+            position: number;
+        };
         EditPostRequest: {
             title: string;
             excerpt: string;
@@ -1564,6 +1886,12 @@ export interface components {
         NewsletterSetting: {
             subscribed: boolean;
         };
+        SetForumSettingsRequest: {
+            autoWatch: boolean;
+        };
+        ForumSettingsView: {
+            autoWatch: boolean;
+        };
         AvatarResponse: {
             avatarUrl: string;
         };
@@ -1613,6 +1941,15 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        SetSubscriptionRequest: {
+            /** @enum {string} */
+            level: "WATCHING" | "NORMAL" | "MUTED";
+        };
+        SubscriptionView: {
+            /** @enum {string} */
+            level: "WATCHING" | "NORMAL" | "MUTED";
+            inherited: boolean;
+        };
         EditReplyRequest: {
             bodyHtml: string;
             /** Format: int64 */
@@ -1658,6 +1995,28 @@ export interface components {
         };
         SiteSettingsResponse: {
             settings: components["schemas"]["SettingView"][];
+        };
+        UpdateRedirectRequest: {
+            toPath: string;
+        };
+        RedirectView: {
+            /** Format: uuid */
+            id: string;
+            fromPath: string;
+            toPath: string;
+            /** Format: int32 */
+            statusCode: number;
+            /** Format: int64 */
+            hits: number;
+            /** Format: date-time */
+            lastHitAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ChangePostSlugRequest: {
+            newSlug: string;
+            /** Format: int64 */
+            version: number;
         };
         SaveSitePageRequest: {
             title: string;
@@ -1763,6 +2122,43 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        CreateSeriesRequest: {
+            title: string;
+            slug?: string | null;
+            description: string;
+            /** @enum {string} */
+            status: "ongoing" | "completed";
+        };
+        ReadPostPreviewRequest: {
+            token: string;
+        };
+        PostPreview: {
+            title: string;
+            displayTitle: string;
+            excerpt: string;
+            /** @enum {string} */
+            kind: "article" | "show-notes" | "gotcha";
+            errorText?: string | null;
+            bodyHtml: string;
+            topics: components["schemas"]["TopicView"][];
+            coverUrl?: string | null;
+            coverAlt?: string | null;
+            youtubeId?: string | null;
+            repoRef?: string | null;
+            repoUrl?: string | null;
+            author?: components["schemas"]["PublicAuthor"] | null;
+            /** Format: int32 */
+            revisionNumber: number;
+            /** Format: date-time */
+            revisionCreatedAt: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        PublicAuthor: {
+            handle: string;
+            displayName: string;
+            avatarUrl?: string | null;
+        };
         SubscriptionRequest: {
             email: string;
             website?: string | null;
@@ -1796,6 +2192,13 @@ export interface components {
         RestorePostRevisionRequest: {
             /** Format: int64 */
             version: number;
+        };
+        PreviewLink: {
+            url: string;
+            /** Format: int32 */
+            revisionNumber: number;
+            /** Format: date-time */
+            expiresAt: string;
         };
         ApprovePostRequest: {
             /** Format: date-time */
@@ -1931,6 +2334,10 @@ export interface components {
             /** Format: date-time */
             issuedAt: string;
         };
+        CreateRedirectRequest: {
+            fromPath: string;
+            toPath: string;
+        };
         CreateNewsletterIssueRequest: {
             subject: string;
             bodyHtml: string;
@@ -2019,19 +2426,24 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
-        PublicSiteView: {
-            name: string;
-            tagline: string;
-            description: string;
-            socialLinks: components["schemas"]["SocialLink"][];
-            banner?: string | null;
-            registrationOpen: boolean;
-            betaBadge: boolean;
-            beta: boolean;
+        SeriesListItem: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            title: string;
+            /** @enum {string} */
+            status: "ongoing" | "completed";
+            /** Format: int32 */
+            lessonCount: number;
         };
-        SocialLink: {
-            name: string;
-            url: string;
+        SeriesListPage: {
+            items: components["schemas"]["SeriesListItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
         };
         PostSummary: {
             slug: string;
@@ -2048,6 +2460,95 @@ export interface components {
             /** Format: int32 */
             readingMinutes: number;
         };
+        TopicPostPage: {
+            topic: components["schemas"]["TopicView"];
+            items: components["schemas"]["PostSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        PublicSiteView: {
+            name: string;
+            tagline: string;
+            description: string;
+            socialLinks: components["schemas"]["SocialLink"][];
+            banner?: string | null;
+            registrationOpen: boolean;
+            betaBadge: boolean;
+            beta: boolean;
+        };
+        SocialLink: {
+            name: string;
+            url: string;
+        };
+        PublicLesson: {
+            /** Format: int32 */
+            position: number;
+            slug: string;
+            title: string;
+            displayTitle: string;
+            /** @enum {string} */
+            kind: "article" | "show-notes" | "gotcha";
+            excerpt: string;
+            /** Format: date-time */
+            publishedAt: string;
+            /** Format: int32 */
+            readingMinutes: number;
+        };
+        PublicSeries: {
+            slug: string;
+            title: string;
+            description: string;
+            /** @enum {string} */
+            status: "ongoing" | "completed";
+            lessons: components["schemas"]["PublicLesson"][];
+        };
+        SearchPostHit: {
+            slug: string;
+            displayTitle: string;
+            /** @enum {string} */
+            kind: "article" | "show-notes" | "gotcha";
+            excerpt: string;
+            /** Format: date-time */
+            publishedAt: string;
+            snippet: components["schemas"]["SnippetSegment"][];
+        };
+        SearchPostSection: {
+            items: components["schemas"]["SearchPostHit"][];
+            /** Format: int64 */
+            total: number;
+        };
+        SearchThreadHit: {
+            /** Format: int64 */
+            number: number;
+            slug: string;
+            title: string;
+            categorySlug: string;
+            categoryName: string;
+            /** Format: int32 */
+            replyCount: number;
+            solved: boolean;
+            /** Format: date-time */
+            lastReplyAt: string;
+            snippet: components["schemas"]["SnippetSegment"][];
+        };
+        SearchThreadSection: {
+            items: components["schemas"]["SearchThreadHit"][];
+            /** Format: int64 */
+            total: number;
+        };
+        SiteSearchResult: {
+            q: string;
+            posts?: components["schemas"]["SearchPostSection"] | null;
+            threads?: components["schemas"]["SearchThreadSection"] | null;
+        };
+        SnippetSegment: {
+            text: string;
+            match: boolean;
+        };
         PostSummaryPage: {
             items: components["schemas"]["PostSummary"][];
             /** Format: int32 */
@@ -2057,12 +2558,23 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
-        PublicAuthor: {
-            handle: string;
-            displayName: string;
-            avatarUrl?: string | null;
+        LessonLink: {
+            slug: string;
+            title: string;
+        };
+        PostSeriesNav: {
+            slug: string;
+            title: string;
+            /** Format: int32 */
+            position: number;
+            /** Format: int32 */
+            total: number;
+            previous?: components["schemas"]["LessonLink"] | null;
+            next?: components["schemas"]["LessonLink"] | null;
         };
         PublicPost: {
+            /** Format: uuid */
+            id: string;
             slug: string;
             title: string;
             displayTitle: string;
@@ -2084,6 +2596,7 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string | null;
             author?: components["schemas"]["PublicAuthor"] | null;
+            series?: components["schemas"]["PostSeriesNav"] | null;
         };
         PublicSitePageView: {
             slug: string;
@@ -2104,6 +2617,22 @@ export interface components {
             trustLevel: number;
             roles: string[];
             sanctions?: components["schemas"]["SanctionView"][];
+        };
+        GotchaEntry: {
+            slug: string;
+            errorText: string;
+            excerpt: string;
+            /** Format: date-time */
+            publishedAt: string;
+        };
+        GotchaPage: {
+            items: components["schemas"]["GotchaEntry"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
         };
         ThreadListItem: {
             /** Format: int64 */
@@ -2194,6 +2723,8 @@ export interface components {
             updatedAt: string;
             /** Format: int64 */
             version: number;
+            /** Format: int64 */
+            views: number;
         };
         PostPage: {
             items: components["schemas"]["PostListItem"][];
@@ -2254,6 +2785,22 @@ export interface components {
             /** Format: date-time */
             lastUsedAt: string;
             current: boolean;
+        };
+        ReadingProgressItem: {
+            /** Format: uuid */
+            postId: string;
+            postSlug: string;
+            /** Format: date-time */
+            readAt: string;
+        };
+        ReadingProgressPage: {
+            items: components["schemas"]["ReadingProgressItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
         };
         LinkedLoginResponse: {
             provider: string;
@@ -2427,6 +2974,15 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        RedirectPage: {
+            items: components["schemas"]["RedirectView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
         SitePageListItem: {
             slug: string;
             title: string;
@@ -2547,7 +3103,7 @@ export interface components {
          * @description Every value of the `code` property of a problem document.
          * @enum {string}
          */
-        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_NOT_AVAILABLE" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "ISSUE_NOT_EDITABLE" | "ISSUE_NOT_SENDABLE" | "ISSUE_SEND_IN_PROGRESS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_FOUND" | "NO_RECIPIENTS" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_IMAGE_ALT_MISSING" | "POST_NOT_EDITABLE" | "POST_NOT_PUBLISHED" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "SANCTION_TARGET_PROTECTED" | "SETTING_INVALID" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "TEMPLATE_INVALID" | "TEMPLATE_VERSION_CONFLICT" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
+        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_NOT_AVAILABLE" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "ISSUE_NOT_EDITABLE" | "ISSUE_NOT_SENDABLE" | "ISSUE_SEND_IN_PROGRESS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_FOUND" | "NO_RECIPIENTS" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_IMAGE_ALT_MISSING" | "POST_IN_OTHER_SERIES" | "POST_NOT_EDITABLE" | "POST_NOT_PUBLISHED" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "PREVIEW_NOT_FOUND" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REDIRECT_EXISTS" | "REDIRECT_FROM_IN_USE" | "REDIRECT_LOOP" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "SANCTION_TARGET_PROTECTED" | "SERIES_NOT_EMPTY" | "SERIES_SLUG_TAKEN" | "SETTING_INVALID" | "SLUG_NOT_FROZEN" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "TEMPLATE_INVALID" | "TEMPLATE_VERSION_CONFLICT" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
         FieldProblem: {
             field: string;
             message: string;
@@ -2575,6 +3131,122 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    viewSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SeriesDetail"];
+                };
+            };
+        };
+    };
+    editSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditSeriesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SeriesDetail"];
+                };
+            };
+        };
+    };
+    deleteSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    placeLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceLessonRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SeriesDetail"];
+                };
+            };
+        };
+    };
+    removeLesson: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     findPost: {
         parameters: {
             query?: never;
@@ -2620,6 +3292,46 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["PostView"];
                 };
+            };
+        };
+    };
+    markPostRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    markPostUnread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2715,6 +3427,50 @@ export interface operations {
             };
         };
     };
+    getMyForumSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForumSettingsView"];
+                };
+            };
+        };
+    };
+    setMyForumSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetForumSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForumSettingsView"];
+                };
+            };
+        };
+    };
     replaceAvatar: {
         parameters: {
             query?: never;
@@ -2786,6 +3542,74 @@ export interface operations {
             };
         };
     };
+    getMyThreadSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubscriptionView"];
+                };
+            };
+        };
+    };
+    setMyThreadSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubscriptionView"];
+                };
+            };
+        };
+    };
+    clearMyThreadSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     editReply: {
         parameters: {
             query?: never;
@@ -2820,6 +3644,74 @@ export interface operations {
             path: {
                 number: number;
                 replyNumber: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMyCategorySubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubscriptionView"];
+                };
+            };
+        };
+    };
+    setMyCategorySubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubscriptionView"];
+                };
+            };
+        };
+    };
+    clearMyCategorySubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
             };
             cookie?: never;
         };
@@ -2900,6 +3792,78 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SiteSettingsResponse"];
+                };
+            };
+        };
+    };
+    updateRedirect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRedirectRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RedirectView"];
+                };
+            };
+        };
+    };
+    deleteRedirect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changePostSlug: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePostSlugRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PostView"];
                 };
             };
         };
@@ -3094,6 +4058,53 @@ export interface operations {
             };
         };
     };
+    listSeries: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SeriesListPage"];
+                };
+            };
+        };
+    };
+    createSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSeriesRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SeriesDetail"];
+                };
+            };
+        };
+    };
     unsubscribeByToken: {
         parameters: {
             query?: never;
@@ -3115,6 +4126,52 @@ export interface operations {
                         [key: string]: unknown;
                     };
                 };
+            };
+        };
+    };
+    readPostPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadPostPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PostPreview"];
+                };
+            };
+        };
+    };
+    recordPostView: {
+        parameters: {
+            query?: never;
+            header?: {
+                "User-Agent"?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3357,6 +4414,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PostView"];
+                };
+            };
+        };
+    };
+    sharePostPreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreviewLink"];
                 };
             };
         };
@@ -4019,6 +5098,54 @@ export interface operations {
             };
         };
     };
+    searchRedirects: {
+        parameters: {
+            query?: {
+                q?: string | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RedirectPage"];
+                };
+            };
+        };
+    };
+    createRedirect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRedirectRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RedirectView"];
+                };
+            };
+        };
+    };
     listNewsletterIssues: {
         parameters: {
             query?: {
@@ -4312,6 +5439,31 @@ export interface operations {
             };
         };
     };
+    listTopicPosts: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TopicPostPage"];
+                };
+            };
+        };
+    };
     readPublicSite: {
         parameters: {
             query?: never;
@@ -4328,6 +5480,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicSiteView"];
+                };
+            };
+        };
+    };
+    viewPublicSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PublicSeries"];
+                };
+            };
+        };
+    };
+    searchSite: {
+        parameters: {
+            query?: {
+                /** @description 2 to 100 characters after trimming */
+                q?: string;
+                scope?: "posts" | "forum" | "all";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SiteSearchResult"];
                 };
             };
         };
@@ -4417,6 +5617,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicProfile"];
+                };
+            };
+        };
+    };
+    listGotchas: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GotchaPage"];
                 };
             };
         };
@@ -4658,6 +5881,31 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listMyReadingProgress: {
+        parameters: {
+            query?: {
+                seriesSlug?: string | null;
+                postId?: string | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReadingProgressPage"];
+                };
             };
         };
     };

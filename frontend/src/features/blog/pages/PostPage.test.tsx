@@ -16,8 +16,12 @@ vi.mock('../components/DiscussionPanel', () => ({
   DiscussionPanel: ({ post }: { post: PublicPost }) => <div data-testid="slot-discussion">{post.slug}</div>,
 }));
 vi.mock('../useViewPing', () => ({ useViewPing: vi.fn() }));
+vi.mock('../components/ReadMarker', () => ({
+  ReadMarker: ({ post }: { post: PublicPost }) => <div data-testid="slot-read-marker">{post.id}</div>,
+}));
 
 const post: PublicPost = {
+  id: '0193b5a0-0000-7000-8000-00000000c014',
   slug: 'ticks',
   title: 'Ticks and bars',
   displayTitle: "KeyError: 'close'",
@@ -73,13 +77,14 @@ describe('PostPage', () => {
     expect(screen.getByRole('button', { name: 'Subscribe' })).toBeInTheDocument();
   });
 
-  it('fills the series, discussion and view-ping slots with the post when it loads', async () => {
+  it('fills the series, discussion, read-marker and view-ping slots with the post when it loads', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue({ data: post });
 
     renderPage();
 
     expect(await screen.findByTestId('slot-series')).toHaveTextContent('ticks');
     expect(screen.getByTestId('slot-discussion')).toHaveTextContent('ticks');
+    expect(screen.getByTestId('slot-read-marker')).toHaveTextContent(post.id);
     expect(vi.mocked(useViewPing)).toHaveBeenLastCalledWith('ticks');
   });
 
@@ -94,6 +99,17 @@ describe('PostPage', () => {
     expect(screen.queryByText(/Updated/)).toBeNull();
     expect(screen.queryByRole('navigation', { name: 'Table of contents' })).toBeNull();
     expect(screen.queryByText(/Code for this post/)).toBeNull();
+  });
+
+  it('links every topic to its topic page when the post loads', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { ...post, topics: [...post.topics, { slug: 'risk-management', name: 'Risk Management' }] },
+    });
+
+    renderPage();
+
+    expect(await screen.findByRole('link', { name: 'Python' })).toHaveAttribute('href', '/topics/python/');
+    expect(screen.getByRole('link', { name: 'Risk Management' })).toHaveAttribute('href', '/topics/risk-management/');
   });
 
   it('shows the not-found page when the API answers 404', async () => {

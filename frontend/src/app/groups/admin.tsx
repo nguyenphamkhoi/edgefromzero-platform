@@ -13,7 +13,10 @@ import { NewsletterIssuePage } from '../../features/admin/newsletter/pages/Newsl
 import { NewsletterIssuesPage } from '../../features/admin/newsletter/pages/NewsletterIssuesPage';
 import { ReviewItemPage } from '../../features/admin/review/pages/ReviewItemPage';
 import { ReviewQueuePage } from '../../features/admin/review/pages/ReviewQueuePage';
+import { SeriesEditorPage } from '../../features/admin/series/pages/SeriesEditorPage';
+import { SeriesListPage } from '../../features/admin/series/pages/SeriesListPage';
 import { AdminHomePage } from '../../features/admin/pages/AdminHomePage';
+import { RedirectsPage } from '../../features/admin/redirects/pages/RedirectsPage';
 import { SettingsPage } from '../../features/admin/settings/pages/SettingsPage';
 import { SitePageEditorPage } from '../../features/admin/sitepages/pages/SitePageEditorPage';
 import { SitePagesPage } from '../../features/admin/sitepages/pages/SitePagesPage';
@@ -30,12 +33,15 @@ export default function AdminGroup() {
         <Route path="posts" element={<PostsPage />} />
         <Route path="posts/new" element={<PostEditorPage />} />
         <Route path="posts/:id" element={<PostEditorPage />} />
+        <Route path="series" element={<SeriesListPage />} />
+        <Route path="series/:id" element={<SeriesEditorPage />} />
         <Route path="review" element={<ReviewQueuePage />} />
         <Route path="review/:postId" element={<ReviewItemPage />} />
         <Route path="forum/categories" element={<CategoriesAdminPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="pages" element={<SitePagesPage />} />
         <Route path="pages/:slug" element={<SitePageEditorPage />} />
+        <Route path="redirects" element={<RedirectsPage />} />
         <Route path="audit-log" element={<AuditLogPage />} />
         <Route path="email-health" element={<EmailHealthPage />} />
         <Route path="email-templates" element={<EmailTemplatesPage />} />

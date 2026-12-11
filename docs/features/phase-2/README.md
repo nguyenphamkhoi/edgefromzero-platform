@@ -42,28 +42,28 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 13 | FRM-04 Replies and quotes | [FRM-04](FRM-04-replies-and-quotes.md) | FRM-03 | `feat/phase-2/build` | Done |
 | 14 | NTF-07 Newsletter issues | [NTF-07](NTF-07-newsletter-issues.md) | NTF-06, NTF-04, CMS-02 | `feat/phase-2/build` | Done |
 | 15 | CMS-07 Post images | [CMS-07](CMS-07-post-images.md) | CMS-01 | `feat/phase-2/build` | Done |
-| 16 | CMS-04 Series and lessons | [CMS-04](CMS-04-series-and-lessons.md) | CMS-12 | `feat/phase-2/build` | Planned |
-| 17 | CMS-06 Slugs and redirects | [CMS-06](CMS-06-slugs-and-redirects.md) | CMS-02, CMS-12 | `feat/phase-2/build` | Planned |
+| 16 | CMS-04 Series and lessons | [CMS-04](CMS-04-series-and-lessons.md) | CMS-12 | `feat/phase-2/build` | Done |
+| 17 | CMS-06 Slugs and redirects | [CMS-06](CMS-06-slugs-and-redirects.md) | CMS-02, CMS-12 | `feat/phase-2/build` | Done |
 | 18 | FRM-07 Accepted answer | [FRM-07](FRM-07-accepted-answer.md) | FRM-04, NTF-01 | `feat/phase-2/build` | Planned |
 | 19 | FRM-08 Pin, lock, move, hide | [FRM-08](FRM-08-pin-lock-move-hide.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 20 | ADM-07 Review queue | [ADM-07](ADM-07-review-queue.md) | CMS-03 | `feat/phase-2/build` | Done |
-| 21 | CMS-05 Topics and kinds | [CMS-05](CMS-05-topics-and-kinds.md) | CMS-12 | `feat/phase-2/build` | Planned |
-| 22 | CMS-10 RSS | [CMS-10](CMS-10-rss.md) | CMS-02 | `feat/phase-2/build` | Planned |
+| 21 | CMS-05 Topics and kinds | [CMS-05](CMS-05-topics-and-kinds.md) | CMS-12 | `feat/phase-2/build` | Done |
+| 22 | CMS-10 RSS | [CMS-10](CMS-10-rss.md) | CMS-02 | `feat/phase-2/build` | Done |
 | 23 | FRM-06 Reactions | [FRM-06](FRM-06-reactions.md) | FRM-04 | `feat/phase-2/build` | Planned |
-| 24 | FRM-10 Subscriptions | [FRM-10](FRM-10-subscriptions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Planned |
-| 25 | OPS-12 Open Graph injection | [OPS-12](OPS-12-open-graph-injection.md) | CMS-06, FRM-03 | `feat/phase-2/build` | Planned |
+| 24 | FRM-10 Subscriptions | [FRM-10](FRM-10-subscriptions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Done |
+| 25 | OPS-12 Open Graph injection | [OPS-12](OPS-12-open-graph-injection.md) | CMS-06, FRM-03 | `feat/phase-2/build` | Done |
 | 26 | CMS-08 Discussion thread per post | [CMS-08](CMS-08-discussion-thread-per-post.md) | CMS-06, CMS-12, FRM-04, FRM-08, FRM-10 | `feat/phase-2/build` | Planned |
-| 27 | CMS-13 View counts | [CMS-13](CMS-13-view-counts.md) | CMS-12 | `feat/phase-2/build` | Planned |
+| 27 | CMS-13 View counts | [CMS-13](CMS-13-view-counts.md) | CMS-12 | `feat/phase-2/build` | Done |
 | 28 | FRM-02 Tags | [FRM-02](FRM-02-tags.md) | FRM-03 | `feat/phase-2/build` | Planned |
 | 29 | FRM-15 Read tracking | [FRM-15](FRM-15-read-tracking.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 30 | NTF-05 Digests | [NTF-05](NTF-05-digests.md) | NTF-04, FRM-10 | `feat/phase-2/build` | Planned |
-| 31 | CMS-09 Search | [CMS-09](CMS-09-search.md) | CMS-12, FRM-03 | `feat/phase-2/build` | Planned |
-| 32 | CMS-14 Reading progress | [CMS-14](CMS-14-reading-progress.md) | CMS-04 | `feat/phase-2/build` | Planned |
+| 31 | CMS-09 Search | [CMS-09](CMS-09-search.md) | CMS-12, FRM-03 | `feat/phase-2/build` | Done |
+| 32 | CMS-14 Reading progress | [CMS-14](CMS-14-reading-progress.md) | CMS-04 | `feat/phase-2/build` | Done |
 | 33 | FRM-05 @mentions | [FRM-05](FRM-05-mentions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Planned |
 | 34 | FRM-12 Reports and moderation queue | [FRM-12](FRM-12-reports-and-moderation-queue.md) | FRM-08, NTF-01 | `feat/phase-2/build` | Planned |
 | 35 | NTF-08 Template editor | [NTF-08](NTF-08-template-editor.md) | NTF-04 | `feat/phase-2/build` | Done |
 | 36 | CMS-11 Sitemap and robots | [CMS-11](CMS-11-sitemap-and-robots.md) | CMS-04, CMS-05, FRM-03 | `feat/phase-2/build` | Planned |
-| 37 | CMS-15 Draft preview | [CMS-15](CMS-15-draft-preview.md) | CMS-03, CMS-12 | `feat/phase-2/build` | Planned |
+| 37 | CMS-15 Draft preview | [CMS-15](CMS-15-draft-preview.md) | CMS-03, CMS-12 | `feat/phase-2/build` | Done |
 | 38 | FRM-09 Edit history | [FRM-09](FRM-09-edit-history.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 39 | FRM-11 Forum search | [FRM-11](FRM-11-forum-search.md) | CMS-09, FRM-02, FRM-07 | `feat/phase-2/build` | Planned |
 | 40 | FRM-13 Member activity | [FRM-13](FRM-13-member-activity.md) | FRM-06, FRM-07, FRM-12, FRM-15 | `feat/phase-2/build` | Planned |
@@ -590,6 +590,18 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   address stays linked to them. Decide with IDN email-change work whether a confirmed address change moves the row.
 - FRM-04's "reply to #n" and `#reply-<n>` links open page ⌈n / 20⌉; once FRM-08 hides replies, a reply can sit on an
   earlier page. A position lookup (`replyPage(number)` on the server) would make it exact if that matters.
+- CMS-05: `TopicSlugTest` uses typical names, not the old blog's real Topic list (`../edgefromzero.dev` missing on
+  the build machine); check its topics against `TopicSlug.of` with the import. The public header has no "Gotchas"
+  link yet (the spec asked for none).
+- FRM-10: a category's subscription rows stay when the (empty) category is deleted; lookups and the export ignore
+  them. `ManageCategories.delete` could delete them in the same transaction.
+- OPS-12: `frontend/public/og-default.png` (decision 35) is missing: copy the old site's `public/og-default.png` from
+  `../edgefromzero.dev` on a machine that has it (not on the cloud build machine). Until then the default `og:image`
+  points to a missing file.
+- CMS-15: the SPA's `/preview` page is `noindex` by its meta tag only; Caddy could add `X-Robots-Tag` for `/preview`
+  (CMS-11 adds `Disallow: /preview`, d56). Caddy's global `Referrer-Policy` may sit beside the API's `no-referrer` on
+  `/api/v1/public/preview` (`header ?Referrer-Policy …` would keep the upstream value); the token is in the fragment, so
+  no `Referer` carries it either way.
 
 ### Log
 
@@ -734,6 +746,82 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   000 words, d28) and `WordDiffView`, the CMS-02 actions with `onDone`/`onError`, "Approve at…" in the profile's time
   zone (`shared/time/zonedTime`, CMS-02 follow-up decided), menu "Review". Checks: `-Dmodule=content`, `spotless:check`,
   `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (467), `build` with the bundle check green.
+- CMS-10 RSS: A content `GET /rss.xml` (`viewRssFeed`, `@Hidden`, outside the OpenAPI document): `ReadRssFeed` reads the
+  30 newest Published Posts and their Topics in one query each, the channel title and description from `SiteSettings`
+  (a blank description falls back to the site name), `feed.domain.RssDocument` writes RSS 2.0 with the JDK
+  `XMLStreamWriter` (XML 1.0 illegal characters removed, RFC 822 dates in GMT, `atom:link rel="self"`,
+  `lastBuildDate` = newest item, left out for an empty blog), `application/rss+xml; charset=UTF-8`,
+  `Cache-Control: public, max-age=600`; D Vite proxies `/rss.xml`. No migration. Checks: `-Dmodule=content`,
+  `spotless:check`, `gen-api.sh` (no change); frontend `format:check`, `lint`, `typecheck`, `test` (510), `build` with
+  the bundle check green.
+- CMS-05 Topics and kinds: A content `TopicSlug.of` (used by `TopicName`), `posts_gotcha_idx` (`V202612112100`, no
+  second `post_topics` index: CMS-01's serves), `BrowsePublicPosts` with `GET /api/v1/public/topics/{slug}/posts`
+  (`listTopicPosts`, `404` for an unknown Topic or one with no Published Post) and `GET /api/v1/public/gotchas`
+  (`listGotchas`, Error text verbatim), CMS-12's paging and `PostSummary`; C `TopicPage`, `GotchasPage`, `TopicLinks`
+  on the Post page and in `PostList`, `usePageParam`, routes behind `TrailingSlashRoute`. Checks: `-Dmodule=content`,
+  `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (519), `build` with the bundle
+  check green.
+- CMS-04 Series and lessons: A content `series`, `series_lessons` (`V202612111600`; deferrable position unique,
+  `series_lessons_post_uq`), `/api/v1/series` (`POST_WRITE`, `SERIES_SLUG_TAKEN`, `SERIES_NOT_EMPTY`,
+  `POST_IN_OTHER_SERIES`), public `/api/v1/public/series/{slug}`, the post's optional `series` through the port
+  `SeriesNavigation` (Published Lessons only); C `/admin/series`, `/admin/series/:id`, `/series/<slug>/`, `SeriesNav`.
+  Checks: `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test`
+  (533), `build` with the bundle check green. Hand-overs: `LessonProgressSlot` and `SeriesProgressSummarySlot` to
+  CMS-14; Series pages to CMS-11's sitemap.
+- CMS-06 Slugs and redirects: A content `redirects` (`V202612111700`), `PUT /api/v1/admin/posts/{id}/slug`
+  (`changePostSlug`, frozen slugs only: post update, collapse to one hop, new Redirect, `content.post.slug-changed` and
+  audit `post.slug-changed`/`redirect.created` in one transaction), `/api/v1/admin/redirects` search, create, retarget,
+  delete (`REDIRECT_MANAGE`, `SLUG_NOT_FROZEN`, `REDIRECT_LOOP`, `REDIRECT_EXISTS`, `REDIRECT_FROM_IN_USE`, audit
+  `redirect.*`), the public API's `301` for an old slug to a Published post with `hits`, a Redirect source taken for a
+  new slug (`-2`), `PostDirectory.resolveRedirect`; C `/admin/redirects` (`RedirectsPage`), "Change address" on the
+  editor, `useCanonicalSlug` on the post page. Checks: `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend
+  `format:check`, `lint`, `typecheck`, `test` (530), `build` with the bundle check green. Hand-overs:
+  `resolveRedirect` to OPS-12, the event to CMS-08; the §6.4 audit row text is in the spec's "Docs to apply".
+- CMS-13 View counts: A content `V202612120400` (`post_views_raw`, `post_views_daily`, `view_salts`), package
+  `content.view`: `VisitorHash`, `KnownBots`, `RecordPostView` with `POST /api/v1/public/posts/{slug}/views`
+  (`recordPostView`, `204` for every Published Post, `404` otherwise), job `content.view-rollup` (hourly at :05,
+  `platform.content.view-rollup-cron`, 10 000 a batch in one statement, then past salts deleted), `views` on the staff
+  list (one grouped query, daily + raw rows of every day), `content.facade.PostStats` (`counts()` → `PostCounts`,
+  `views(from, to)`, `DASHBOARD_VIEW`); C `useViewPing` (once per page load and Slug, errors ignored, no retry), Views
+  column on `/admin/posts`. Checks: `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`,
+  `typecheck`, `test` (523), `build` with the bundle check green. Hand-over: `PostStats` to ADM-03.
+- FRM-10 Subscriptions: A forum `subscriptions`, `member_settings` (`V202612120100`), the thread and category
+  subscription endpoints (get, set with `FORUM_PARTICIPATE`, clear back to inheriting) and `/api/v1/me/forum-settings`,
+  Auto-watch on a new thread and reply, `RecipientPicker` filling `recipientIds` of `forum.reply.created`,
+  `Subscriptions.watch`, erasure and export extended; B notification `notification.watched-reply` → `REPLY_IN_WATCHED`;
+  C `WatchControl` on the thread and category pages, `AutoWatchSetting` on `/account/preferences`. Checks:
+  `-Dmodule=forum|notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test`
+  (528), `build` with the bundle check green. Hand-overs: `Subscriptions.watch` to CMS-08, the mentioned-ids parameter
+  of `RecipientPicker` to FRM-05, the recipients on approval to FRM-14, `REPLY_IN_WATCHED` rows to NTF-05.
+- OPS-12 Open Graph injection: A app `app.seo` (`IndexHtmlTemplate` read once from `platform.seo.index-html-path`,
+  `OpenGraphTags` writer with every value escaped, `PreviewPages`, `@Hidden` `OpenGraphController` on `/posts/{slug}/`,
+  `/posts/{slug}` and `/forum/t/{number}/{slug}`: `200` with the tags, `404` plain shell for drafts and unknown or
+  hidden pages, `301` from the Redirect table and to the canonical Thread slug, `503` without a template); D Caddy
+  `@preview` matcher (GET/HEAD, `Accept *text/html*`), `OG_INDEX_HTML_PATH` in both compose files and `.env.example`.
+  No migration. Checks: `-Dmodule=app`, `spotless:check`, `check-env-example.sh`, `caddy validate` and a live routing
+  check in `caddy:2.8.4-alpine`; no frontend change. Open: `og-default.png` (old site missing on the build machine).
+- CMS-09 Search: `common.search` (`SnippetSegment`, `Snippets`: `ts_headline` with two marker characters split into
+  plain-text segments); A content `content.facade.PostSearch` (`JdbcPostSearch`: Published only, Gotcha Error text
+  `ILIKE` first, then `ts_rank_cd`, `published_at`); B forum `forum.facade.ThreadSearch` + `ThreadSearchRequest(q)`
+  (`JdbcThreadSearch`: visible, not deleted, title and first post); A app `GET /api/v1/public/search` (`searchSite`,
+  `app.search.SiteSearch`, scopes `posts|forum|all`); no migration (CMS-01 and FRM-03 built the vectors); C
+  `/search/` (`SearchPage`, tabs with counts, `<mark>` snippets, `Pager`), "Search" in the public header. Checks:
+  `-Dmodule=common|content|forum|app`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`,
+  `test` (585), `build` with the bundle check green. Hand-over: `ThreadSearch`/`ThreadSearchRequest` to FRM-11.
+- CMS-14 Reading progress: A content `reading_progress` (`V202612120900`), `MyReadingProgress` with `markPostRead`
+  (`PUT`, Published only, `ON CONFLICT DO NOTHING`), `markPostUnread` (`DELETE`) and `listMyReadingProgress` (`seriesSlug`,
+  `postId`, newest first, Published only) under `/api/v1/me/reading-progress`, `PublicPost.id`, exporter section
+  `reading_progress` and `content.account-deletion` deleting the rows (d33); C `ReadMarker` after the body on the Post
+  page (sentinel, one `PUT` per page view, button with `aria-pressed`) and CMS-04's Series progress slots. Checks:
+  `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (580), `build`
+  with the bundle check green.
+- CMS-15 Draft preview: A content `preview_tokens` (`V202612121400`, hash only, foreign key to the pinned Revision),
+  `sharePostPreview` (`POST_WRITE`, own post or `POST_PUBLISH`, post row lock, the newest equal Revision or a new
+  `PREVIEW` one, earlier tokens of the post deleted, audit `post.preview-shared`), public `readPostPreview`
+  (`PREVIEW_NOT_FOUND` for unknown, expired and replaced, `X-Robots-Tag`, `no-store`, `no-referrer` on every answer);
+  C "Share preview" dialog on `PostEditorPage`, `/preview` (`features/preview`, public chunk, robots meta while mounted).
+  Checks: `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test`
+  (586), `build` with the bundle check green. Docs to apply: the §6.4 audit row (spec §7).
 - NTF-08 Template editor (built on `feat/phase-2/notification-group-j3zerq`): A notification `TemplateCheck` rules beyond
   the allowlist (links in both bodies, no active content, sizes, one-line subject), `UnsavedTemplateRenderer`,
   `notification.emailtemplate` with the four `/api/v1/admin/email-templates` endpoints (`TEMPLATE_EDIT`,

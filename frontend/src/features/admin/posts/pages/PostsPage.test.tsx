@@ -28,8 +28,14 @@ const page: PostPage = {
   size: 25,
   total: 2,
   items: [
-    { ...item, id: 'p1', title: 'Socket resets', author: { id: 'u1', handle: 'ann', displayName: 'Ann' } },
-    { ...item, id: 'p2', title: 'Orphaned post', author: null },
+    {
+      ...item,
+      id: 'p1',
+      title: 'Socket resets',
+      author: { id: 'u1', handle: 'ann', displayName: 'Ann' },
+      views: 12345,
+    },
+    { ...item, id: 'p2', title: 'Orphaned post', author: null, views: 0 },
   ],
 };
 
@@ -64,6 +70,18 @@ describe('PostsPage', () => {
     expect(document.title).toBe('Posts · EdgeFromZero');
     expect(get).toHaveBeenCalledWith('/api/v1/posts', { params: { scope: 'mine', page: 0, size: 25 } });
     expect(screen.queryByRole('radio', { name: 'All posts' })).toBeNull();
+  });
+
+  it("shows each post's views in a Views column when the list loads", async () => {
+    useAuthStore.setState({ user: author });
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: page });
+
+    renderPage();
+
+    await screen.findByText('Socket resets');
+    expect(screen.getByRole('columnheader', { name: 'Views' })).toBeInTheDocument();
+    expect(screen.getByText((12345).toLocaleString())).toBeInTheDocument();
+    expect(screen.getByText('0')).toBeInTheDocument();
   });
 
   it('asks for every post when a publisher switches the scope to all', async () => {

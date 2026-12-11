@@ -265,7 +265,9 @@ class RepliesIT extends PostgresTestBase {
         assertThat(event.get("number").asInt()).isEqualTo(1);
         assertThat(event.get("authorId").asText()).isEqualTo(bob.toString());
         assertThat(event.get("recipientIds").isArray()).isTrue();
-        assertThat(event.get("recipientIds")).isEmpty();
+        // The Thread's author is Watching through Auto-watch (FRM-10); SubscriptionsIT covers the other watchers.
+        assertThat(event.get("recipientIds")).hasSize(1);
+        assertThat(event.get("recipientIds").get(0).asText()).isEqualTo(ada.toString());
         assertThat(jdbc.queryForObject(
                         "SELECT event_version FROM forum.outbox_events WHERE event_type = 'forum.reply.created'"
                                 + " AND payload ->> 'replyId' = ?",

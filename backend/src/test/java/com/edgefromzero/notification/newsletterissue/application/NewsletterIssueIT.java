@@ -114,6 +114,11 @@ class NewsletterIssueIT extends PostgresTestBase {
                     .filter(p -> p.slug().equals(slug))
                     .findFirst();
         }
+
+        @Override
+        public Optional<String> resolveRedirect(String path) {
+            return Optional.empty();
+        }
     }
 
     @TestConfiguration

@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 const backend = 'http://localhost:8180';
-const proxy = { '/api': backend, '/media': backend, '/.well-known': backend };
+// '/rss.xml' (CMS-10) is served by the backend, as Caddy routes it in production.
+const proxy = { '/api': backend, '/media': backend, '/.well-known': backend, '/rss.xml': backend };
 
 export default defineConfig({
   plugins: [react()],

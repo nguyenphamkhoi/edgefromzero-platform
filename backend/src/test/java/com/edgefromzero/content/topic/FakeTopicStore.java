@@ -12,6 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -51,6 +52,11 @@ public class FakeTopicStore implements TopicStore {
     @Override
     public synchronized void replaceForPost(UUID postId, Collection<UUID> topicIds, Instant now) {
         links.put(postId, new LinkedHashSet<>(topicIds));
+    }
+
+    @Override
+    public synchronized Optional<Topic> findBySlug(String slug) {
+        return Optional.ofNullable(bySlug.get(slug));
     }
 
     public synchronized int count() {

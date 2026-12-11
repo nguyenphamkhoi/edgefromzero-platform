@@ -83,4 +83,12 @@ describe('PublicLayout', () => {
     expect(within(footer).getByRole('link', { name: 'Privacy policy' })).toHaveAttribute('href', '/privacy/');
     expect(within(footer).getByRole('link', { name: 'Terms' })).toHaveAttribute('href', '/terms/');
   });
+
+  it('links the search page in the header when the site data has not loaded yet', () => {
+    vi.spyOn(apiClient, 'get').mockReturnValue(new Promise(() => {}));
+
+    renderLayout();
+
+    expect(screen.getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/search/');
+  });
 });

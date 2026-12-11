@@ -6,6 +6,7 @@ import { hasPerm, useAuthStore } from '../../shared/auth/authStore';
 const items = [
   { key: 'overview', label: <Link to="/admin">Overview</Link>, perm: null },
   { key: 'posts', label: <Link to="/admin/posts">Posts</Link>, perm: 'POST_WRITE' },
+  { key: 'series', label: <Link to="/admin/series">Series</Link>, perm: 'POST_WRITE' },
   { key: 'review', label: <Link to="/admin/review">Review</Link>, perm: 'POST_PUBLISH' },
   {
     key: 'forum-categories',
@@ -15,6 +16,7 @@ const items = [
   { key: 'users', label: <Link to="/admin/users">Users</Link>, perm: 'USER_MANAGE' },
   { key: 'settings', label: <Link to="/admin/settings">Settings</Link>, perm: 'SITE_SETTINGS' },
   { key: 'pages', label: <Link to="/admin/pages">Pages</Link>, perm: 'SITE_SETTINGS' },
+  { key: 'redirects', label: <Link to="/admin/redirects">Redirects</Link>, perm: 'REDIRECT_MANAGE' },
   { key: 'audit-log', label: <Link to="/admin/audit-log">Audit log</Link>, perm: 'AUDIT_READ' },
   { key: 'email-health', label: <Link to="/admin/email-health">Email and events</Link>, perm: 'EMAIL_HEALTH' },
   {

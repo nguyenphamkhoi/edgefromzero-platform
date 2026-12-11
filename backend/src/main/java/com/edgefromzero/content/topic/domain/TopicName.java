@@ -1,7 +1,6 @@
 package com.edgefromzero.content.topic.domain;
 
 import com.edgefromzero.content.post.domain.PostRejectedException;
-import com.edgefromzero.content.post.domain.Slugs;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,10 +20,7 @@ public record TopicName(String name, String slug) {
         if (name.isEmpty() || name.codePointCount(0, name.length()) > NAME_MAX) {
             throw new PostRejectedException("A topic must be 1 to 50 characters.");
         }
-        var slug = Slugs.of(name);
-        if (slug.length() > NAME_MAX) {
-            slug = Slugs.of(slug.substring(0, NAME_MAX)); // lower-casing a few letters makes them longer
-        }
+        var slug = TopicSlug.of(name);
         if (slug.isEmpty()) {
             throw new PostRejectedException("A topic needs at least one letter or digit (a-z, 0-9).");
         }

@@ -13,6 +13,8 @@ import com.edgefromzero.forum.reply.domain.Reply;
 import com.edgefromzero.forum.reply.domain.ReplyBody;
 import com.edgefromzero.forum.reply.domain.ReplyRejectedException;
 import com.edgefromzero.forum.reply.domain.ReplyStatus;
+import com.edgefromzero.forum.subscription.application.RecipientPicker;
+import com.edgefromzero.forum.subscription.application.Subscriptions;
 import com.edgefromzero.forum.thread.application.ForumActor;
 import com.edgefromzero.forum.thread.application.ForumWriters;
 import com.edgefromzero.forum.thread.application.ThreadErrorCode;
@@ -22,7 +24,6 @@ import com.edgefromzero.forum.thread.domain.Thread;
 import com.edgefromzero.identity.facade.MemberDirectory;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -33,7 +34,8 @@ import org.springframework.transaction.annotation.Transactional;
  * FRM-04: a Member who may write ({@code FORUM_PARTICIPATE}, no active Mute) replies to a visible Thread or to one of its
  * Replies, edits their Reply within 24 hours (a holder of {@code FORUM_MODERATE} always, audit {@code reply.edited} for
  * another member's) and deletes it. A Reply's number and the Thread's reply count are taken under the Thread's row lock;
- * a new Reply publishes {@code forum.reply.created} in the same transaction.
+ * a new Reply publishes {@code forum.reply.created} in the same transaction. FRM-10: the new Reply makes its author
+ * Watching through Auto-watch, and the event names the Thread's watchers ({@link RecipientPicker}).
  */
 @Service
 public class ManageReplies {
@@ -48,6 +50,8 @@ public class ManageReplies {
     private final MemberDirectory members;
     private final OutboxPublisher outbox;
     private final AuditRecorder audit;
+    private final Subscriptions subscriptions;
+    private final RecipientPicker recipients;
     private final Clock clock;
 
     public ManageReplies(
@@ -58,6 +62,8 @@ public class ManageReplies {
             MemberDirectory members,
             OutboxPublisher outbox,
             AuditRecorder audit,
+            Subscriptions subscriptions,
+            RecipientPicker recipients,
             Clock clock) {
         this.replies = replies;
         this.threads = threads;
@@ -66,6 +72,8 @@ public class ManageReplies {
         this.members = members;
         this.outbox = outbox;
         this.audit = audit;
+        this.subscriptions = subscriptions;
+        this.recipients = recipients;
         this.clock = clock;
     }
 
@@ -94,11 +102,14 @@ public class ManageReplies {
                 Reply.post(Ids.newId(), thread.id(), replies.nextNumber(thread.id()), actor.id(), replyTo, body, now);
         replies.insert(reply, actor.id().toString());
         recount(thread, now);
+        subscriptions.autoWatch(actor.id(), thread.id());
+        // FRM-05 passes the Reply's mentioned ids here (decision 53).
+        var watchers = recipients.recipientsOf(thread.id(), thread.categoryId(), actor.id(), Set.of());
         outbox.publish(
                 ForumModuleConfig.SCHEMA,
                 ReplyEvents.CREATED,
                 ReplyEvents.VERSION,
-                new ReplyEvents.ReplyCreated(thread.id(), reply.id(), reply.number(), actor.id(), List.of()));
+                new ReplyEvents.ReplyCreated(thread.id(), reply.id(), reply.number(), actor.id(), watchers));
         return ReplyViews.view(reply, Map.of(writer.id(), writer));
     }
 

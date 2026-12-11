@@ -19,6 +19,7 @@ import com.edgefromzero.content.post.domain.Slugs;
 import com.edgefromzero.content.topic.application.TopicStore;
 import com.edgefromzero.content.topic.domain.Topic;
 import com.edgefromzero.content.topic.domain.TopicName;
+import com.edgefromzero.content.view.application.ViewStore;
 import com.edgefromzero.identity.facade.MemberDirectory;
 import java.time.Clock;
 import java.util.HashSet;
@@ -53,6 +54,7 @@ public class ManagePosts {
     private final PostRevisionHook revisions;
     private final PostRevisionStore revisionStore;
     private final PostImageStore images;
+    private final ViewStore views;
     private final Clock clock;
 
     public ManagePosts(
@@ -63,6 +65,7 @@ public class ManagePosts {
             PostRevisionHook revisions,
             PostRevisionStore revisionStore,
             PostImageStore images,
+            ViewStore views,
             Clock clock) {
         this.posts = posts;
         this.topics = topics;
@@ -71,6 +74,7 @@ public class ManagePosts {
         this.revisions = revisions;
         this.revisionStore = revisionStore;
         this.images = images;
+        this.views = views;
         this.clock = clock;
     }
 
@@ -194,8 +198,8 @@ public class ManagePosts {
 
     /**
      * The staff list: {@code scope} {@code mine} (default) or {@code all} (needs {@code POST_PUBLISH}), an optional
-     * status and title text (case-insensitive), newest {@code updated_at} first. Topics and Authors are read once per
-     * page.
+     * status and title text (case-insensitive), newest {@code updated_at} first. Topics, Authors and Views (CMS-13) are
+     * read once per page.
      */
     @PreAuthorize("hasAuthority('POST_WRITE')")
     @Transactional(readOnly = true)
@@ -221,8 +225,10 @@ public class ManagePosts {
         var ids = found.stream().map(Post::id).toList();
         var topicsByPost = topics.topicsOf(ids);
         var authors = authorsOf(found);
+        var viewsByPost = views.totalsOf(ids);
         var items = found.stream()
-                .map(post -> PostViews.listItem(post, topicsByPost.get(post.id()), authors))
+                .map(post -> PostViews.listItem(
+                        post, topicsByPost.get(post.id()), authors, viewsByPost.getOrDefault(post.id(), 0L)))
                 .toList();
         return new PostPage(items, page, size, posts.count(filter));
     }
@@ -264,11 +270,14 @@ public class ManagePosts {
         }
     }
 
-    /** The first free candidate of {@code base}; {@code exceptPostId} keeps a Post's own Slug free for it. */
+    /**
+     * The first free candidate of {@code base}; {@code exceptPostId} keeps a Post's own Slug free for it. A Redirect's
+     * source counts as taken (CMS-06).
+     */
     private String freeSlug(String base, UUID exceptPostId) {
         for (int n = 1; n <= MAX_SLUG_CANDIDATES; n++) {
             var candidate = Slugs.candidate(base, n);
-            if (!posts.slugTaken(candidate, exceptPostId)) {
+            if (!posts.slugUnavailable(candidate, exceptPostId)) {
                 return candidate;
             }
         }

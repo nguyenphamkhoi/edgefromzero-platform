@@ -43,7 +43,8 @@ final class PostViews {
                 post.status() == PostStatus.DRAFT ? reviewComment : null);
     }
 
-    static PostListItem listItem(Post post, List<Topic> topics, Map<UUID, MemberDirectory.Member> authors) {
+    /** {@code views}: the Post's Views (CMS-13), daily totals plus raw rows. */
+    static PostListItem listItem(Post post, List<Topic> topics, Map<UUID, MemberDirectory.Member> authors, long views) {
         var content = post.content();
         return new PostListItem(
                 post.id(),
@@ -66,7 +67,8 @@ final class PostViews {
                 post.updatedContentAt(),
                 post.createdAt(),
                 post.updatedAt(),
-                post.version());
+                post.version(),
+                views);
     }
 
     private static List<TopicView> topicViews(List<Topic> topics) {

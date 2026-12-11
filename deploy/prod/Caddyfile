@@ -58,6 +58,18 @@
 		file_server
 	}
 
+	# Open Graph (OPS-12, ADR 0013): a page request (GET or HEAD whose Accept names text/html) for a post or a forum
+	# thread gets index.html with the Open Graph tags from the app; scripts, images and every other request take the SPA
+	# route below. The bare /posts/<slug> form has already answered 301 above.
+	@preview {
+		method GET HEAD
+		header Accept *text/html*
+		path_regexp ^/(?:posts/[^/]+/|forum/t/[^/]+/[^/]+)$
+	}
+	handle @preview {
+		reverse_proxy app:8080
+	}
+
 	# The SPA with its fallback.
 	handle {
 		root * /srv/web

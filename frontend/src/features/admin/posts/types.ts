@@ -17,6 +17,8 @@ export type RestorePostRevisionRequest = components['schemas']['RestorePostRevis
 export type RevisionQuery = NonNullable<operations['listPostRevisions']['parameters']['query']>;
 export type PostImageView = components['schemas']['PostImageView'];
 export type PostImageQuery = NonNullable<operations['listRecentPostImages']['parameters']['query']>;
+/** A new Preview link (`sharePostPreview`, CMS-15): the URL holds the token, shown once. */
+export type PreviewLink = components['schemas']['PreviewLink'];
 export type RevisionReason = RevisionListItem['reason'];
 export type PostKind = PostView['kind'];
 export type PostStatus = PostView['status'];
