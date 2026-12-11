@@ -1,0 +1,28 @@
+package com.edgefromzero.content.post.application;
+
+import com.edgefromzero.common.error.ErrorCode;
+import org.springframework.http.HttpStatus;
+
+/** Error codes of Posts (CMS-01). */
+public enum PostErrorCode implements ErrorCode {
+    /** Another Post holds the Slug (a clash lost under concurrency, through {@code posts_slug_uq}). */
+    SLUG_TAKEN(HttpStatus.CONFLICT),
+    /** The Post changed since the editor read it: the sent {@code version} is not the stored one. */
+    POST_VERSION_CONFLICT(HttpStatus.CONFLICT);
+
+    private final HttpStatus status;
+
+    PostErrorCode(HttpStatus status) {
+        this.status = status;
+    }
+
+    @Override
+    public String code() {
+        return name();
+    }
+
+    @Override
+    public HttpStatus status() {
+        return status;
+    }
+}

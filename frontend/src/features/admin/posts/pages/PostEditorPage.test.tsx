@@ -1,0 +1,159 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { ApiError } from '../../../../shared/api/ApiError';
+import { apiClient } from '../../../../shared/api/client';
+import { errorMessage } from '../../../../shared/api/errorMessages';
+import { useAuthStore } from '../../../../shared/auth/authStore';
+import type { RichTextEditorProps } from '../../../../shared/richtext/editor/RichTextEditor';
+import type { PostView } from '../types';
+import { PostEditorPage } from './PostEditorPage';
+
+// The TipTap editor has its own tests; here a plain text area stands in for it.
+vi.mock('../../../../shared/richtext/LazyRichTextEditor', () => ({
+  LazyRichTextEditor: ({ value, onChange, label }: RichTextEditorProps) => (
+    <textarea aria-label={label} defaultValue={value} onChange={(e) => onChange(e.target.value)} />
+  ),
+}));
+
+const author = { id: 'u1', handle: 'ann', displayName: 'Ann', roles: ['AUTHOR'], perms: ['POST_WRITE'], mfa: true };
+const EXCERPT = 'How to test a breakout rule on ten years of gold prices without fooling yourself.';
+
+const post: PostView = {
+  id: 'p1',
+  slug: 'socket-resets',
+  title: 'Socket resets',
+  excerpt: EXCERPT,
+  kind: 'article',
+  errorText: null,
+  bodyHtml: '<p>Old body</p>',
+  topics: [{ slug: 'python', name: 'Python' }],
+  status: 'DRAFT',
+  coverKey: null,
+  coverAlt: null,
+  youtubeId: null,
+  repoRef: null,
+  author: null,
+  slugFrozen: false,
+  createdAt: '2026-12-10T10:00:00Z',
+  updatedAt: '2026-12-11T10:00:00Z',
+  version: 3,
+};
+
+function renderAt(path: string) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/admin/posts/new" element={<PostEditorPage />} />
+          <Route path="/admin/posts/:id" element={<PostEditorPage />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => useAuthStore.setState({ user: author }));
+afterEach(() => {
+  vi.restoreAllMocks();
+  useAuthStore.setState({ accessToken: null, user: null });
+});
+
+describe('PostEditorPage', () => {
+  it('creates a draft and opens it when the new-post form is valid', async () => {
+    const created = { ...post, id: 'p9', title: 'Breakouts', bodyHtml: '<p>Hi</p>', version: 0 };
+    const send = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: created });
+    const user = userEvent.setup();
+    renderAt('/admin/posts/new');
+
+    await user.type(screen.getByLabelText('Title'), 'Breakouts');
+    await user.type(screen.getByLabelText('Excerpt'), EXCERPT);
+    await user.type(screen.getByLabelText('Topics'), 'Python{Enter}');
+    await user.type(screen.getByLabelText('YouTube video'), 'https://youtu.be/dQw4w9WgXcQ');
+    await user.type(screen.getByLabelText('Body'), '<p>Hi</p>');
+    await user.click(screen.getByRole('button', { name: 'Create draft' }));
+
+    await waitFor(() =>
+      expect(send).toHaveBeenCalledWith('/api/v1/posts', {
+        title: 'Breakouts',
+        excerpt: EXCERPT,
+        kind: 'article',
+        errorText: null,
+        bodyHtml: '<p>Hi</p>',
+        topics: ['Python'],
+        coverKey: null,
+        coverAlt: null,
+        youtubeId: 'dQw4w9WgXcQ',
+        repoRef: null,
+      }),
+    );
+    expect(await screen.findByRole('heading', { name: 'Edit post' })).toBeInTheDocument();
+    expect(document.title).toBe('Edit post · EdgeFromZero');
+  });
+
+  it('shows the field messages and sends nothing when a gotcha has no error text', async () => {
+    const send = vi.spyOn(apiClient, 'post');
+    const user = userEvent.setup();
+    renderAt('/admin/posts/new');
+
+    await user.click(screen.getByLabelText('Kind'));
+    await user.click(await screen.findByTitle('Gotcha'));
+    await user.click(screen.getByRole('button', { name: 'Create draft' }));
+
+    expect(await screen.findByText('A gotcha needs the error text.')).toBeInTheDocument();
+    expect(screen.getByText('Enter a title.')).toBeInTheDocument();
+    expect(screen.getByText('Add at least one topic.')).toBeInTheDocument();
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('saves the post with its version and shows the site as author when the author was deleted', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: post });
+    const put = vi.spyOn(apiClient, 'put').mockResolvedValue({ data: { ...post, title: 'Socket resets, fixed' } });
+    const user = userEvent.setup();
+    renderAt('/admin/posts/p1');
+
+    const title = await screen.findByLabelText('Title');
+    expect(screen.getByText(/by EdgeFromZero/)).toBeInTheDocument();
+    await user.type(title, ', fixed');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith(
+        '/api/v1/posts/p1',
+        expect.objectContaining({ title: 'Socket resets, fixed', bodyHtml: '<p>Old body</p>', version: 3 }),
+      ),
+    );
+    expect(await screen.findByText('The post is saved.')).toBeInTheDocument();
+  });
+
+  it('explains the conflict and loads the latest version when another save came first', async () => {
+    const get = vi
+      .spyOn(apiClient, 'get')
+      .mockResolvedValueOnce({ data: post })
+      .mockResolvedValue({ data: { ...post, title: 'Their title', version: 4 } });
+    vi.spyOn(apiClient, 'put').mockRejectedValue(
+      new ApiError(409, 'POST_VERSION_CONFLICT', errorMessage('POST_VERSION_CONFLICT')),
+    );
+    const user = userEvent.setup();
+    renderAt('/admin/posts/p1');
+
+    await user.type(await screen.findByLabelText('Title'), '!');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Someone saved this post after you opened it.');
+    await user.click(screen.getByRole('button', { name: 'Load the latest version' }));
+
+    await waitFor(() => expect(screen.getByLabelText('Title')).toHaveValue('Their title'));
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('shows the not-found message when the post belongs to another author', async () => {
+    vi.spyOn(apiClient, 'get').mockRejectedValue(new ApiError(404, 'NOT_FOUND', errorMessage('NOT_FOUND')));
+
+    renderAt('/admin/posts/p2');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not find what you asked for.');
+  });
+});

@@ -6,7 +6,13 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const FORBIDDEN_CHUNK_NAMES = ['admin', 'journal', 'editor'];
-const FORBIDDEN_SOURCES = ['src/features/admin', 'src/features/journal', '@tiptap/'];
+const FORBIDDEN_SOURCES = [
+  'src/features/admin',
+  'src/features/journal',
+  'src/shared/richtext/editor',
+  '@tiptap/',
+  'prosemirror-',
+];
 const PUBLIC_GROUP = 'src/app/groups/public.tsx';
 
 function isForbidden(chunk) {

@@ -1,0 +1,323 @@
+package com.edgefromzero.content.post.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.edgefromzero.common.error.BusinessException;
+import com.edgefromzero.common.error.CommonErrorCode;
+import com.edgefromzero.common.error.ErrorCode;
+import com.edgefromzero.common.html.HtmlSanitizer;
+import com.edgefromzero.common.storage.StorageErrorCode;
+import com.edgefromzero.content.post.FakeMemberDirectory;
+import com.edgefromzero.content.post.FakePostStore;
+import com.edgefromzero.content.post.domain.PostStatus;
+import com.edgefromzero.content.topic.FakeTopicStore;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.UUID;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class ManagePostsTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-11T10:00:00Z");
+    private static final String EXCERPT = "An excerpt that is long enough to pass the fifty character rule.";
+
+    private FakePostStore store;
+    private FakeTopicStore topics;
+    private FakeMemberDirectory members;
+    private ManagePosts posts;
+    private Editor ada;
+    private Editor bob;
+    private Editor admin;
+
+    @BeforeEach
+    void setUp() {
+        store = new FakePostStore();
+        topics = new FakeTopicStore();
+        members = new FakeMemberDirectory();
+        posts = new ManagePosts(store, topics, new HtmlSanitizer(), members, Clock.fixed(NOW, ZoneOffset.UTC));
+        ada = new Editor(UUID.randomUUID(), false);
+        bob = new Editor(UUID.randomUUID(), false);
+        admin = new Editor(UUID.randomUUID(), true);
+        members.add(ada.id(), "ada");
+        members.add(bob.id(), "bob");
+    }
+
+    private static PostCommand command(String title) {
+        return new PostCommand(
+                title,
+                EXCERPT,
+                "article",
+                null,
+                "<p>Body<script>x()</script></p>",
+                List.of("Risk", "Python"),
+                null,
+                null,
+                null,
+                null);
+    }
+
+    private static void assertCode(ThrowingCallable call, ErrorCode code) {
+        assertThatThrownBy(call)
+                .isInstanceOfSatisfying(
+                        BusinessException.class, e -> assertThat(e.errorCode()).isEqualTo(code));
+    }
+
+    @Test
+    void createPost_valid_isASanitizedDraftOfTheCallerWithTopicsAndAuthor() {
+        var view = posts.createPost(ada, command("Position Sizing 101"));
+
+        assertThat(view.slug()).isEqualTo("position-sizing-101");
+        assertThat(view.status()).isEqualTo(PostStatus.DRAFT);
+        assertThat(view.bodyHtml()).isEqualTo("<p>Body</p>");
+        assertThat(view.kind()).isEqualTo("article");
+        assertThat(view.topics()).extracting(TopicView::slug).containsExactly("python", "risk");
+        assertThat(view.author().handle()).isEqualTo("ada");
+        assertThat(view.version()).isZero();
+        assertThat(view.createdAt()).isEqualTo(NOW);
+        assertThat(store.get(view.id()).body().text()).isEqualTo("Body");
+        assertThat(store.get(view.id()).authorId()).isEqualTo(ada.id());
+    }
+
+    @Test
+    void createPost_titleClash_getsTheNextFreeSuffix() {
+        posts.createPost(ada, command("Risk"));
+        posts.createPost(ada, command("Risk!"));
+
+        var third = posts.createPost(bob, command("risk"));
+
+        assertThat(third.slug()).isEqualTo("risk-3");
+    }
+
+    @Test
+    void createPost_lostSlugRace_isSlugTaken() {
+        store.raceSlug = "risk";
+
+        assertCode(() -> posts.createPost(ada, command("Risk")), PostErrorCode.SLUG_TAKEN);
+    }
+
+    @Test
+    void createPost_invalidFields_isValidationFailed() {
+        var gotcha = new PostCommand("T", EXCERPT, "gotcha", null, "<p>x</p>", List.of("Risk"), null, null, null, null);
+        var noTopics = new PostCommand("T", EXCERPT, "article", null, "<p>x</p>", List.of(), null, null, null, null);
+        var tooLong = new PostCommand(
+                "T", EXCERPT, "article", null, "a".repeat(300_001), List.of("Risk"), null, null, null, null);
+
+        assertCode(() -> posts.createPost(ada, gotcha), CommonErrorCode.VALIDATION_FAILED);
+        assertCode(() -> posts.createPost(ada, noTopics), CommonErrorCode.VALIDATION_FAILED);
+        assertCode(() -> posts.createPost(ada, tooLong), CommonErrorCode.VALIDATION_FAILED);
+        assertCode(() -> posts.createPost(ada, command("!!!")), CommonErrorCode.VALIDATION_FAILED);
+    }
+
+    @Test
+    void createPost_coverKey_onlyUnderPublicContent() {
+        var ok = new PostCommand(
+                "T",
+                EXCERPT,
+                "article",
+                null,
+                "<p>x</p>",
+                List.of("Risk"),
+                "public/content/2026/abc-1.png",
+                "Alt",
+                null,
+                null);
+        var otherModule = new PostCommand(
+                "T",
+                EXCERPT,
+                "article",
+                null,
+                "<p>x</p>",
+                List.of("Risk"),
+                "public/identity/avatars/2026/a.png",
+                "Alt",
+                null,
+                null);
+        var privateArea = new PostCommand(
+                "T",
+                EXCERPT,
+                "article",
+                null,
+                "<p>x</p>",
+                List.of("Risk"),
+                "private/content/2026/a.png",
+                "Alt",
+                null,
+                null);
+        var traversal = new PostCommand(
+                "T",
+                EXCERPT,
+                "article",
+                null,
+                "<p>x</p>",
+                List.of("Risk"),
+                "public/content/../x.png",
+                "Alt",
+                null,
+                null);
+
+        assertThat(posts.createPost(ada, ok).coverKey()).isEqualTo("public/content/2026/abc-1.png");
+        assertCode(() -> posts.createPost(ada, otherModule), StorageErrorCode.STORAGE_KEY_INVALID);
+        assertCode(() -> posts.createPost(ada, privateArea), StorageErrorCode.STORAGE_KEY_INVALID);
+        assertCode(() -> posts.createPost(ada, traversal), StorageErrorCode.STORAGE_KEY_INVALID);
+    }
+
+    @Test
+    void editPost_ownPost_replacesFieldsRaisesVersionAndFollowsTheTitle() {
+        var created = posts.createPost(ada, command("Old title"));
+        var edit = new PostCommand(
+                "New title",
+                EXCERPT,
+                "gotcha",
+                "KeyError: 'x'",
+                "<p>New</p>",
+                List.of("Errors"),
+                null,
+                null,
+                "dQw4w9WgXcQ",
+                "v1.0");
+
+        var edited = posts.editPost(ada, created.id(), 0, edit);
+
+        assertThat(edited.slug()).isEqualTo("new-title");
+        assertThat(edited.title()).isEqualTo("New title");
+        assertThat(edited.errorText()).isEqualTo("KeyError: 'x'");
+        assertThat(edited.topics()).extracting(TopicView::name).containsExactly("Errors");
+        assertThat(edited.version()).isEqualTo(1);
+        assertThat(store.get(created.id()).version()).isEqualTo(1);
+    }
+
+    @Test
+    void editPost_sameTitle_keepsTheSlug_slugOfItselfIsFree() {
+        var created = posts.createPost(ada, command("Risk"));
+
+        var edited = posts.editPost(ada, created.id(), 0, command("Risk!"));
+
+        assertThat(edited.slug()).isEqualTo("risk");
+    }
+
+    @Test
+    void editPost_staleVersion_isVersionConflict() {
+        var created = posts.createPost(ada, command("Risk"));
+        posts.editPost(ada, created.id(), 0, command("Risk two"));
+
+        assertCode(
+                () -> posts.editPost(ada, created.id(), 0, command("Risk three")), PostErrorCode.POST_VERSION_CONFLICT);
+    }
+
+    @Test
+    void editPost_anotherAuthorsPost_isNotFound_publisherMayEdit() {
+        var created = posts.createPost(ada, command("Risk"));
+
+        assertCode(() -> posts.editPost(bob, created.id(), 0, command("Mine")), CommonErrorCode.NOT_FOUND);
+        assertCode(() -> posts.editPost(bob, UUID.randomUUID(), 0, command("Mine")), CommonErrorCode.NOT_FOUND);
+        assertThat(posts.editPost(admin, created.id(), 0, command("Edited"))
+                        .author()
+                        .handle())
+                .isEqualTo("ada");
+    }
+
+    @Test
+    void editPost_lostSlugRace_isSlugTaken() {
+        var created = posts.createPost(ada, command("Risk"));
+        store.raceSlug = "other";
+
+        assertCode(() -> posts.editPost(ada, created.id(), 0, command("Other")), PostErrorCode.SLUG_TAKEN);
+    }
+
+    @Test
+    void findPost_ownOrPublisher_elseNotFound() {
+        var created = posts.createPost(ada, command("Risk"));
+
+        assertThat(posts.findPost(ada, created.id()).bodyHtml()).isEqualTo("<p>Body</p>");
+        assertThat(posts.findPost(admin, created.id()).id()).isEqualTo(created.id());
+        assertCode(() -> posts.findPost(bob, created.id()), CommonErrorCode.NOT_FOUND);
+    }
+
+    @Test
+    void findPost_deletedAuthor_showsNoAuthor() {
+        var created = posts.createPost(ada, command("Risk"));
+        new PostAuthorErasure(store).eraseAuthor(ada.id());
+
+        assertThat(posts.findPost(admin, created.id()).author()).isNull();
+    }
+
+    @Test
+    void searchStaffPosts_mine_onlyOwnNewestFirst_oneDirectoryCallPerPage() {
+        posts.createPost(ada, command("Alpha"));
+        posts.createPost(bob, command("Beta"));
+        posts.createPost(ada, command("Gamma"));
+        members.calls = 0;
+
+        var page = posts.searchStaffPosts(ada, null, null, null, 0, 25);
+
+        assertThat(page.total()).isEqualTo(2);
+        assertThat(page.items()).extracting(PostListItem::title).containsExactlyInAnyOrder("Alpha", "Gamma");
+        assertThat(page.items())
+                .allSatisfy(item -> assertThat(item.author().handle()).isEqualTo("ada"));
+        assertThat(page.items().get(0).topics()).hasSize(2);
+        assertThat(members.calls).isEqualTo(1);
+    }
+
+    @Test
+    void searchStaffPosts_allWithFilters_forPublisher() {
+        posts.createPost(ada, command("Risk basics"));
+        posts.createPost(bob, command("Python RISK"));
+        posts.createPost(bob, command("Other"));
+
+        var page = posts.searchStaffPosts(admin, "all", "DRAFT", " risk ", 0, 1);
+
+        assertThat(page.total()).isEqualTo(2);
+        assertThat(page.items()).hasSize(1);
+        assertThat(page.size()).isEqualTo(1);
+        assertThat(posts.searchStaffPosts(admin, "all", "PUBLISHED", null, 0, 25)
+                        .total())
+                .isZero();
+    }
+
+    @Test
+    void searchStaffPosts_allWithoutPublish_isForbidden() {
+        assertCode(() -> posts.searchStaffPosts(ada, "all", null, null, 0, 25), CommonErrorCode.FORBIDDEN);
+    }
+
+    @Test
+    void searchStaffPosts_badParameters_areValidationFailed() {
+        assertCode(
+                () -> posts.searchStaffPosts(ada, "everything", null, null, 0, 25), CommonErrorCode.VALIDATION_FAILED);
+        assertCode(() -> posts.searchStaffPosts(ada, "mine", "LIVE", null, 0, 25), CommonErrorCode.VALIDATION_FAILED);
+        assertCode(() -> posts.searchStaffPosts(ada, "mine", null, null, -1, 25), CommonErrorCode.VALIDATION_FAILED);
+        assertCode(() -> posts.searchStaffPosts(ada, "mine", null, null, 0, 101), CommonErrorCode.VALIDATION_FAILED);
+        assertCode(() -> posts.searchStaffPosts(ada, "mine", null, null, 0, 0), CommonErrorCode.VALIDATION_FAILED);
+        assertCode(
+                () -> posts.searchStaffPosts(ada, "mine", null, "q".repeat(101), 0, 25),
+                CommonErrorCode.VALIDATION_FAILED);
+    }
+
+    @Test
+    void searchStaffPosts_emptyPage_asksTheDirectoryNothing() {
+        members.calls = 0;
+
+        var page = posts.searchStaffPosts(ada, "mine", "", "  ", 0, 25);
+
+        assertThat(page.items()).isEmpty();
+        assertThat(members.calls).isZero();
+    }
+
+    @Test
+    void postExport_returnsTheMembersPostsOnly() {
+        posts.createPost(ada, command("Alpha"));
+        posts.createPost(bob, command("Beta"));
+
+        var exported = new PostExport(store).postsOf(ada.id());
+
+        assertThat(exported).singleElement().satisfies(post -> {
+            assertThat(post.title()).isEqualTo("Alpha");
+            assertThat(post.bodyHtml()).isEqualTo("<p>Body</p>");
+            assertThat(post.status()).isEqualTo(PostStatus.DRAFT);
+        });
+    }
+}

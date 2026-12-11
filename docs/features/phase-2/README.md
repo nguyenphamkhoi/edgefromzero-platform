@@ -27,7 +27,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | # | Feature | Spec | Depends on | Branch | Status |
 |---|---|---|---|---|---|
 | 0 | P0 Platform groundwork (chore, no spec) | §2 Slices | — | `feat/phase-2/build` | Done |
-| 1 | CMS-01 Posts | [CMS-01](CMS-01-posts.md) | P0 | `feat/phase-2/build` | Planned |
+| 1 | CMS-01 Posts | [CMS-01](CMS-01-posts.md) | P0 | `feat/phase-2/build` | Done |
 | 2 | FRM-01 Categories | [FRM-01](FRM-01-categories.md) | P0 | `feat/phase-2/build` | Planned |
 | 3 | NTF-01 In-app notifications | [NTF-01](NTF-01-in-app-notifications.md) | P0 | `feat/phase-2/build` | Planned |
 | 4 | ADM-05 Site settings | [ADM-05](ADM-05-site-settings.md) | P0 | `feat/phase-2/build` | Planned |
@@ -584,6 +584,9 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
 - The generated document lists `@AuthenticationPrincipal Jwt jwt` as a required `jwt` query parameter (and a `Jwt`
   schema) on every authenticated operation: `OpenApiDocumentIT` does not import springdoc's security configuration. Only
   `operations[…]['parameters']` types see it; fix when a feature first reads them.
+- The generated `AuthorView` (CMS-01) is `type: null`: the springdoc customiser turns a nullable record into a `null`
+  schema with properties, so `api.ts` loses its fields (`features/admin/posts/types.ts` hand-types `PostAuthor`). Fix
+  the customiser (`["object", "null"]` or a nullable `$ref`) when a backend slice next touches `common.openapi`.
 
 ### Log
 
@@ -603,3 +606,8 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `TOO_MANY_REQUESTS` in a separate map; Vitest `testTimeout: 15000` (CODING_RULES worded with 15 s);
   `ADMIN_ENTRY_PERMS` + `POST_WRITE`, `MODERATION_QUEUE`, `DASHBOARD_VIEW` (d13; the frontend keeps no permission list).
   Checks: `format:check`, `lint`, `typecheck`, `test` (221), `build` with the bundle check green.
+- CMS-01 Posts: A0 `common.html.HtmlSanitizer` (jsoup 1.24.1, POST and FORUM), A content posts and topics with
+  `/api/v1/posts`, B `MemberDirectory.find`, C TipTap 3.35.2 editor chunk, `RichTextView`, `YouTubeLite`, `CodeBlock`,
+  admin post list and editor pages. Checks: `-Dmodule=content|identity|common`, `spotless:check`, `gen-api.sh`; frontend
+  `format:check`, `lint`, `typecheck`, `test` (277), `build` with the bundle check green. Follow-up: the generated
+  `AuthorView` is `type: null` (springdoc customiser on a nullable record), hand-typed in the frontend.

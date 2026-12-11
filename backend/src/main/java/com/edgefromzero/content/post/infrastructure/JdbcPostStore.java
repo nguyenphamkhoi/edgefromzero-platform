@@ -1,0 +1,226 @@
+package com.edgefromzero.content.post.infrastructure;
+
+import com.edgefromzero.content.post.application.PostStore;
+import com.edgefromzero.content.post.application.SlugTakenException;
+import com.edgefromzero.content.post.domain.Post;
+import com.edgefromzero.content.post.domain.PostBody;
+import com.edgefromzero.content.post.domain.PostContent;
+import com.edgefromzero.content.post.domain.PostKind;
+import com.edgefromzero.content.post.domain.PostStatus;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.core.NestedExceptionUtils;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class JdbcPostStore implements PostStore {
+
+    static final String SLUG_CONSTRAINT = "posts_slug_uq";
+
+    private static final String META_COLUMNS = "id, slug, title, excerpt, kind, error_text, status, author_id,"
+            + " published_at, scheduled_at, first_published_at, slug_frozen, updated_content_at, youtube_id, repo_ref,"
+            + " cover_key, cover_alt, created_at, updated_at, version";
+
+    private final JdbcTemplate jdbc;
+
+    JdbcPostStore(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public Optional<Post> findById(UUID id) {
+        return jdbc
+                .query(
+                        "SELECT " + META_COLUMNS + ", body_html, body_text FROM content.posts WHERE id = ?",
+                        (rs, row) -> post(rs, new PostBody(rs.getString("body_html"), rs.getString("body_text"))),
+                        id)
+                .stream()
+                .findFirst();
+    }
+
+    @Override
+    public boolean slugTaken(String slug, UUID exceptPostId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM content.posts WHERE slug = ? AND id IS DISTINCT FROM ?)",
+                Boolean.class,
+                slug,
+                exceptPostId));
+    }
+
+    @Override
+    public void insert(Post post, String actor) {
+        var content = post.content();
+        try {
+            jdbc.update(
+                    "INSERT INTO content.posts (id, created_at, updated_at, created_by, updated_by, version, slug, title,"
+                            + " excerpt, kind, error_text, body_html, body_text, status, author_id, youtube_id,"
+                            + " repo_ref, cover_key, cover_alt, slug_frozen)"
+                            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    post.id(),
+                    Timestamp.from(post.createdAt()),
+                    Timestamp.from(post.updatedAt()),
+                    actor,
+                    actor,
+                    post.version(),
+                    post.slug(),
+                    content.title(),
+                    content.excerpt(),
+                    content.kind().value(),
+                    content.errorText(),
+                    post.body().html(),
+                    post.body().text(),
+                    post.status().name(),
+                    post.authorId(),
+                    content.youtubeId(),
+                    content.repoRef(),
+                    content.coverKey(),
+                    content.coverAlt(),
+                    post.slugFrozen());
+        } catch (DuplicateKeyException duplicate) {
+            throw slugTakenOr(duplicate);
+        }
+    }
+
+    @Override
+    public boolean update(Post post, long expectedVersion, String actor) {
+        var content = post.content();
+        try {
+            return jdbc.update(
+                            "UPDATE content.posts SET slug = ?, title = ?, excerpt = ?, kind = ?, error_text = ?,"
+                                    + " body_html = ?, body_text = ?, youtube_id = ?, repo_ref = ?, cover_key = ?,"
+                                    + " cover_alt = ?, updated_at = ?, updated_by = ?, version = version + 1"
+                                    + " WHERE id = ? AND version = ?",
+                            post.slug(),
+                            content.title(),
+                            content.excerpt(),
+                            content.kind().value(),
+                            content.errorText(),
+                            post.body().html(),
+                            post.body().text(),
+                            content.youtubeId(),
+                            content.repoRef(),
+                            content.coverKey(),
+                            content.coverAlt(),
+                            Timestamp.from(post.updatedAt()),
+                            actor,
+                            post.id(),
+                            expectedVersion)
+                    == 1;
+        } catch (DuplicateKeyException duplicate) {
+            throw slugTakenOr(duplicate);
+        }
+    }
+
+    @Override
+    public List<Post> search(Filter filter, int page, int size) {
+        var where = new ArrayList<Object>();
+        var sql = "SELECT " + META_COLUMNS + " FROM content.posts" + where(filter, where)
+                + " ORDER BY updated_at DESC, id DESC LIMIT ? OFFSET ?";
+        where.add(size);
+        where.add((long) page * size);
+        return jdbc.query(sql, (rs, row) -> post(rs, new PostBody("", "")), where.toArray());
+    }
+
+    @Override
+    public long count(Filter filter) {
+        var where = new ArrayList<Object>();
+        var count = jdbc.queryForObject(
+                "SELECT count(*) FROM content.posts" + where(filter, where), Long.class, where.toArray());
+        return count == null ? 0 : count;
+    }
+
+    @Override
+    public int clearAuthor(UUID userId) {
+        return jdbc.update("UPDATE content.posts SET author_id = NULL WHERE author_id = ?", userId);
+    }
+
+    @Override
+    public List<ExportedPost> authoredBy(UUID userId) {
+        return jdbc.query(
+                "SELECT id, slug, title, excerpt, kind, body_html, status, created_at, updated_at, published_at,"
+                        + " first_published_at FROM content.posts WHERE author_id = ? ORDER BY created_at, id",
+                (rs, row) -> new ExportedPost(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("slug"),
+                        rs.getString("title"),
+                        rs.getString("excerpt"),
+                        rs.getString("kind"),
+                        rs.getString("body_html"),
+                        PostStatus.valueOf(rs.getString("status")),
+                        instant(rs, "created_at"),
+                        instant(rs, "updated_at"),
+                        instant(rs, "published_at"),
+                        instant(rs, "first_published_at")),
+                userId);
+    }
+
+    private static String where(Filter filter, List<Object> args) {
+        var conditions = new ArrayList<String>();
+        if (filter.authorId() != null) {
+            conditions.add("author_id = ?");
+            args.add(filter.authorId());
+        }
+        if (filter.status() != null) {
+            conditions.add("status = ?");
+            args.add(filter.status().name());
+        }
+        if (filter.titleContains() != null) {
+            conditions.add("title ILIKE ? ESCAPE '\\'");
+            args.add("%" + escapeLike(filter.titleContains()) + "%");
+        }
+        return conditions.isEmpty() ? "" : " WHERE " + String.join(" AND ", conditions);
+    }
+
+    private static String escapeLike(String text) {
+        return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+    }
+
+    private static RuntimeException slugTakenOr(DuplicateKeyException duplicate) {
+        var message = String.valueOf(
+                NestedExceptionUtils.getMostSpecificCause(duplicate).getMessage());
+        if (message.contains(SLUG_CONSTRAINT)) {
+            return new SlugTakenException(duplicate);
+        }
+        return duplicate; // an unknown unique constraint: answered by the common handler as 409 CONFLICT
+    }
+
+    private static Post post(ResultSet rs, PostBody body) throws SQLException {
+        var content = new PostContent(
+                rs.getString("title"),
+                rs.getString("excerpt"),
+                PostKind.of(rs.getString("kind")),
+                rs.getString("error_text"),
+                rs.getString("youtube_id"),
+                rs.getString("repo_ref"),
+                rs.getString("cover_key"),
+                rs.getString("cover_alt"));
+        return new Post(
+                rs.getObject("id", UUID.class),
+                rs.getString("slug"),
+                content,
+                body,
+                PostStatus.valueOf(rs.getString("status")),
+                rs.getObject("author_id", UUID.class),
+                instant(rs, "published_at"),
+                instant(rs, "scheduled_at"),
+                instant(rs, "first_published_at"),
+                rs.getBoolean("slug_frozen"),
+                instant(rs, "updated_content_at"),
+                instant(rs, "created_at"),
+                instant(rs, "updated_at"),
+                rs.getLong("version"));
+    }
+
+    private static Instant instant(ResultSet rs, String column) throws SQLException {
+        var value = rs.getTimestamp(column);
+        return value == null ? null : value.toInstant();
+    }
+}

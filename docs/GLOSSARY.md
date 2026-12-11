@@ -222,7 +222,8 @@ The git tag of the trading repository that a Post's code belongs to.
 _Avoid_: Commit, version, repoRef (in text for people)
 
 **Topic**:
-A subject a Post is filed under; its address comes from its name. Every Post has at least one.
+A subject a Post is filed under; its address comes from its name, and two names with one address are one Topic.
+Every Post has one to five.
 _Avoid_: Tag (a Tag is a forum term), category
 
 **Series**:
@@ -237,6 +238,15 @@ _Avoid_: Chapter, part, episode
 The part of a Post's address made from its title; it follows the title until the first publication and never changes
 by itself after that.
 _Avoid_: URL, permalink, path
+
+**Rich text**:
+The formatted body of a Post (and of a forum post): HTML kept only after the server's sanitizer allowed it, with a
+YouTube placeholder (loaded on click) and Callouts as its only special blocks.
+_Avoid_: Markdown, content, HTML (in text for people)
+
+**Callout**:
+A highlighted note, warning or tip block inside Rich text.
+_Avoid_: Admonition, alert, box
 
 **Redirect**:
 A rule that sends an old address to a new one; a published Post's Slug changes only together with a Redirect.

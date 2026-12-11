@@ -1,0 +1,152 @@
+package com.edgefromzero.common.html;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import com.edgefromzero.common.error.BusinessException;
+import com.edgefromzero.common.error.CommonErrorCode;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/** ADR 0009's allowlist and XSS list on both policies, without Spring. */
+class HtmlSanitizerTest {
+
+    private final HtmlSanitizer sanitizer = new HtmlSanitizer();
+
+    private String post(String html) {
+        return sanitizer.sanitize(html, SanitizerPolicy.POST).html();
+    }
+
+    @ParameterizedTest
+    @EnumSource(SanitizerPolicy.class)
+    void sanitize_xssList_leavesNoActiveContent(SanitizerPolicy policy) {
+        var dirty = """
+                <p onclick="alert(1)">Hi<script>alert(2)</script></p>\
+                <img src="x" onerror="alert(3)">\
+                <a href="javascript:alert(4)">js</a>\
+                <iframe src="https://evil.example/"></iframe>\
+                <p style="color:red">styled</p>\
+                <img src="data:image/png;base64,AAAA">\
+                <img src="https://evil.example/a.png">\
+                <svg><circle onload="alert(5)"></circle></svg>\
+                <div data-youtube-id="short"></div>\
+                <div data-youtube-id="dQw4w9WgXcQ&quot;onload=x"></div>\
+                <style>p{}</style>""";
+
+        var html = sanitizer.sanitize(dirty, policy).html();
+
+        assertThat(html)
+                .doesNotContain(
+                        "script", "onclick", "onerror", "onload", "javascript:", "iframe", "style=", "<style", "data:")
+                .doesNotContain("evil", "svg", "<img", "data-youtube-id", "alert(");
+        assertThat(html).contains("<p>Hi</p>", ">js</a>", "<p>styled</p>").doesNotContain("href");
+    }
+
+    @ParameterizedTest
+    @EnumSource(SanitizerPolicy.class)
+    void sanitize_twice_changesNothing(SanitizerPolicy policy) {
+        var dirty = """
+                <h2>Title</h2><p>A <strong>b</strong> &amp; <em>c</em> <u>u</u> <s>s</s> &lt;tag&gt; "q" 'a'</p>\
+                <ul><li>one</li></ul><ol><li>two</li></ol><blockquote>quote</blockquote>\
+                <pre><code class="language-java">if (a < b) {}</code></pre><hr><br>\
+                <table><thead><tr><th>h</th></tr></thead><tbody><tr><td>d</td></tr></tbody></table>\
+                <a href="https://example.com/a?b=1&c=2">link</a> <a href="mailto:a@example.com">mail</a>\
+                <img src="/media/content/2026/0192aaaa-bbbb.png" alt="Chart">\
+                <div data-youtube-id="dQw4w9WgXcQ">inner</div><div data-callout="tip"><p>Tip</p></div>\
+                <p>Ünïcödé — ✓</p>""";
+
+        var once = sanitizer.sanitize(dirty, policy).html();
+        var twice = sanitizer.sanitize(once, policy).html();
+
+        assertThat(twice).isEqualTo(once);
+    }
+
+    @Test
+    void sanitize_allowedContent_isKept() {
+        var html = post("<h2>T</h2><h3>U</h3><h4>V</h4><pre><code class=\"language-java\">x</code></pre>"
+                + "<img src=\"/media/content/2026/0192aaaa-bbbb.jpg\" alt=\"Chart\" width=\"5\">"
+                + "<div data-youtube-id=\"dQw4w9WgXcQ\">x</div><div data-callout=\"warning\"><p>W</p></div>"
+                + "<a href=\"https://example.com\">e</a>");
+
+        assertThat(html)
+                .contains("<h2>T</h2><h3>U</h3><h4>V</h4>")
+                .contains("<pre><code class=\"language-java\">x</code></pre>")
+                .contains("<img src=\"/media/content/2026/0192aaaa-bbbb.jpg\" alt=\"Chart\">")
+                .contains("<div data-youtube-id=\"dQw4w9WgXcQ\"></div>")
+                .contains("<div data-callout=\"warning\"><p>W</p></div>")
+                .contains("<a href=\"https://example.com\">e</a>");
+    }
+
+    @Test
+    void sanitize_postLinks_getNoRel_forumLinks_getUgcRel() {
+        var dirty = "<a href=\"https://example.com\" rel=\"opener\" target=\"_blank\">e</a>";
+
+        assertThat(post(dirty)).isEqualTo("<a href=\"https://example.com\">e</a>");
+        assertThat(sanitizer.sanitize(dirty, SanitizerPolicy.FORUM).html())
+                .isEqualTo("<a href=\"https://example.com\" rel=\"noopener noreferrer nofollow ugc\">e</a>");
+    }
+
+    @Test
+    void sanitize_relativeOrOtherProtocolLink_losesItsHref() {
+        assertThat(post("<a href=\"/posts/x/\">a</a><a href=\"ftp://x\">b</a>")).isEqualTo("<a>a</a><a>b</a>");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {"../media/a/b.png", "/media/../../etc/passwd.png", "/media/a.png", "/media/a/b.gif", "/x/a/b.png"
+            })
+    void sanitize_imageOutsideOwnUploads_isRemoved(String src) {
+        assertThat(post("<p>a<img src=\"" + src + "\">b</p>")).isEqualTo("<p>ab</p>");
+    }
+
+    @Test
+    void sanitize_classOutsidePreCode_orNotALanguage_isRemoved() {
+        assertThat(post("<p class=\"x\"><code class=\"language-js\">a</code></p>"))
+                .isEqualTo("<p><code>a</code></p>");
+        assertThat(post("<pre><code class=\"evil language-js\">a</code></pre>")).isEqualTo("<pre><code>a</code></pre>");
+    }
+
+    @Test
+    void sanitize_plainDivOrUnknownCallout_isUnwrapped() {
+        assertThat(post("<div><p>a</p></div><div data-callout=\"danger\"><p>b</p></div>"))
+                .isEqualTo("<p>a</p><p>b</p>");
+    }
+
+    @Test
+    void sanitize_disallowedTags_keepTheirText() {
+        assertThat(post("<h1>Big</h1><span>s</span>")).isEqualTo("Bigs");
+    }
+
+    @Test
+    void sanitize_text_isThePlainTextOfTheResult() {
+        var result = sanitizer.sanitize(
+                "<h2>Risk</h2><p>One <strong>R</strong></p><script>x()</script>", SanitizerPolicy.POST);
+
+        assertThat(result.text()).isEqualTo("Risk One R");
+    }
+
+    @Test
+    void sanitize_null_isEmpty() {
+        var result = sanitizer.sanitize(null, SanitizerPolicy.FORUM);
+
+        assertThat(result.html()).isEmpty();
+        assertThat(result.text()).isEmpty();
+    }
+
+    @Test
+    void sanitize_overTheLimit_isValidationFailed() {
+        var forum = "a".repeat(50_001);
+        var post = "a".repeat(300_001);
+
+        assertThat(sanitizer.sanitize("a".repeat(50_000), SanitizerPolicy.FORUM).html())
+                .hasSize(50_000);
+        assertThatThrownBy(() -> sanitizer.sanitize(forum, SanitizerPolicy.FORUM))
+                .isInstanceOfSatisfying(
+                        BusinessException.class,
+                        e -> assertThat(e.errorCode()).isEqualTo(CommonErrorCode.VALIDATION_FAILED));
+        assertThat(sanitizer.sanitize(forum, SanitizerPolicy.POST).html()).hasSize(50_001);
+        assertThatThrownBy(() -> sanitizer.sanitize(post, SanitizerPolicy.POST)).isInstanceOf(BusinessException.class);
+    }
+}

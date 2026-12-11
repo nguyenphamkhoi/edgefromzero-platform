@@ -37,4 +37,14 @@ describe('check-bundles', () => {
 
     expect(findViolations(planted).length).toBeGreaterThan(0);
   });
+
+  it('reports the rich-text editor source when the public chunk imports it', () => {
+    const planted = {
+      ...clean,
+      'src/app/groups/public.tsx': { ...clean['src/app/groups/public.tsx']!, imports: ['_vendor.js', '_rte.js'] },
+      '_rte.js': { file: 'assets/rte.js', src: 'src/shared/richtext/editor/RichTextEditor.tsx' },
+    };
+
+    expect(findViolations(planted)).toEqual([expect.stringContaining('_rte.js')]);
+  });
 });

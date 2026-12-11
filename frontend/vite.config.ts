@@ -19,7 +19,20 @@ export default defineConfig({
           groups: [
             { name: 'admin', test: /[\\/]src[\\/]features[\\/]admin[\\/]/, includeDependenciesRecursively: false },
             { name: 'journal', test: /[\\/]src[\\/]features[\\/]journal[\\/]/, includeDependenciesRecursively: false },
-            { name: 'editor', test: /[\\/]node_modules[\\/]@tiptap[\\/]/, includeDependenciesRecursively: false },
+            // TipTap, ProseMirror and RichTextEditor: reached only through LazyRichTextEditor's dynamic import.
+            {
+              name: 'editor',
+              test: /[\\/](node_modules[\\/](@tiptap[\\/]|prosemirror-)|src[\\/]shared[\\/]richtext[\\/]editor[\\/])/,
+              includeDependenciesRecursively: false,
+            },
+            // The public rich-text pieces (RichTextView, YouTubeLite, CodeBlock, youtube.ts) are shared by the editor,
+            // the admin pages and later the public pages: one chunk of their own, so loading the editor never pulls in
+            // a route group's chunk.
+            {
+              name: 'richtext',
+              test: /[\\/]src[\\/]shared[\\/]richtext[\\/][^\\/]+$/,
+              includeDependenciesRecursively: false,
+            },
           ],
         },
       },

@@ -1,0 +1,54 @@
+package com.edgefromzero.content.post.application;
+
+import com.edgefromzero.content.post.domain.Post;
+import com.edgefromzero.content.post.domain.PostStatus;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Persistence of {@code content.posts}. */
+public interface PostStore {
+
+    /** The staff list's filter: {@code authorId} null for every Author, the others null for no filter. */
+    record Filter(UUID authorId, PostStatus status, String titleContains) {}
+
+    /** A Post of the owner's data export (decision 33). */
+    record ExportedPost(
+            UUID id,
+            String slug,
+            String title,
+            String excerpt,
+            String kind,
+            String bodyHtml,
+            PostStatus status,
+            Instant createdAt,
+            Instant updatedAt,
+            Instant publishedAt,
+            Instant firstPublishedAt) {}
+
+    Optional<Post> findById(UUID id);
+
+    /** True when a Post other than {@code exceptPostId} (null for none) holds {@code slug}. */
+    boolean slugTaken(String slug, UUID exceptPostId);
+
+    /** Throws {@link SlugTakenException} when {@code posts_slug_uq} refuses the Slug. */
+    void insert(Post post, String actor);
+
+    /**
+     * Writes the edit only when the stored version is {@code expectedVersion}, and raises the version by one; false when
+     * it is not (another edit won). Throws {@link SlugTakenException} when {@code posts_slug_uq} refuses the Slug.
+     */
+    boolean update(Post post, long expectedVersion, String actor);
+
+    /** One page, newest {@code updated_at} first; the body is not read, so each Post's body is empty. */
+    List<Post> search(Filter filter, int page, int size);
+
+    long count(Filter filter);
+
+    /** Sets {@code author_id} to NULL on every Post of the account; the number of Posts changed. */
+    int clearAuthor(UUID userId);
+
+    /** The account's Posts, oldest first. */
+    List<ExportedPost> authoredBy(UUID userId);
+}

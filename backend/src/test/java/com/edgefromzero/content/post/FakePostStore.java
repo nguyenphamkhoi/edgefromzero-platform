@@ -1,0 +1,157 @@
+package com.edgefromzero.content.post;
+
+import com.edgefromzero.content.post.application.PostStore;
+import com.edgefromzero.content.post.application.SlugTakenException;
+import com.edgefromzero.content.post.domain.Post;
+import com.edgefromzero.content.post.domain.PostBody;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+/** An in-memory {@link PostStore} with the version and unique-slug semantics of the JDBC adapter. */
+public class FakePostStore implements PostStore {
+
+    private final Map<UUID, Post> posts = new ConcurrentHashMap<>();
+    /** A slug another writer takes between the check and the write: simulates a lost race. */
+    public volatile String raceSlug;
+
+    public Post get(UUID id) {
+        return copy(posts.get(id));
+    }
+
+    public void put(Post post) {
+        posts.put(post.id(), copy(post));
+    }
+
+    @Override
+    public Optional<Post> findById(UUID id) {
+        return Optional.ofNullable(posts.get(id)).map(FakePostStore::copy);
+    }
+
+    @Override
+    public boolean slugTaken(String slug, UUID exceptPostId) {
+        return posts.values().stream().anyMatch(p -> p.slug().equals(slug) && !p.id().equals(exceptPostId));
+    }
+
+    @Override
+    public void insert(Post post, String actor) {
+        checkSlug(post);
+        posts.put(post.id(), copy(post));
+    }
+
+    @Override
+    public boolean update(Post post, long expectedVersion, String actor) {
+        var stored = posts.get(post.id());
+        if (stored == null || stored.version() != expectedVersion) {
+            return false;
+        }
+        checkSlug(post);
+        var copy = copy(post);
+        copy.stored();
+        posts.put(post.id(), copy);
+        return true;
+    }
+
+    @Override
+    public List<Post> search(Filter filter, int page, int size) {
+        return matching(filter).skip((long) page * size).limit(size).toList();
+    }
+
+    @Override
+    public long count(Filter filter) {
+        return matching(filter).count();
+    }
+
+    @Override
+    public int clearAuthor(UUID userId) {
+        var changed = 0;
+        for (var post : List.copyOf(posts.values())) {
+            if (userId.equals(post.authorId())) {
+                posts.put(post.id(), withAuthor(post, null));
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    @Override
+    public List<ExportedPost> authoredBy(UUID userId) {
+        return posts.values().stream()
+                .filter(p -> userId.equals(p.authorId()))
+                .sorted(Comparator.comparing(Post::createdAt))
+                .map(p -> new ExportedPost(
+                        p.id(),
+                        p.slug(),
+                        p.content().title(),
+                        p.content().excerpt(),
+                        p.content().kind().value(),
+                        p.body().html(),
+                        p.status(),
+                        p.createdAt(),
+                        p.updatedAt(),
+                        p.publishedAt(),
+                        p.firstPublishedAt()))
+                .toList();
+    }
+
+    private java.util.stream.Stream<Post> matching(Filter filter) {
+        return posts.values().stream()
+                .filter(p -> filter.authorId() == null || filter.authorId().equals(p.authorId()))
+                .filter(p -> filter.status() == null || filter.status() == p.status())
+                .filter(p -> filter.titleContains() == null
+                        || p.content()
+                                .title()
+                                .toLowerCase(Locale.ROOT)
+                                .contains(filter.titleContains().toLowerCase(Locale.ROOT)))
+                .sorted(Comparator.comparing(Post::updatedAt)
+                        .reversed()
+                        .thenComparing(Post::id, Comparator.reverseOrder()))
+                .map(p -> new Post(
+                        p.id(),
+                        p.slug(),
+                        p.content(),
+                        new PostBody("", ""),
+                        p.status(),
+                        p.authorId(),
+                        p.publishedAt(),
+                        p.scheduledAt(),
+                        p.firstPublishedAt(),
+                        p.slugFrozen(),
+                        p.updatedContentAt(),
+                        p.createdAt(),
+                        p.updatedAt(),
+                        p.version()));
+    }
+
+    private void checkSlug(Post post) {
+        if (post.slug().equals(raceSlug) || slugTaken(post.slug(), post.id())) {
+            throw new SlugTakenException(null);
+        }
+    }
+
+    private static Post copy(Post p) {
+        return p == null ? null : withAuthor(p, p.authorId());
+    }
+
+    private static Post withAuthor(Post p, UUID authorId) {
+        return new Post(
+                p.id(),
+                p.slug(),
+                p.content(),
+                p.body(),
+                p.status(),
+                authorId,
+                p.publishedAt(),
+                p.scheduledAt(),
+                p.firstPublishedAt(),
+                p.slugFrozen(),
+                p.updatedContentAt(),
+                p.createdAt(),
+                p.updatedAt(),
+                p.version());
+    }
+}

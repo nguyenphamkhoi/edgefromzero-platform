@@ -2,6 +2,8 @@ import { Route, Routes } from 'react-router-dom';
 import { AuditLogPage } from '../../features/admin/auditlog/pages/AuditLogPage';
 import { UserDetailPage } from '../../features/admin/users/pages/UserDetailPage';
 import { UsersPage } from '../../features/admin/users/pages/UsersPage';
+import { PostEditorPage } from '../../features/admin/posts/pages/PostEditorPage';
+import { PostsPage } from '../../features/admin/posts/pages/PostsPage';
 import { AdminHomePage } from '../../features/admin/pages/AdminHomePage';
 import { AdminLayout } from '../layouts/AdminLayout';
 
@@ -13,6 +15,9 @@ export default function AdminGroup() {
         <Route index element={<AdminHomePage />} />
         <Route path="users" element={<UsersPage />} />
         <Route path="users/:id" element={<UserDetailPage />} />
+        <Route path="posts" element={<PostsPage />} />
+        <Route path="posts/new" element={<PostEditorPage />} />
+        <Route path="posts/:id" element={<PostEditorPage />} />
         <Route path="audit-log" element={<AuditLogPage />} />
       </Route>
     </Routes>
