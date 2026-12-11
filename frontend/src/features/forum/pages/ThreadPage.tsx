@@ -17,6 +17,7 @@ import { EditedMarker } from '../components/EditedMarker';
 import type { ComposerQuote } from '../components/ReplyComposer';
 import { ReplyList, type ReplyActions } from '../components/ReplyList';
 import { QuotablePost } from '../components/QuotablePost';
+import { ReportButton } from '../report/components/ReportButton';
 import { WatchControl } from '../components/WatchControl';
 import { ThreadReactionBar } from '../components/ReactionBar';
 import { TagChips } from '../components/TagChips';
@@ -189,6 +190,14 @@ export function ThreadPage() {
               {replies(thread.replyCount)} · {views(thread.viewCount)}
             </Typography.Text>
             {canEditThread(user, thread, openedAt) && <Button onClick={() => setEditing(true)}>Edit</Button>}
+            {!thread.hidden && (
+              <ReportButton
+                targetType="THREAD"
+                targetId={thread.id}
+                ownerId={thread.author?.id}
+                title="Report this thread"
+              />
+            )}
           </>
         }
       >

@@ -1,6 +1,7 @@
 package com.edgefromzero.identity.directory.infrastructure;
 
 import com.edgefromzero.common.storage.StorageKey;
+import com.edgefromzero.identity.account.domain.Role;
 import com.edgefromzero.identity.facade.MemberDirectory;
 import java.sql.Array;
 import java.sql.ResultSet;
@@ -18,7 +19,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * {@link MemberDirectory} in one statement per call: the live accounts, their roles and the end of an active Mute
- * (CMS-01 slice B). A deleted account is left out, so a caller shows it as gone. A plain component, not a
+ * (CMS-01 slice B); the live, unbanned holders of a role (FRM-12, the same active-Ban test as {@code MemberContacts}). A deleted account is left out, so a caller shows it as gone. A plain component, not a
  * {@code @Repository}: the refusal of too many ids stays an {@link IllegalArgumentException}.
  */
 @Component
@@ -35,6 +36,11 @@ class JdbcMemberDirectory implements MemberDirectory {
     private static final String FIND = SELECT + "u.id = ANY (?)";
     /** Handles are stored in lower case (the Handle rule), so the live-handle index serves the match. */
     private static final String FIND_BY_HANDLES = SELECT + "u.handle = ANY (?)";
+
+    private static final String STAFF =
+            "SELECT u.id FROM identity.users u JOIN identity.user_roles r ON r.user_id = u.id"
+                    + " WHERE r.role = ? AND u.status <> 'DELETED' AND NOT EXISTS (SELECT 1 FROM identity.sanctions s"
+                    + " WHERE s.user_id = u.id AND s.kind = 'BAN' AND s.lifted_at IS NULL AND (s.until IS NULL OR s.until > ?))";
 
     private final JdbcTemplate jdbc;
     private final Clock clock;
@@ -92,6 +98,12 @@ class JdbcMemberDirectory implements MemberDirectory {
                     result.put(member.handle(), member);
                 });
         return result;
+    }
+
+    @Override
+    public Set<UUID> staffWith(String role) {
+        var name = Role.valueOf(role).name();
+        return new HashSet<>(jdbc.queryForList(STAFF, UUID.class, name, Timestamp.from(clock.instant())));
     }
 
     private static Member member(ResultSet rs) throws SQLException {

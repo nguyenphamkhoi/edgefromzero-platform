@@ -34,6 +34,7 @@ public final class ReplyViews {
             Reply reply, Map<UUID, MemberDirectory.Member> authors, Map<UUID, ReactionsView> reactions) {
         if (reply.deleted()) {
             return new ReplyView(
+                    reply.id(),
                     reply.number(),
                     reply.replyToNumber(),
                     null,
@@ -46,6 +47,7 @@ public final class ReplyViews {
                     ReactionsView.none());
         }
         return new ReplyView(
+                reply.id(),
                 reply.number(),
                 reply.replyToNumber(),
                 author(authors.get(reply.authorId())),

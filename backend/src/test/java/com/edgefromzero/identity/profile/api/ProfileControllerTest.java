@@ -250,6 +250,7 @@ class ProfileControllerTest {
     void publicMember_found_showsOnlyPublicFields() throws Exception {
         mvc.perform(get("/api/v1/public/members/bob"))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").isNotEmpty())
                 .andExpect(jsonPath("$.handle").value("bob"))
                 .andExpect(jsonPath("$.displayName").value("Name of bob"))
                 .andExpect(jsonPath("$.joinedAt").value("2026-01-01T00:00:00Z"))

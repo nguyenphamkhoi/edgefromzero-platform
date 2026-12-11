@@ -11,6 +11,7 @@ import { useDeleteReply, useReplies } from '../api';
 import { canAcceptAnswer, canDeleteReply, canEditReply, replyPage, replyPath } from '../threadRules';
 import { REPLIES_PAGE_SIZE, type ReplyView, type ThreadView } from '../types';
 import { useThreadSeen } from '../useThreadSeen';
+import { ReportButton } from '../report/components/ReportButton';
 import { AcceptAnswerButton } from './AcceptAnswerButton';
 import { AuthorName } from './AuthorName';
 import { EditedMarker } from './EditedMarker';
@@ -98,6 +99,14 @@ function ReplyItem({
             Delete
           </Button>
         </Popconfirm>
+      )}
+      {!reply.hidden && (
+        <ReportButton
+          targetType="REPLY"
+          targetId={reply.id}
+          ownerId={reply.author?.id}
+          title={`Report reply #${reply.number}`}
+        />
       )}
       {moderation?.(reply)}
     </>

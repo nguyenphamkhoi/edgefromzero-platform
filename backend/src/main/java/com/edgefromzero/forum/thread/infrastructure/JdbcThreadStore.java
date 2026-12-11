@@ -173,6 +173,18 @@ class JdbcThreadStore implements ThreadStore {
     }
 
     @Override
+    public boolean markDeleted(UUID id, Instant at, String actor) {
+        return jdbc.update(
+                        "UPDATE forum.threads SET deleted_at = ?, updated_at = ?, updated_by = ? WHERE id = ?"
+                                + " AND deleted_at IS NULL",
+                        Timestamp.from(at),
+                        Timestamp.from(at),
+                        actor,
+                        id)
+                == 1;
+    }
+
+    @Override
     public void updateReplies(Thread thread) {
         var activity = thread.activity();
         jdbc.update(

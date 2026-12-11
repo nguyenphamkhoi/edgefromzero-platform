@@ -20,6 +20,8 @@ import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.category.domain.CategoryDetails;
 import com.edgefromzero.forum.category.domain.SystemKey;
+import com.edgefromzero.forum.history.FakeRevisionStore;
+import com.edgefromzero.forum.history.application.EditHistory;
 import com.edgefromzero.forum.reaction.FakeReactionStore;
 import com.edgefromzero.forum.reaction.application.PostReactions;
 import com.edgefromzero.forum.reply.FakeReplyStore;
@@ -77,7 +79,7 @@ class ModerateThreadsTest {
         var clock = Clock.fixed(NOW, ZoneOffset.UTC);
         var audit = new ModerationAudit(recorder, members);
         var reactions = new PostReactions(new FakeReactionStore());
-        moderation = new ForumModeration(threads, replies, audit, clock);
+        moderation = new ForumModeration(threads, replies, audit, new EditHistory(new FakeRevisionStore()), clock);
         moderate = new ModerateThreads(
                 threads,
                 replies,

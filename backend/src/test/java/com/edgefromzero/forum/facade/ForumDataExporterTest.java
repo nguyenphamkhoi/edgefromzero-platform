@@ -1,6 +1,8 @@
 package com.edgefromzero.forum.facade;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import com.edgefromzero.forum.reaction.FakeReactionStore;
 import com.edgefromzero.forum.reaction.application.ReactionExport;
@@ -14,6 +16,11 @@ import com.edgefromzero.forum.reply.application.ReplyExport;
 import com.edgefromzero.forum.reply.application.ReplyStore;
 import com.edgefromzero.forum.reply.domain.Reply;
 import com.edgefromzero.forum.reply.domain.ReplyBody;
+import com.edgefromzero.forum.report.application.ReportExport;
+import com.edgefromzero.forum.report.application.ReportStore;
+import com.edgefromzero.forum.report.domain.ReportReason;
+import com.edgefromzero.forum.report.domain.ReportStatus;
+import com.edgefromzero.forum.report.domain.ReportTargetType;
 import com.edgefromzero.forum.subscription.FakeSubscriptionStore;
 import com.edgefromzero.forum.subscription.application.ForumSettings;
 import com.edgefromzero.forum.subscription.application.SubscriptionExport;
@@ -34,7 +41,7 @@ import org.junit.jupiter.api.Test;
 class ForumDataExporterTest {
 
     @Test
-    void export_member_isTheirThreadsRepliesSubscriptionsSettingsReactionsAndReadTrackingWithoutFiles() {
+    void export_member_isTheirThreadsRepliesSubscriptionsSettingsReactionsReadTrackingAndReportsWithoutFiles() {
         var store = new FakeThreadStore();
         var member = UUID.randomUUID();
         var at = Instant.parse("2026-12-11T10:00:00Z");
@@ -69,12 +76,17 @@ class ForumDataExporterTest {
         var activity = new FakeMemberActivityStore();
         activity.recordVisit(member, LocalDate.of(2026, 12, 11));
         activity.countReadingMinute(member, at, at.minusSeconds(60));
+        var reports = mock(ReportStore.class);
+        var filed = new ReportStore.ExportedReport(
+                ReportTargetType.REPLY, ReportReason.OTHER, "Off-site link", ReportStatus.OPEN, at);
+        when(reports.filedBy(member)).thenReturn(List.of(filed));
         var exporter = new ForumDataExporter(
                 new ThreadExport(store),
                 new ReplyExport(replies),
                 new SubscriptionExport(subscriptions),
                 new ReactionExport(new FakeReactionStore()),
-                new ReadTrackingExport(readStates, activity));
+                new ReadTrackingExport(readStates, activity),
+                new ReportExport(reports));
 
         var part = exporter.export(member);
 
@@ -94,7 +106,9 @@ class ForumDataExporterTest {
                         "activity",
                         new MemberActivityStore.ExportedActivity(1, 1, LocalDate.of(2026, 12, 11)),
                         "readThreads",
-                        List.of(new ReadStateStore.ExportedReadThread(1, 2))));
+                        List.of(new ReadStateStore.ExportedReadThread(1, 2)),
+                        "reports",
+                        List.of(filed)));
         assertThat(part.files()).isEmpty();
     }
 
@@ -105,7 +119,8 @@ class ForumDataExporterTest {
                 new ReplyExport(new FakeReplyStore()),
                 new SubscriptionExport(new FakeSubscriptionStore()),
                 new ReactionExport(new FakeReactionStore()),
-                new ReadTrackingExport(new FakeReadStateStore(), new FakeMemberActivityStore()));
+                new ReadTrackingExport(new FakeReadStateStore(), new FakeMemberActivityStore()),
+                new ReportExport(mock(ReportStore.class)));
 
         var expected = new HashMap<String, Object>();
         expected.put("threads", List.of());
@@ -115,6 +130,7 @@ class ForumDataExporterTest {
         expected.put("reactions", List.of());
         expected.put("activity", null);
         expected.put("readThreads", List.of());
+        expected.put("reports", List.of());
         assertThat(exporter.export(UUID.randomUUID()).data()).isEqualTo(expected);
     }
 }

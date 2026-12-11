@@ -104,6 +104,11 @@ const messages: Record<ErrorCodeValue, string> = {
   NO_RECIPIENTS: 'No subscriber has confirmed yet, so there is nobody to send the issue to.',
   EMAIL_NOT_AVAILABLE: 'Your account has no verified email address to send the test to.',
   OWN_POST_REACTION: 'You cannot react to your own post.',
+  REPORT_ALREADY_OPEN: 'You already reported this. A Moderator will look at it.',
+  REPORT_OWN_TARGET: 'You cannot report your own content or yourself.',
+  REPORTS_ALREADY_DECIDED: 'Another Moderator already decided these reports. Reload the queue.',
+  DECISION_NOT_ALLOWED: 'This decision does not fit this report. Choose another one.',
+  AUTHOR_NOT_MUTED: 'Mute the author first, then decide the reports.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

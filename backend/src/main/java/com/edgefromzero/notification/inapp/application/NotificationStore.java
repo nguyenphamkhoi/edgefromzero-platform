@@ -23,6 +23,11 @@ public interface NotificationStore {
             UUID sourceEventId,
             Instant now);
 
+    /**
+     * FRM-12's flood control: those of {@code userIds} who have an unread row of this type with exactly this link.
+     */
+    Set<UUID> withUnreadLink(Set<UUID> userIds, NotificationType type, String link);
+
     /** The member's rows, newest first; {@code unreadOnly} keeps those with no {@code read_at}. */
     List<NotificationView> pageOf(UUID userId, boolean unreadOnly, int page, int size);
 

@@ -42,6 +42,7 @@ public final class ThreadViews {
         var activity = thread.activity();
         var content = thread.content();
         return new ThreadView(
+                thread.id(),
                 thread.number(),
                 thread.slug(),
                 content.title(),

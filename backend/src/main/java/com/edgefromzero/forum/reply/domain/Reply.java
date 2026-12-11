@@ -144,6 +144,17 @@ public final class Reply {
         return true;
     }
 
+    /** FRM-12: a Moderator deletes the Reply (a Report decision), whatever its status; false when already deleted. */
+    public boolean deleteByModerator(Instant now) {
+        if (deleted()) {
+            return false;
+        }
+        body = null;
+        deletedAt = now;
+        updatedAt = now;
+        return true;
+    }
+
     /** FRM-08: a {@code VISIBLE} Reply that is not deleted becomes {@code HIDDEN}; false otherwise. */
     public boolean hide(Instant now) {
         if (!answerable()) {

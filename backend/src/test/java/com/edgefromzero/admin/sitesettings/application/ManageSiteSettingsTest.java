@@ -62,6 +62,11 @@ class ManageSiteSettingsTest {
             public Map<String, Member> findByHandles(Set<String> handles) {
                 return handles.contains(boss.handle()) ? Map.of(boss.handle(), boss) : Map.of();
             }
+
+            @Override
+            public Set<UUID> staffWith(String role) {
+                return Set.of();
+            }
         };
         settings = new ManageSiteSettings(store, cache, members, audit, Clock.fixed(NOW, ZoneOffset.UTC));
     }

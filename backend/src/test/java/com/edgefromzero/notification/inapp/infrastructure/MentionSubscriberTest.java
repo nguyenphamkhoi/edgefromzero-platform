@@ -61,6 +61,11 @@ class MentionSubscriberTest {
         public Map<String, Member> findByHandles(Set<String> handles) {
             return Map.of();
         }
+
+        @Override
+        public Set<UUID> staffWith(String role) {
+            return Set.of();
+        }
     };
     // MENTION defaults to EMAIL: the contacts know no address, so each recipient gets the row only.
     private final Notifications notifications = new Notifications(

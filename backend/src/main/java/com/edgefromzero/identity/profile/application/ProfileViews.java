@@ -36,6 +36,7 @@ final class ProfileViews {
 
     static PublicProfile publicOf(ProfileStore.Row row, Collection<String> roles) {
         return new PublicProfile(
+                row.id(),
                 row.handle(),
                 row.displayName(),
                 avatarUrl(row.avatarKey()),
