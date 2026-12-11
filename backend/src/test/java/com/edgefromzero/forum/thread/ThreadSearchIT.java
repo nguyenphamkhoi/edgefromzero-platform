@@ -150,6 +150,36 @@ class ThreadSearchIT extends PostgresTestBase {
     }
 
     @Test
+    void search_hit_carriesTheThreadsTagsByName() {
+        var w = word();
+        var tagged = visible("Tagged question " + w, "The first post.", 1);
+        var plain = visible("Plain question " + w, "The first post.", 2);
+        var now = Timestamp.from(Instant.now());
+        var risk = UUID.randomUUID();
+        var alpha = UUID.randomUUID();
+        var insert = "INSERT INTO forum.tags (id, created_at, updated_at, created_by, updated_by, slug, name)"
+                + " VALUES (?, ?, ?, 'it', 'it', ?, ?)";
+        jdbc.update(insert, risk, now, now, "zr-" + w, "Zr " + w);
+        jdbc.update(insert, alpha, now, now, "za-" + w, "Za " + w);
+        for (var tagId : new UUID[] {risk, alpha}) {
+            jdbc.update(
+                    "INSERT INTO forum.thread_tags (thread_id, tag_id, created_at) VALUES (?, ?, ?)",
+                    tagged,
+                    tagId,
+                    now);
+        }
+
+        var hits = find(w, 0, 20).items();
+
+        assertThat(hits).extracting(ThreadHit::number).containsExactly(number(tagged), number(plain));
+        assertThat(hits.get(0).tags())
+                .containsExactly(
+                        new ThreadSearch.ThreadHitTag("za-" + w, "Za " + w),
+                        new ThreadSearch.ThreadHitTag("zr-" + w, "Zr " + w));
+        assertThat(hits.get(1).tags()).isEmpty();
+    }
+
+    @Test
     void search_hiddenPendingAndDeletedThreads_neverMatch() {
         var w = word();
         thread("Hidden thread " + w, "Body " + w, "HIDDEN", false, 1);

@@ -186,14 +186,39 @@ class JdbcThreadStore implements ThreadStore {
     @Override
     public List<Thread> listVisible(ListFilter filter, int page, int size) {
         var args = new ArrayList<Object>();
+        var with = "";
+        var from = " FROM forum.threads t JOIN forum.categories c ON c.id = t.category_id";
+        var order = " ORDER BY " + pinOrder(filter) + "t.last_reply_at DESC, t.number DESC";
+        if (filter.top() != null) {
+            with = top(filter.top(), args);
+            from += " LEFT JOIN top_reactions s ON s.thread_id = t.id";
+            order = " ORDER BY coalesce(s.reactions, 0) DESC, t.last_reply_at DESC, t.number DESC";
+        }
         var where = where(filter, args);
         args.add(size);
         args.add((long) page * size);
         return jdbc.query(
-                "SELECT " + COLUMNS + " FROM forum.threads t JOIN forum.categories c ON c.id = t.category_id" + where
-                        + " ORDER BY " + pinOrder(filter) + "t.last_reply_at DESC, t.number DESC LIMIT ? OFFSET ?",
+                with + "SELECT " + COLUMNS + from + where + order + " LIMIT ? OFFSET ?",
                 (rs, row) -> thread(rs),
                 args.toArray());
+    }
+
+    /**
+     * FRM-06: the Reactions per Thread received in the period, on the first post and on Replies neither deleted nor hidden;
+     * the {@code created_at} bound uses {@code reactions_created_idx}.
+     */
+    private static String top(TopReactions top, List<Object> args) {
+        var since = "";
+        if (top.since() != null) {
+            since = " AND r.created_at >= ?";
+            args.add(Timestamp.from(top.since()));
+            args.add(Timestamp.from(top.since()));
+        }
+        return "WITH top_reactions AS (SELECT x.thread_id, count(*) AS reactions FROM ("
+                + "SELECT r.target_id AS thread_id FROM forum.reactions r WHERE r.target_type = 'THREAD'" + since
+                + " UNION ALL SELECT p.thread_id FROM forum.reactions r JOIN forum.replies p ON p.id = r.target_id"
+                + " WHERE r.target_type = 'REPLY' AND p.deleted_at IS NULL AND p.status = 'VISIBLE'" + since
+                + ") x GROUP BY x.thread_id) ";
     }
 
     @Override
@@ -208,11 +233,11 @@ class JdbcThreadStore implements ThreadStore {
     }
 
     /**
-     * FRM-08: pinning orders the {@code latest} list only; {@code GLOBAL} Threads lead every list, a Category's own list
-     * then shows its {@code CATEGORY} Threads.
+     * FRM-08: pinning orders the {@code latest} list only (not {@code unanswered} or {@code top}); {@code GLOBAL} Threads
+     * lead every list, a Category's own list then shows its {@code CATEGORY} Threads.
      */
     private static String pinOrder(ListFilter filter) {
-        if (filter.unanswered()) {
+        if (filter.unanswered() || filter.top() != null) {
             return "";
         }
         if (filter.categoryId() == null) {
@@ -226,6 +251,11 @@ class JdbcThreadStore implements ThreadStore {
         if (filter.categoryId() != null) {
             where.append(" AND t.category_id = ?");
             args.add(filter.categoryId());
+        }
+        if (filter.tagId() != null) {
+            where.append(
+                    " AND EXISTS (SELECT 1 FROM forum.thread_tags tt WHERE tt.thread_id = t.id AND tt.tag_id = ?)");
+            args.add(filter.tagId());
         }
         if (filter.unanswered()) {
             where.append(" AND (t.reply_count = 0 OR (c.qa_mode AND t.accepted_reply_id IS NULL))");

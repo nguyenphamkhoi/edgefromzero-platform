@@ -20,11 +20,15 @@ import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.category.domain.CategoryDetails;
 import com.edgefromzero.forum.category.domain.SystemKey;
+import com.edgefromzero.forum.reaction.FakeReactionStore;
+import com.edgefromzero.forum.reaction.application.PostReactions;
 import com.edgefromzero.forum.reply.FakeReplyStore;
 import com.edgefromzero.forum.reply.application.ReplyErrorCode;
 import com.edgefromzero.forum.reply.domain.Reply;
 import com.edgefromzero.forum.reply.domain.ReplyBody;
 import com.edgefromzero.forum.reply.domain.ReplyStatus;
+import com.edgefromzero.forum.tag.FakeTagStore;
+import com.edgefromzero.forum.tag.application.ThreadTags;
 import com.edgefromzero.forum.thread.FakeAcceptedAnswerStore;
 import com.edgefromzero.forum.thread.FakeThreadStore;
 import com.edgefromzero.forum.thread.application.AcceptedAnswerViews;
@@ -72,6 +76,7 @@ class ModerateThreadsTest {
         recorder = mock(AuditRecorder.class);
         var clock = Clock.fixed(NOW, ZoneOffset.UTC);
         var audit = new ModerationAudit(recorder, members);
+        var reactions = new PostReactions(new FakeReactionStore());
         moderation = new ForumModeration(threads, replies, audit, clock);
         moderate = new ModerateThreads(
                 threads,
@@ -80,7 +85,9 @@ class ModerateThreadsTest {
                 moderation,
                 audit,
                 members,
-                new AcceptedAnswerViews(new FakeAcceptedAnswerStore(), members),
+                new AcceptedAnswerViews(
+                        new FakeAcceptedAnswerStore(), members, reactions, new ThreadTags(new FakeTagStore())),
+                reactions,
                 clock);
         var moderatorId = UUID.randomUUID();
         members.add(moderatorId, "mod");

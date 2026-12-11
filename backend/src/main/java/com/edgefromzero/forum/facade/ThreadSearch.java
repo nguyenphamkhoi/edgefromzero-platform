@@ -25,6 +25,7 @@ public interface ThreadSearch {
      * @param solved an accepted answer is set
      * @param lastReplyAt the time of the latest Reply, the creation time until the first
      * @param snippet the matching passage of the first post as plain-text segments
+     * @param tags the Thread's Tags by name (FRM-02)
      */
     record ThreadHit(
             long number,
@@ -35,7 +36,11 @@ public interface ThreadSearch {
             int replyCount,
             boolean solved,
             Instant lastReplyAt,
-            List<SnippetSegment> snippet) {}
+            List<SnippetSegment> snippet,
+            List<ThreadHitTag> tags) {}
+
+    /** A Tag of a hit (FRM-02); its page is {@code /forum/tag/<slug>}. */
+    record ThreadHitTag(String slug, String name) {}
 
     /** A page of hits and the number of every matching Thread. */
     record ThreadHits(List<ThreadHit> items, long total) {}

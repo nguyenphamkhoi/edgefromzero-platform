@@ -12,6 +12,8 @@ import com.edgefromzero.forum.ForumModuleConfig;
 import com.edgefromzero.forum.mention.application.LinkedBody;
 import com.edgefromzero.forum.mention.application.MentionedPost;
 import com.edgefromzero.forum.mention.application.Mentions;
+import com.edgefromzero.forum.reaction.application.PostReactions;
+import com.edgefromzero.forum.readtracking.application.ReadTracking;
 import com.edgefromzero.forum.reply.domain.Reply;
 import com.edgefromzero.forum.reply.domain.ReplyBody;
 import com.edgefromzero.forum.reply.domain.ReplyRejectedException;
@@ -27,6 +29,7 @@ import com.edgefromzero.forum.thread.domain.Thread;
 import com.edgefromzero.identity.facade.MemberDirectory;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -56,7 +59,9 @@ public class ManageReplies {
     private final AuditRecorder audit;
     private final Subscriptions subscriptions;
     private final RecipientPicker recipients;
+    private final PostReactions reactions;
     private final Mentions mentions;
+    private final ReadTracking reads;
     private final Clock clock;
 
     public ManageReplies(
@@ -69,7 +74,9 @@ public class ManageReplies {
             AuditRecorder audit,
             Subscriptions subscriptions,
             RecipientPicker recipients,
+            PostReactions reactions,
             Mentions mentions,
+            ReadTracking reads,
             Clock clock) {
         this.replies = replies;
         this.threads = threads;
@@ -80,14 +87,17 @@ public class ManageReplies {
         this.audit = audit;
         this.subscriptions = subscriptions;
         this.recipients = recipients;
+        this.reactions = reactions;
         this.mentions = mentions;
+        this.reads = reads;
         this.clock = clock;
     }
 
     /**
      * A new Reply to the Thread, or to its Reply {@code replyToNumber} when given. A locked Thread answers
      * {@code 409 THREAD_LOCKED} to a caller without {@code FORUM_MODERATE}; an answered Reply that is unknown, deleted,
-     * hidden or of another Thread answers {@code 404 REPLY_NOT_FOUND}.
+     * hidden or of another Thread answers {@code 404 REPLY_NOT_FOUND}. The author's Read position moves to the new Reply
+     * when they had read every earlier one (FRM-15).
      */
     @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
     @Transactional
@@ -115,6 +125,7 @@ public class ManageReplies {
                 MentionedPost.reply(thread.id(), thread.categoryId(), reply.id(), reply.number(), actor.id()),
                 linked.linkedIds());
         var watchers = recipients.recipientsOf(thread.id(), thread.categoryId(), actor.id(), mentioned);
+        reads.replyPosted(actor.id(), thread.id(), reply.number(), now);
         outbox.publish(
                 ForumModuleConfig.SCHEMA,
                 ReplyEvents.CREATED,
@@ -154,6 +165,7 @@ public class ManageReplies {
         mentions.record(
                 MentionedPost.reply(thread.id(), thread.categoryId(), reply.id(), reply.number(), reply.authorId()),
                 linked.linkedIds());
+        var reacted = reactions.ofReplies(List.of(reply.id()), actor.id());
         if (right == Reply.EditRight.MODERATOR) {
             audit.record(
                     ForumModuleConfig.SCHEMA,
@@ -167,9 +179,9 @@ public class ManageReplies {
                             null,
                             Map.of("threadNumber", thread.number(), "replyNumber", reply.number()),
                             now));
-            return ReplyViews.view(reply, members.find(Set.of(reply.authorId())));
+            return ReplyViews.view(reply, members.find(Set.of(reply.authorId())), reacted);
         }
-        return ReplyViews.view(reply, Map.of(writer.id(), writer));
+        return ReplyViews.view(reply, Map.of(writer.id(), writer), reacted);
     }
 
     /**

@@ -9,6 +9,7 @@ import { TopicPage } from '../../features/blog/pages/TopicPage';
 import type { SitePageSlug } from '../../features/blog/types';
 import { CategoryPage } from '../../features/forum/pages/CategoryPage';
 import { ForumHomePage } from '../../features/forum/pages/ForumHomePage';
+import { TagThreadsPage } from '../../features/forum/pages/TagThreadsPage';
 import { ThreadPage } from '../../features/forum/pages/ThreadPage';
 import { UnsubscribePage } from '../../features/notifications/pages/UnsubscribePage';
 import { SubscribeConfirmPage } from '../../features/newsletter/pages/SubscribeConfirmPage';
@@ -27,6 +28,7 @@ type PublicPage =
         | 'member'
         | 'forum'
         | 'forumCategory'
+        | 'forumTag'
         | 'forumThread'
         | 'unsubscribe'
         | 'subscribe'
@@ -58,6 +60,8 @@ export default function PublicGroup(props: PublicPage) {
       return <SitePage slug={props.slug} />;
     case 'forumCategory':
       return <CategoryPage />;
+    case 'forumTag':
+      return <TagThreadsPage />;
     case 'forumThread':
       return <ThreadPage />;
     case 'unsubscribe':

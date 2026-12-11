@@ -1,5 +1,5 @@
 import { hasPerm, type AuthUser } from '../../shared/auth/authStore';
-import { EDIT_WINDOW_MS, REPLIES_PAGE_SIZE, type ReplyView, type ThreadView } from './types';
+import { EDIT_WINDOW_MS, MAX_THREAD_TAGS, REPLIES_PAGE_SIZE, type ReplyView, type ThreadView } from './types';
 
 /** The canonical address of a thread: the number is the key, the slug follows the title (Phase 2 decision 16). */
 export function threadPath(number: number, slug: string): string {
@@ -15,6 +15,18 @@ export function canEditThread(user: AuthUser | null, thread: ThreadView, now: nu
   if (hasPerm(user, 'FORUM_MODERATE')) return true;
   if (thread.author?.id !== user.id) return false;
   return now <= Date.parse(thread.createdAt) + EDIT_WINDOW_MS;
+}
+
+/** The address of a Tag's thread list (FRM-02). */
+export function tagPath(slug: string): string {
+  return `/forum/tag/${slug}`;
+}
+
+/** The hint under the Tag picker: how many Tags a thread takes, and why the others are disabled once it has them. */
+export function tagHint(chosen: number): string {
+  return chosen >= MAX_THREAD_TAGS
+    ? `A thread takes at most ${MAX_THREAD_TAGS} tags; remove one to choose another.`
+    : `Optional: up to ${MAX_THREAD_TAGS} tags.`;
 }
 
 export function replies(count: number): string {

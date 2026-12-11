@@ -1,5 +1,6 @@
 package com.edgefromzero.forum.reply.application;
 
+import com.edgefromzero.forum.reaction.application.ReactionsView;
 import com.edgefromzero.forum.reply.domain.Reply;
 import com.edgefromzero.forum.reply.domain.ReplyStatus;
 import com.edgefromzero.forum.thread.application.ThreadAuthor;
@@ -23,7 +24,14 @@ public final class ReplyViews {
         return ids.isEmpty() ? Map.of() : members.find(ids);
     }
 
+    /** A Reply without Reactions (a new one). */
     public static ReplyView view(Reply reply, Map<UUID, MemberDirectory.Member> authors) {
+        return view(reply, authors, Map.of());
+    }
+
+    /** {@code reactions} by Reply id; a Reply absent from it has none, a deleted one shows none. */
+    public static ReplyView view(
+            Reply reply, Map<UUID, MemberDirectory.Member> authors, Map<UUID, ReactionsView> reactions) {
         if (reply.deleted()) {
             return new ReplyView(
                     reply.number(),
@@ -34,7 +42,8 @@ public final class ReplyViews {
                     null,
                     true,
                     reply.version(),
-                    reply.status() == ReplyStatus.HIDDEN);
+                    reply.status() == ReplyStatus.HIDDEN,
+                    ReactionsView.none());
         }
         return new ReplyView(
                 reply.number(),
@@ -45,7 +54,8 @@ public final class ReplyViews {
                 reply.editedAt(),
                 false,
                 reply.version(),
-                reply.status() == ReplyStatus.HIDDEN);
+                reply.status() == ReplyStatus.HIDDEN,
+                reactions.getOrDefault(reply.id(), ReactionsView.none()));
     }
 
     private static ThreadAuthor author(MemberDirectory.Member member) {

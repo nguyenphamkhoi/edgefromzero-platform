@@ -6,22 +6,33 @@ import type {
   EditThreadRequest,
   ForumCategory,
   ForumSettings,
+  ForumTag,
+  MarkThreadSeenRequest,
   PostReplyRequest,
+  ReactionKind,
+  Reactions,
   ReplyPage,
   ReplyView,
   StartedThread,
   StartThreadRequest,
   SubscriptionView,
   ThreadPage,
+  ThreadPeriod,
   ThreadSort,
   ThreadView,
   WatchLevel,
 } from './types';
+import { toggled } from './reactions';
 import { REPLIES_PAGE_SIZE, THREADS_PAGE_SIZE } from './types';
 
 export interface ThreadListParams {
-  category: string;
+  /** A Category's slug; absent for the threads of every Category (FRM-02 `TagThreadsPage`). */
+  category?: string;
+  /** A Tag's slug (FRM-02); absent for no Tag filter. */
+  tag?: string;
   sort: ThreadSort;
+  /** Only with `sort: 'top'` (FRM-06); the server's default is `week`. */
+  period?: ThreadPeriod;
   /** From 0. */
   page: number;
 }
@@ -29,6 +40,7 @@ export interface ThreadListParams {
 export const forumKeys = {
   all: ['forum'] as const,
   categories: () => [...forumKeys.all, 'categories'] as const,
+  tags: () => [...forumKeys.all, 'tags'] as const,
   threads: () => [...forumKeys.all, 'threads'] as const,
   threadList: (params: ThreadListParams) => [...forumKeys.threads(), 'list', params] as const,
   thread: (number: number) => [...forumKeys.threads(), 'detail', number] as const,
@@ -48,9 +60,17 @@ export function useForumCategories() {
   });
 }
 
+/** `GET /api/v1/public/forum/tags` (`listTags`): every Tag by name with its count of visible threads (FRM-02). */
+export function useForumTags() {
+  return useQuery({
+    queryKey: forumKeys.tags(),
+    queryFn: async (): Promise<ForumTag[]> => (await apiClient.get<ForumTag[]>('/api/v1/public/forum/tags')).data,
+  });
+}
+
 /**
- * `GET /api/v1/public/forum/threads` (`listThreads`): one Category's visible threads, newest activity first, 20 a page.
- * Errors: `404 CATEGORY_NOT_FOUND`.
+ * `GET /api/v1/public/forum/threads` (`listThreads`): the visible threads of one Category and/or one Tag, newest
+ * activity first, 20 a page. Errors: `404 CATEGORY_NOT_FOUND`, `404 TAG_NOT_FOUND`.
  */
 export function useThreads(params: ThreadListParams) {
   return useQuery({
@@ -58,7 +78,14 @@ export function useThreads(params: ThreadListParams) {
     queryFn: async (): Promise<ThreadPage> =>
       (
         await apiClient.get<ThreadPage>(PUBLIC_THREADS, {
-          params: { category: params.category, sort: params.sort, page: params.page, size: THREADS_PAGE_SIZE },
+          params: {
+            ...(params.category ? { category: params.category } : {}),
+            ...(params.tag ? { tag: params.tag } : {}),
+            sort: params.sort,
+            ...(params.sort === 'top' && params.period ? { period: params.period } : {}),
+            page: params.page,
+            size: THREADS_PAGE_SIZE,
+          },
         })
       ).data,
     placeholderData: keepPreviousData,
@@ -97,7 +124,8 @@ export function useStartThread() {
 }
 
 /**
- * `PUT /api/v1/forum/threads/{number}` (`editThread`) with the loaded `version`. Errors: `400 VALIDATION_FAILED`,
+ * `PUT /api/v1/forum/threads/{number}` (`editThread`) with the loaded `version`; `tagIds` replaces the Tags, its absence
+ * keeps them (FRM-02). Errors: `400 VALIDATION_FAILED`,
  * `403 MEMBER_MUTED`, `404 THREAD_NOT_FOUND`, `409 EDIT_WINDOW_CLOSED`, `409 CONFLICT` (stale version).
  */
 export function useEditThread(number: number) {
@@ -109,6 +137,7 @@ export function useEditThread(number: number) {
       queryClient.setQueryData(forumKeys.thread(number), thread);
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: forumKeys.categories() }),
+        queryClient.invalidateQueries({ queryKey: forumKeys.tags() }),
         queryClient.invalidateQueries({ queryKey: [...forumKeys.threads(), 'list'] }),
       ]);
     },
@@ -175,6 +204,59 @@ export function useDeleteReply(number: number) {
       await apiClient.delete(`${MEMBER_THREADS}/${number}/replies/${replyNumber}`);
     },
     onSuccess: () => invalidateReplies(queryClient, number),
+  });
+}
+
+type Client = ReturnType<typeof useQueryClient>;
+
+/** Writes `next(current)` into the thread page's Reactions (the first post). */
+function setThreadReactions(client: Client, number: number, next: (current: Reactions) => Reactions) {
+  client.setQueryData<ThreadView>(forumKeys.thread(number), (thread) =>
+    thread ? { ...thread, reactions: next(thread.reactions) } : thread,
+  );
+}
+
+/** Writes `next(current)` into reply `replyNumber`'s Reactions on every cached reply page of the thread. */
+function setReplyReactions(
+  client: Client,
+  number: number,
+  replyNumber: number,
+  next: (current: Reactions) => Reactions,
+) {
+  client.setQueriesData<ReplyPage>({ queryKey: forumKeys.replies(number) }, (page) =>
+    page
+      ? {
+          ...page,
+          items: page.items.map((r) => (r.number === replyNumber ? { ...r, reactions: next(r.reactions) } : r)),
+        }
+      : page,
+  );
+}
+
+/**
+ * The toggle of one post's Reaction (FRM-06 §6): the cache changes at once (optimistic), goes back to the snapshot on an
+ * error, takes the server's `{counts, mine}` on success, and the thread's keys (the thread and its reply pages) are
+ * invalidated when it settles.
+ */
+function useToggleReaction(
+  number: number,
+  url: string,
+  write: (client: Client, next: (r: Reactions) => Reactions) => void,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (kind: ReactionKind): Promise<Reactions> => (await apiClient.post<Reactions>(url, { kind })).data,
+    onMutate: async (kind) => {
+      await queryClient.cancelQueries({ queryKey: forumKeys.thread(number) });
+      const snapshot = queryClient.getQueriesData({ queryKey: forumKeys.thread(number) });
+      write(queryClient, (current) => toggled(current, kind));
+      return { snapshot };
+    },
+    onError: (_error, _kind, context) => {
+      context?.snapshot.forEach(([key, data]) => queryClient.setQueryData(key, data));
+    },
+    onSuccess: (answer) => write(queryClient, () => answer),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: forumKeys.thread(number) }),
   });
 }
 
@@ -299,5 +381,40 @@ export function useClearAcceptedAnswer(number: number) {
         queryClient.invalidateQueries({ queryKey: forumKeys.thread(number), exact: true }),
         invalidateLists(queryClient),
       ]),
+  });
+}
+
+/**
+ * `POST /api/v1/forum/threads/{number}/reactions` (`toggleThreadReaction`): adds or takes back one Reaction on the first
+ * post. Errors: `400 VALIDATION_FAILED`, `403 MEMBER_MUTED`, `404 THREAD_NOT_FOUND`, `409 OWN_POST_REACTION`.
+ */
+export function useToggleThreadReaction(number: number) {
+  return useToggleReaction(number, `${MEMBER_THREADS}/${number}/reactions`, (client, next) =>
+    setThreadReactions(client, number, next),
+  );
+}
+
+/**
+ * `POST /api/v1/forum/threads/{number}/replies/{replyNumber}/reactions` (`toggleReplyReaction`). Errors:
+ * `400 VALIDATION_FAILED`, `403 MEMBER_MUTED`, `404 THREAD_NOT_FOUND`, `404 REPLY_NOT_FOUND`, `409 OWN_POST_REACTION`.
+ */
+export function useToggleReplyReaction(number: number, replyNumber: number) {
+  return useToggleReaction(number, `${MEMBER_THREADS}/${number}/replies/${replyNumber}/reactions`, (client, next) =>
+    setReplyReactions(client, number, replyNumber, next),
+  );
+}
+
+/**
+ * FRM-15: `POST /api/v1/forum/threads/{number}/seen` (`markThreadSeen`), the "seen" ping of a signed-in member. Errors:
+ * `400 VALIDATION_FAILED`, `404 THREAD_NOT_FOUND`; a failed ping shows nothing. The lists' unread counts are stale
+ * afterwards.
+ */
+export function useMarkThreadSeen(number: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (request: MarkThreadSeenRequest): Promise<void> => {
+      await apiClient.post(`${MEMBER_THREADS}/${number}/seen`, request);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...forumKeys.threads(), 'list'] }),
   });
 }

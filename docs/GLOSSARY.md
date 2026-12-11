@@ -334,7 +334,8 @@ A Category whose Threads are questions that can get an Accepted answer.
 _Avoid_: Help forum, questions board
 
 **Tag**:
-A label from a list kept by Moderators; a Thread has up to three.
+A label from a list kept by Moderators; a Thread has up to three. Its Slug is made from its first name and stays when
+it is renamed.
 _Avoid_: Topic (a blog term), label, keyword
 
 **Thread**:
@@ -361,6 +362,11 @@ _Avoid_: View (a blog term), hits, impressions
 **Unanswered**:
 A Thread with no Reply yet, or a Thread in a Q&A category without an Accepted answer; one of the Thread list's tabs.
 _Avoid_: Open, unsolved (except for Q&A), new
+
+**Top**:
+The Thread list's tab that orders Threads by the Reactions their Forum posts received in a period (the last week by
+default, or month, year, all time), measured by when each Reaction was put.
+_Avoid_: Popular, trending, hot
 
 **Discussion thread**:
 The Thread created once for each published blog Post, in the "Blog discussions" Category; it belongs to the site, and
@@ -426,6 +432,21 @@ _Avoid_: Auto-follow, auto-subscribe
 **Unread**:
 The Replies of a Thread after the last one a Member has read; lists show how many.
 _Avoid_: New posts, unseen
+
+**Read position**:
+The number of the last Reply of a Thread a Member has read (0 = only the first post), sent by the Thread page as the
+Member scrolls; it only moves forward. A Thread's author starts at 0, and their own Reply moves them on only when they had
+read everything before it.
+_Avoid_: Bookmark, last seen, read marker
+
+**Visit data**:
+The part of a Member's Forum activity that reading feeds: days visited, Reading minutes and the last day seen (UTC), from
+the Thread page's "seen" ping; personal data, never shown publicly.
+_Avoid_: Stats, analytics, tracking
+
+**Reading minute**:
+A minute counted in a Member's Visit data, at most one per 60 seconds, however many Thread pages they have open.
+_Avoid_: Time on site, session time
 
 **Report**:
 A Member's request that Moderators look at a Forum post or a Member, with a reason (spam, abuse, off-topic, other); a

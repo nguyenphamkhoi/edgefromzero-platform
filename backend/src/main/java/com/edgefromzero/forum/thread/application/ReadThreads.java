@@ -5,19 +5,28 @@ import com.edgefromzero.common.error.CommonErrorCode;
 import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.application.CategoryStore;
 import com.edgefromzero.forum.category.domain.Category;
+import com.edgefromzero.forum.readtracking.application.ReadTracking;
+import com.edgefromzero.forum.tag.application.ThreadTags;
 import com.edgefromzero.forum.thread.domain.BotAgents;
+import com.edgefromzero.forum.thread.domain.Thread;
 import com.edgefromzero.forum.thread.domain.ThreadStatus;
 import com.edgefromzero.identity.facade.MemberDirectory;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
  * FRM-03: every visitor reads visible Threads, lists them (all, or one Category's) and pings a view. Hidden, pending and
- * deleted Threads are unknown here. A list page costs one page query, one count, one Category read and one
- * {@code MemberDirectory} call.
+ * deleted Threads are unknown here. A list page costs one page query, one count, one Category read, one
+ * {@code MemberDirectory} call and one query for the Tags of the page (FRM-02); a Thread page adds the first post's
+ * Reactions (FRM-06) and its Tags; for a signed-in viewer a list
+ * page adds one grouped Read-state query and a Thread page one first-Unread query (FRM-15).
  */
 @Service
 public class ReadThreads {
@@ -29,31 +38,53 @@ public class ReadThreads {
     private final CategoryStore categories;
     private final MemberDirectory members;
     private final AcceptedAnswerViews views;
+    private final Clock clock;
+    private final ThreadTags tags;
+    private final ReadTracking reads;
 
     public ReadThreads(
-            ThreadStore threads, CategoryStore categories, MemberDirectory members, AcceptedAnswerViews views) {
+            ThreadStore threads,
+            CategoryStore categories,
+            MemberDirectory members,
+            AcceptedAnswerViews views,
+            Clock clock,
+            ThreadTags tags,
+            ReadTracking reads) {
         this.threads = threads;
         this.categories = categories;
         this.members = members;
         this.views = views;
+        this.clock = clock;
+        this.tags = tags;
+        this.reads = reads;
     }
 
     /**
-     * {@code sort} {@code latest} (default) or {@code unanswered}; {@code top} comes with FRM-06 (reactions), so it is
-     * {@code 400 VALIDATION_FAILED} until then (Phase 2 decision 46). An unknown Category Slug is
-     * {@code 404 CATEGORY_NOT_FOUND}.
+     * {@code sort} {@code latest} (default), {@code unanswered} or {@code top} (FRM-06): most Reactions received in the
+     * {@code period} first, {@code week} (default, the last 7 days), {@code month} (30 days), {@code year} (365 days) or
+     * {@code all}, measured by the Reaction's time against the {@code Clock}. An unknown sort or period is
+     * {@code 400 VALIDATION_FAILED}; an unknown Category Slug is {@code 404 CATEGORY_NOT_FOUND}. {@code tagSlug} keeps
+     * the Threads that carry the Tag, with the Category filter and the sort (FRM-02); an unknown Tag Slug is
+     * {@code 404 TAG_NOT_FOUND}. A signed-in {@code viewerId} gets each item's Read state (FRM-15); a guest none.
      */
     @Transactional(readOnly = true)
-    public ThreadPage listThreads(String categorySlug, String sort, int page, int size) {
+    public ThreadPage listThreads(
+            @Nullable String categorySlug,
+            @Nullable String tagSlug,
+            @Nullable String sort,
+            @Nullable String period,
+            int page,
+            int size,
+            @Nullable UUID viewerId) {
         if (page < 0 || size < 1 || size > MAX_SIZE) {
             throw invalid("page must be 0 or more and size 1 to 50.");
         }
-        var unanswered =
-                switch (sort == null || sort.isBlank() ? "latest" : sort) {
-                    case "latest" -> false;
-                    case "unanswered" -> true;
-                    default -> throw invalid("sort must be latest or unanswered.");
-                };
+        var since = topSince(period);
+        var order = sort == null || sort.isBlank() ? "latest" : sort;
+        var unanswered = order.equals("unanswered");
+        if (!unanswered && !order.equals("latest") && !order.equals("top")) {
+            throw invalid("sort must be latest, unanswered or top.");
+        }
         var all = categories.findAll().stream().collect(Collectors.toMap(Category::id, Function.identity()));
         UUID categoryId = null;
         if (categorySlug != null && !categorySlug.isBlank()) {
@@ -64,37 +95,57 @@ public class ReadThreads {
                     .orElseThrow(
                             () -> new BusinessException(CategoryErrorCode.CATEGORY_NOT_FOUND, "Category not found."));
         }
-        var filter = new ThreadStore.ListFilter(categoryId, unanswered);
+        var tagId = tagSlug == null || tagSlug.isBlank() ? null : tags.idOfSlug(tagSlug);
+        var filter = new ThreadStore.ListFilter(
+                categoryId, unanswered, order.equals("top") ? new ThreadStore.TopReactions(since) : null, tagId);
         var found = threads.listVisible(filter, page, size);
         var authors = ThreadViews.authorsOf(members, found);
+        var ids = found.stream().map(Thread::id).toList();
+        var threadTags = tags.of(ids);
+        var readStates = reads.readStatesOf(viewerId, ids);
         var items = found.stream()
-                .map(thread -> ThreadViews.listItem(thread, all.get(thread.categoryId()), authors))
+                .map(thread -> ThreadViews.listItem(
+                        thread, all.get(thread.categoryId()), authors, threadTags, readStates.get(thread.id())))
                 .toList();
         return new ThreadPage(items, page, size, threads.countVisible(filter));
     }
 
     /**
-     * A visible Thread by its number, with its Accepted answer (FRM-07); the Slug of the URL plays no part (the number is
-     * the key).
+     * A visible Thread by its number, with its Accepted answer (FRM-07) and the first post's Reactions (FRM-06); the
+     * Slug of the URL plays no part (the number is the key). {@code viewerId} (null for a guest) fills the {@code mine}
+     * of the Reactions; a signed-in {@code viewerId} also gets their first Unread Reply (FRM-15).
      */
     @Transactional(readOnly = true)
-    public ThreadView getThread(long number) {
-        return getThread(number, false);
+    public ThreadView getThread(long number, @Nullable UUID viewerId) {
+        return getThread(number, viewerId, false);
     }
 
     /**
-     * As {@link #getThread(long)}; a caller holding {@code FORUM_MODERATE} ({@code moderator}) also reads a hidden
+     * As {@link #getThread(long, UUID)}; a caller holding {@code FORUM_MODERATE} ({@code moderator}) also reads a hidden
      * Thread, flagged {@code hidden} (FRM-08). A Thread pending approval stays unknown here.
      */
     @Transactional(readOnly = true)
-    public ThreadView getThread(long number, boolean moderator) {
+    public ThreadView getThread(long number, @Nullable UUID viewerId, boolean moderator) {
         var thread = (moderator
                         ? threads.findByNumber(number)
                                 .filter(found -> found.activity().status() != ThreadStatus.PENDING_APPROVAL)
                         : threads.findVisibleByNumber(number))
                 .orElseThrow(ReadThreads::notFound);
         var category = categories.findById(thread.categoryId()).orElseThrow();
-        return views.full(thread, category);
+        return views.full(thread, category, viewerId, reads.firstUnreadOf(viewerId, thread.id()));
+    }
+
+    /** The start of the "top" period (FRM-06), null for {@code all}; checked for every sort. */
+    private Instant topSince(@Nullable String period) {
+        var days =
+                switch (period == null || period.isBlank() ? "week" : period) {
+                    case "week" -> 7;
+                    case "month" -> 30;
+                    case "year" -> 365;
+                    case "all" -> 0;
+                    default -> throw invalid("period must be week, month, year or all.");
+                };
+        return days == 0 ? null : clock.instant().minus(Duration.ofDays(days));
     }
 
     /**

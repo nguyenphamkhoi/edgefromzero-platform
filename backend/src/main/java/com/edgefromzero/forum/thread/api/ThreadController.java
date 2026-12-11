@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * FRM-03: Members start and edit Threads under {@code /api/v1/forum/threads}; every visitor reads them and pings a view
  * under {@code /api/v1/public/forum/threads}. {@code FORUM_PARTICIPATE}, the Mute and the edit rights are checked on the
- * application methods.
+ * application methods. FRM-02 adds the optional {@code tagIds} of a start or an edit and the {@code tag} filter.
  */
 @RestController
 class ThreadController {
@@ -55,7 +55,11 @@ class ThreadController {
     StartedThread startThread(
             Authentication authentication, @Valid @RequestBody StartThreadRequest request, HttpServletRequest http) {
         return manage.startThread(
-                actor(authentication, http), request.categoryId(), request.title(), request.bodyHtml());
+                actor(authentication, http),
+                request.categoryId(),
+                request.title(),
+                request.bodyHtml(),
+                request.tagIds());
     }
 
     @PutMapping(MEMBER + "/{number}")
@@ -65,24 +69,34 @@ class ThreadController {
             @Valid @RequestBody EditThreadRequest request,
             HttpServletRequest http) {
         return manage.editThread(
-                actor(authentication, http), number, request.version(), request.title(), request.bodyHtml());
+                actor(authentication, http),
+                number,
+                request.version(),
+                request.title(),
+                request.bodyHtml(),
+                request.tagIds());
     }
 
     @GetMapping(PUBLIC)
     ThreadPage listThreads(
+            @Nullable Authentication authentication,
             @RequestParam(required = false) @Nullable String category,
-            @Parameter(schema = @Schema(allowableValues = {"latest", "unanswered"}))
+            @RequestParam(required = false) @Nullable String tag,
+            @Parameter(schema = @Schema(allowableValues = {"latest", "unanswered", "top"}))
                     @RequestParam(defaultValue = "latest")
                     String sort,
+            @Parameter(schema = @Schema(allowableValues = {"week", "month", "year", "all"}))
+                    @RequestParam(defaultValue = "week")
+                    String period,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return read.listThreads(category, sort, page, size);
+        return read.listThreads(category, tag, sort, period, page, size, viewer(authentication));
     }
 
     /** A caller with {@code FORUM_MODERATE} also reads a hidden Thread (FRM-08). */
     @GetMapping(PUBLIC + "/{number}")
     ThreadView getThread(@Nullable Authentication authentication, @PathVariable long number) {
-        return read.getThread(number, holdsModerate(authentication));
+        return read.getThread(number, viewer(authentication), holdsModerate(authentication));
     }
 
     @PostMapping(PUBLIC + "/{number}/views")
@@ -97,6 +111,21 @@ class ThreadController {
         return authentication != null
                 && authentication.getAuthorities().stream()
                         .anyMatch(authority -> MODERATE.equals(authority.getAuthority()));
+    }
+
+    /**
+     * The signed-in visitor of a public read, null for a guest; it fills the Reactions' {@code mine} (FRM-06) and the Read
+     * state (FRM-15).
+     */
+    private static @Nullable UUID viewer(@Nullable Authentication authentication) {
+        if (authentication == null) {
+            return null;
+        }
+        try {
+            return UUID.fromString(authentication.getName());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private ForumActor actor(Authentication authentication, HttpServletRequest http) {

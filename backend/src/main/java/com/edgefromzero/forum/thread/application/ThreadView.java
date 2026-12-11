@@ -1,14 +1,20 @@
 package com.edgefromzero.forum.thread.application;
 
+import com.edgefromzero.forum.reaction.application.ReactionsView;
+import com.edgefromzero.forum.readtracking.application.FirstUnread;
+import com.edgefromzero.forum.tag.application.ThreadTag;
 import com.edgefromzero.forum.thread.domain.Pinned;
 import java.time.Instant;
+import java.util.List;
 import org.springframework.lang.Nullable;
 
 /**
  * A Thread page: the title (plain text), the first post's sanitized HTML, the counts, and the {@code version} an edit
  * sends back. {@code slug} is the canonical one; {@code editedAt} is null until the first edit. {@code acceptedAnswer}
  * (FRM-07) is the Reply shown under the first post, null while none is accepted. {@code hidden} is true only in a
- * Moderator's read of a hidden Thread (FRM-08).
+ * Moderator's read of a hidden Thread (FRM-08). {@code reactions} are the first post's (FRM-06), {@code mine} empty for a
+ * guest. {@code tags} by name (FRM-02). {@code firstUnread} (FRM-15) is set only
+ * for a signed-in caller with an Unread Reply.
  */
 public record ThreadView(
         long number,
@@ -26,4 +32,7 @@ public record ThreadView(
         boolean solved,
         long version,
         @Nullable AcceptedAnswerView acceptedAnswer,
-        boolean hidden) {}
+        boolean hidden,
+        ReactionsView reactions,
+        List<ThreadTag> tags,
+        @Nullable FirstUnread firstUnread) {}

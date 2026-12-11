@@ -16,14 +16,32 @@ export type EditThreadRequest = components['schemas']['EditThreadRequest'];
 export type AcceptedAnswerView = components['schemas']['AcceptedAnswerView'];
 export type AcceptAnswerRequest = components['schemas']['AcceptAnswerRequest'];
 
+/** A Tag on the public list (`listTags`), by name; `threadCount` counts visible threads (FRM-02). */
+export type ForumTag = components['schemas']['TagView'];
+/** A Tag as a thread carries it (FRM-02): a chip that links to `/forum/tag/<slug>`. */
+export type ThreadTag = components['schemas']['ThreadTag'];
+export type TagNameRequest = components['schemas']['TagNameRequest'];
+
 /** A reply (`listReplies`, `postReply`, `editReply`); a deleted one has no body, author or edited marker. */
 export type ReplyView = components['schemas']['ReplyView'];
 export type ReplyPage = components['schemas']['ReplyPage'];
 export type PostReplyRequest = components['schemas']['PostReplyRequest'];
 export type EditReplyRequest = components['schemas']['EditReplyRequest'];
 
+/** FRM-15, for a signed-in caller only: a list row's read position and a thread's first Unread Reply (`page` from 0). */
+export type ReadState = components['schemas']['ReadState'];
+export type FirstUnread = components['schemas']['FirstUnread'];
+export type MarkThreadSeenRequest = components['schemas']['MarkThreadSeenRequest'];
+
 /** The list tabs (`listThreads`); `top` comes with FRM-06. */
 export type ThreadSort = NonNullable<NonNullable<operations['listThreads']['parameters']['query']>['sort']>;
+
+/** The period of the `top` tab (FRM-06); the server's default is `week`. */
+export type ThreadPeriod = NonNullable<NonNullable<operations['listThreads']['parameters']['query']>['period']>;
+
+/** A post's Reactions (FRM-06): every kind's count and the caller's kinds (empty for guests). */
+export type Reactions = components['schemas']['ReactionsView'];
+export type ReactionKind = components['schemas']['ToggleReactionRequest']['kind'];
 
 /** Threads per page of a Category (FRM-03 §6). */
 export const THREADS_PAGE_SIZE = 20;
@@ -39,3 +57,6 @@ export type SubscriptionView = components['schemas']['SubscriptionView'];
 export type WatchLevel = SubscriptionView['level'];
 /** The account's forum settings (`getMyForumSettings`): Auto-watch, on by default. */
 export type ForumSettings = components['schemas']['ForumSettingsView'];
+
+/** At most this many Tags on a thread (FRM-02 §3). */
+export const MAX_THREAD_TAGS = 3;

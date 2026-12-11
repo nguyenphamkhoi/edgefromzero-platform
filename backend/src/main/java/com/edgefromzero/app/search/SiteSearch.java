@@ -4,6 +4,7 @@ import com.edgefromzero.app.search.SiteSearchResult.SearchPostHit;
 import com.edgefromzero.app.search.SiteSearchResult.SearchPostSection;
 import com.edgefromzero.app.search.SiteSearchResult.SearchThreadHit;
 import com.edgefromzero.app.search.SiteSearchResult.SearchThreadSection;
+import com.edgefromzero.app.search.SiteSearchResult.SearchThreadTag;
 import com.edgefromzero.common.error.BusinessException;
 import com.edgefromzero.common.error.CommonErrorCode;
 import com.edgefromzero.content.facade.PostSearch;
@@ -77,7 +78,10 @@ public class SiteSearch {
                         hit.replyCount(),
                         hit.solved(),
                         hit.lastReplyAt(),
-                        hit.snippet()))
+                        hit.snippet(),
+                        hit.tags().stream()
+                                .map(tag -> new SearchThreadTag(tag.slug(), tag.name()))
+                                .toList()))
                 .toList();
         return new SearchThreadSection(items, hits.total());
     }

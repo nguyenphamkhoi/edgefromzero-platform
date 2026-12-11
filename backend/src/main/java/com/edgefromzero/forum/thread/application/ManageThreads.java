@@ -14,12 +14,15 @@ import com.edgefromzero.forum.category.domain.WhoCanStart;
 import com.edgefromzero.forum.mention.application.LinkedBody;
 import com.edgefromzero.forum.mention.application.MentionedPost;
 import com.edgefromzero.forum.mention.application.Mentions;
+import com.edgefromzero.forum.readtracking.application.ReadTracking;
 import com.edgefromzero.forum.subscription.application.Subscriptions;
+import com.edgefromzero.forum.tag.application.ThreadTags;
 import com.edgefromzero.forum.thread.domain.EditWindowClosedException;
 import com.edgefromzero.forum.thread.domain.Thread;
 import com.edgefromzero.forum.thread.domain.ThreadContent;
 import com.edgefromzero.forum.thread.domain.ThreadRejectedException;
 import java.time.Clock;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -31,7 +34,8 @@ import org.springframework.transaction.annotation.Transactional;
  * a holder of {@code FORUM_MODERATE} edits any Thread, and an edit of another member's Thread writes the audit entry
  * {@code thread.edited}. The body goes through the FORUM policy of the HTML sanitizer on every write, then the Mention
  * step (FRM-05: profile links, {@code forum.mentions}, {@code forum.member.mentioned}). A new Thread makes its author
- * Watching through Auto-watch (FRM-10) in the same transaction.
+ * Watching through Auto-watch (FRM-10) in the same transaction. Setting the Tags (FRM-02, at most 3) is part of a start
+ * and of an edit, under the same rights.
  */
 @Service
 public class ManageThreads {
@@ -42,43 +46,53 @@ public class ManageThreads {
     private final ThreadStore threads;
     private final CategoryStore categories;
     private final ForumWriters writers;
+    private final ThreadTags tags;
     private final HtmlSanitizer sanitizer;
     private final AcceptedAnswerViews views;
     private final AuditRecorder audit;
     private final Subscriptions subscriptions;
     private final Mentions mentions;
+    private final ReadTracking reads;
     private final Clock clock;
 
     public ManageThreads(
             ThreadStore threads,
             CategoryStore categories,
             ForumWriters writers,
+            ThreadTags tags,
             HtmlSanitizer sanitizer,
             AcceptedAnswerViews views,
             AuditRecorder audit,
             Subscriptions subscriptions,
             Mentions mentions,
+            ReadTracking reads,
             Clock clock) {
         this.threads = threads;
         this.categories = categories;
         this.writers = writers;
+        this.tags = tags;
         this.sanitizer = sanitizer;
         this.views = views;
         this.audit = audit;
         this.subscriptions = subscriptions;
         this.mentions = mentions;
+        this.reads = reads;
         this.clock = clock;
     }
 
     /**
      * A new visible Thread in {@code categoryId}, numbered from {@code forum.thread_number_seq}. A Category that only staff
-     * may start in answers {@code 403 CATEGORY_STAFF_ONLY} to a Member without {@code FORUM_MODERATE}.
+     * may start in answers {@code 403 CATEGORY_STAFF_ONLY} to a Member without {@code FORUM_MODERATE}. {@code tagIds}
+     * (null or empty for none) holding more than 3 ids, a repeated or an unknown one is {@code 400 VALIDATION_FAILED}, and
+     * no Thread is saved. The author's Read position starts at 0 (FRM-15).
      */
     @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
     @Transactional
-    public StartedThread startThread(ForumActor actor, UUID categoryId, String title, String bodyHtml) {
+    public StartedThread startThread(
+            ForumActor actor, UUID categoryId, String title, String bodyHtml, List<UUID> tagIds) {
         var body = body(bodyHtml);
         var content = content(title, body);
+        var selection = tags.select(tagIds);
         writers.checkMayWrite(actor.id());
         var category = categories
                 .findById(categoryId)
@@ -87,24 +101,32 @@ public class ManageThreads {
             throw new BusinessException(
                     ThreadErrorCode.CATEGORY_STAFF_ONLY, "Only staff can start threads in this category.");
         }
+        tags.requireKnown(selection);
         var thread =
                 Thread.start(Ids.newId(), threads.nextNumber(), category.id(), actor.id(), content, clock.instant());
         threads.insert(thread, actor.id().toString());
+        if (!selection.isEmpty()) {
+            tags.attach(thread.id(), selection, thread.createdAt());
+        }
         subscriptions.autoWatch(actor.id(), thread.id());
         mentions.record(MentionedPost.firstPost(thread.id(), category.id(), actor.id()), body.linkedIds());
+        reads.threadStarted(actor.id(), thread.id(), thread.createdAt());
         return new StartedThread(thread.number(), thread.slug());
     }
 
     /**
      * Replaces the title and first post when {@code version} is the stored one ({@code 409 CONFLICT} otherwise). The
      * author edits while the window is open ({@code 409 EDIT_WINDOW_CLOSED} after), a moderator always; anyone else
-     * gets {@code 404 THREAD_NOT_FOUND}, as for an unknown Thread.
+     * gets {@code 404 THREAD_NOT_FOUND}, as for an unknown Thread. {@code tagIds} replaces the Tags when not null (empty
+     * removes them all) and keeps them when null; its rules are the start's.
      */
     @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
     @Transactional
-    public ThreadView editThread(ForumActor actor, long number, long version, String title, String bodyHtml) {
+    public ThreadView editThread(
+            ForumActor actor, long number, long version, String title, String bodyHtml, List<UUID> tagIds) {
         var body = body(bodyHtml);
         var content = content(title, body);
+        var selection = tagIds == null ? null : tags.select(tagIds);
         var writer = writers.checkMayWrite(actor.id());
         var thread = threads.findByNumber(number).orElseThrow(ManageThreads::notFound);
         var now = clock.instant();
@@ -117,11 +139,17 @@ public class ManageThreads {
         if (thread.version() != version) {
             throw versionConflict();
         }
+        if (selection != null) {
+            tags.requireKnown(selection);
+        }
         thread.edit(content, now);
         if (!threads.update(thread, version, actor.id().toString())) {
             throw versionConflict();
         }
         thread.stored();
+        if (selection != null) {
+            tags.attach(thread.id(), selection, now);
+        }
         mentions.record(MentionedPost.firstPost(thread.id(), thread.categoryId(), thread.authorId()), body.linkedIds());
         if (right == Thread.EditRight.MODERATOR) {
             audit.record(
@@ -138,7 +166,7 @@ public class ManageThreads {
                             now));
         }
         var category = categories.findById(thread.categoryId()).orElseThrow();
-        return views.full(thread, category);
+        return views.full(thread, category, actor.id());
     }
 
     private LinkedBody body(String bodyHtml) {

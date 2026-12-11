@@ -49,8 +49,9 @@ public interface ThreadStore {
     void updateReplies(Thread thread);
 
     /**
-     * One page of visible Threads, newest activity first. The {@code latest} list (not {@code unanswered}) puts pinned
-     * Threads first (FRM-08): {@code GLOBAL} ones, then, in one Category's list, its {@code CATEGORY} ones.
+     * One page of visible Threads, newest activity first. The {@code latest} list (not {@code unanswered} or {@code top})
+     * puts pinned Threads first (FRM-08): {@code GLOBAL} ones, then, in one Category's list, its {@code CATEGORY} ones.
+     * With {@code top}, most Reactions in the period first (FRM-06), ties by newest activity.
      */
     List<Thread> listVisible(ListFilter filter, int page, int size);
 
@@ -74,9 +75,25 @@ public interface ThreadStore {
 
     /**
      * A list filter: {@code categoryId} null for every Category; {@code unanswered} keeps Threads without a Reply, and
-     * Threads of a Q&amp;A Category without an accepted answer.
+     * Threads of a Q&amp;A Category without an accepted answer; {@code top} (FRM-06) orders by Reactions, null for the
+     * newest activity; {@code tagId} null for any Tag, else the Threads that carry it (FRM-02).
      */
-    record ListFilter(@Nullable UUID categoryId, boolean unanswered) {}
+    record ListFilter(
+            @Nullable UUID categoryId,
+            boolean unanswered,
+            @Nullable TopReactions top,
+            @Nullable UUID tagId) {
+
+        public ListFilter(@Nullable UUID categoryId, boolean unanswered) {
+            this(categoryId, unanswered, null, null);
+        }
+    }
+
+    /**
+     * The "top" order (FRM-06): the number of Reactions a Thread's first post and its shown Replies received with
+     * {@code created_at} at or after {@code since} (null for all time).
+     */
+    record TopReactions(@Nullable Instant since) {}
 
     /** A Thread in the member's data export. */
     record ExportedThread(long number, String title, String category, String bodyText, Instant createdAt) {}

@@ -17,6 +17,9 @@ import type { ComposerQuote } from '../components/ReplyComposer';
 import { ReplyList, type ReplyActions } from '../components/ReplyList';
 import { QuotablePost } from '../components/QuotablePost';
 import { WatchControl } from '../components/WatchControl';
+import { ThreadReactionBar } from '../components/ReactionBar';
+import { TagChips } from '../components/TagChips';
+import { firstUnreadPath } from '../readTracking';
 import { canEditThread, replies, replyPage, threadPath, views } from '../threadRules';
 import type { ReplyView, ThreadView } from '../types';
 
@@ -49,6 +52,10 @@ function ThreadHeader({ thread }: { thread: ThreadView }) {
         {thread.pinned !== 'NONE' && <Tag color="gold">Pinned</Tag>}
         {thread.locked && <Tag>Locked</Tag>}
         {thread.solved && <Tag color="green">Solved</Tag>}
+        <TagChips tags={thread.tags} />
+        {thread.firstUnread && (
+          <Link to={firstUnreadPath(thread.number, thread.slug, thread.firstUnread)}>Jump to first unread</Link>
+        )}
       </Space>
       {thread.hidden && (
         <Alert
@@ -176,6 +183,7 @@ export function ThreadPage() {
         onQuote={actions?.onQuote}
         actions={
           <>
+            <ThreadReactionBar thread={thread} />
             <Typography.Text type="secondary">
               {replies(thread.replyCount)} · {views(thread.viewCount)}
             </Typography.Text>

@@ -3,6 +3,7 @@ package com.edgefromzero.forum.moderation.application;
 import com.edgefromzero.common.error.BusinessException;
 import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.application.CategoryStore;
+import com.edgefromzero.forum.reaction.application.PostReactions;
 import com.edgefromzero.forum.reply.application.ReplyErrorCode;
 import com.edgefromzero.forum.reply.application.ReplyStore;
 import com.edgefromzero.forum.reply.application.ReplyView;
@@ -44,6 +45,7 @@ public class ModerateThreads {
     private final ModerationAudit audit;
     private final MemberDirectory members;
     private final AcceptedAnswerViews threadViews;
+    private final PostReactions reactions;
     private final Clock clock;
 
     public ModerateThreads(
@@ -54,6 +56,7 @@ public class ModerateThreads {
             ModerationAudit audit,
             MemberDirectory members,
             AcceptedAnswerViews threadViews,
+            PostReactions reactions,
             Clock clock) {
         this.threads = threads;
         this.replies = replies;
@@ -62,6 +65,7 @@ public class ModerateThreads {
         this.audit = audit;
         this.members = members;
         this.threadViews = threadViews;
+        this.reactions = reactions;
         this.clock = clock;
     }
 
@@ -86,14 +90,14 @@ public class ModerateThreads {
                     Map.of("pinned", scope.name()),
                     now);
         }
-        return view(thread);
+        return view(thread, actor);
     }
 
     /** Locks or unlocks the Thread ({@link ForumModeration#lock}). */
     @PreAuthorize("hasAuthority('FORUM_MODERATE')")
     @Transactional
     public ThreadView setThreadLock(ModerationActor actor, long number, boolean locked) {
-        return view(moderation.lock(found(number).id(), locked, actor));
+        return view(moderation.lock(found(number).id(), locked, actor), actor);
     }
 
     /**
@@ -131,35 +135,35 @@ public class ModerateThreads {
                 Map.of("categoryId", from.toString()),
                 Map.of("categoryId", target.id().toString()),
                 now);
-        return view(thread);
+        return view(thread, actor);
     }
 
     /** Hides the Thread ({@link ForumModeration#hideThread}). */
     @PreAuthorize("hasAuthority('FORUM_MODERATE')")
     @Transactional
     public ThreadView hideThread(ModerationActor actor, long number, @Nullable String reason) {
-        return view(moderation.hideThread(found(number).id(), reason, actor));
+        return view(moderation.hideThread(found(number).id(), reason, actor), actor);
     }
 
     /** Restores the Thread ({@link ForumModeration#restoreThread}). */
     @PreAuthorize("hasAuthority('FORUM_MODERATE')")
     @Transactional
     public ThreadView restoreThread(ModerationActor actor, long number) {
-        return view(moderation.restoreThread(found(number).id(), actor));
+        return view(moderation.restoreThread(found(number).id(), actor), actor);
     }
 
     /** Hides Reply {@code replyNumber} of the Thread ({@link ForumModeration#hideReply}). */
     @PreAuthorize("hasAuthority('FORUM_MODERATE')")
     @Transactional
     public ReplyView hideReply(ModerationActor actor, long number, int replyNumber, @Nullable String reason) {
-        return view(moderation.hideReply(reply(number, replyNumber).id(), reason, actor));
+        return view(moderation.hideReply(reply(number, replyNumber).id(), reason, actor), actor);
     }
 
     /** Restores Reply {@code replyNumber} of the Thread ({@link ForumModeration#restoreReply}). */
     @PreAuthorize("hasAuthority('FORUM_MODERATE')")
     @Transactional
     public ReplyView restoreReply(ModerationActor actor, long number, int replyNumber) {
-        return view(moderation.restoreReply(reply(number, replyNumber).id(), actor));
+        return view(moderation.restoreReply(reply(number, replyNumber).id(), actor), actor);
     }
 
     /** A Thread that is not deleted, whatever its status ({@code 404 THREAD_NOT_FOUND} otherwise). */
@@ -179,13 +183,14 @@ public class ModerateThreads {
                 .orElseThrow(() -> new BusinessException(ReplyErrorCode.REPLY_NOT_FOUND, "Reply not found."));
     }
 
-    private ThreadView view(Thread thread) {
+    private ThreadView view(Thread thread, ModerationActor actor) {
         var category = categories.findById(thread.categoryId()).orElseThrow();
-        return threadViews.full(thread, category);
+        return threadViews.full(thread, category, actor.id());
     }
 
-    private ReplyView view(Reply reply) {
-        return ReplyViews.view(reply, ReplyViews.authorsOf(members, List.of(reply)));
+    private ReplyView view(Reply reply, ModerationActor actor) {
+        var reacted = reactions.ofReplies(List.of(reply.id()), actor.id());
+        return ReplyViews.view(reply, ReplyViews.authorsOf(members, List.of(reply)), reacted);
     }
 
     private static BusinessException threadNotFound() {

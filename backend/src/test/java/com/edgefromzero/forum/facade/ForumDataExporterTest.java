@@ -2,6 +2,13 @@ package com.edgefromzero.forum.facade;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.edgefromzero.forum.reaction.FakeReactionStore;
+import com.edgefromzero.forum.reaction.application.ReactionExport;
+import com.edgefromzero.forum.readtracking.FakeMemberActivityStore;
+import com.edgefromzero.forum.readtracking.FakeReadStateStore;
+import com.edgefromzero.forum.readtracking.application.MemberActivityStore;
+import com.edgefromzero.forum.readtracking.application.ReadStateStore;
+import com.edgefromzero.forum.readtracking.application.ReadTrackingExport;
 import com.edgefromzero.forum.reply.FakeReplyStore;
 import com.edgefromzero.forum.reply.application.ReplyExport;
 import com.edgefromzero.forum.reply.application.ReplyStore;
@@ -10,12 +17,15 @@ import com.edgefromzero.forum.reply.domain.ReplyBody;
 import com.edgefromzero.forum.subscription.FakeSubscriptionStore;
 import com.edgefromzero.forum.subscription.application.ForumSettings;
 import com.edgefromzero.forum.subscription.application.SubscriptionExport;
+import com.edgefromzero.forum.subscription.application.Subscriptions;
 import com.edgefromzero.forum.thread.FakeThreadStore;
 import com.edgefromzero.forum.thread.application.ThreadExport;
 import com.edgefromzero.forum.thread.application.ThreadStore;
 import com.edgefromzero.forum.thread.domain.Thread;
 import com.edgefromzero.forum.thread.domain.ThreadContent;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -24,7 +34,7 @@ import org.junit.jupiter.api.Test;
 class ForumDataExporterTest {
 
     @Test
-    void export_member_isTheirThreadsRepliesSubscriptionsAndSettingsWithoutFiles() {
+    void export_member_isTheirThreadsRepliesSubscriptionsSettingsReactionsAndReadTrackingWithoutFiles() {
         var store = new FakeThreadStore();
         var member = UUID.randomUUID();
         var at = Instant.parse("2026-12-11T10:00:00Z");
@@ -52,8 +62,19 @@ class ForumDataExporterTest {
                 Reply.post(UUID.randomUUID(), threadId, 3, UUID.randomUUID(), null, ReplyBody.of("<p>o</p>", "o"), at));
         var subscriptions = new FakeSubscriptionStore();
         subscriptions.saveAutoWatch(member, false, at);
+        var readStates = new FakeReadStateStore();
+        readStates.threads.put(1L, new ReadStateStore.SeenThread(threadId, 3));
+        readStates.advance(member, threadId, 2, at);
+        readStates.advance(UUID.randomUUID(), threadId, 3, at);
+        var activity = new FakeMemberActivityStore();
+        activity.recordVisit(member, LocalDate.of(2026, 12, 11));
+        activity.countReadingMinute(member, at, at.minusSeconds(60));
         var exporter = new ForumDataExporter(
-                new ThreadExport(store), new ReplyExport(replies), new SubscriptionExport(subscriptions));
+                new ThreadExport(store),
+                new ReplyExport(replies),
+                new SubscriptionExport(subscriptions),
+                new ReactionExport(new FakeReactionStore()),
+                new ReadTrackingExport(readStates, activity));
 
         var part = exporter.export(member);
 
@@ -67,7 +88,33 @@ class ForumDataExporterTest {
                         "subscriptions",
                         List.of(),
                         "settings",
-                        new ForumSettings.ForumSettingsView(false)));
+                        new ForumSettings.ForumSettingsView(false),
+                        "reactions",
+                        List.of(),
+                        "activity",
+                        new MemberActivityStore.ExportedActivity(1, 1, LocalDate.of(2026, 12, 11)),
+                        "readThreads",
+                        List.of(new ReadStateStore.ExportedReadThread(1, 2))));
         assertThat(part.files()).isEmpty();
+    }
+
+    @Test
+    void export_memberWithoutVisits_hasNullActivityAndNoReadThreads() {
+        var exporter = new ForumDataExporter(
+                new ThreadExport(new FakeThreadStore()),
+                new ReplyExport(new FakeReplyStore()),
+                new SubscriptionExport(new FakeSubscriptionStore()),
+                new ReactionExport(new FakeReactionStore()),
+                new ReadTrackingExport(new FakeReadStateStore(), new FakeMemberActivityStore()));
+
+        var expected = new HashMap<String, Object>();
+        expected.put("threads", List.of());
+        expected.put("replies", List.of());
+        expected.put("subscriptions", List.of());
+        expected.put("settings", new ForumSettings.ForumSettingsView(Subscriptions.AUTO_WATCH_DEFAULT));
+        expected.put("reactions", List.of());
+        expected.put("activity", null);
+        expected.put("readThreads", List.of());
+        assertThat(exporter.export(UUID.randomUUID()).data()).isEqualTo(expected);
     }
 }

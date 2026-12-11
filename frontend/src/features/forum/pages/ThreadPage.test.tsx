@@ -40,7 +40,11 @@ function renderAt(path: string) {
 
 function mockThread(overrides = {}) {
   vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) =>
-    url.endsWith('/replies') ? { data: replyPage([]) } : { data: thread(overrides) },
+    url.endsWith('/replies')
+      ? { data: replyPage([]) }
+      : url.endsWith('/tags')
+        ? { data: [] }
+        : { data: thread(overrides) },
   );
   return vi.spyOn(apiClient, 'post').mockResolvedValue({ data: undefined });
 }

@@ -26,11 +26,21 @@ import com.edgefromzero.forum.mention.FakeMentionStore;
 import com.edgefromzero.forum.mention.application.MentionEvents;
 import com.edgefromzero.forum.mention.application.Mentions;
 import com.edgefromzero.forum.mention.domain.MentionTarget;
+import com.edgefromzero.forum.reaction.FakeReactionStore;
+import com.edgefromzero.forum.reaction.application.PostReactions;
+import com.edgefromzero.forum.readtracking.FakeMemberActivityStore;
+import com.edgefromzero.forum.readtracking.FakeReadStateStore;
+import com.edgefromzero.forum.readtracking.application.ReadTracking;
 import com.edgefromzero.forum.subscription.FakeSubscriptionStore;
 import com.edgefromzero.forum.subscription.application.RecipientPicker;
 import com.edgefromzero.forum.subscription.application.Subscriptions;
 import com.edgefromzero.forum.subscription.domain.TargetType;
 import com.edgefromzero.forum.subscription.domain.WatchLevel;
+import com.edgefromzero.forum.tag.FakeTagStore;
+import com.edgefromzero.forum.tag.application.ThreadTag;
+import com.edgefromzero.forum.tag.application.ThreadTags;
+import com.edgefromzero.forum.tag.domain.Tag;
+import com.edgefromzero.forum.tag.domain.TagName;
 import com.edgefromzero.forum.thread.FakeAcceptedAnswerStore;
 import com.edgefromzero.forum.thread.FakeThreadStore;
 import com.edgefromzero.identity.facade.MemberDirectory;
@@ -39,6 +49,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
@@ -53,12 +64,14 @@ class ManageThreadsTest {
 
     private FakeThreadStore store;
     private FakeCategoryStore categories;
+    private FakeTagStore tags;
     private FakeMemberDirectory members;
     private AuditRecorder audit;
     private MovableClock clock;
     private FakeSubscriptionStore subscriptions;
     private FakeMentionStore mentions;
     private OutboxPublisher outbox;
+    private FakeReadStateStore readStates;
     private ManageThreads threads;
     private Category open;
     private Category staffOnly;
@@ -90,21 +103,28 @@ class ManageThreadsTest {
     void setUp() {
         store = new FakeThreadStore();
         categories = new FakeCategoryStore();
+        tags = new FakeTagStore();
         members = new FakeMemberDirectory();
         audit = mock(AuditRecorder.class);
         clock = new MovableClock();
         subscriptions = new FakeSubscriptionStore();
         mentions = new FakeMentionStore();
         outbox = mock(OutboxPublisher.class);
+        var threadTags = new ThreadTags(tags);
+        readStates = new FakeReadStateStore();
+        var reads = new ReadTracking(readStates, new FakeMemberActivityStore(), clock);
         threads = new ManageThreads(
                 store,
                 categories,
                 new ForumWriters(members),
+                threadTags,
                 new HtmlSanitizer(),
-                new AcceptedAnswerViews(new FakeAcceptedAnswerStore(), members),
+                new AcceptedAnswerViews(
+                        new FakeAcceptedAnswerStore(), members, new PostReactions(new FakeReactionStore()), threadTags),
                 audit,
                 new Subscriptions(subscriptions, clock),
                 new Mentions(mentions, members, new RecipientPicker(subscriptions), outbox, clock),
+                reads,
                 clock);
         open = Category.create(
                 UUID.randomUUID(),
@@ -138,7 +158,7 @@ class ManageThreadsTest {
     }
 
     private StartedThread start(ForumActor actor, String title) {
-        return threads.startThread(actor, open.id(), title, BODY);
+        return threads.startThread(actor, open.id(), title, BODY, null);
     }
 
     @Test
@@ -172,12 +192,22 @@ class ManageThreadsTest {
     }
 
     @Test
+    void startThread_author_startsAtReadPositionZero() {
+        start(ada, "How much do you risk per trade?");
+
+        var id = store.row(1).orElseThrow().id();
+        assertThat(readStates.position(ada.id(), id)).isZero();
+        assertThat(readStates.position(bob.id(), id)).isNull();
+    }
+
+    @Test
     void startThread_scriptInBodyAndTitle_bodyCleanedTitleKeptAsPlainText() {
         threads.startThread(
                 ada,
                 open.id(),
                 "<script>alert(1)</script> title",
-                "<p>Hi</p><script>alert(1)</script><img src=x onerror=alert(1)>");
+                "<p>Hi</p><script>alert(1)</script><img src=x onerror=alert(1)>",
+                null);
 
         var row = store.row(1).orElseThrow();
         assertThat(row.content().bodyHtml()).doesNotContain("script").doesNotContain("onerror");
@@ -189,10 +219,10 @@ class ManageThreadsTest {
     void startThread_invalidTitleOrEmptyBody_isValidationFailedAndWritesNothing() {
         assertCode(() -> start(ada, "too short"), CommonErrorCode.VALIDATION_FAILED);
         assertCode(
-                () -> threads.startThread(ada, open.id(), "A long enough title", "<script>x</script>"),
+                () -> threads.startThread(ada, open.id(), "A long enough title", "<script>x</script>", null),
                 CommonErrorCode.VALIDATION_FAILED);
         assertCode(
-                () -> threads.startThread(ada, open.id(), "A long enough title", "x".repeat(50_001)),
+                () -> threads.startThread(ada, open.id(), "A long enough title", "x".repeat(50_001), null),
                 CommonErrorCode.VALIDATION_FAILED);
         assertThat(store.writes).isZero();
     }
@@ -215,17 +245,17 @@ class ManageThreadsTest {
     @Test
     void startThread_unknownCategory_isCategoryNotFound() {
         assertCode(
-                () -> threads.startThread(ada, UUID.randomUUID(), "A long enough title", BODY),
+                () -> threads.startThread(ada, UUID.randomUUID(), "A long enough title", BODY, null),
                 CategoryErrorCode.CATEGORY_NOT_FOUND);
     }
 
     @Test
     void startThread_staffOnlyCategory_refusesMembersAndAcceptsModerators() {
         assertCode(
-                () -> threads.startThread(ada, staffOnly.id(), "An announcement here", BODY),
+                () -> threads.startThread(ada, staffOnly.id(), "An announcement here", BODY, null),
                 ThreadErrorCode.CATEGORY_STAFF_ONLY);
 
-        var started = threads.startThread(moderator, staffOnly.id(), "An announcement here", BODY);
+        var started = threads.startThread(moderator, staffOnly.id(), "An announcement here", BODY, null);
 
         assertThat(store.row(started.number()).orElseThrow().categoryId()).isEqualTo(staffOnly.id());
     }
@@ -235,7 +265,7 @@ class ManageThreadsTest {
         var started = start(ada, "The original title here");
         clock.now = NOW.plus(Duration.ofHours(24));
 
-        var view = threads.editThread(ada, started.number(), 0, "The edited title here", "<p>New body</p>");
+        var view = threads.editThread(ada, started.number(), 0, "The edited title here", "<p>New body</p>", null);
 
         assertThat(view.title()).isEqualTo("The edited title here");
         assertThat(view.slug()).isEqualTo("the-edited-title-here");
@@ -255,7 +285,7 @@ class ManageThreadsTest {
         clock.now = NOW.plus(Duration.ofHours(24)).plusSeconds(1);
 
         assertCode(
-                () -> threads.editThread(ada, started.number(), 0, "The edited title here", BODY),
+                () -> threads.editThread(ada, started.number(), 0, "The edited title here", BODY, null),
                 ThreadErrorCode.EDIT_WINDOW_CLOSED);
     }
 
@@ -264,7 +294,7 @@ class ManageThreadsTest {
         var started = start(ada, "The original title here");
         clock.now = NOW.plus(Duration.ofDays(30));
 
-        threads.editThread(moderator, started.number(), 0, "Edited by a moderator", BODY);
+        threads.editThread(moderator, started.number(), 0, "Edited by a moderator", BODY, null);
 
         var entry = ArgumentCaptor.forClass(AuditEntry.class);
         verify(audit).record(eq("forum"), entry.capture());
@@ -280,10 +310,11 @@ class ManageThreadsTest {
         var started = start(ada, "The original title here");
 
         assertCode(
-                () -> threads.editThread(bob, started.number(), 0, "The edited title here", BODY),
+                () -> threads.editThread(bob, started.number(), 0, "The edited title here", BODY, null),
                 ThreadErrorCode.THREAD_NOT_FOUND);
         assertCode(
-                () -> threads.editThread(ada, 999, 0, "The edited title here", BODY), ThreadErrorCode.THREAD_NOT_FOUND);
+                () -> threads.editThread(ada, 999, 0, "The edited title here", BODY, null),
+                ThreadErrorCode.THREAD_NOT_FOUND);
     }
 
     @Test
@@ -291,11 +322,11 @@ class ManageThreadsTest {
         var started = start(ada, "The original title here");
 
         assertCode(
-                () -> threads.editThread(ada, started.number(), 5, "The edited title here", BODY),
+                () -> threads.editThread(ada, started.number(), 5, "The edited title here", BODY, null),
                 CommonErrorCode.CONFLICT);
         store.loseNextUpdate = true;
         assertCode(
-                () -> threads.editThread(ada, started.number(), 0, "The edited title here", BODY),
+                () -> threads.editThread(ada, started.number(), 0, "The edited title here", BODY, null),
                 CommonErrorCode.CONFLICT);
     }
 
@@ -305,7 +336,7 @@ class ManageThreadsTest {
         mute(ada);
 
         assertCode(
-                () -> threads.editThread(ada, started.number(), 0, "The edited title here", BODY),
+                () -> threads.editThread(ada, started.number(), 0, "The edited title here", BODY, null),
                 ThreadErrorCode.MEMBER_MUTED);
     }
 
@@ -320,7 +351,7 @@ class ManageThreadsTest {
     @Test
     void startThread_mentions_linksRecordsAndPublishesWithoutTheAuthor() {
         var started = threads.startThread(
-                ada, open.id(), "Who else trades the open?", "<p>@bob and @ada and @ghost, see this.</p>");
+                ada, open.id(), "Who else trades the open?", "<p>@bob and @ada and @ghost, see this.</p>", null);
 
         var row = store.row(started.number()).orElseThrow();
         assertThat(row.content().bodyHtml())
@@ -339,7 +370,7 @@ class ManageThreadsTest {
     @Test
     void startThread_onlySelfMention_publishesNothing() {
         start(ada, "Talking to myself here");
-        threads.startThread(ada, open.id(), "Talking to myself again", "<p>@ada remember this</p>");
+        threads.startThread(ada, open.id(), "Talking to myself again", "<p>@ada remember this</p>", null);
 
         verify(outbox, never()).publish(anyString(), anyString(), anyInt(), any());
     }
@@ -348,7 +379,7 @@ class ManageThreadsTest {
     void startThread_mentionedMemberMutedTheCategory_isRecordedButNotTold() {
         subscriptions.save(bob.id(), TargetType.CATEGORY, open.id(), WatchLevel.MUTED, NOW);
 
-        var started = threads.startThread(ada, open.id(), "Who else trades the open?", "<p>@bob hi</p>");
+        var started = threads.startThread(ada, open.id(), "Who else trades the open?", "<p>@bob hi</p>", null);
 
         assertThat(mentions.of(
                         MentionTarget.THREAD,
@@ -360,30 +391,102 @@ class ManageThreadsTest {
     @Test
     void editThread_addingAndRemovingMentions_recordsAndTellsOnlyTheNewOne() {
         var carl = member("carl", false);
-        var started = threads.startThread(ada, open.id(), "Who else trades the open?", "<p>@bob hi</p>");
+        var started = threads.startThread(ada, open.id(), "Who else trades the open?", "<p>@bob hi</p>", null);
         var id = store.row(started.number()).orElseThrow().id();
         org.mockito.Mockito.clearInvocations(outbox);
 
-        threads.editThread(ada, started.number(), 0, "Who else trades the open?", "<p>@carl hi</p>");
+        threads.editThread(ada, started.number(), 0, "Who else trades the open?", "<p>@carl hi</p>", null);
 
         assertThat(mentions.of(MentionTarget.THREAD, id)).containsExactly(carl.id());
         assertThat(publishedMention().mentionedUserIds()).containsExactly(carl.id());
         org.mockito.Mockito.clearInvocations(outbox);
 
-        threads.editThread(ada, started.number(), 1, "Who else trades the open?", "<p>@carl hello</p>");
+        threads.editThread(ada, started.number(), 1, "Who else trades the open?", "<p>@carl hello</p>", null);
 
         verify(outbox, never()).publish(anyString(), anyString(), anyInt(), any());
     }
 
     @Test
     void editThread_moderatorAddsAMention_isTheAuthorsPostAndExcludesTheAuthor() {
-        var started = threads.startThread(ada, open.id(), "Who else trades the open?", "<p>plain</p>");
+        var started = threads.startThread(ada, open.id(), "Who else trades the open?", "<p>plain</p>", null);
         org.mockito.Mockito.clearInvocations(outbox);
 
-        threads.editThread(moderator, started.number(), 0, "Who else trades the open?", "<p>@ada @mod @bob</p>");
+        threads.editThread(moderator, started.number(), 0, "Who else trades the open?", "<p>@ada @mod @bob</p>", null);
 
         var event = publishedMention();
         assertThat(event.authorId()).isEqualTo(ada.id());
         assertThat(event.mentionedUserIds()).containsExactly(moderator.id(), bob.id());
+    }
+
+    // --- Tags (FRM-02)
+
+    private Tag tag(String name) {
+        var tag = Tag.create(UUID.randomUUID(), TagName.of(name), NOW);
+        tags.put(tag);
+        return tag;
+    }
+
+    @Test
+    void startThread_withTags_attachesThem() {
+        var risk = tag("Risk");
+        var psychology = tag("Psychology");
+
+        var started = threads.startThread(
+                ada, open.id(), "A thread with two tags", BODY, List.of(risk.id(), psychology.id()));
+
+        var id = store.row(started.number()).orElseThrow().id();
+        assertThat(tags.threadTags.get(id)).containsExactly(risk.id(), psychology.id());
+    }
+
+    @Test
+    void startThread_fourRepeatedOrUnknownTags_isValidationFailedAndSavesNoThread() {
+        var a = tag("Alpha");
+        var b = tag("Bravo");
+        var c = tag("Charlie");
+        var d = tag("Delta");
+
+        assertCode(
+                () -> threads.startThread(
+                        ada, open.id(), "A thread with four tags", BODY, List.of(a.id(), b.id(), c.id(), d.id())),
+                CommonErrorCode.VALIDATION_FAILED);
+        assertCode(
+                () -> threads.startThread(ada, open.id(), "A thread with a repeat", BODY, List.of(a.id(), a.id())),
+                CommonErrorCode.VALIDATION_FAILED);
+        assertCode(
+                () -> threads.startThread(
+                        ada, open.id(), "A thread with an unknown tag", BODY, List.of(a.id(), UUID.randomUUID())),
+                CommonErrorCode.VALIDATION_FAILED);
+        assertThat(store.writes).isZero();
+        assertThat(tags.threadTags).isEmpty();
+    }
+
+    @Test
+    void editThread_tagIdsReplaceTheSet_absentKeepsIt_emptyClearsIt() {
+        var a = tag("Alpha");
+        var b = tag("Bravo");
+        var started = threads.startThread(ada, open.id(), "A thread to retag here", BODY, List.of(a.id()));
+        var id = store.row(started.number()).orElseThrow().id();
+
+        var replaced = threads.editThread(ada, started.number(), 0, "A thread to retag here", BODY, List.of(b.id()));
+        assertThat(replaced.tags()).containsExactly(new ThreadTag("bravo", "Bravo"));
+        var kept = threads.editThread(ada, started.number(), 1, "A thread to retag there", BODY, null);
+        assertThat(kept.tags()).containsExactly(new ThreadTag("bravo", "Bravo"));
+        threads.editThread(ada, started.number(), 2, "A thread to retag there", BODY, List.of());
+        assertThat(tags.threadTags.get(id)).isEmpty();
+    }
+
+    @Test
+    void editThread_tagsOnAnotherMembersThreadOrAfterTheWindow_areRefused() {
+        var a = tag("Alpha");
+        var started = start(ada, "The original title here");
+
+        assertCode(
+                () -> threads.editThread(bob, started.number(), 0, "The edited title here", BODY, List.of(a.id())),
+                ThreadErrorCode.THREAD_NOT_FOUND);
+        clock.now = NOW.plus(Duration.ofDays(2));
+        assertCode(
+                () -> threads.editThread(ada, started.number(), 0, "The edited title here", BODY, List.of(a.id())),
+                ThreadErrorCode.EDIT_WINDOW_CLOSED);
+        assertThat(tags.threadTags).isEmpty();
     }
 }

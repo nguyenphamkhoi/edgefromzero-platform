@@ -22,6 +22,11 @@ import com.edgefromzero.forum.mention.FakeMentionStore;
 import com.edgefromzero.forum.mention.application.MentionEvents;
 import com.edgefromzero.forum.mention.application.Mentions;
 import com.edgefromzero.forum.mention.domain.MentionTarget;
+import com.edgefromzero.forum.reaction.FakeReactionStore;
+import com.edgefromzero.forum.reaction.application.PostReactions;
+import com.edgefromzero.forum.readtracking.FakeMemberActivityStore;
+import com.edgefromzero.forum.readtracking.FakeReadStateStore;
+import com.edgefromzero.forum.readtracking.application.ReadTracking;
 import com.edgefromzero.forum.reply.FakeReplyStore;
 import com.edgefromzero.forum.reply.domain.ReplyStatus;
 import com.edgefromzero.forum.subscription.FakeSubscriptionStore;
@@ -64,6 +69,7 @@ class ManageRepliesTest {
     private MovableClock clock;
     private FakeSubscriptionStore subscriptions;
     private FakeMentionStore mentions;
+    private FakeReadStateStore readStates;
     private ManageReplies manage;
     private Thread thread;
     private ForumActor ada;
@@ -100,6 +106,8 @@ class ManageRepliesTest {
         clock = new MovableClock();
         subscriptions = new FakeSubscriptionStore();
         mentions = new FakeMentionStore();
+        readStates = new FakeReadStateStore();
+        var reads = new ReadTracking(readStates, new FakeMemberActivityStore(), clock);
         manage = new ManageReplies(
                 replies,
                 threads,
@@ -110,7 +118,9 @@ class ManageRepliesTest {
                 audit,
                 new Subscriptions(subscriptions, clock),
                 new RecipientPicker(subscriptions),
+                new PostReactions(new FakeReactionStore()),
                 new Mentions(mentions, members, new RecipientPicker(subscriptions), outbox, clock),
+                reads,
                 clock);
         ada = member("ada", false);
         bob = member("bob", false);
@@ -177,6 +187,8 @@ class ManageRepliesTest {
         var event = (ReplyEvents.ReplyCreated) payload.getAllValues().get(0);
         var stored = replies.row(thread.id(), 1).orElseThrow();
         assertThat(event).isEqualTo(new ReplyEvents.ReplyCreated(thread.id(), stored.id(), 1, bob.id(), List.of()));
+        assertThat(readStates.authorMoves)
+                .containsExactly(bob.id() + "@" + thread.id() + "#1", ada.id() + "@" + thread.id() + "#2");
     }
 
     @Test

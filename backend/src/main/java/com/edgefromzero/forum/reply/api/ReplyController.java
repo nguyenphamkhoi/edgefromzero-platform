@@ -63,7 +63,7 @@ class ReplyController {
             @PathVariable long number,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return read.listReplies(number, page, size, holdsModerate(authentication));
+        return read.listReplies(number, page, size, viewer(authentication), holdsModerate(authentication));
     }
 
     @PutMapping(MEMBER + "/{replyNumber}")
@@ -91,6 +91,18 @@ class ReplyController {
         return authentication != null
                 && authentication.getAuthorities().stream()
                         .anyMatch(authority -> MODERATE.equals(authority.getAuthority()));
+    }
+
+    /** The signed-in visitor of a public read, null for a guest. */
+    private static UUID viewer(@Nullable Authentication authentication) {
+        if (authentication == null) {
+            return null;
+        }
+        try {
+            return UUID.fromString(authentication.getName());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private ForumActor actor(Authentication authentication, HttpServletRequest http) {
