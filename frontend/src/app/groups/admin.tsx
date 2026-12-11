@@ -1,6 +1,8 @@
 import { Route, Routes } from 'react-router-dom';
 import { AuditLogPage } from '../../features/admin/auditlog/pages/AuditLogPage';
 import { EmailHealthPage } from '../../features/admin/emailhealth/pages/EmailHealthPage';
+import { EmailTemplateEditorPage } from '../../features/admin/emailtemplates/pages/EmailTemplateEditorPage';
+import { EmailTemplatesPage } from '../../features/admin/emailtemplates/pages/EmailTemplatesPage';
 import { CategoriesAdminPage } from '../../features/admin/categories/pages/CategoriesAdminPage';
 import { UserDetailPage } from '../../features/admin/users/pages/UserDetailPage';
 import { UsersPage } from '../../features/admin/users/pages/UsersPage';
@@ -29,6 +31,8 @@ export default function AdminGroup() {
         <Route path="pages/:slug" element={<SitePageEditorPage />} />
         <Route path="audit-log" element={<AuditLogPage />} />
         <Route path="email-health" element={<EmailHealthPage />} />
+        <Route path="email-templates" element={<EmailTemplatesPage />} />
+        <Route path="email-templates/:code" element={<EmailTemplateEditorPage />} />
       </Route>
     </Routes>
   );

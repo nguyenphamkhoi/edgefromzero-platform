@@ -148,6 +148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/email-templates/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getEmailTemplate"];
+        put: operations["updateEmailTemplate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/unsubscribe/{token}": {
         parameters: {
             query?: never;
@@ -644,6 +660,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/email-templates/{code}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previewEmailTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/email-deliveries/{id}/retry": {
         parameters: {
             query?: never;
@@ -956,6 +988,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["listSitePages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/email-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listEmailTemplates"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1318,6 +1366,22 @@ export interface components {
             /** Format: date-time */
             lastReplyAt: string;
         };
+        SaveEmailTemplateRequest: {
+            subject: string;
+            bodyHtml: string;
+            bodyText: string;
+            /** Format: int64 */
+            version: number;
+        };
+        EmailTemplateView: {
+            code: string;
+            subject: string;
+            bodyHtml: string;
+            bodyText: string;
+            variables: string[];
+            /** Format: int64 */
+            version: number;
+        };
         DownloadExportRequest: {
             token: string;
         };
@@ -1461,6 +1525,16 @@ export interface components {
             /** @enum {string} */
             whoCanStart: "EVERYONE" | "STAFF";
             qaMode: boolean;
+        };
+        PreviewEmailTemplateRequest: {
+            subject: string;
+            bodyHtml: string;
+            bodyText: string;
+        };
+        EmailTemplatePreview: {
+            subject: string;
+            html: string;
+            text: string;
         };
         DeliveryView: {
             /** Format: uuid */
@@ -1787,6 +1861,14 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        EmailTemplateListItem: {
+            code: string;
+            subject: string;
+            variables: string[];
+            edited: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         DeliveryPage: {
             items: components["schemas"]["DeliveryView"][];
             /** Format: int32 */
@@ -1858,7 +1940,7 @@ export interface components {
          * @description Every value of the `code` property of a problem document.
          * @enum {string}
          */
-        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NOT_FOUND" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_NOT_EDITABLE" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "SANCTION_TARGET_PROTECTED" | "SETTING_INVALID" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "TEMPLATE_INVALID" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
+        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NOT_FOUND" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_NOT_EDITABLE" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "SANCTION_TARGET_PROTECTED" | "SETTING_INVALID" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "TEMPLATE_INVALID" | "TEMPLATE_VERSION_CONFLICT" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
         FieldProblem: {
             field: string;
             message: string;
@@ -2214,6 +2296,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getEmailTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailTemplateView"];
+                };
+            };
+        };
+    };
+    updateEmailTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveEmailTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailTemplateView"];
+                };
             };
         };
     };
@@ -3031,6 +3161,32 @@ export interface operations {
             };
         };
     };
+    previewEmailTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewEmailTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailTemplatePreview"];
+                };
+            };
+        };
+    };
     retryDelivery: {
         parameters: {
             query?: never;
@@ -3522,6 +3678,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SitePageListItem"][];
+                };
+            };
+        };
+    };
+    listEmailTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EmailTemplateListItem"][];
                 };
             };
         };

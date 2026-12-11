@@ -11,7 +11,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 class TemplateCheckTest {
 
     private static EmailTemplate html(String body) {
-        return new EmailTemplate("T", "Subject [[${siteName}]]", body, "Hi [[${name}]]", List.of("name", "link"));
+        return new EmailTemplate(
+                "T", "Subject [[${siteName}]]", body, "Hi [[${name}]] [[${link}]]", List.of("name", "link"));
     }
 
     @Test
@@ -63,5 +64,81 @@ class TemplateCheckTest {
     void check_variableNameThatIsNotPlain_isRefused() {
         var template = new EmailTemplate("T", "s", "<p>x</p>", "t", List.of("a.b"));
         assertThatThrownBy(() -> TemplateCheck.check(template)).isInstanceOf(TemplateInvalidException.class);
+    }
+
+    /** NTF-08's attack table: every construct an edited template could use to reach the engine or the reader. */
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "<a th:href=\"${link}\">x</a><p th:utext=\"${link}\">x</p>",
+                "<a th:href=\"${link}\">x</a><p th:attr=\"href=${link}\">x</p>",
+                "<a th:href=\"${link}\">x</a><p th:with=\"x=${link}\">x</p>",
+                "<a th:href=\"${link}\">x</a><div th:replace=\"x\">x</div>",
+                "<a th:href=\"${link}\">x</a><div th:insert=\"x\">x</div>",
+                "<a th:href=\"${link}\">x</a><div th:inline=\"text\">x</div>",
+                "<a th:href=\"${link}\">x</a>[(${name})]",
+                "<a th:href=\"${link}\">x</a><p th:text=\"*{name}\">x</p>",
+                "<a th:href=\"${link}\">x</a><p th:text=\"#{name}\">x</p>",
+                "<a th:href=\"@{/x}\">x</a> [[${link}]]",
+                "<a th:href=\"${link}\">x</a><p th:text=\"~{x}\">x</p>",
+                "<a th:href=\"${link}\">x</a><p th:text=\"${__${name}__}\">x</p>",
+                "<a th:href=\"${link}\">x</a><p th:text=\"${#ctx}\">x</p>",
+                "<a th:href=\"${link}\">x</a>[[${T(java.lang.Runtime).getRuntime().exec('id')}]]",
+                "<a th:href=\"${link}\">x</a>[[${link.getClass()}]]",
+                "<a th:href=\"${link}\">x</a>[[${undeclared}]]",
+                "<a th:href=\"${link}\">x</a><script>alert(1)</script>",
+                "<a th:href=\"${link}\">x</a><iframe src=\"https://x.test\"></iframe>",
+                "<a th:href=\"${link}\">x</a><object data=\"x\"></object>",
+                "<a th:href=\"${link}\">x</a><embed src=\"x\">",
+                "<a th:href=\"${link}\">x</a><form action=\"x\"></form>",
+                "<a th:href=\"${link}\">x</a><img src=\"x\" onerror=\"alert(1)\">",
+                "<a th:href=\"${link}\">x</a><a href=\"javascript:alert(1)\">x</a>",
+                "<a th:href=\"${link}\">x</a><a href=\"JavaScript :alert(1)\">x</a>"
+            })
+    void check_attackTable_isRefused(String body) {
+        assertThatThrownBy(() -> TemplateCheck.check(html(body))).isInstanceOf(TemplateInvalidException.class);
+    }
+
+    @Test
+    void check_declaredLinkMissingFromABody_isRefused() {
+        var noTextLink = new EmailTemplate("T", "s", "<a th:href=\"${link}\">go</a>", "no link", List.of("link"));
+        var noHtmlLink = new EmailTemplate("T", "s", "<p>no link</p>", "[[${link}]]", List.of("link"));
+        var noUnsubscribe = new EmailTemplate(
+                "T", "s", "<a th:href=\"${unsubscribeUrl}\">x</a>", "none", List.of("unsubscribeUrl"));
+
+        assertThatThrownBy(() -> TemplateCheck.check(noTextLink))
+                .isInstanceOf(TemplateInvalidException.class)
+                .hasMessageContaining("link must be used in both bodies");
+        assertThatThrownBy(() -> TemplateCheck.check(noHtmlLink)).isInstanceOf(TemplateInvalidException.class);
+        assertThatThrownBy(() -> TemplateCheck.check(noUnsubscribe)).isInstanceOf(TemplateInvalidException.class);
+    }
+
+    @Test
+    void check_sizeAndLines_areLimited() {
+        var twoLines = new EmailTemplate("T", "one\ntwo", "<p>x</p>", "t", List.of());
+        var longSubject = new EmailTemplate("T", "s".repeat(201), "<p>x</p>", "t", List.of());
+        var longHtml = new EmailTemplate("T", "s", "x".repeat(TemplateCheck.MAX_BODY + 1), "t", List.of());
+        var longText = new EmailTemplate("T", "s", "<p>x</p>", "x".repeat(TemplateCheck.MAX_BODY + 1), List.of());
+        var longest = new EmailTemplate(
+                "T",
+                "s".repeat(200),
+                "x".repeat(TemplateCheck.MAX_BODY),
+                "x".repeat(TemplateCheck.MAX_BODY),
+                List.of());
+
+        assertThatThrownBy(() -> TemplateCheck.check(twoLines)).hasMessageContaining("more than one line");
+        assertThatThrownBy(() -> TemplateCheck.check(longSubject)).isInstanceOf(TemplateInvalidException.class);
+        assertThatThrownBy(() -> TemplateCheck.check(longHtml)).hasMessageContaining("100 kB");
+        assertThatThrownBy(() -> TemplateCheck.check(longText)).hasMessageContaining("100 kB");
+        assertThatCode(() -> TemplateCheck.check(longest)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void check_refusal_namesTheConstructNotAClass() {
+        assertThatThrownBy(
+                        () -> TemplateCheck.check(html("<a th:href=\"${link}\">x</a><p th:attr=\"a=${link}\">x</p>")))
+                .hasMessageContaining("th:attr")
+                .hasMessageNotContaining("Exception")
+                .hasMessageNotContaining("com.edgefromzero");
     }
 }

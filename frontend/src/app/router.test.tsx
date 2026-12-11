@@ -24,7 +24,7 @@ function renderAdminEntry(perms: string[]) {
 describe('ADMIN_ENTRY_PERMS', () => {
   afterEach(() => useAuthStore.setState({ accessToken: null, user: null, ready: false }));
 
-  it.each([['POST_WRITE'], ['MODERATION_QUEUE'], ['DASHBOARD_VIEW']])(
+  it.each([['POST_WRITE'], ['MODERATION_QUEUE'], ['DASHBOARD_VIEW'], ['TEMPLATE_EDIT']])(
     'opens the admin area when the member holds only %s',
     (perm) => {
       renderAdminEntry([perm]);

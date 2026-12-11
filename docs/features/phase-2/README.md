@@ -61,7 +61,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 32 | CMS-14 Reading progress | [CMS-14](CMS-14-reading-progress.md) | CMS-04 | `feat/phase-2/build` | Planned |
 | 33 | FRM-05 @mentions | [FRM-05](FRM-05-mentions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Planned |
 | 34 | FRM-12 Reports and moderation queue | [FRM-12](FRM-12-reports-and-moderation-queue.md) | FRM-08, NTF-01 | `feat/phase-2/build` | Planned |
-| 35 | NTF-08 Template editor | [NTF-08](NTF-08-template-editor.md) | NTF-04 | `feat/phase-2/build` | Planned |
+| 35 | NTF-08 Template editor | [NTF-08](NTF-08-template-editor.md) | NTF-04 | `feat/phase-2/build` | Done |
 | 36 | CMS-11 Sitemap and robots | [CMS-11](CMS-11-sitemap-and-robots.md) | CMS-04, CMS-05, FRM-03 | `feat/phase-2/build` | Planned |
 | 37 | CMS-15 Draft preview | [CMS-15](CMS-15-draft-preview.md) | CMS-03, CMS-12 | `feat/phase-2/build` | Planned |
 | 38 | FRM-09 Edit history | [FRM-09](FRM-09-edit-history.md) | FRM-04 | `feat/phase-2/build` | Planned |
@@ -675,3 +675,10 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `-Dmodule=notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (375),
   `build` with the bundle check green. Hand-overs: `DeliveryScope.digest()` to NTF-05, `DeliveryScope.newsletter` and the
   subscriber scope's effect to NTF-07, the page's settings place to NTF-05 and NTF-06 (d58).
+- NTF-08 Template editor (built on `feat/phase-2/notification-group-j3zerq`): A notification `TemplateCheck` rules beyond
+  the allowlist (links in both bodies, no active content, sizes, one-line subject), `UnsavedTemplateRenderer`,
+  `notification.emailtemplate` with the four `/api/v1/admin/email-templates` endpoints (`TEMPLATE_EDIT`,
+  `TEMPLATE_VERSION_CONFLICT`, audit `email-template.updated`); C `/admin/email-templates` and its editor. Checks:
+  `-Dmodule=notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (421),
+  `build` with the bundle check green.
+
