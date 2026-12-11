@@ -82,6 +82,9 @@ platform:
     notification-cleanup-cron: 0 50 3 * * *
     # Every-minute job that queues the sending newsletter issue within the daily cap (NTF-07); '-' switches it off (tests).
     newsletter-sender-cron: 0 * * * * *
+    # Digest job (NTF-05): the daily run and the weekly run (Monday), both at 07:00 UTC; '-' switches one off (tests).
+    digests-daily-cron: 0 0 7 * * *
+    digests-weekly-cron: 0 0 7 * * MON
   site:
     # SITE_BETA (decision 43): the site runs as the beta; unset is true, the safe side. Read through
     # admin.facade.SiteProperties (the public site data, robots in CMS-11).

@@ -95,6 +95,11 @@ class NewsletterIssueIT extends PostgresTestBase {
             ids.stream().filter(addresses::containsKey).forEach(id -> found.put(id, addresses.get(id)));
             return found;
         }
+
+        @Override
+        public List<Contact> verifiedMembers(UUID afterId, int limit) {
+            return List.of();
+        }
     }
 
     /** The content facade, faked: only the Posts this test publishes are known. */
@@ -118,6 +123,11 @@ class NewsletterIssueIT extends PostgresTestBase {
         @Override
         public Optional<String> resolveRedirect(String path) {
             return Optional.empty();
+        }
+
+        @Override
+        public PublishedInPeriod findPublishedBetween(Instant from, Instant to, int limit) {
+            return new PublishedInPeriod(List.of(), 0);
         }
     }
 

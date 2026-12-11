@@ -9,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import com.edgefromzero.common.event.EventEnvelope;
+import com.edgefromzero.notification.digest.application.DigestErasure;
 import com.edgefromzero.notification.email.application.EmailDeliveryErasure;
 import com.edgefromzero.notification.email.application.EmailDeliveryService;
 import com.edgefromzero.notification.email.application.EmailSendException;
@@ -32,8 +33,9 @@ class AccountDeletionSubscribersTest {
     private final NotificationErasure notificationErasure = mock(NotificationErasure.class);
     private final PreferenceErasure preferenceErasure = mock(PreferenceErasure.class);
     private final NewsletterErasure newsletterErasure = mock(NewsletterErasure.class);
+    private final DigestErasure digestErasure = mock(DigestErasure.class);
     private final AccountDeletionSubscribers subscribers = new AccountDeletionSubscribers(
-            emails, erasure, notificationErasure, preferenceErasure, newsletterErasure, mapper);
+            emails, erasure, notificationErasure, preferenceErasure, newsletterErasure, digestErasure, mapper);
 
     private EventEnvelope scheduled(String timeZone) throws Exception {
         var json = "{\"userId\":\"" + USER + "\",\"email\":\"ada@example.test\",\"displayName\":\"Ada\","
@@ -115,6 +117,7 @@ class AccountDeletionSubscribersTest {
         verify(notificationErasure).eraseOf(USER);
         verify(preferenceErasure).eraseOf(USER);
         verify(newsletterErasure).eraseOf(USER);
+        verify(digestErasure).eraseOf(USER);
         assertThat(AccountDeletionSubscribers.format(NOW, "UTC")).isEqualTo("10 December 2026, 10:00 UTC");
     }
 }

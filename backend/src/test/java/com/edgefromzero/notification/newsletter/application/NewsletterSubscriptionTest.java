@@ -18,6 +18,7 @@ import com.edgefromzero.common.error.CommonErrorCode;
 import com.edgefromzero.common.error.RateLimitedException;
 import com.edgefromzero.common.event.OutboxPublisher;
 import com.edgefromzero.identity.facade.MemberContacts;
+import com.edgefromzero.notification.FakeMemberContacts;
 import com.edgefromzero.notification.email.domain.NotificationErrorCode;
 import com.edgefromzero.notification.newsletter.FakeNewsletterSubscriberStore;
 import com.edgefromzero.notification.newsletter.application.PendingSubscriptions.ConfirmationRequested;
@@ -65,11 +66,11 @@ class NewsletterSubscriptionTest {
     private final OutboxPublisher outbox = mock(OutboxPublisher.class);
     private final CaptchaVerifier captcha = mock(CaptchaVerifier.class);
     private final Map<UUID, String> addresses = new HashMap<>();
-    private final MemberContacts contacts = ids -> {
+    private final MemberContacts contacts = FakeMemberContacts.of(ids -> {
         var found = new HashMap<UUID, String>();
         ids.stream().filter(addresses::containsKey).forEach(id -> found.put(id, addresses.get(id)));
         return found;
-    };
+    });
     private final PendingSubscriptions pending = new PendingSubscriptions(store, outbox, "https://beta.example.test/");
     private final RequestSubscription request;
     private final ConfirmSubscription confirm = new ConfirmSubscription(store, clock);

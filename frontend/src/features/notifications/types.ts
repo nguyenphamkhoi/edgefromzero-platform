@@ -12,3 +12,7 @@ export type NotificationQuery = NonNullable<operations['listMyNotifications']['p
 export type NotificationPreference = Schemas['PreferenceView'];
 export type NotificationChannel = NotificationPreference['channel'];
 export type NotificationPreferenceType = NotificationPreference['type'];
+
+export type DigestSettings = Schemas['DigestSettingsView'];
+export type DigestFrequency = DigestSettings['frequency'];
+export type SetDigestFrequencyRequest = Schemas['SetDigestFrequencyRequest'];

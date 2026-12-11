@@ -40,6 +40,15 @@ public interface NotificationStore {
     /** Deletes every row of the member (the account was deleted); returns how many. */
     int deleteOfUser(UUID userId);
 
+    /**
+     * NTF-05: the member's unread rows of {@code types} created after {@code from} and at or before {@code to}, newest
+     * first, at most {@code limit}.
+     */
+    List<DigestLine> unreadBetween(UUID userId, Set<NotificationType> types, Instant from, Instant to, int limit);
+
+    /** One unread row as a digest shows it: its title and its site-relative link. */
+    record DigestLine(String title, String link) {}
+
     /** Every row of the member for the data export, oldest first. */
     List<ExportedNotification> allOf(UUID userId);
 

@@ -188,9 +188,9 @@ Methods planned in Phase 2, each built by the feature named (the earliest wave t
 | Facade | Methods | Built by |
 |---|---|---|
 | `identity.facade.MemberDirectory` | `find(Set<UUID>)` → handle, display name, avatar URL, trust level, roles (names), end of the active Mute (`mutedUntil`), live accounts only (a deleted id is absent), at most 500 ids, built (CMS-01); `findByHandles(Set<String>)` (live accounts, also banned or muted); `staffWith(Role)` → ids of live, unbanned holders | CMS-01; FRM-05; FRM-12 |
-| `identity.facade.MemberContacts` | `emailsOf(Set<UUID>)` → address by id of `ACTIVE` accounts with a verified email and no active Ban (≤ 500 ids), built (NTF-01); `verifiedMembers(afterId, limit)` → id and address pages | NTF-01 (slice B, for NTF-04 and NTF-06 in wave 2); NTF-05 |
+| `identity.facade.MemberContacts` | `emailsOf(Set<UUID>)` → address by id of `ACTIVE` accounts with a verified email and no active Ban (≤ 500 ids), built (NTF-01); `verifiedMembers(afterId, limit)` → id and address pages in id order, same exclusions (built by NTF-05) | NTF-01 (slice B, for NTF-04 and NTF-06 in wave 2); NTF-05 |
 | `identity.facade.MemberStats` | dashboard counts | ADM-03 |
-| `content.facade.PostDirectory` | `findPublishedByIds`, `findPublishedBySlug` → id, slug, title, excerpt, kind, error text, cover key and alt, author id, `publishedAt`, `updatedContentAt`; `resolveRedirect(path)` | CMS-02; CMS-06 |
+| `content.facade.PostDirectory` | `findPublishedByIds`, `findPublishedBySlug` → id, slug, title, excerpt, kind, error text, cover key and alt, author id, `publishedAt`, `updatedContentAt`; `resolveRedirect(path)`; `findPublishedBetween(from, to, limit)` → the newest Posts of a period and their count (built by NTF-05) | CMS-02; CMS-06; NTF-05 |
 | `content.facade.PostSearch` | `search(query, page, size)` → `PostHits(items, total)`: slug, display title, kind, excerpt, `publishedAt`, snippet segments of Published Posts, a Gotcha whose Error text contains the query first, then `ts_rank_cd`, built (CMS-09) | CMS-09 |
 | `content.facade.ContentSitemap` | pages of `SitemapEntry(path, lastModified)` for posts, Series, Topics, site pages | CMS-11 |
 | `content.facade.PostStats` | `counts()` → `PostCounts` per status, `views(from, to)` → Views of the UTC days, both included; `DASHBOARD_VIEW`; built (CMS-13) | CMS-13 |

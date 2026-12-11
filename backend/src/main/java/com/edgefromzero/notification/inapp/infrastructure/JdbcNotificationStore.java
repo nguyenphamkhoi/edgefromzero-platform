@@ -140,6 +140,28 @@ class JdbcNotificationStore implements NotificationStore {
     }
 
     @Override
+    public List<DigestLine> unreadBetween(
+            UUID userId, Set<NotificationType> types, Instant from, Instant to, int limit) {
+        if (types.isEmpty()) {
+            return List.of();
+        }
+        var names = types.stream().map(Enum::name).sorted().toArray(String[]::new);
+        return jdbc.query(
+                connection -> {
+                    var statement = connection.prepareStatement("SELECT title, link FROM notification.notifications"
+                            + " WHERE user_id = ? AND read_at IS NULL AND type = ANY (?) AND created_at > ?"
+                            + " AND created_at <= ? ORDER BY created_at DESC, id DESC LIMIT ?");
+                    statement.setObject(1, userId);
+                    statement.setArray(2, connection.createArrayOf("varchar", names));
+                    statement.setTimestamp(3, Timestamp.from(from));
+                    statement.setTimestamp(4, Timestamp.from(to));
+                    statement.setInt(5, limit);
+                    return statement;
+                },
+                (rs, row) -> new DigestLine(rs.getString("title"), rs.getString("link")));
+    }
+
+    @Override
     public List<ExportedNotification> allOf(UUID userId) {
         return jdbc.query(
                 "SELECT type, title, link, created_at, read_at FROM notification.notifications WHERE user_id = ?"
