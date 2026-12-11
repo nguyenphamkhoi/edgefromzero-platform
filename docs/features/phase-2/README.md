@@ -47,7 +47,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 18 | FRM-07 Accepted answer | [FRM-07](FRM-07-accepted-answer.md) | FRM-04, NTF-01 | `feat/phase-2/build` | Planned |
 | 19 | FRM-08 Pin, lock, move, hide | [FRM-08](FRM-08-pin-lock-move-hide.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 20 | ADM-07 Review queue | [ADM-07](ADM-07-review-queue.md) | CMS-03 | `feat/phase-2/build` | Done |
-| 21 | CMS-05 Topics and kinds | [CMS-05](CMS-05-topics-and-kinds.md) | CMS-12 | `feat/phase-2/build` | Planned |
+| 21 | CMS-05 Topics and kinds | [CMS-05](CMS-05-topics-and-kinds.md) | CMS-12 | `feat/phase-2/build` | Done |
 | 22 | CMS-10 RSS | [CMS-10](CMS-10-rss.md) | CMS-02 | `feat/phase-2/build` | Done |
 | 23 | FRM-06 Reactions | [FRM-06](FRM-06-reactions.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 24 | FRM-10 Subscriptions | [FRM-10](FRM-10-subscriptions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Planned |
@@ -590,6 +590,9 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   address stays linked to them. Decide with IDN email-change work whether a confirmed address change moves the row.
 - FRM-04's "reply to #n" and `#reply-<n>` links open page ⌈n / 20⌉; once FRM-08 hides replies, a reply can sit on an
   earlier page. A position lookup (`replyPage(number)` on the server) would make it exact if that matters.
+- CMS-05: `TopicSlugTest` uses typical names, not the old blog's real Topic list (`../edgefromzero.dev` missing on
+  the build machine); check its topics against `TopicSlug.of` with the import. The public header has no "Gotchas"
+  link yet (the spec asked for none).
 
 ### Log
 
@@ -742,3 +745,10 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `Cache-Control: public, max-age=600`; D Vite proxies `/rss.xml`. No migration. Checks: `-Dmodule=content`,
   `spotless:check`, `gen-api.sh` (no change); frontend `format:check`, `lint`, `typecheck`, `test` (510), `build` with
   the bundle check green.
+- CMS-05 Topics and kinds: A content `TopicSlug.of` (used by `TopicName`), `posts_gotcha_idx` (`V202612112100`, no
+  second `post_topics` index: CMS-01's serves), `BrowsePublicPosts` with `GET /api/v1/public/topics/{slug}/posts`
+  (`listTopicPosts`, `404` for an unknown Topic or one with no Published Post) and `GET /api/v1/public/gotchas`
+  (`listGotchas`, Error text verbatim), CMS-12's paging and `PostSummary`; C `TopicPage`, `GotchasPage`, `TopicLinks`
+  on the Post page and in `PostList`, `usePageParam`, routes behind `TrailingSlashRoute`. Checks: `-Dmodule=content`,
+  `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (519), `build` with the bundle
+  check green.

@@ -820,6 +820,22 @@ export interface paths {
         patch: operations["update"];
         trace?: never;
     };
+    "/api/v1/public/topics/{slug}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTopicPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/site": {
         parameters: {
             query?: never;
@@ -892,6 +908,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getPublicProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/gotchas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listGotchas"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1811,20 +1843,6 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
-        PublicSiteView: {
-            name: string;
-            tagline: string;
-            description: string;
-            socialLinks: components["schemas"]["SocialLink"][];
-            banner?: string | null;
-            registrationOpen: boolean;
-            betaBadge: boolean;
-            beta: boolean;
-        };
-        SocialLink: {
-            name: string;
-            url: string;
-        };
         PostSummary: {
             slug: string;
             title: string;
@@ -1839,6 +1857,30 @@ export interface components {
             publishedAt: string;
             /** Format: int32 */
             readingMinutes: number;
+        };
+        TopicPostPage: {
+            topic: components["schemas"]["TopicView"];
+            items: components["schemas"]["PostSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        PublicSiteView: {
+            name: string;
+            tagline: string;
+            description: string;
+            socialLinks: components["schemas"]["SocialLink"][];
+            banner?: string | null;
+            registrationOpen: boolean;
+            betaBadge: boolean;
+            beta: boolean;
+        };
+        SocialLink: {
+            name: string;
+            url: string;
         };
         PostSummaryPage: {
             items: components["schemas"]["PostSummary"][];
@@ -1896,6 +1938,22 @@ export interface components {
             trustLevel: number;
             roles: string[];
             sanctions?: components["schemas"]["SanctionView"][];
+        };
+        GotchaEntry: {
+            slug: string;
+            errorText: string;
+            excerpt: string;
+            /** Format: date-time */
+            publishedAt: string;
+        };
+        GotchaPage: {
+            items: components["schemas"]["GotchaEntry"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
         };
         ThreadListItem: {
             /** Format: int64 */
@@ -3827,6 +3885,31 @@ export interface operations {
             };
         };
     };
+    listTopicPosts: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TopicPostPage"];
+                };
+            };
+        };
+    };
     readPublicSite: {
         parameters: {
             query?: never;
@@ -3932,6 +4015,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicProfile"];
+                };
+            };
+        };
+    };
+    listGotchas: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["GotchaPage"];
                 };
             };
         };

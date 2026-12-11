@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
-import type { PostSummaryPage, PublicPost, PublicSitePage, SitePageSlug } from './types';
+import type { GotchaPage, PostSummaryPage, PublicPost, PublicSitePage, SitePageSlug, TopicPostPage } from './types';
 
 /**
  * The server lets a Site page and a public Post be cached for 60 s (`Cache-Control: public, max-age=60`); the client
@@ -14,6 +14,8 @@ export const blogKeys = {
   posts: () => [...blogKeys.all, 'posts'] as const,
   postPage: (page: number, size: number) => [...blogKeys.posts(), 'page', page, size] as const,
   post: (slug: string) => [...blogKeys.posts(), 'post', slug] as const,
+  topicPosts: (slug: string, page: number, size: number) => [...blogKeys.posts(), 'topic', slug, page, size] as const,
+  gotchas: (page: number, size: number) => [...blogKeys.posts(), 'gotchas', page, size] as const,
 };
 
 /** `GET /api/v1/public/pages/{slug}` (`readSitePage`, CMS-18): public; any slug but the three is `404`. */
@@ -42,6 +44,33 @@ export function usePublicPost(slug: string) {
     queryKey: blogKeys.post(slug),
     queryFn: async (): Promise<PublicPost> =>
       (await apiClient.get<PublicPost>(`/api/v1/public/posts/${encodeURIComponent(slug)}`)).data,
+    staleTime: PUBLIC_STALE_MS,
+  });
+}
+
+/**
+ * `GET /api/v1/public/topics/{slug}/posts` (`listTopicPosts`, CMS-05): the Topic's Published Posts, newest first;
+ * `404` for an unknown Topic or one with no Published Post.
+ */
+export function useTopicPosts(slug: string, page: number, size: number) {
+  return useQuery({
+    queryKey: blogKeys.topicPosts(slug, page, size),
+    queryFn: async (): Promise<TopicPostPage> =>
+      (
+        await apiClient.get<TopicPostPage>(`/api/v1/public/topics/${encodeURIComponent(slug)}/posts`, {
+          params: { page, size },
+        })
+      ).data,
+    staleTime: PUBLIC_STALE_MS,
+  });
+}
+
+/** `GET /api/v1/public/gotchas` (`listGotchas`, CMS-05): Published Gotchas, newest first; `page` from 0. */
+export function useGotchas(page: number, size: number) {
+  return useQuery({
+    queryKey: blogKeys.gotchas(page, size),
+    queryFn: async (): Promise<GotchaPage> =>
+      (await apiClient.get<GotchaPage>('/api/v1/public/gotchas', { params: { page, size } })).data,
     staleTime: PUBLIC_STALE_MS,
   });
 }

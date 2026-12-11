@@ -1,4 +1,4 @@
-import { Alert, Divider, Space, Tag, Typography } from 'antd';
+import { Alert, Divider, Typography } from 'antd';
 import { useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/ApiError';
@@ -13,6 +13,7 @@ import { ReadingMeta } from '../components/ReadingMeta';
 import { RepoTagLink } from '../components/RepoTagLink';
 import { SeriesNav } from '../components/SeriesNav';
 import { TableOfContents } from '../components/TableOfContents';
+import { TopicLinks } from '../components/TopicLinks';
 import { buildToc } from '../headings';
 import { useViewPing } from '../useViewPing';
 import { NotFoundPage } from './NotFoundPage';
@@ -53,13 +54,7 @@ export function PostPage() {
         )}
         <ReadingMeta publishedAt={data.publishedAt} updatedAt={data.updatedAt} readingMinutes={data.readingMinutes} />
         {data.author && <Typography.Paragraph type="secondary">By {data.author.displayName}</Typography.Paragraph>}
-        {data.topics.length > 0 && (
-          <Space size={[4, 4]} wrap style={{ marginTop: 8 }}>
-            {data.topics.map((topic) => (
-              <Tag key={topic.slug}>{topic.name}</Tag>
-            ))}
-          </Space>
-        )}
+        <TopicLinks topics={data.topics} style={{ marginTop: 8 }} />
         {data.coverUrl && (
           <img
             src={data.coverUrl}

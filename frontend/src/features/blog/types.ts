@@ -29,3 +29,20 @@ export const HOME_POSTS = 5;
 export function postPath(slug: string): string {
   return `/posts/${slug}/`;
 }
+
+/** A Topic as a Post shows it (CMS-05). */
+export type TopicView = components['schemas']['TopicView'];
+
+/** One page of a Topic's Published Posts with the Topic (`listTopicPosts`, CMS-05). */
+export type TopicPostPage = components['schemas']['TopicPostPage'];
+
+/** A Published Gotcha titled with its Error text (`listGotchas`, CMS-05). */
+export type GotchaEntry = components['schemas']['GotchaEntry'];
+
+/** One page of Published Gotchas, newest first. */
+export type GotchaPage = components['schemas']['GotchaPage'];
+
+/** The canonical address of a Topic page, with the trailing slash (Phase 2 decision 16). */
+export function topicPath(slug: string): string {
+  return `/topics/${slug}/`;
+}

@@ -92,7 +92,7 @@ public class ReadPublicPosts {
         return found.stream().map(Post::id).toList();
     }
 
-    private static PostSummary summary(Post post, List<Topic> postTopics) {
+    static PostSummary summary(Post post, List<Topic> postTopics) {
         var content = post.content();
         return new PostSummary(
                 post.slug(),

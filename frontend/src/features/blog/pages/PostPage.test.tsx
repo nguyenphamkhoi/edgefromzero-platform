@@ -96,6 +96,17 @@ describe('PostPage', () => {
     expect(screen.queryByText(/Code for this post/)).toBeNull();
   });
 
+  it('links every topic to its topic page when the post loads', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: { ...post, topics: [...post.topics, { slug: 'risk-management', name: 'Risk Management' }] },
+    });
+
+    renderPage();
+
+    expect(await screen.findByRole('link', { name: 'Python' })).toHaveAttribute('href', '/topics/python/');
+    expect(screen.getByRole('link', { name: 'Risk Management' })).toHaveAttribute('href', '/topics/risk-management/');
+  });
+
   it('shows the not-found page when the API answers 404', async () => {
     vi.spyOn(apiClient, 'get').mockRejectedValue(new ApiError(404, 'NOT_FOUND', errorMessage('NOT_FOUND')));
 

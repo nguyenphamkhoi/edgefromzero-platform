@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -190,6 +191,59 @@ public class FakePostStore implements PostStore {
                         p.createdAt(),
                         p.updatedAt(),
                         p.version()));
+    }
+
+    // CMS-05: the Topic page and the Gotchas list. A test links Posts to Topics here (the JDBC adapter reads
+    // content.post_topics).
+    public final Map<UUID, Set<UUID>> topicLinks = new ConcurrentHashMap<>();
+
+    @Override
+    public List<Post> publishedInTopic(UUID topicId, int page, int size) {
+        publishedCalls++;
+        return page(inTopic(topicId), page, size);
+    }
+
+    @Override
+    public long countPublishedInTopic(UUID topicId) {
+        publishedCalls++;
+        return inTopic(topicId).size();
+    }
+
+    @Override
+    public List<Post> publishedGotchas(int page, int size) {
+        publishedCalls++;
+        return page(gotchas(), page, size);
+    }
+
+    @Override
+    public long countPublishedGotchas() {
+        publishedCalls++;
+        return gotchas().size();
+    }
+
+    private List<Post> inTopic(UUID topicId) {
+        return posts.values().stream()
+                .filter(p -> p.status() == PostStatus.PUBLISHED)
+                .filter(p -> topicLinks.getOrDefault(p.id(), Set.of()).contains(topicId))
+                .toList();
+    }
+
+    private List<Post> gotchas() {
+        return posts.values().stream()
+                .filter(p -> p.status() == PostStatus.PUBLISHED
+                        && p.content().kind().value().equals("gotcha"))
+                .toList();
+    }
+
+    private static List<Post> page(List<Post> found, int page, int size) {
+        return found.stream()
+                .sorted(Comparator.comparing(Post::publishedAt)
+                        .thenComparing(Post::id)
+                        .reversed())
+                .skip((long) page * size)
+                .limit(size)
+                .map(FakePostStore::copy)
+                .toList();
     }
 
     private void checkSlug(Post post) {
