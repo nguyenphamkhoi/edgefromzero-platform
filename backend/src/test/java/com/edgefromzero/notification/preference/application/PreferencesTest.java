@@ -7,6 +7,9 @@ import com.edgefromzero.common.error.BusinessException;
 import com.edgefromzero.common.error.CommonErrorCode;
 import com.edgefromzero.notification.email.domain.NotificationErrorCode;
 import com.edgefromzero.notification.inapp.domain.NotificationType;
+import com.edgefromzero.notification.newsletter.FakeNewsletterSubscriberStore;
+import com.edgefromzero.notification.newsletter.application.NewsletterSubscribers;
+import com.edgefromzero.notification.newsletter.domain.SubscriberStatus;
 import com.edgefromzero.notification.preference.FakePreferenceStore;
 import com.edgefromzero.notification.preference.FakeUnsubscribeTokenStore;
 import com.edgefromzero.notification.preference.domain.Channel;
@@ -33,7 +36,9 @@ class PreferencesTest {
     private final MyPreferences mine = new MyPreferences(store, clock);
     private final ChannelDecision decision = new ChannelDecision(store);
     private final UnsubscribeTokens tokens = new UnsubscribeTokens(tokenStore, clock);
-    private final Unsubscribe unsubscribe = new Unsubscribe(tokenStore, store, clock);
+    private final FakeNewsletterSubscriberStore subscriberStore = new FakeNewsletterSubscriberStore();
+    private final Unsubscribe unsubscribe =
+            new Unsubscribe(tokenStore, store, new NewsletterSubscribers(subscriberStore, clock), clock);
     private final PreferenceErasure erasure = new PreferenceErasure(store, tokenStore);
     private final PreferenceExport export = new PreferenceExport(store);
 
@@ -191,10 +196,30 @@ class PreferencesTest {
     }
 
     @Test
-    void unsubscribe_subscriberToken_changesNothingYet() {
-        unsubscribe.unsubscribeByToken(tokens.issue(UnsubscribeScope.ofSubscriber(UUID.randomUUID())));
+    void unsubscribe_subscriberToken_unsubscribesThatSubscriberOnly() {
+        var leaving = confirmedSubscriber("leaving@example.com");
+        var staying = confirmedSubscriber("staying@example.com");
 
+        unsubscribe.unsubscribeByToken(tokens.issue(UnsubscribeScope.ofSubscriber(leaving.id)));
+        unsubscribe.unsubscribeByToken(tokens.issue(UnsubscribeScope.ofSubscriber(leaving.id)));
+
+        assertThat(leaving.status).isEqualTo(SubscriberStatus.UNSUBSCRIBED);
+        assertThat(leaving.unsubscribedAt).isEqualTo(NOW);
+        assertThat(leaving.version).isEqualTo(1);
+        assertThat(staying.status).isEqualTo(SubscriberStatus.CONFIRMED);
         assertThat(store.channelsOf(ada)).isEmpty();
+    }
+
+    private FakeNewsletterSubscriberStore.Row confirmedSubscriber(String email) {
+        var row = new FakeNewsletterSubscriberStore.Row();
+        row.id = UUID.randomUUID();
+        row.email = email;
+        row.status = SubscriberStatus.CONFIRMED;
+        row.source = "form";
+        row.confirmedAt = NOW;
+        row.createdAt = NOW;
+        subscriberStore.rows.put(email, row);
+        return row;
     }
 
     @Test

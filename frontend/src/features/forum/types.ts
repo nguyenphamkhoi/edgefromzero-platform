@@ -12,6 +12,9 @@ export type ThreadAuthor = components['schemas']['ThreadAuthor'];
 export type StartedThread = components['schemas']['StartedThread'];
 export type StartThreadRequest = components['schemas']['StartThreadRequest'];
 export type EditThreadRequest = components['schemas']['EditThreadRequest'];
+/** The Accepted answer shown under the first post (FRM-07); null on `ThreadView` while none is set. */
+export type AcceptedAnswerView = components['schemas']['AcceptedAnswerView'];
+export type AcceptAnswerRequest = components['schemas']['AcceptAnswerRequest'];
 
 /** A reply (`listReplies`, `postReply`, `editReply`); a deleted one has no body, author or edited marker. */
 export type ReplyView = components['schemas']['ReplyView'];

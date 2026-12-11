@@ -27,4 +27,13 @@ public class FakeMemberDirectory implements MemberDirectory {
         });
         return result;
     }
+
+    @Override
+    public Map<String, Member> findByHandles(Set<String> handles) {
+        var result = new HashMap<String, Member>();
+        members.values().stream()
+                .filter(member -> handles.contains(member.handle()))
+                .forEach(member -> result.put(member.handle(), member));
+        return result;
+    }
 }

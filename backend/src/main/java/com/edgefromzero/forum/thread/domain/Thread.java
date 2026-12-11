@@ -45,7 +45,7 @@ public final class Thread {
 
     private final UUID id;
     private final long number;
-    private final UUID categoryId;
+    private UUID categoryId;
     private final UUID authorId;
     private final Instant createdAt;
     private Activity activity;
@@ -117,6 +117,28 @@ public final class Thread {
     }
 
     /**
+     * Marks {@code replyId} as the Accepted answer, replacing an earlier one (FRM-07); true when the accepted answer
+     * changed, false when it already was this Reply. The caller checks that the Reply is a shown Reply of this Thread.
+     */
+    public boolean acceptAnswer(UUID replyId) {
+        Objects.requireNonNull(replyId, "replyId");
+        if (replyId.equals(acceptedReplyId)) {
+            return false;
+        }
+        acceptedReplyId = replyId;
+        return true;
+    }
+
+    /** Forgets the accepted answer, whichever it is (FRM-07); true when one was set. */
+    public boolean clearAcceptedAnswer() {
+        if (acceptedReplyId == null) {
+            return false;
+        }
+        acceptedReplyId = null;
+        return true;
+    }
+
+    /**
      * Forgets the accepted answer when it is {@code replyId} (the Reply was deleted or hidden: FRM-07, FRM-08, decision
      * 46); true when it was.
      */
@@ -141,6 +163,71 @@ public final class Thread {
                 lastReplyAt,
                 activity.viewCount(),
                 activity.postId());
+    }
+
+    /** FRM-08: pins the Thread at {@code scope} ({@code NONE} unpins it); false when it already was. */
+    public boolean pin(Pinned scope, Instant now) {
+        Objects.requireNonNull(scope, "scope");
+        if (activity.pinned() == scope) {
+            return false;
+        }
+        moderated(activity.status(), scope, activity.locked(), now);
+        return true;
+    }
+
+    /** FRM-08: locks or unlocks the Thread; false when it already was. */
+    public boolean lock(boolean locked, Instant now) {
+        if (activity.locked() == locked) {
+            return false;
+        }
+        moderated(activity.status(), activity.pinned(), locked, now);
+        return true;
+    }
+
+    /** FRM-08: moves the Thread to {@code target}; false when it already is there. */
+    public boolean moveTo(UUID target, Instant now) {
+        Objects.requireNonNull(target, "target");
+        if (categoryId.equals(target)) {
+            return false;
+        }
+        categoryId = target;
+        updatedAt = now;
+        return true;
+    }
+
+    /** FRM-08: a {@code VISIBLE} Thread becomes {@code HIDDEN}; false for any other status. */
+    public boolean hide(Instant now) {
+        if (activity.status() != ThreadStatus.VISIBLE) {
+            return false;
+        }
+        moderated(ThreadStatus.HIDDEN, activity.pinned(), activity.locked(), now);
+        return true;
+    }
+
+    /** FRM-08: a {@code HIDDEN} Thread becomes {@code VISIBLE} again; false for any other status. */
+    public boolean restore(Instant now) {
+        if (activity.status() != ThreadStatus.HIDDEN) {
+            return false;
+        }
+        moderated(ThreadStatus.VISIBLE, activity.pinned(), activity.locked(), now);
+        return true;
+    }
+
+    /** True while the Thread is a Discussion thread of a blog post (CMS-08). */
+    public boolean discussion() {
+        return activity.postId() != null;
+    }
+
+    private void moderated(ThreadStatus status, Pinned pinned, boolean locked, Instant now) {
+        activity = new Activity(
+                status,
+                pinned,
+                locked,
+                activity.replyCount(),
+                activity.lastReplyAt(),
+                activity.viewCount(),
+                activity.postId());
+        updatedAt = now;
     }
 
     /** The stored version after a successful update. */

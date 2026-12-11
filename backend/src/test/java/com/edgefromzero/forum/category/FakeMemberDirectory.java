@@ -29,4 +29,23 @@ public class FakeMemberDirectory implements MemberDirectory {
         ids.stream().filter(members::containsKey).forEach(id -> result.put(id, members.get(id)));
         return result;
     }
+
+    /** How many times {@link #findByHandles} was called, and the handles of the last call. */
+    public int handleCalls;
+
+    public Set<String> lastHandles = Set.of();
+
+    @Override
+    public Map<String, Member> findByHandles(Set<String> handles) {
+        handleCalls++;
+        lastHandles = Set.copyOf(handles);
+        if (handles.size() > MAX_IDS) {
+            throw new IllegalArgumentException("too many handles");
+        }
+        var result = new HashMap<String, Member>();
+        members.values().stream()
+                .filter(member -> handles.contains(member.handle()))
+                .forEach(member -> result.put(member.handle(), member));
+        return result;
+    }
 }

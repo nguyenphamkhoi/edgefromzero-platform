@@ -87,8 +87,8 @@ class EmailDeliveries {
         this.clock = clock;
     }
 
-    /** {@code scope} null: an email without unsubscribe headers. */
-    void insertPending(
+    /** {@code scope} null: an email without unsubscribe headers. Returns the new row's id. */
+    UUID insertPending(
             String to,
             UUID userId,
             String templateCode,
@@ -96,11 +96,12 @@ class EmailDeliveries {
             EmailPriority priority,
             DeliveryScope scope) {
         var now = Timestamp.from(clock.instant());
+        var id = Ids.newId();
         jdbc.update(
                 "INSERT INTO notification.email_deliveries (id, to_address, user_id, template_code, variables, sensitive,"
                         + " priority, status, attempts, next_attempt_at, created_at, unsubscribe_type,"
                         + " unsubscribe_subscriber_id) VALUES (?, ?, ?, ?, ?::jsonb, FALSE, ?, 'PENDING', 0, ?, ?, ?, ?)",
-                Ids.newId(),
+                id,
                 to,
                 userId,
                 templateCode,
@@ -110,6 +111,7 @@ class EmailDeliveries {
                 now,
                 scope == null ? null : scope.type(),
                 scope == null ? null : scope.subscriberId());
+        return id;
     }
 
     /** Records a sensitive email already sent: no variables, so the single-use link is never stored. */

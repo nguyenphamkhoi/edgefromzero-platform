@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.edgefromzero.common.error.BusinessException;
 import com.edgefromzero.common.error.CommonErrorCode;
 import com.edgefromzero.identity.facade.MemberContacts;
+import com.edgefromzero.notification.FakeMemberContacts;
 import com.edgefromzero.notification.inapp.FakeNotificationStore;
 import com.edgefromzero.notification.inapp.domain.NotificationType;
 import com.edgefromzero.notification.preference.FakePreferenceStore;
@@ -36,12 +37,12 @@ class NotificationsTest {
     private final FakePreferenceStore preferences = new FakePreferenceStore();
     private final Map<UUID, String> addresses = new HashMap<>();
     private final List<Set<UUID>> contactCalls = new ArrayList<>();
-    private final MemberContacts contacts = ids -> {
+    private final MemberContacts contacts = FakeMemberContacts.of(ids -> {
         contactCalls.add(ids);
         var found = new HashMap<UUID, String>();
         ids.stream().filter(addresses::containsKey).forEach(id -> found.put(id, addresses.get(id)));
         return found;
-    };
+    });
     // No address is known in these tests, so the email delivery is never reached (NotificationPreferencesIT covers it).
     private final Notifications notifications = new Notifications(
             store, new ChannelDecision(preferences), contacts, null, clock, "https://beta.example.test/");

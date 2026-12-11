@@ -9,6 +9,7 @@ import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -26,11 +27,14 @@ class JdbcMemberDirectory implements MemberDirectory {
     /** The module prefix of avatar keys ({@code public/identity/avatars/…}). */
     private static final String AVATAR_PREFIX = "identity";
 
-    private static final String FIND = "SELECT u.id, u.handle, u.display_name, u.avatar_key, u.trust_level,"
+    private static final String SELECT = "SELECT u.id, u.handle, u.display_name, u.avatar_key, u.trust_level,"
             + " ARRAY(SELECT r.role FROM identity.user_roles r WHERE r.user_id = u.id) AS roles,"
             + " (SELECT max(s.until) FROM identity.sanctions s WHERE s.user_id = u.id AND s.kind = 'MUTE'"
             + " AND s.lifted_at IS NULL AND s.until > ?) AS muted_until"
-            + " FROM identity.users u WHERE u.id = ANY (?) AND u.status <> 'DELETED'";
+            + " FROM identity.users u WHERE u.status <> 'DELETED' AND ";
+    private static final String FIND = SELECT + "u.id = ANY (?)";
+    /** Handles are stored in lower case (the Handle rule), so the live-handle index serves the match. */
+    private static final String FIND_BY_HANDLES = SELECT + "u.handle = ANY (?)";
 
     private final JdbcTemplate jdbc;
     private final Clock clock;
@@ -60,6 +64,32 @@ class JdbcMemberDirectory implements MemberDirectory {
                 rs -> {
                     var member = member(rs);
                     result.put(member.id(), member);
+                });
+        return result;
+    }
+
+    @Override
+    public Map<String, Member> findByHandles(Set<String> handles) {
+        if (handles.size() > MAX_IDS) {
+            throw new IllegalArgumentException("At most " + MAX_IDS + " handles per call, got " + handles.size());
+        }
+        var result = new HashMap<String, Member>();
+        if (handles.isEmpty()) {
+            return result;
+        }
+        var lowerCase =
+                handles.stream().map(handle -> handle.toLowerCase(Locale.ROOT)).toArray();
+        var now = Timestamp.from(clock.instant());
+        jdbc.query(
+                connection -> {
+                    var statement = connection.prepareStatement(FIND_BY_HANDLES);
+                    statement.setTimestamp(1, now);
+                    statement.setArray(2, connection.createArrayOf("varchar", lowerCase));
+                    return statement;
+                },
+                rs -> {
+                    var member = member(rs);
+                    result.put(member.handle(), member);
                 });
         return result;
     }

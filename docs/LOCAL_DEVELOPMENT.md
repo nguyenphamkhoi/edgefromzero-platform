@@ -72,7 +72,7 @@ On a slow machine `corepack pnpm test` can fail with 5-second timeouts because V
 | Mailpit UI | 8035 | 8025 | http://localhost:8035 |
 | App | 8180 | | API, `/livez`, `/readyz` |
 | Management | 8181 | | actuator, management port only |
-| Vite dev server | 5183 | | proxies `/api`, `/media`, `/.well-known` and `/rss.xml` to 8180 |
+| Vite dev server | 5183 | | proxies `/api`, `/media`, `/.well-known`, `/rss.xml`, `/sitemap.xml`, `/sitemap-index.xml` and `/robots.txt` to 8180 |
 | Caddy (profile `app`) | 8443 | 443 | https://localhost:8443, self-signed certificate |
 
 The ports avoid EduMng's (5432/5433, 1025/1026, 8025/8026, 8080-8090, 5173), so both projects run side by side.
@@ -121,6 +121,7 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `platform.identity.deletion-recent-login` | `PT10M` | Property in `application.yml` (IDN-13): the newest session an account without a password (OAuth only) may have to request its deletion; an older one answers `403 RECENT_LOGIN_REQUIRED` |
 | `platform.identity.deletions-cron` | `0 0 * * * *` | Property in `application.yml`: hourly job `identity.deletions` that executes due account deletions (50 per run); `-` switches it off (tests) |
 | `platform.content.publish-scheduled-cron` | `0 * * * * *` | Property in `application.yml`: every-minute job `content.publish-scheduled` that publishes due Scheduled Posts (100 per run); `-` switches it off (tests) |
+| `platform.seo.sitemap-max-urls` | `50000` | Property in `application.yml` (CMS-11): the most URLs `/sitemap.xml` lists, 1 to 50 000 (the sitemaps.org limit); the fixed pages, Posts, Series, Topics and forum Categories come first, the newest Threads fill the rest |
 | `platform.content.view-rollup-cron` | `0 5 * * * *` | Property in `application.yml`: hourly job `content.view-rollup` that moves raw post views of earlier UTC days into daily totals and deletes past salts (CMS-13); `-` switches it off (tests) |
 | `PLATFORM_EVENTS_RELAY_INTERVAL` | `1000` | Milliseconds between two outbox relay rounds; `0` switches them off |
 | `PLATFORM_EVENTS_CLEANUP_CRON` | `0 30 3 * * *` | Daily event clean-up; `-` switches it off |

@@ -5,6 +5,8 @@ import { IMAGE_TYPES, imageFileProblem } from '../images';
 import { parseYouTubeId } from '../youtube';
 import { AltTextDialog } from './AltTextDialog';
 import { CALLOUT_KINDS, editorExtensions, type EditorVariant } from './extensions';
+import { MentionList } from './MentionList';
+import { MentionChannel, mentionSuggestion, type MentionSource } from './mentions';
 
 /**
  * CMS-07: uploads one image (the page's API hook) and answers its public address; `onProgress` takes 0 to 100. A
@@ -27,6 +29,8 @@ export interface RichTextEditorProps {
   describedBy?: string;
   /** With it, the Image tool, paste and drop upload images (CMS-07); without it, images cannot be added. */
   uploadImage?: ImageUploader;
+  /** With it, typing `@` and two characters offers Members to mention (FRM-05); read when the editor mounts. */
+  suggestMembers?: MentionSource;
 }
 
 const SAFE_LINK = /^(https?:\/\/|mailto:)/i;
@@ -224,7 +228,9 @@ export function RichTextEditor({
   invalid,
   describedBy,
   uploadImage,
+  suggestMembers,
 }: RichTextEditorProps) {
+  const [mentionChannel] = useState(() => new MentionChannel());
   const [notice, setNotice] = useState<string | undefined>();
   const [progress, setProgress] = useState<number | undefined>();
   const [altTarget, setAltTarget] = useState<{ src: string; alt: string } | undefined>();
@@ -241,7 +247,9 @@ export function RichTextEditor({
   }
 
   const editor = useEditor({
-    extensions: editorExtensions(variant),
+    extensions: suggestMembers
+      ? [...editorExtensions(variant), mentionSuggestion(suggestMembers, mentionChannel)]
+      : editorExtensions(variant),
     content: value,
     shouldRerenderOnTransaction: true,
     editorProps: {
@@ -350,6 +358,7 @@ export function RichTextEditor({
         </div>
       )}
       <EditorContent editor={editor} className="rte-content" />
+      {suggestMembers && <MentionList editor={editor} channel={mentionChannel} />}
       {altTarget && <AltTextDialog initial={altTarget.alt} onSave={saveAlt} onCancel={() => setAltTarget(undefined)} />}
     </div>
   );

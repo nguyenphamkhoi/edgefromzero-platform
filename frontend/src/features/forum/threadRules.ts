@@ -53,3 +53,14 @@ export function canEditReply(user: AuthUser | null, reply: ReplyView, now: numbe
 export function canDeleteReply(user: AuthUser | null, reply: ReplyView): boolean {
   return !!user && !reply.deleted && hasPerm(user, 'FORUM_PARTICIPATE') && reply.author?.id === user.id;
 }
+
+/**
+ * Whether a reply's Accept answer / Unaccept button shows (FRM-07): in a Q&A category, on a reply that is not deleted, for
+ * the thread's author who may write and for a holder of `FORUM_MODERATE` (a system thread: Moderators only). A thread
+ * whose category left Q&A mode keeps its answer but takes no new marking. The backend checks again (and the mute).
+ */
+export function canAcceptAnswer(user: AuthUser | null, thread: ThreadView, reply: ReplyView): boolean {
+  if (!user || reply.deleted || !thread.category.qaMode) return false;
+  if (hasPerm(user, 'FORUM_MODERATE')) return true;
+  return hasPerm(user, 'FORUM_PARTICIPATE') && thread.author?.id === user.id;
+}

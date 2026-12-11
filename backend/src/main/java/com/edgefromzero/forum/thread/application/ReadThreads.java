@@ -6,9 +6,8 @@ import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.application.CategoryStore;
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.thread.domain.BotAgents;
+import com.edgefromzero.forum.thread.domain.ThreadStatus;
 import com.edgefromzero.identity.facade.MemberDirectory;
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -29,11 +28,14 @@ public class ReadThreads {
     private final ThreadStore threads;
     private final CategoryStore categories;
     private final MemberDirectory members;
+    private final AcceptedAnswerViews views;
 
-    public ReadThreads(ThreadStore threads, CategoryStore categories, MemberDirectory members) {
+    public ReadThreads(
+            ThreadStore threads, CategoryStore categories, MemberDirectory members, AcceptedAnswerViews views) {
         this.threads = threads;
         this.categories = categories;
         this.members = members;
+        this.views = views;
     }
 
     /**
@@ -71,13 +73,28 @@ public class ReadThreads {
         return new ThreadPage(items, page, size, threads.countVisible(filter));
     }
 
-    /** A visible Thread by its number; the Slug of the URL plays no part (the number is the key). */
+    /**
+     * A visible Thread by its number, with its Accepted answer (FRM-07); the Slug of the URL plays no part (the number is
+     * the key).
+     */
     @Transactional(readOnly = true)
     public ThreadView getThread(long number) {
-        var thread = threads.findVisibleByNumber(number).orElseThrow(ReadThreads::notFound);
+        return getThread(number, false);
+    }
+
+    /**
+     * As {@link #getThread(long)}; a caller holding {@code FORUM_MODERATE} ({@code moderator}) also reads a hidden
+     * Thread, flagged {@code hidden} (FRM-08). A Thread pending approval stays unknown here.
+     */
+    @Transactional(readOnly = true)
+    public ThreadView getThread(long number, boolean moderator) {
+        var thread = (moderator
+                        ? threads.findByNumber(number)
+                                .filter(found -> found.activity().status() != ThreadStatus.PENDING_APPROVAL)
+                        : threads.findVisibleByNumber(number))
+                .orElseThrow(ReadThreads::notFound);
         var category = categories.findById(thread.categoryId()).orElseThrow();
-        Map<UUID, MemberDirectory.Member> authors = ThreadViews.authorsOf(members, List.of(thread));
-        return ThreadViews.full(thread, category, authors);
+        return views.full(thread, category);
     }
 
     /**

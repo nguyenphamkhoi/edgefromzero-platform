@@ -127,6 +127,20 @@ class JdbcNewsletterSubscriberStore implements NewsletterSubscriberStore {
     }
 
     @Override
+    public boolean unsubscribeById(UUID id, Instant now) {
+        var at = Timestamp.from(now);
+        return jdbc.update(
+                        "UPDATE " + TABLE
+                                + " SET status = 'UNSUBSCRIBED', unsubscribed_at = ?, confirm_token_hash = NULL,"
+                                + " confirm_expires_at = NULL, updated_at = ?, updated_by = 'unsubscribe',"
+                                + " version = version + 1 WHERE id = ? AND status <> 'UNSUBSCRIBED'",
+                        at,
+                        at,
+                        id)
+                == 1;
+    }
+
+    @Override
     public boolean isConfirmedFor(UUID userId, @Nullable String email) {
         var where = email == null ? "user_id = ?" : "(user_id = ? OR lower(email) = ?)";
         var args = email == null ? new Object[] {userId} : new Object[] {userId, email};

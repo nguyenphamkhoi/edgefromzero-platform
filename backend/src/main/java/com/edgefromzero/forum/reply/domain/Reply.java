@@ -27,7 +27,7 @@ public final class Reply {
     private final UUID authorId;
     private final UUID replyToId;
     private final Integer replyToNumber;
-    private final ReplyStatus status;
+    private ReplyStatus status;
     private final Instant createdAt;
     private ReplyBody body;
     private Instant updatedAt;
@@ -129,6 +129,26 @@ public final class Reply {
         }
         body = null;
         deletedAt = now;
+        updatedAt = now;
+        return true;
+    }
+
+    /** FRM-08: a {@code VISIBLE} Reply that is not deleted becomes {@code HIDDEN}; false otherwise. */
+    public boolean hide(Instant now) {
+        if (!answerable()) {
+            return false;
+        }
+        status = ReplyStatus.HIDDEN;
+        updatedAt = now;
+        return true;
+    }
+
+    /** FRM-08: a {@code HIDDEN} Reply becomes {@code VISIBLE} again; false for any other status. */
+    public boolean restore(Instant now) {
+        if (status != ReplyStatus.HIDDEN) {
+            return false;
+        }
+        status = ReplyStatus.VISIBLE;
         updatedAt = now;
         return true;
     }

@@ -40,11 +40,11 @@ public class EmailDeliveryService {
     /**
      * Writes a {@code PENDING} row with an unsubscribe scope in the caller's transaction (NTF-04): the sender issues a
      * fresh unsubscribe token for it when it sends, adds the {@code List-Unsubscribe} headers and gives the template the
-     * variable {@code unsubscribeUrl} (ADR 0030 as amended). A scope on an {@code ACCOUNT} email, or a type or digest
+     * variable {@code unsubscribeUrl} (ADR 0030 as amended); returns the row's id. A scope on an {@code ACCOUNT} email, or a type or digest
      * scope without {@code userId}, is a programming error ({@link IllegalArgumentException}).
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public void enqueue(
+    public UUID enqueue(
             String to,
             UUID userId,
             String templateCode,
@@ -57,7 +57,7 @@ public class EmailDeliveryService {
         if (!DeliveryScope.NEWSLETTER.equals(scope.type()) && userId == null) {
             throw new IllegalArgumentException("A type or digest scope needs the delivery's Member");
         }
-        deliveries.insertPending(to, userId, templateCode, variables, priority, scope);
+        return deliveries.insertPending(to, userId, templateCode, variables, priority, scope);
     }
 
     /**

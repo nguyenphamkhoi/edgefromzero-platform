@@ -11,14 +11,15 @@ import com.edgefromzero.forum.ForumModuleConfig;
 import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.application.CategoryStore;
 import com.edgefromzero.forum.category.domain.WhoCanStart;
+import com.edgefromzero.forum.mention.application.LinkedBody;
+import com.edgefromzero.forum.mention.application.MentionedPost;
+import com.edgefromzero.forum.mention.application.Mentions;
 import com.edgefromzero.forum.subscription.application.Subscriptions;
 import com.edgefromzero.forum.thread.domain.EditWindowClosedException;
 import com.edgefromzero.forum.thread.domain.Thread;
 import com.edgefromzero.forum.thread.domain.ThreadContent;
 import com.edgefromzero.forum.thread.domain.ThreadRejectedException;
-import com.edgefromzero.identity.facade.MemberDirectory;
 import java.time.Clock;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -28,8 +29,9 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * FRM-03: a Member who may write ({@code FORUM_PARTICIPATE}, no active Mute) starts a Thread and edits it within 24 hours;
  * a holder of {@code FORUM_MODERATE} edits any Thread, and an edit of another member's Thread writes the audit entry
- * {@code thread.edited}. The body goes through the FORUM policy of the HTML sanitizer on every write. No event. A new
- * Thread makes its author Watching through Auto-watch (FRM-10) in the same transaction.
+ * {@code thread.edited}. The body goes through the FORUM policy of the HTML sanitizer on every write, then the Mention
+ * step (FRM-05: profile links, {@code forum.mentions}, {@code forum.member.mentioned}). A new Thread makes its author
+ * Watching through Auto-watch (FRM-10) in the same transaction.
  */
 @Service
 public class ManageThreads {
@@ -41,9 +43,10 @@ public class ManageThreads {
     private final CategoryStore categories;
     private final ForumWriters writers;
     private final HtmlSanitizer sanitizer;
-    private final MemberDirectory members;
+    private final AcceptedAnswerViews views;
     private final AuditRecorder audit;
     private final Subscriptions subscriptions;
+    private final Mentions mentions;
     private final Clock clock;
 
     public ManageThreads(
@@ -51,17 +54,19 @@ public class ManageThreads {
             CategoryStore categories,
             ForumWriters writers,
             HtmlSanitizer sanitizer,
-            MemberDirectory members,
+            AcceptedAnswerViews views,
             AuditRecorder audit,
             Subscriptions subscriptions,
+            Mentions mentions,
             Clock clock) {
         this.threads = threads;
         this.categories = categories;
         this.writers = writers;
         this.sanitizer = sanitizer;
-        this.members = members;
+        this.views = views;
         this.audit = audit;
         this.subscriptions = subscriptions;
+        this.mentions = mentions;
         this.clock = clock;
     }
 
@@ -72,7 +77,8 @@ public class ManageThreads {
     @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
     @Transactional
     public StartedThread startThread(ForumActor actor, UUID categoryId, String title, String bodyHtml) {
-        var content = content(title, bodyHtml);
+        var body = body(bodyHtml);
+        var content = content(title, body);
         writers.checkMayWrite(actor.id());
         var category = categories
                 .findById(categoryId)
@@ -85,6 +91,7 @@ public class ManageThreads {
                 Thread.start(Ids.newId(), threads.nextNumber(), category.id(), actor.id(), content, clock.instant());
         threads.insert(thread, actor.id().toString());
         subscriptions.autoWatch(actor.id(), thread.id());
+        mentions.record(MentionedPost.firstPost(thread.id(), category.id(), actor.id()), body.linkedIds());
         return new StartedThread(thread.number(), thread.slug());
     }
 
@@ -96,7 +103,8 @@ public class ManageThreads {
     @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
     @Transactional
     public ThreadView editThread(ForumActor actor, long number, long version, String title, String bodyHtml) {
-        var content = content(title, bodyHtml);
+        var body = body(bodyHtml);
+        var content = content(title, body);
         var writer = writers.checkMayWrite(actor.id());
         var thread = threads.findByNumber(number).orElseThrow(ManageThreads::notFound);
         var now = clock.instant();
@@ -114,6 +122,7 @@ public class ManageThreads {
             throw versionConflict();
         }
         thread.stored();
+        mentions.record(MentionedPost.firstPost(thread.id(), thread.categoryId(), thread.authorId()), body.linkedIds());
         if (right == Thread.EditRight.MODERATOR) {
             audit.record(
                     ForumModuleConfig.SCHEMA,
@@ -129,13 +138,16 @@ public class ManageThreads {
                             now));
         }
         var category = categories.findById(thread.categoryId()).orElseThrow();
-        return ThreadViews.full(thread, category, ThreadViews.authorsOf(members, List.of(thread)));
+        return views.full(thread, category);
     }
 
-    private ThreadContent content(String title, String bodyHtml) {
+    private LinkedBody body(String bodyHtml) {
+        return mentions.link(sanitizer.sanitize(bodyHtml, SanitizerPolicy.FORUM));
+    }
+
+    private ThreadContent content(String title, LinkedBody body) {
         try {
-            var clean = sanitizer.sanitize(bodyHtml, SanitizerPolicy.FORUM);
-            return ThreadContent.of(title, clean.html(), clean.text());
+            return ThreadContent.of(title, body.html(), body.text());
         } catch (ThreadRejectedException rejected) {
             throw new BusinessException(CommonErrorCode.VALIDATION_FAILED, rejected.getMessage());
         }

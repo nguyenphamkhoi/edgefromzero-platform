@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<body style="font-family: sans-serif; color: #222;">
+<p>Hi [[${displayName}]],</p>
+<p>Here is what is new since your last [[${periodLabel}]] digest.</p>
+<ul>
+<li th:each="item : ${items}"><a th:href="${item.link}" th:text="${item.title}">Title</a></li>
+</ul>
+<p style="font-size: 12px; color: #666;">You get this digest because of your notification settings. <a th:href="${unsubscribeUrl}">Turn off every digest notification</a>.</p>
+<p>[[${siteName}]]</p>
+</body>
+</html>

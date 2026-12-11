@@ -102,6 +102,11 @@ class NotificationPreferencesIT extends PostgresTestBase {
             ids.stream().filter(addresses::containsKey).forEach(id -> found.put(id, addresses.get(id)));
             return found;
         }
+
+        @Override
+        public List<Contact> verifiedMembers(UUID afterId, int limit) {
+            return List.of();
+        }
     }
 
     @TestConfiguration

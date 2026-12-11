@@ -221,4 +221,35 @@ class HtmlSanitizerTest {
                         e -> assertThat(e.errorCode()).isEqualTo(CommonErrorCode.VALIDATION_FAILED));
         assertThat(forum("<blockquote>" + "a".repeat(1_001) + "</blockquote>")).contains("a".repeat(1_001));
     }
+
+    // --- Mention links (FRM-05)
+
+    private static final String MENTION_REL = " rel=\"noopener noreferrer nofollow ugc\"";
+
+    @Test
+    void sanitize_forumMentionLink_keepsItsRelativeHref() {
+        var html = forum("<p><a data-mention=\"x\" href=\"/members/ada_1\">@ada_1</a></p>");
+
+        assertThat(html).isEqualTo("<p><a data-mention=\"\" href=\"/members/ada_1\"" + MENTION_REL + ">@ada_1</a></p>");
+        assertThat(forum(html)).isEqualTo(html);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {"/members/AB", "/members/ada/x", "/members/ada?x=1", "/posts/x/", "//evil.example/members/a"})
+    void sanitize_forumMentionWithAnotherHref_isAPlainLinkWithoutHref(String href) {
+        assertThat(forum("<a data-mention href=\"" + href + "\">x</a>")).isEqualTo("<a" + MENTION_REL + ">x</a>");
+    }
+
+    @Test
+    void sanitize_forumMentionWithAbsoluteHref_losesTheMentionAttribute() {
+        assertThat(forum("<a data-mention href=\"https://example.com/members/ada\">x</a>"))
+                .isEqualTo("<a href=\"https://example.com/members/ada\"" + MENTION_REL + ">x</a>");
+    }
+
+    @Test
+    void sanitize_relativeProfileHrefWithoutMention_orPostPolicy_isDropped() {
+        assertThat(forum("<a href=\"/members/ada\">x</a>")).isEqualTo("<a" + MENTION_REL + ">x</a>");
+        assertThat(post("<a data-mention href=\"/members/ada\">x</a>")).isEqualTo("<a>x</a>");
+    }
 }

@@ -40,12 +40,12 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 11 | CMS-12 Public blog pages | [CMS-12](CMS-12-public-blog-pages.md) | CMS-02, NTF-06 | `feat/phase-2/build` | Done |
 | 12 | CMS-03 Revisions | [CMS-03](CMS-03-revisions.md) | CMS-02 | `feat/phase-2/build` | Done |
 | 13 | FRM-04 Replies and quotes | [FRM-04](FRM-04-replies-and-quotes.md) | FRM-03 | `feat/phase-2/build` | Done |
-| 14 | NTF-07 Newsletter issues | [NTF-07](NTF-07-newsletter-issues.md) | NTF-06, NTF-04, CMS-02 | `feat/phase-2/build` | Planned |
+| 14 | NTF-07 Newsletter issues | [NTF-07](NTF-07-newsletter-issues.md) | NTF-06, NTF-04, CMS-02 | `feat/phase-2/build` | Done |
 | 15 | CMS-07 Post images | [CMS-07](CMS-07-post-images.md) | CMS-01 | `feat/phase-2/build` | Done |
 | 16 | CMS-04 Series and lessons | [CMS-04](CMS-04-series-and-lessons.md) | CMS-12 | `feat/phase-2/build` | Done |
 | 17 | CMS-06 Slugs and redirects | [CMS-06](CMS-06-slugs-and-redirects.md) | CMS-02, CMS-12 | `feat/phase-2/build` | Done |
-| 18 | FRM-07 Accepted answer | [FRM-07](FRM-07-accepted-answer.md) | FRM-04, NTF-01 | `feat/phase-2/build` | Planned |
-| 19 | FRM-08 Pin, lock, move, hide | [FRM-08](FRM-08-pin-lock-move-hide.md) | FRM-04 | `feat/phase-2/build` | Planned |
+| 18 | FRM-07 Accepted answer | [FRM-07](FRM-07-accepted-answer.md) | FRM-04, NTF-01 | `feat/phase-2/build` | Done |
+| 19 | FRM-08 Pin, lock, move, hide | [FRM-08](FRM-08-pin-lock-move-hide.md) | FRM-04 | `feat/phase-2/build` | Done |
 | 20 | ADM-07 Review queue | [ADM-07](ADM-07-review-queue.md) | CMS-03 | `feat/phase-2/build` | Done |
 | 21 | CMS-05 Topics and kinds | [CMS-05](CMS-05-topics-and-kinds.md) | CMS-12 | `feat/phase-2/build` | Done |
 | 22 | CMS-10 RSS | [CMS-10](CMS-10-rss.md) | CMS-02 | `feat/phase-2/build` | Done |
@@ -56,13 +56,13 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 27 | CMS-13 View counts | [CMS-13](CMS-13-view-counts.md) | CMS-12 | `feat/phase-2/build` | Done |
 | 28 | FRM-02 Tags | [FRM-02](FRM-02-tags.md) | FRM-03 | `feat/phase-2/build` | Planned |
 | 29 | FRM-15 Read tracking | [FRM-15](FRM-15-read-tracking.md) | FRM-04 | `feat/phase-2/build` | Planned |
-| 30 | NTF-05 Digests | [NTF-05](NTF-05-digests.md) | NTF-04, FRM-10 | `feat/phase-2/build` | Planned |
+| 30 | NTF-05 Digests | [NTF-05](NTF-05-digests.md) | NTF-04, FRM-10 | `feat/phase-2/build` | Done |
 | 31 | CMS-09 Search | [CMS-09](CMS-09-search.md) | CMS-12, FRM-03 | `feat/phase-2/build` | Done |
 | 32 | CMS-14 Reading progress | [CMS-14](CMS-14-reading-progress.md) | CMS-04 | `feat/phase-2/build` | Done |
-| 33 | FRM-05 @mentions | [FRM-05](FRM-05-mentions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Planned |
+| 33 | FRM-05 @mentions | [FRM-05](FRM-05-mentions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Done |
 | 34 | FRM-12 Reports and moderation queue | [FRM-12](FRM-12-reports-and-moderation-queue.md) | FRM-08, NTF-01 | `feat/phase-2/build` | Planned |
-| 35 | NTF-08 Template editor | [NTF-08](NTF-08-template-editor.md) | NTF-04 | `feat/phase-2/build` | Planned |
-| 36 | CMS-11 Sitemap and robots | [CMS-11](CMS-11-sitemap-and-robots.md) | CMS-04, CMS-05, FRM-03 | `feat/phase-2/build` | Planned |
+| 35 | NTF-08 Template editor | [NTF-08](NTF-08-template-editor.md) | NTF-04 | `feat/phase-2/build` | Done |
+| 36 | CMS-11 Sitemap and robots | [CMS-11](CMS-11-sitemap-and-robots.md) | CMS-04, CMS-05, FRM-03 | `feat/phase-2/build` | Done |
 | 37 | CMS-15 Draft preview | [CMS-15](CMS-15-draft-preview.md) | CMS-03, CMS-12 | `feat/phase-2/build` | Done |
 | 38 | FRM-09 Edit history | [FRM-09](FRM-09-edit-history.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 39 | FRM-11 Forum search | [FRM-11](FRM-11-forum-search.md) | CMS-09, FRM-02, FRM-07 | `feat/phase-2/build` | Planned |
@@ -602,6 +602,11 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   (CMS-11 adds `Disallow: /preview`, d56). Caddy's global `Referrer-Policy` may sit beside the API's `no-referrer` on
   `/api/v1/public/preview` (`header ?Referrer-Policy …` would keep the upstream value); the token is in the fragment, so
   no `Referer` carries it either way.
+- CMS-11: `/subscribe/`, and `/`, `/posts/`, `/gotchas/`, `/forum` while they have no content, take the instance's start
+  time as `lastmod` (no data behind them). The sitemap is built in memory per request (about 7 MB at the 50 000 cap, with
+  a 10-minute cache header); stream it or cache it in the app if the forum grows that large.
+- FRM-05: the forum data export has no `mentions` section (a member's mentions of others are in their exported posts);
+  add one if mentions of the member should be exported too.
 
 ### Log
 
@@ -822,3 +827,57 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   C "Share preview" dialog on `PostEditorPage`, `/preview` (`features/preview`, public chunk, robots meta while mounted).
   Checks: `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test`
   (586), `build` with the bundle check green. Docs to apply: the §6.4 audit row (spec §7).
+- NTF-08 Template editor (built on `feat/phase-2/notification-group-j3zerq`): A notification `TemplateCheck` rules beyond
+  the allowlist (links in both bodies, no active content, sizes, one-line subject), `UnsavedTemplateRenderer`,
+  `notification.emailtemplate` with the four `/api/v1/admin/email-templates` endpoints (`TEMPLATE_EDIT`,
+  `TEMPLATE_VERSION_CONFLICT`, audit `email-template.updated`); C `/admin/email-templates` and its editor. Checks:
+  `-Dmodule=notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (421),
+  `build` with the bundle check green.
+- NTF-07 Newsletter issues (built on `feat/phase-2/notification-group-j3zerq`): A notification `newsletter_issues` and
+  `newsletter_sends` (`V202612111400`), the `NEWSLETTER_ISSUE` seed (`V202612111401`), `TemplateCheck` allows
+  `th:utext="${bodyHtml}"` only (d52), `notification.newsletterissue` with the eight `/api/v1/admin/newsletter/issues`
+  endpoints (`NEWSLETTER_SEND`, six new codes, audit `newsletter.sent`), job `notification.newsletter-sender` within the
+  daily cap, the subscriber scope's unsubscribe effect (hand-over from NTF-04/NTF-06); C `/admin/newsletter`, `/new`,
+  `/:id`. Checks: `-Dmodule=notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`,
+  `test` (475), `build` with the bundle check green.
+- FRM-07 Accepted answer (built in parallel on `feat/phase-2/forum-group-x988am`, worktree per feature, squash-merged in
+  order): A forum `V202612111800` (`threads_accepted_reply_fk`, `ON DELETE SET NULL`), `AcceptAnswers` (`acceptAnswer`,
+  `clearAcceptedAnswer`, `409 NOT_A_QA_CATEGORY`, row lock instead of `@Version`, audit `thread.answer-changed`),
+  `forum.answer.accepted` v1 with `replyNumber`, `acceptedAnswer` on the thread view; B notification
+  `notification.answer-accepted` → `ANSWER_ACCEPTED`; C accept button, `AcceptedAnswer` block. Checks:
+  `-Dmodule=forum|notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test`
+  (451), `build` with the bundle check green.
+- CMS-11 Sitemap and robots: B `common.sitemap` (`SitemapEntry`, keyset `SitemapPage` of at most 1 000),
+  `content.facade.ContentSitemap` (Published Posts, every Series, Topics with a Published Post, site pages, newest
+  changes) and `forum.facade.ForumSitemap` (Categories, visible Threads by newest activity); A app `app.seo`
+  `SitemapWriter` (sitemaps.org 0.9 `urlset`, JDK stream writer, absolute escaped `<loc>`, `<lastmod>` in UTC seconds,
+  cap `platform.seo.sitemap-max-urls`), `@Hidden` `SitemapController` (`/sitemap.xml`, `/sitemap-index.xml` → `301`)
+  and `RobotsController` (beta: `Disallow: /`; otherwise `/api/`, `/admin`, `/journal`, `/account`, `/preview` and the
+  sitemap line, d43, d56); D Caddy `/sitemap-index.xml`, Vite proxy for the three paths. No migration. Checks:
+  `-Dmodule=app|content|forum|common`, `spotless:check`; frontend `format:check`, `lint`, `typecheck`, `test` (601),
+  `build` with the bundle check green; `caddy adapt` of the Caddyfile.
+- FRM-05 @mentions: A `common.html` mention links (FORUM policy, `MentionMarkup`), forum `mentions`
+  (`V202612121000`), `forum.mention.Mentions` (link on save, at most 10, never the author, Muted left out of the event,
+  edits add and remove rows), `forum.member.mentioned` v1, mentioned ids passed to `RecipientPicker`, erasure; B
+  identity `MemberDirectory.findByHandles`, `GET /api/v1/public/members?prefix=` (`suggestMembers`); B2 notification
+  `notification.mention` → `MENTION`; C `@` list in the forum editor (`@tiptap/suggestion` 3.35.2), mention links in
+  `RichTextView`. Checks: `-Dmodule=forum|identity|notification|common|app|content|admin`, `spotless:check`,
+  `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (646), `build` with the bundle check green.
+  Hand-overs: `Mentions.record` on approval to FRM-14, `findByHandles` to FRM-13. Docs to apply: the §6.4
+  `identity.user.deleted` row (spec §7).
+- NTF-05 Digests (built on `feat/phase-2/notification-group-j3zerq`): A notification `digest_settings` and `digest_runs`
+  (`V202612120700`), the `NOTIFY_DIGEST` seed (`V202612120701`), `TemplateCheck` allows the `items` loop only (d52),
+  `notification.digest` with job `notification.digests` (daily and weekly, once per Member and period) and
+  `/api/v1/me/digest-settings`; B identity `MemberContacts.verifiedMembers`; content `PostDirectory.findPublishedBetween`;
+  C the digest frequency on `/account/preferences`. Checks: `-Dmodule=notification`, `-Dmodule=identity`,
+  `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (636), `build`
+  with the bundle check green.
+- FRM-08 Pin, lock, move, hide (forum group branch): A forum `V202612111900` (two partial indexes), package
+  `forum.moderation`: `ModerateThreads` (`setThreadPin`, `setThreadLock`, `moveThread`, `hideThread`, `restoreThread`,
+  `hideReply`, `restoreReply`, `FORUM_MODERATE`) under `/api/v1/admin/forum/threads/{number}`, `ForumModeration`
+  (`lock(threadId, locked, actor)` for CMS-08, `hide`/`restore(target, actor)` for FRM-12), audit `thread.*`/`reply.*`,
+  hidden items left out of every public read and flagged `hidden` for a Moderator's bearer read; hiding the accepted
+  reply clears it (FRM-07); the moderation response carries the accepted answer (`AcceptedAnswerViews`); C
+  `ModeratorMenu` toolbar, move and hide dialogs, "Hidden" banners (`forum-write` chunk). New codes `ALREADY_HIDDEN`,
+  `NOT_HIDDEN`, `SAME_CATEGORY`, `SYSTEM_CATEGORY_PROTECTED`. Checks: `-Dmodule=forum`, `spotless:check`, `gen-api.sh`;
+  frontend `format:check`, `lint`, `typecheck`, `test`, `build` with the bundle check green.

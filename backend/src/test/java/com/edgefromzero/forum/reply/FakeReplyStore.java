@@ -80,6 +80,30 @@ public class FakeReplyStore implements ReplyStore {
     }
 
     @Override
+    public Optional<Reply> findById(UUID id) {
+        return rows.stream().filter(r -> r.id().equals(id)).findFirst().map(r -> copy(r, r.status()));
+    }
+
+    @Override
+    public void updateStatus(Reply reply, String actor) {
+        put(reply);
+    }
+
+    @Override
+    public List<Reply> listWithHidden(UUID threadId, int page, int size) {
+        return withHidden(threadId).stream()
+                .skip((long) page * size)
+                .limit(size)
+                .map(r -> copy(r, r.status()))
+                .toList();
+    }
+
+    @Override
+    public long countWithHidden(UUID threadId) {
+        return withHidden(threadId).size();
+    }
+
+    @Override
     public int countShown(UUID threadId) {
         return (int) visible(threadId).stream().filter(r -> !r.deleted()).count();
     }
@@ -103,6 +127,14 @@ public class FakeReplyStore implements ReplyStore {
         return rows.stream()
                 .filter(r -> r.authorId().equals(authorId) && !r.deleted())
                 .map(r -> new ExportedReply(1, r.number(), r.body().text(), r.createdAt()))
+                .toList();
+    }
+
+    private List<Reply> withHidden(UUID threadId) {
+        return rows.stream()
+                .filter(r -> r.threadId().equals(threadId)
+                        && (r.status() == ReplyStatus.VISIBLE || r.status() == ReplyStatus.HIDDEN))
+                .sorted(Comparator.comparingInt(Reply::number))
                 .toList();
     }
 

@@ -29,6 +29,12 @@ public interface SubscriptionStore {
      */
     Set<UUID> watchersOf(UUID threadId, UUID categoryId);
 
+    /**
+     * The Members among {@code userIds} whose effective level of the Thread is {@code MUTED}: a Thread row
+     * {@code MUTED}, or no Thread row and a Category row {@code MUTED} (FRM-05).
+     */
+    Set<UUID> mutedAmong(UUID threadId, UUID categoryId, Set<UUID> userIds);
+
     /** The Member's Auto-watch setting; empty without a row (the default applies). */
     Optional<Boolean> autoWatchOf(UUID userId);
 

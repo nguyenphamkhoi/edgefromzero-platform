@@ -11,6 +11,7 @@ import com.edgefromzero.forum.category.FakeMemberDirectory;
 import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.category.domain.CategoryDetails;
+import com.edgefromzero.forum.thread.FakeAcceptedAnswerStore;
 import com.edgefromzero.forum.thread.FakeThreadStore;
 import com.edgefromzero.forum.thread.domain.Pinned;
 import com.edgefromzero.forum.thread.domain.Thread;
@@ -30,6 +31,7 @@ class ReadThreadsTest {
     private FakeThreadStore store;
     private FakeCategoryStore categories;
     private FakeMemberDirectory members;
+    private FakeAcceptedAnswerStore answers;
     private ReadThreads read;
     private Category strategy;
     private Category questions;
@@ -40,7 +42,8 @@ class ReadThreadsTest {
         store = new FakeThreadStore();
         categories = new FakeCategoryStore();
         members = new FakeMemberDirectory();
-        read = new ReadThreads(store, categories, members);
+        answers = new FakeAcceptedAnswerStore();
+        read = new ReadThreads(store, categories, members, new AcceptedAnswerViews(answers, members));
         strategy = Category.create(
                 UUID.randomUUID(),
                 "strategy",
@@ -163,6 +166,38 @@ class ReadThreadsTest {
         assertThat(view.category().qaMode()).isTrue();
         assertThat(view.author().id()).isEqualTo(ada);
         assertThat(view.solved()).isFalse();
+        assertThat(view.acceptedAnswer()).isNull();
+    }
+
+    @Test
+    void getThread_withAcceptedAnswer_showsItWithBothAuthorsInOneDirectoryCall() {
+        var bob = UUID.randomUUID();
+        members.add(bob, "bob");
+        var stored = thread(7, questions, ada, 1, NOW);
+        var answer = answers.add(stored.id(), 1, bob, NOW.plusSeconds(5));
+        stored.acceptAnswer(answer.id());
+        store.put(stored);
+
+        var view = read.getThread(7);
+
+        assertThat(view.solved()).isTrue();
+        assertThat(view.acceptedAnswer().number()).isEqualTo(1);
+        assertThat(view.acceptedAnswer().author().handle()).isEqualTo("bob");
+        assertThat(view.acceptedAnswer().bodyHtml()).isEqualTo("<p>Answer 1</p>");
+        assertThat(view.acceptedAnswer().createdAt()).isEqualTo(NOW.plusSeconds(5));
+        assertThat(view.author().handle()).isEqualTo("ada");
+        assertThat(members.calls).isEqualTo(1);
+    }
+
+    @Test
+    void getThread_acceptedReplyNoLongerShown_leavesTheAnswerOut() {
+        var stored = thread(7, questions, ada, 1, NOW);
+        var answer = answers.add(stored.id(), 1, ada, NOW);
+        stored.acceptAnswer(answer.id());
+        store.put(stored);
+        answers.hide(answer.id());
+
+        assertThat(read.getThread(7).acceptedAnswer()).isNull();
     }
 
     @Test
