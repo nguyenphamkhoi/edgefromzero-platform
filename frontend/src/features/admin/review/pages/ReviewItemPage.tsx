@@ -104,7 +104,7 @@ function ReviewItemContent({ postId }: { postId: string }) {
           />
         ) : (
           <PostWorkflowActions
-            post={{ id: post.id, status: 'IN_REVIEW', scheduledAt: null }}
+            post={{ id: post.id, status: 'IN_REVIEW', scheduledAt: null, bodyHtml: post.bodyHtml }}
             timeZone={timeZone}
             onDone={done}
             onError={failed}

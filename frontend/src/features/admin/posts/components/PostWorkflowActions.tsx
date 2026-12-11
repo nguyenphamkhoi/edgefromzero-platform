@@ -220,7 +220,7 @@ function UnpublishDialog({ postId, open, onClose }: DialogProps) {
 type Dialog = 'approve-at' | 'send-back' | 'unpublish' | null;
 
 interface PostWorkflowActionsProps extends Outcome {
-  post: Pick<PostView, 'id' | 'status' | 'scheduledAt'>;
+  post: Pick<PostView, 'id' | 'status' | 'scheduledAt' | 'bodyHtml'>;
   /** The IANA zone "Approve at…" picks in and times show in (ADM-07: the profile's); the browser's when absent. */
   timeZone?: string;
 }
