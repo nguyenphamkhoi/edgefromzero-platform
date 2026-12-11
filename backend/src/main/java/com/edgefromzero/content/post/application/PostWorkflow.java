@@ -6,6 +6,7 @@ import com.edgefromzero.common.event.AuditEntry;
 import com.edgefromzero.common.event.AuditRecorder;
 import com.edgefromzero.common.event.OutboxPublisher;
 import com.edgefromzero.content.ContentModuleConfig;
+import com.edgefromzero.content.post.domain.BodyImages;
 import com.edgefromzero.content.post.domain.Post;
 import com.edgefromzero.content.post.domain.PostRejectedException;
 import com.edgefromzero.content.post.domain.PostStatus;
@@ -80,6 +81,7 @@ public class PostWorkflow {
     @Transactional
     public PostView submitPost(WorkflowActor actor, UUID postId) {
         var post = reachable(actor, postId);
+        requireAlt(post);
         var before = post.status();
         var now = clock.instant();
         transition(() -> {
@@ -100,6 +102,7 @@ public class PostWorkflow {
     @Transactional
     public PostView approvePost(WorkflowActor actor, UUID postId, Instant publishAt) {
         var post = reachable(actor, postId);
+        requireAlt(post);
         var before = post.status();
         var now = clock.instant();
         if (publishAt == null) {
@@ -203,6 +206,13 @@ public class PostWorkflow {
                         after(post, Map.of("publishedAt", now.toString())),
                         now));
         return true;
+    }
+
+    /** CMS-07: every image of the body needs alt text before review and publication (the Cover's is checked on save). */
+    private static void requireAlt(Post post) {
+        if (BodyImages.altMissing(post.body().html())) {
+            throw ManagePosts.altMissing();
+        }
     }
 
     private void published(Post post, boolean firstPublication) {

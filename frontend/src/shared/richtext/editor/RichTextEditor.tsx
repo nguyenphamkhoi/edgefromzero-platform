@@ -1,8 +1,16 @@
 import { EditorContent, useEditor, type Editor } from '@tiptap/react';
-import { Button, Space, Tooltip } from 'antd';
-import { useState, type ReactNode } from 'react';
+import { Button, Progress, Space, Tooltip } from 'antd';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { IMAGE_TYPES, imageFileProblem } from '../images';
 import { parseYouTubeId } from '../youtube';
+import { AltTextDialog } from './AltTextDialog';
 import { CALLOUT_KINDS, editorExtensions, type EditorVariant } from './extensions';
+
+/**
+ * CMS-07: uploads one image (the page's API hook) and answers its public address; `onProgress` takes 0 to 100. A
+ * rejection's `message` is shown to the author.
+ */
+export type ImageUploader = (file: File, onProgress: (percent: number) => void) => Promise<{ url: string }>;
 
 export interface RichTextEditorProps {
   /** The HTML loaded when the editor mounts; remount it (a `key`) to load other content. */
@@ -17,6 +25,8 @@ export interface RichTextEditorProps {
   invalid?: boolean;
   /** The id of the element with the field's help or error text. */
   describedBy?: string;
+  /** With it, the Image tool, paste and drop upload images (CMS-07); without it, images cannot be added. */
+  uploadImage?: ImageUploader;
 }
 
 const SAFE_LINK = /^(https?:\/\/|mailto:)/i;
@@ -31,6 +41,9 @@ const STYLES = `
 .rte-content table { border-collapse: collapse; }
 .rte-content th, .rte-content td { border: 1px solid #d9d9d9; padding: 4px 8px; min-width: 60px; }
 .rte-content blockquote { border-left: 3px solid #d9d9d9; margin-left: 0; padding-left: 12px; color: #555; }
+.rte-content img { max-width: 100%; height: auto; }
+.rte-content img:not([alt]), .rte-content img[alt=""] { outline: 3px solid #ff4d4f; outline-offset: 2px; }
+.rte-content img.ProseMirror-selectednode { box-shadow: 0 0 0 3px #1677ff; }
 `;
 
 interface ToolProps {
@@ -59,7 +72,19 @@ function Tool({ label, active, disabled, onClick, children }: ToolProps) {
   );
 }
 
-function Toolbar({ editor, variant, notify }: { editor: Editor; variant: EditorVariant; notify: (m: string) => void }) {
+interface ImageTools {
+  pick: () => void;
+  editAlt: () => void;
+}
+
+interface ToolbarProps {
+  editor: Editor;
+  variant: EditorVariant;
+  notify: (m: string) => void;
+  images?: ImageTools;
+}
+
+function Toolbar({ editor, variant, notify, images }: ToolbarProps) {
   const chain = () => editor.chain().focus();
   const post = variant === 'post';
 
@@ -165,6 +190,16 @@ function Toolbar({ editor, variant, notify }: { editor: Editor; variant: EditorV
           </Tool>
         </>
       )}
+      {images && (
+        <>
+          <Tool label="Image" onClick={images.pick}>
+            Image
+          </Tool>
+          <Tool label="Edit image alt text" disabled={!editor.isActive('image')} onClick={images.editAlt}>
+            Alt
+          </Tool>
+        </>
+      )}
       <Tool label="Undo" disabled={!editor.can().undo()} onClick={() => chain().undo().run()}>
         Undo
       </Tool>
@@ -180,8 +215,31 @@ function Toolbar({ editor, variant, notify }: { editor: Editor; variant: EditorV
  * static import from the public side (the bundle check fails the build otherwise). Its HTML is never trusted: the server
  * sanitizes it on every save.
  */
-export function RichTextEditor({ value, onChange, variant, label, id, invalid, describedBy }: RichTextEditorProps) {
+export function RichTextEditor({
+  value,
+  onChange,
+  variant,
+  label,
+  id,
+  invalid,
+  describedBy,
+  uploadImage,
+}: RichTextEditorProps) {
   const [notice, setNotice] = useState<string | undefined>();
+  const [progress, setProgress] = useState<number | undefined>();
+  const [altTarget, setAltTarget] = useState<{ src: string; alt: string } | undefined>();
+  const fileInput = useRef<HTMLInputElement>(null);
+  // Paste and drop handlers are fixed when the editor is created; they reach the current upload through this ref.
+  const upload = useRef<((file: File) => void) | undefined>(undefined);
+
+  function takeImages(files: FileList | null | undefined): boolean {
+    const start = upload.current;
+    const chosen = Array.from(files ?? []).filter((file) => file.type.startsWith('image/'));
+    if (!start || chosen.length === 0) return false;
+    chosen.forEach(start);
+    return true;
+  }
+
   const editor = useEditor({
     extensions: editorExtensions(variant),
     content: value,
@@ -195,6 +253,8 @@ export function RichTextEditor({ value, onChange, variant, label, id, invalid, d
         ...(invalid ? { 'aria-invalid': 'true' } : {}),
         ...(describedBy ? { 'aria-describedby': describedBy } : {}),
       },
+      handlePaste: (_view, event) => takeImages(event.clipboardData?.files),
+      handleDrop: (_view, event) => takeImages((event as DragEvent).dataTransfer?.files),
     },
     onUpdate: ({ editor: current }) => {
       setNotice(undefined);
@@ -202,19 +262,95 @@ export function RichTextEditor({ value, onChange, variant, label, id, invalid, d
     },
   });
 
+  async function startUpload(file: File) {
+    const problem = imageFileProblem(file);
+    if (problem || !uploadImage) {
+      setNotice(problem);
+      return;
+    }
+    setNotice(undefined);
+    setProgress(0);
+    try {
+      const { url } = await uploadImage(file, setProgress);
+      editor
+        .chain()
+        .focus()
+        .insertContent({ type: 'image', attrs: { src: url, alt: null } })
+        .run();
+      setAltTarget({ src: url, alt: '' });
+    } catch (error) {
+      setNotice(error instanceof Error && error.message ? error.message : 'The image could not be uploaded.');
+    } finally {
+      setProgress(undefined);
+    }
+  }
+
+  useEffect(() => {
+    upload.current = uploadImage ? (file) => void startUpload(file) : undefined;
+  });
+
+  /** Sets the alt text on every image node with the target's address (one uploaded image may be placed twice). */
+  function saveAlt(alt: string) {
+    const target = altTarget;
+    setAltTarget(undefined);
+    if (!target) return;
+    const tr = editor.state.tr;
+    editor.state.doc.descendants((node, pos) => {
+      if (node.type.name === 'image' && node.attrs.src === target.src) {
+        tr.setNodeMarkup(pos, undefined, { ...node.attrs, alt });
+      }
+    });
+    editor.view.dispatch(tr);
+  }
+
+  const images: ImageTools | undefined = uploadImage
+    ? {
+        pick: () => fileInput.current?.click(),
+        editAlt: () => {
+          const attrs = editor.getAttributes('image');
+          if (typeof attrs.src === 'string') setAltTarget({ src: attrs.src, alt: String(attrs.alt ?? '') });
+        },
+      }
+    : undefined;
+
   return (
     <div
       className="rte"
       style={{ border: `1px solid ${invalid ? '#ff4d4f' : '#d9d9d9'}`, borderRadius: 6, background: '#fff' }}
     >
       <style>{STYLES}</style>
-      <Toolbar editor={editor} variant={variant} notify={setNotice} />
+      <Toolbar editor={editor} variant={variant} notify={setNotice} images={images} />
+      {uploadImage && (
+        <>
+          <input
+            ref={fileInput}
+            type="file"
+            accept={IMAGE_TYPES.join(',')}
+            hidden
+            aria-label="Image file"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              if (file) void startUpload(file);
+            }}
+          />
+          <div style={{ padding: '4px 12px', color: '#595959', fontSize: 12 }}>
+            Images are public: never upload private material. Paste, drop or pick a PNG or JPEG (at most 10 MB).
+          </div>
+        </>
+      )}
+      {progress !== undefined && (
+        <div style={{ padding: '0 12px' }}>
+          <Progress percent={progress} size="small" aria-label="Uploading image" />
+        </div>
+      )}
       {notice && (
         <div role="alert" style={{ padding: '4px 12px', color: '#cf1322' }}>
           {notice}
         </div>
       )}
       <EditorContent editor={editor} className="rte-content" />
+      {altTarget && <AltTextDialog initial={altTarget.alt} onSave={saveAlt} onCancel={() => setAltTarget(undefined)} />}
     </div>
   );
 }

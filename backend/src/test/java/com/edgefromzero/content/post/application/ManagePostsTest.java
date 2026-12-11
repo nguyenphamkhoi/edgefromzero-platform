@@ -9,6 +9,7 @@ import com.edgefromzero.common.error.ErrorCode;
 import com.edgefromzero.common.html.HtmlSanitizer;
 import com.edgefromzero.common.storage.StorageErrorCode;
 import com.edgefromzero.content.post.FakeMemberDirectory;
+import com.edgefromzero.content.post.FakePostImageStore;
 import com.edgefromzero.content.post.FakePostRevisionStore;
 import com.edgefromzero.content.post.FakePostStore;
 import com.edgefromzero.content.post.RecordingRevisionHook;
@@ -38,6 +39,7 @@ class ManagePostsTest {
     private ManagePosts posts;
     private RecordingRevisionHook revisions;
     private FakePostRevisionStore revisionStore;
+    private FakePostImageStore images;
     private Editor ada;
     private Editor bob;
     private Editor admin;
@@ -49,6 +51,7 @@ class ManagePostsTest {
         members = new FakeMemberDirectory();
         revisions = new RecordingRevisionHook();
         revisionStore = new FakePostRevisionStore(store);
+        images = new FakePostImageStore();
         posts = new ManagePosts(
                 store,
                 topics,
@@ -56,6 +59,7 @@ class ManagePostsTest {
                 members,
                 revisions,
                 revisionStore,
+                images,
                 Clock.fixed(NOW, ZoneOffset.UTC));
         ada = new Editor(UUID.randomUUID(), false);
         bob = new Editor(UUID.randomUUID(), false);
@@ -177,7 +181,11 @@ class ManagePostsTest {
                 null,
                 null);
 
-        assertThat(posts.createPost(ada, ok).coverKey()).isEqualTo("public/content/2026/abc-1.png");
+        assertCode(() -> posts.createPost(ada, ok), CommonErrorCode.VALIDATION_FAILED);
+        images.put("public/content/2026/abc-1.png", ada.id().toString(), 10);
+        var created = posts.createPost(ada, ok);
+        assertThat(created.coverKey()).isEqualTo("public/content/2026/abc-1.png");
+        assertThat(images.find("public/content/2026/abc-1.png").postId()).isEqualTo(created.id());
         assertCode(() -> posts.createPost(ada, otherModule), StorageErrorCode.STORAGE_KEY_INVALID);
         assertCode(() -> posts.createPost(ada, privateArea), StorageErrorCode.STORAGE_KEY_INVALID);
         assertCode(() -> posts.createPost(ada, traversal), StorageErrorCode.STORAGE_KEY_INVALID);
@@ -471,5 +479,53 @@ class ManagePostsTest {
         post.submit(NOW);
         store.put(post);
         assertThat(posts.findPost(ada, id).reviewComment()).isNull();
+    }
+
+    private static PostCommand withBody(String title, String html) {
+        return new PostCommand(title, EXCERPT, "article", null, html, List.of("Risk"), null, null, null, null);
+    }
+
+    @Test
+    void createPost_bodyImageOutsidePostImages_isValidationFailed() {
+        var outside = withBody("Outside", "<p>x</p><img src=\"https://example.com/a.png\" alt=\"a\">");
+        var otherModule = withBody("Other", "<p>x</p><img src=\"/media/forum/2026/a.png\" alt=\"a\">");
+
+        assertCode(() -> posts.createPost(ada, outside), CommonErrorCode.VALIDATION_FAILED);
+        assertCode(() -> posts.createPost(ada, otherModule), CommonErrorCode.VALIDATION_FAILED);
+    }
+
+    @Test
+    void createPost_bodyImages_areAttachedToThePostOnce() {
+        images.put("public/content/2026/a1.png", ada.id().toString(), 10);
+        images.put("public/content/2026/b2.jpg", ada.id().toString(), 10);
+        var html = "<p>x</p><img src=\"/media/content/2026/a1.png\"><img src=\"/media/content/2026/b2.jpg\" alt=\"b\">";
+
+        var draft = posts.createPost(ada, withBody("Pictures", html));
+        var other =
+                posts.createPost(bob, withBody("Copy", "<p>y</p><img src=\"/media/content/2026/a1.png\" alt=\"a\">"));
+
+        assertThat(images.find("public/content/2026/a1.png").postId()).isEqualTo(draft.id());
+        assertThat(images.find("public/content/2026/b2.jpg").postId()).isEqualTo(draft.id());
+        assertThat(other.id()).isNotEqualTo(draft.id());
+    }
+
+    @Test
+    void editPost_publishedWithImageWithoutAlt_isAltMissing_draftMayKeepIt() {
+        var noAlt = "<p>x</p><img src=\"/media/content/2026/a1.png\" alt=\" \">";
+        var draft = posts.createPost(ada, command("Draft pictures"));
+        assertThat(posts.editPost(ada, draft.id(), 0, withBody("Draft pictures", noAlt))
+                        .bodyHtml())
+                .contains("/media/content/2026/a1.png");
+
+        var created = posts.createPost(ada, command("Live pictures"));
+        var post = store.get(created.id());
+        post.submit(NOW);
+        post.approveNow(NOW);
+        store.put(post);
+
+        assertCode(
+                () -> posts.editPost(ada, created.id(), 0, withBody("Live pictures", noAlt)),
+                PostErrorCode.POST_IMAGE_ALT_MISSING);
+        assertThat(revisions.calls).isEmpty();
     }
 }

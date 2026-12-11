@@ -37,6 +37,15 @@ export const routes: RouteObject[] = [
         element: <PublicLayout />,
         children: [
           { index: true, element: lazyGroup(<PublicGroup page="home" />) },
+          // CMS-12: the old blog's post addresses, the trailing slash canonical (Phase 2 decision 16).
+          {
+            path: 'posts',
+            element: <TrailingSlashRoute>{lazyGroup(<PublicGroup page="posts" />)}</TrailingSlashRoute>,
+          },
+          {
+            path: 'posts/:slug',
+            element: <TrailingSlashRoute>{lazyGroup(<PublicGroup page="post" />)}</TrailingSlashRoute>,
+          },
           { path: 'members/:handle', element: lazyGroup(<PublicGroup page="member" />) },
           { path: 'forum', element: lazyGroup(<PublicGroup page="forum" />) },
           // CMS-18: the Site pages at fixed addresses; an unknown path under them falls through to the not-found page.

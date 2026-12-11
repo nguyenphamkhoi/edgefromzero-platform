@@ -97,6 +97,39 @@ public class FakePostStore implements PostStore {
         return matching(filter).count();
     }
 
+    /** How often the public reads were asked (CMS-12's fixed number of reads per page). */
+    public int publishedCalls;
+
+    @Override
+    public List<Post> published(int page, int size) {
+        publishedCalls++;
+        return posts.values().stream()
+                .filter(p -> p.status() == PostStatus.PUBLISHED)
+                .sorted(Comparator.comparing(Post::publishedAt)
+                        .thenComparing(Post::id)
+                        .reversed())
+                .skip((long) page * size)
+                .limit(size)
+                .map(FakePostStore::copy)
+                .toList();
+    }
+
+    @Override
+    public long countPublished() {
+        publishedCalls++;
+        return posts.values().stream()
+                .filter(p -> p.status() == PostStatus.PUBLISHED)
+                .count();
+    }
+
+    @Override
+    public Optional<Post> findPublishedBySlug(String slug) {
+        return posts.values().stream()
+                .filter(p -> p.status() == PostStatus.PUBLISHED && p.slug().equals(slug))
+                .findFirst()
+                .map(FakePostStore::copy);
+    }
+
     @Override
     public int clearAuthor(UUID userId) {
         var changed = 0;

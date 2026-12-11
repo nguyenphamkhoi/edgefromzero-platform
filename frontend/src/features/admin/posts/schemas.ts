@@ -130,3 +130,15 @@ export const approveAtSchema = z.object({ publishAt: z.date().nullable() }).supe
   }
 });
 export type ApproveAtValues = z.input<typeof approveAtSchema>;
+
+/** CMS-07: the cover picker's choice: an uploaded image and its alt text (1 to 200 characters, asked in the dialog). */
+export const coverSchema = z.object({
+  key: z.string().min(1, 'Choose or upload an image.'),
+  alt: z
+    .string()
+    .trim()
+    .min(1, 'Describe the cover image.')
+    .max(LIMITS.coverAlt, `Use at most ${LIMITS.coverAlt} characters.`),
+});
+export type CoverValues = z.input<typeof coverSchema>;
+export type CoverData = z.output<typeof coverSchema>;

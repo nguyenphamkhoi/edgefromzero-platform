@@ -17,6 +17,19 @@
 	@beta expression `{env.SITE_BETA} == "true"`
 	header @beta X-Robots-Tag "noindex, nofollow"
 
+	# The old blog's addresses keep the trailing slash as canonical (Phase 2 decision 16, CMS-12): the form without it
+	# answers 301 to the slash form, the query kept. /subscribe/confirm, /forum/** and every other path are untouched.
+	@noslash {
+		path_regexp ^/(?:(?:posts|gotchas|about|privacy|terms|subscribe|search)|(?:posts|series|topics)/[^/]+)$
+		expression {query} == ""
+	}
+	redir @noslash {path}/ 301
+	@noslashQuery {
+		path_regexp ^/(?:(?:posts|gotchas|about|privacy|terms|subscribe|search)|(?:posts|series|topics)/[^/]+)$
+		expression {query} != ""
+	}
+	redir @noslashQuery {path}/?{query} 301
+
 	# The application. The management port 8081 is neither published nor proxied.
 	handle /api/* {
 		request_body {

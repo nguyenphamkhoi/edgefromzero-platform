@@ -62,11 +62,25 @@ function isCallout(kind: string | null): kind is CalloutKind {
 const SAFE_HREF = /^(https?:|mailto:)/i;
 const LANGUAGE = /(?:^|\s)language-([A-Za-z0-9_+#.-]+)/;
 
-function children(node: Node, key: string): ReactNode[] {
-  return Array.from(node.childNodes).map((child, index) => render(child, `${key}.${index}`));
+/** What a page may change about an `h2` or `h3` (CMS-12's table of contents): the rendered children come in. */
+export interface HeadingSlot {
+  tag: 'h2' | 'h3';
+  /** The heading's place among the `h2` and `h3` of the body, from 0, in document order. */
+  index: number;
+  key: string;
+  children: ReactNode[];
 }
 
-function render(node: Node, key: string): ReactNode {
+interface RenderContext {
+  renderHeading?: (heading: HeadingSlot) => ReactNode;
+  headings: number;
+}
+
+function children(node: Node, key: string, ctx: RenderContext): ReactNode[] {
+  return Array.from(node.childNodes).map((child, index) => render(child, `${key}.${index}`, ctx));
+}
+
+function render(node: Node, key: string, ctx: RenderContext): ReactNode {
   if (node.nodeType === Node.TEXT_NODE) return node.textContent;
   if (node.nodeType !== Node.ELEMENT_NODE) return null;
   const element = node as Element;
@@ -87,11 +101,11 @@ function render(node: Node, key: string): ReactNode {
       };
       return (
         <aside key={key} data-callout={kind} aria-label={CALLOUTS[kind].label} style={style}>
-          {children(element, key)}
+          {children(element, key, ctx)}
         </aside>
       );
     }
-    return children(element, key);
+    return children(element, key, ctx);
   }
   if (tag === 'blockquote') {
     const handle = element.getAttribute('data-quote');
@@ -102,7 +116,7 @@ function render(node: Node, key: string): ReactNode {
           <div>
             <a href={link ?? undefined}>{handle} wrote:</a>
           </div>
-          {children(element, key)}
+          {children(element, key, ctx)}
         </blockquote>
       );
     }
@@ -117,7 +131,7 @@ function render(node: Node, key: string): ReactNode {
     const rel = element.getAttribute('rel');
     return (
       <a key={key} href={href && SAFE_HREF.test(href.trim()) ? href.trim() : undefined} rel={rel ?? undefined}>
-        {children(element, key)}
+        {children(element, key, ctx)}
       </a>
     );
   }
@@ -134,18 +148,24 @@ function render(node: Node, key: string): ReactNode {
       />
     );
   }
+  if ((tag === 'h2' || tag === 'h3') && ctx.renderHeading) {
+    const index = ctx.headings++;
+    return ctx.renderHeading({ tag, index, key, children: children(element, key, ctx) });
+  }
   if (PLAIN_TAGS.has(tag)) {
     return tag === 'br' || tag === 'hr'
       ? createElement(tag, { key })
-      : createElement(tag, { key }, ...children(element, key));
+      : createElement(tag, { key }, ...children(element, key, ctx));
   }
-  return children(element, key);
+  return children(element, key, ctx);
 }
 
 interface RichTextViewProps {
   /** HTML the server sanitized on save (ADR 0009); rendered through the same allowlist again, never as raw HTML. */
   html: string;
   className?: string;
+  /** Renders each `h2` and `h3` instead of the plain tag (a stable function: it is a memo dependency). */
+  renderHeading?: (heading: HeadingSlot) => ReactNode;
 }
 
 /**
@@ -153,10 +173,10 @@ interface RichTextViewProps {
  * allowlist, so nothing outside it is rendered. YouTube placeholders become `YouTubeLite`, code blocks `CodeBlock`,
  * `div[data-callout]` a labelled aside, and a forum Quote block (FRM-04) shows its author with a link to the quoted post.
  */
-export function RichTextView({ html, className }: RichTextViewProps) {
+export function RichTextView({ html, className, renderHeading }: RichTextViewProps) {
   const content = useMemo(() => {
     const body = new DOMParser().parseFromString(html, 'text/html').body;
-    return children(body, 'r');
-  }, [html]);
+    return children(body, 'r', { renderHeading, headings: 0 });
+  }, [html, renderHeading]);
   return <div className={className}>{content}</div>;
 }

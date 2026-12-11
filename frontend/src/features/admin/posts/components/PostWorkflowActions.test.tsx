@@ -74,6 +74,14 @@ describe('PostWorkflowActions', () => {
     expect(screen.queryByRole('button', { name: 'Unpublish' })).toBeNull();
   });
 
+  it('blocks submit with a message when an image of the saved body has no alt text', () => {
+    useAuthStore.setState({ user: author });
+    renderWith({ ...post, bodyHtml: '<p>a</p><img src="/media/content/2026/a.png">' });
+
+    expect(screen.getByRole('button', { name: 'Submit for review' })).toBeDisabled();
+    expect(screen.getByText(/An image has no alt text/)).toBeInTheDocument();
+  });
+
   it('shows no workflow button when an author looks at a post in review', () => {
     useAuthStore.setState({ user: author });
     renderWith({ ...post, status: 'IN_REVIEW' });

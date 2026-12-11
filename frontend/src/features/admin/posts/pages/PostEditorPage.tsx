@@ -4,13 +4,16 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ApiError } from '../../../../shared/api/ApiError';
 import { errorMessage } from '../../../../shared/api/errorMessages';
+import { hasPerm, useAuthStore } from '../../../../shared/auth/authStore';
 import { Can } from '../../../../shared/auth/Can';
 import { PageSpinner } from '../../../../shared/components/PageSpinner';
 import { zodResolver } from '../../../../shared/forms/zodResolver';
 import { usePageTitle } from '../../../../shared/hooks/usePageTitle';
 import { LazyRichTextEditor } from '../../../../shared/richtext/LazyRichTextEditor';
+import type { ImageUploader } from '../../../../shared/richtext/editor/RichTextEditor';
 import { RichTextView } from '../../../../shared/richtext/RichTextView';
-import { useCreatePost, useEditPost, usePost } from '../api';
+import { useCreatePost, useEditPost, usePost, useUploadPostImage } from '../api';
+import { CoverPicker } from '../components/CoverPicker';
 import { PostRevisionsPanel } from '../components/PostRevisionsPanel';
 import { PostWorkflowActions } from '../components/PostWorkflowActions';
 import {
@@ -54,12 +57,18 @@ function PostForm({ post, onReload, readOnly = false }: PostFormProps) {
   const create = useCreatePost();
   const edit = useEditPost(post?.id ?? '');
   const save = post ? edit : create;
+  const upload = useUploadPostImage();
+  const canUpload = useAuthStore((s) => hasPerm(s.user, 'POST_IMAGE_UPLOAD'));
+  const uploadImage: ImageUploader | undefined = canUpload
+    ? (file, onProgress) => upload.mutateAsync({ file, onProgress })
+    : undefined;
   const {
     control,
     handleSubmit,
     reset,
     setError,
     setFocus,
+    setValue,
     formState: { errors, isDirty },
   } = useForm<PostFormValues, unknown, PostFormData>({
     resolver: zodResolver(postSchema),
@@ -95,6 +104,7 @@ function PostForm({ post, onReload, readOnly = false }: PostFormProps) {
 
   const kind = useWatch({ control, name: 'kind' });
   const coverKey = useWatch({ control, name: 'coverKey' });
+  const coverAlt = useWatch({ control, name: 'coverAlt' });
   const failure = save.error instanceof ApiError ? save.error : undefined;
 
   return (
@@ -230,11 +240,16 @@ function PostForm({ post, onReload, readOnly = false }: PostFormProps) {
         )}
       />
       <Form.Item label="Cover image">
-        {coverKey === '' ? (
-          <Typography.Text type="secondary">No cover image.</Typography.Text>
-        ) : (
-          <Typography.Text code>{coverKey}</Typography.Text>
-        )}
+        <CoverPicker
+          postId={post?.id}
+          coverKey={coverKey}
+          coverAlt={coverAlt}
+          disabled={readOnly || !canUpload}
+          onChange={(key, alt) => {
+            setValue('coverKey', key, { shouldDirty: true });
+            setValue('coverAlt', alt, { shouldDirty: true, shouldValidate: key !== '' });
+          }}
+        />
       </Form.Item>
       {coverKey !== '' && (
         <Controller
@@ -305,6 +320,7 @@ function PostForm({ post, onReload, readOnly = false }: PostFormProps) {
                 id="post-body"
                 invalid={!!errors.bodyHtml}
                 describedBy={errors.bodyHtml ? 'post-body-help' : undefined}
+                uploadImage={uploadImage}
               />
             )}
           </Form.Item>

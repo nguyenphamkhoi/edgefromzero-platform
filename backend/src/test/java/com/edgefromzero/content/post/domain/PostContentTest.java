@@ -118,4 +118,12 @@ class PostContentTest {
                         .coverAlt())
                 .isNull();
     }
+
+    @Test
+    void displayTitle_gotcha_isTheErrorTextAndTheTitleOtherwise() {
+        var gotcha = PostContent.of("A title", EXCERPT, "gotcha", "KeyError: 'close'", null, null, null, null);
+
+        assertThat(gotcha.displayTitle()).isEqualTo("KeyError: 'close'");
+        assertThat(article("A title").displayTitle()).isEqualTo("A title");
+    }
 }

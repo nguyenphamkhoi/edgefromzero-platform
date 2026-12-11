@@ -11,6 +11,8 @@ import { PostsPage } from '../../features/admin/posts/pages/PostsPage';
 import { NewsletterIssueNewPage } from '../../features/admin/newsletter/pages/NewsletterIssueNewPage';
 import { NewsletterIssuePage } from '../../features/admin/newsletter/pages/NewsletterIssuePage';
 import { NewsletterIssuesPage } from '../../features/admin/newsletter/pages/NewsletterIssuesPage';
+import { ReviewItemPage } from '../../features/admin/review/pages/ReviewItemPage';
+import { ReviewQueuePage } from '../../features/admin/review/pages/ReviewQueuePage';
 import { AdminHomePage } from '../../features/admin/pages/AdminHomePage';
 import { SettingsPage } from '../../features/admin/settings/pages/SettingsPage';
 import { SitePageEditorPage } from '../../features/admin/sitepages/pages/SitePageEditorPage';
@@ -28,6 +30,8 @@ export default function AdminGroup() {
         <Route path="posts" element={<PostsPage />} />
         <Route path="posts/new" element={<PostEditorPage />} />
         <Route path="posts/:id" element={<PostEditorPage />} />
+        <Route path="review" element={<ReviewQueuePage />} />
+        <Route path="review/:postId" element={<ReviewItemPage />} />
         <Route path="forum/categories" element={<CategoriesAdminPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="pages" element={<SitePagesPage />} />
