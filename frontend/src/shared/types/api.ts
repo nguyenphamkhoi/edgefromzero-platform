@@ -2228,6 +2228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/journal/checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyChecklist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/journal/chart-reader": {
         parameters: {
             query?: never;
@@ -4351,6 +4367,15 @@ export interface components {
             /** @enum {string} */
             outcome: "CREATE" | "UPDATE" | "REFUSED";
             reason?: string | null;
+        };
+        ChecklistItemView: {
+            itemKey: string;
+            text: string;
+            /** @enum {string} */
+            source: "SETUP_RULE" | "AVOID_MISTAKE";
+        };
+        ChecklistView: {
+            items: components["schemas"]["ChecklistItemView"][];
         };
         ChartReaderStatusView: {
             available: boolean;
@@ -9134,6 +9159,28 @@ export interface operations {
                 content: {
                     "image/png": string;
                     "image/jpeg": string;
+                };
+            };
+        };
+    };
+    getMyChecklist: {
+        parameters: {
+            query?: {
+                setupId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChecklistView"];
                 };
             };
         };

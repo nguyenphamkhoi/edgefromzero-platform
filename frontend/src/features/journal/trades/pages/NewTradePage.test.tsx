@@ -88,4 +88,19 @@ describe('NewTradePage', () => {
     expect(screen.getByText('Exited 1.5 of 1.')).toBeInTheDocument();
     expect(post).not.toHaveBeenCalled();
   });
+  it('shows the pre-trade checklist in the plan of an open trade', async () => {
+    vi.spyOn(apiClient, 'get').mockImplementation((url: string) =>
+      Promise.resolve(
+        url === '/api/v1/me'
+          ? { data: { timeZone: 'Europe/Berlin' } }
+          : url === '/api/v1/journal/checklist'
+            ? { data: { items: [{ itemKey: 'avoid:m1', text: 'Avoid: Moved the stop', source: 'AVOID_MISTAKE' }] } }
+            : { data: { items: [], page: 0, size: 100, total: 0 } },
+      ),
+    );
+    renderPage();
+
+    expect(await screen.findByText('Pre-trade checklist')).toBeInTheDocument();
+    expect(await screen.findByRole('radiogroup', { name: 'Avoid: Moved the stop' })).toBeInTheDocument();
+  });
 });

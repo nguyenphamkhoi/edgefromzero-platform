@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError } from '../../../../shared/api/ApiError';
 import { usePageTitle } from '../../../../shared/hooks/usePageTitle';
+import { PreTradeChecklist } from '../../checklist/components/PreTradeChecklist';
+import { answersForSetup } from '../../checklist/schemas';
 import { PlanFields } from '../../plan/components/PlanFields';
 import {
   emptyPlan,
@@ -41,6 +43,15 @@ function NewTradePlan({ setupId, value, onChange, errors }: NewTradePlanProps) {
         onChange={onChange}
         errors={errors}
         suggestions={setupId === '' ? [] : (setup.data?.confluences ?? [])}
+        checklistSlot={
+          <PreTradeChecklist
+            idPrefix="new-plan"
+            setupId={setupId}
+            value={value.checklist}
+            onChange={(checklist) => onChange({ ...value, checklist })}
+            error={errors.checklist}
+          />
+        }
       />
     </>
   );
@@ -67,12 +78,13 @@ export function NewTradePage() {
   const [planErrors, setPlanErrors] = useState<PlanErrors>({});
 
   function submit(values: TradeFormValues) {
-    const withPlan = values.stage === 'OPEN' && !isEmptyPlan(plan);
-    const errors = withPlan ? planErrorsOf(plan) : {};
+    const sent = { ...plan, checklist: answersForSetup(plan.checklist, values.setupId) };
+    const withPlan = values.stage === 'OPEN' && !isEmptyPlan(sent);
+    const errors = withPlan ? planErrorsOf(sent) : {};
     setPlanErrors(errors);
     if (Object.keys(errors).length > 0) return;
     create.mutate(
-      { ...toCreateRequest(values, timeZone), plan: withPlan ? toPlanFields(plan) : null },
+      { ...toCreateRequest(values, timeZone), plan: withPlan ? toPlanFields(sent) : null },
       {
         onSuccess: (trade) => navigate(`/journal/trades/${trade.id}`),
         onError: (error) => setPlanErrors(serverPlanErrors(error)),

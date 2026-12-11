@@ -1,24 +1,18 @@
-import { Alert, Button, Form, List, Select, Space, Spin, Tag, Typography } from 'antd';
+import { Alert, Button, Form, Select, Space, Spin, Tag, Typography } from 'antd';
 import { useEffect } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { ApiError } from '../../../../shared/api/ApiError';
 import { errorMessage } from '../../../../shared/api/errorMessages';
 import { zodResolver } from '../../../../shared/forms/zodResolver';
+import { PreTradeChecklist } from '../../checklist/components/PreTradeChecklist';
+import { answersForSetup } from '../../checklist/schemas';
 import { useSetup } from '../../setups/api';
 import { useActiveSetups } from '../../trades/api';
 import type { Trade } from '../../trades/types';
 import { useSaveTradePlan, useTradePlan } from '../api';
-import {
-  planFieldOf,
-  planSchema,
-  toPlanFormValues,
-  toSaveRequest,
-  type PlanErrors,
-  type PlanField,
-  type PlanFormValues,
-} from '../schemas';
-import { ANSWER_LABELS, type TradePlan } from '../types';
+import { planFieldOf, planSchema, toPlanFormValues, toSaveRequest, type PlanErrors, type PlanField } from '../schemas';
+import type { TradePlan } from '../types';
 import { PlanFields } from './PlanFields';
 
 const formSchema = z.object({ setupId: z.string(), plan: planSchema });
@@ -38,25 +32,6 @@ const PLAN_FIELDS: readonly PlanField[] = [
 
 function problem(error: unknown): string {
   return error instanceof ApiError ? error.message : errorMessage(undefined);
-}
-
-/** The stored Pre-trade checklist answers with the items' texts at the time (JRN-12 makes them editable here). */
-function StoredChecklist({ answers }: { answers: PlanFormValues['checklist'] }) {
-  if (answers.length === 0) return null;
-  return (
-    <Form.Item label="Pre-trade checklist">
-      <List
-        size="small"
-        bordered
-        dataSource={answers}
-        renderItem={(answer) => (
-          <List.Item key={answer.itemKey} extra={<Tag>{ANSWER_LABELS[answer.answer]}</Tag>}>
-            {answer.itemText}
-          </List.Item>
-        )}
-      />
-    </Form.Item>
-  );
 }
 
 function PlanEditor({ trade, plan }: { trade: Trade; plan: TradePlan }) {
@@ -97,7 +72,8 @@ function PlanEditor({ trade, plan }: { trade: Trade; plan: TradePlan }) {
   ];
 
   function submit(values: FormValues) {
-    save.mutate(toSaveRequest(values.plan, values.setupId));
+    const checklist = answersForSetup(values.plan.checklist, values.setupId);
+    save.mutate(toSaveRequest({ ...values.plan, checklist }, values.setupId));
   }
 
   return (
@@ -140,7 +116,15 @@ function PlanEditor({ trade, plan }: { trade: Trade; plan: TradePlan }) {
             onChange={field.onChange}
             errors={planErrors}
             suggestions={setupId === '' ? [] : (chosen.data?.confluences ?? [])}
-            checklistSlot={<StoredChecklist answers={field.value.checklist} />}
+            checklistSlot={
+              <PreTradeChecklist
+                idPrefix="plan"
+                setupId={setupId}
+                value={field.value.checklist}
+                onChange={(checklist) => field.onChange({ ...field.value, checklist })}
+                error={planErrors.checklist}
+              />
+            }
           />
         )}
       />

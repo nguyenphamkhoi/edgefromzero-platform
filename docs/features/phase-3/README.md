@@ -38,7 +38,7 @@ Every feature runs on `feat/phase-3/build` (built in a worktree branch `feat/<ID
 | 7 | JRN-09 Mistake taxonomy | [JRN-09](JRN-09-mistake-taxonomy.md) | JRN-02 | `feat/phase-3/build` | Done |
 | 8 | JRN-07 Chart image reading | [JRN-07](JRN-07-chart-image-reading.md) | JRN-06, JRN-05 | `feat/phase-3/build` | Done |
 | 9 | JRN-08 Review after the trade | [JRN-08](JRN-08-review-after-the-trade.md) | JRN-06, JRN-09 | `feat/phase-3/build` | Done |
-| 10 | JRN-12 Pre-trade checklist | [JRN-12](JRN-12-pre-trade-checklist.md) | JRN-04, JRN-05, JRN-09 | `feat/phase-3/build` | Planned |
+| 10 | JRN-12 Pre-trade checklist | [JRN-12](JRN-12-pre-trade-checklist.md) | JRN-04, JRN-05, JRN-09 | `feat/phase-3/build` | Done |
 | 11 | JRN-13 Rule alerts | [JRN-13](JRN-13-rule-alerts.md) | JRN-02, JRN-05 | `feat/phase-3/build` | Planned |
 | 12 | JRN-10 Analytics | [JRN-10](JRN-10-analytics.md) | JRN-04, JRN-09, JRN-13 | `feat/phase-3/build` | Planned |
 | 13 | JRN-14 CSV export | [JRN-14](JRN-14-csv-export.md) | JRN-05, JRN-08 | `feat/phase-3/build` | Planned |
@@ -342,8 +342,7 @@ line here. The §9 report lists the retrospective's proposals.
 - JRN-06: delete the image files of the trades that `ImportTrades.undoImport` removes, after the commit, as for
   `deleteTrade` (decision 15).
 - W16: check the MT5 parser against a real report (the list in JRN-03 §7) once the owner provides one.
-- JRN-12: replace the read-only checklist on the Plan tab (`PlanForm`'s `checklistSlot`) and add one to the new trade's
-  plan section (`NewTradePage`); JRN-13 reads `rule_settings` through `JournalSettingsStore`.
+- JRN-13 reads `rule_settings` through `JournalSettingsStore`.
 - JRN-03's undo of an import must call every `TradeDeletionHook` (JRN-06) with the created trades' ids before it deletes
   them, so their image bytes leave `storage_usage` and their files are deleted after the commit (merge of JRN-06 and
   JRN-03).
@@ -385,3 +384,6 @@ line here. The §9 report lists the retrospective's proposals.
   Review's transaction, the lesson post checked through `PostDirectory`, "to review" as a `TradeFilter` part, the
   `ReviewedTrades` bean, exporter and deletion parts, the "Review" tab (replacing "Mistakes") with entry and exit images
   side by side, "To review (n)" on `/journal`; journal and frontend checks green.
+- JRN-12 built (A journal, C frontend): `GET /checklist` from the Setup's Rules and the three most frequent Mistakes of
+  the latest 30 Closed trades (`ChecklistBuilder`), `PreTradeChecklist` on the Plan tab and in the new trade's plan
+  section, answers saved with the plan; journal and frontend checks green.

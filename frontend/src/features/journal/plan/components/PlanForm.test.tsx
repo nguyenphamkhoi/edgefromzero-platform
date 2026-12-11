@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { apiClient } from '../../../../shared/api/client';
 import { useAuthStore } from '../../../../shared/auth/authStore';
+import type { Checklist } from '../../checklist/types';
 import type { Setup } from '../../setups/types';
 import type { Trade } from '../../trades/types';
 import type { TradePlan } from '../types';
@@ -47,9 +48,27 @@ const emptyPlan: TradePlan = {
   complete: false,
 };
 
-function renderForm() {
-  vi.spyOn(apiClient, 'get').mockImplementation((url: string) => {
-    if (url === '/api/v1/journal/trades/t1/plan') return Promise.resolve({ data: emptyPlan });
+const avoidStop = { itemKey: 'avoid:m1', text: 'Avoid: Moved the stop', source: 'AVOID_MISTAKE' } as const;
+
+const checklists: Record<string, Checklist> = {
+  s1: {
+    items: [
+      { itemKey: 'rule:s1:1', text: 'Trend on H4', source: 'SETUP_RULE' },
+      { itemKey: 'rule:s1:2', text: 'Volume rises', source: 'SETUP_RULE' },
+      avoidStop,
+    ],
+  },
+  s2: { items: [{ itemKey: 'rule:s2:1', text: 'Above the VWAP', source: 'SETUP_RULE' }, avoidStop] },
+  '': { items: [avoidStop] },
+};
+
+function renderForm(plan: TradePlan = emptyPlan) {
+  vi.spyOn(apiClient, 'get').mockImplementation((url: string, config?: { params?: unknown }) => {
+    if (url === '/api/v1/journal/trades/t1/plan') return Promise.resolve({ data: plan });
+    if (url === '/api/v1/journal/checklist') {
+      const setupId = (config?.params as { setupId?: string } | undefined)?.setupId ?? '';
+      return Promise.resolve({ data: checklists[setupId] });
+    }
     if (url === '/api/v1/journal/setups')
       return Promise.resolve({ data: { items: [breakout, scalp], page: 0, size: 100, total: 2 } });
     if (url === '/api/v1/journal/setups/s1') return Promise.resolve({ data: breakout });
@@ -147,5 +166,94 @@ describe('PlanForm', () => {
     );
     expect(await screen.findByText('Plan saved.')).toBeInTheDocument();
     expect(screen.getByText('Complete plan')).toBeInTheDocument();
+  });
+  it('shows the checklist items of the chosen setup when the setup changes', async () => {
+    renderForm();
+
+    expect(await screen.findByRole('radiogroup', { name: 'Trend on H4' })).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Avoid: Moved the stop' })).toBeInTheDocument();
+
+    await choose('Setup', 'Scalp');
+
+    expect(await screen.findByRole('radiogroup', { name: 'Above the VWAP' })).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: 'Trend on H4' })).toBeNull();
+  });
+
+  it('sends the answers with the plan and keeps the avoid answers when the setup changes', async () => {
+    const put = vi.spyOn(apiClient, 'put').mockResolvedValue({ data: emptyPlan });
+    const user = userEvent.setup();
+    renderForm();
+
+    await user.click(within(await screen.findByRole('radiogroup', { name: 'Trend on H4' })).getByText('Yes'));
+    await user.click(within(screen.getByRole('radiogroup', { name: 'Avoid: Moved the stop' })).getByText('No'));
+    await user.click(screen.getByRole('button', { name: 'Save plan' }));
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith(
+        '/api/v1/journal/trades/t1/plan',
+        expect.objectContaining({
+          setupId: 's1',
+          checklist: [
+            { itemKey: 'rule:s1:1', itemText: 'Trend on H4', answer: 'YES' },
+            { itemKey: 'avoid:m1', itemText: 'Avoid: Moved the stop', answer: 'NO' },
+          ],
+        }),
+      ),
+    );
+    expect(await screen.findByText('Plan saved.')).toBeInTheDocument();
+
+    await choose('Setup', 'Scalp');
+    await screen.findByRole('radiogroup', { name: 'Above the VWAP' });
+    await user.click(within(screen.getByRole('radiogroup', { name: 'Above the VWAP' })).getByText('N/A'));
+    // The leaving loading icon of the first save stays in the button's name under jsdom.
+    await user.click(screen.getByRole('button', { name: /Save plan/ }));
+
+    await waitFor(() =>
+      expect(put).toHaveBeenLastCalledWith(
+        '/api/v1/journal/trades/t1/plan',
+        expect.objectContaining({
+          setupId: 's2',
+          checklist: [
+            { itemKey: 'rule:s2:1', itemText: 'Above the VWAP', answer: 'NA' },
+            { itemKey: 'avoid:m1', itemText: 'Avoid: Moved the stop', answer: 'NO' },
+          ],
+        }),
+      ),
+    );
+  });
+
+  it('renders the stored answers with their texts when the setup changed since', async () => {
+    const put = vi.spyOn(apiClient, 'put').mockResolvedValue({ data: emptyPlan });
+    const user = userEvent.setup();
+    renderForm({
+      ...emptyPlan,
+      checklist: [
+        { itemKey: 'rule:s1:1', itemText: 'Trend on H1', answer: 'YES' },
+        { itemKey: 'rule:s1:3', itemText: 'News checked', answer: 'NA' },
+        { itemKey: 'avoid:m7', itemText: 'Avoid: Revenge trade', answer: 'NO' },
+      ],
+    });
+
+    const trend = await screen.findByRole('radiogroup', { name: 'Trend on H4' });
+    expect(within(trend).getByRole('radio', { name: 'Yes' })).toBeChecked();
+    expect(screen.getByText('Answered as: Trend on H1')).toBeInTheDocument();
+    expect(screen.getByText('Earlier answers')).toBeInTheDocument();
+    expect(screen.getByText('News checked')).toBeInTheDocument();
+    expect(screen.getByText('Avoid: Revenge trade')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Save plan' }));
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith(
+        '/api/v1/journal/trades/t1/plan',
+        expect.objectContaining({
+          checklist: [
+            { itemKey: 'rule:s1:1', itemText: 'Trend on H1', answer: 'YES' },
+            { itemKey: 'rule:s1:3', itemText: 'News checked', answer: 'NA' },
+            { itemKey: 'avoid:m7', itemText: 'Avoid: Revenge trade', answer: 'NO' },
+          ],
+        }),
+      ),
+    );
   });
 });
