@@ -62,7 +62,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 33 | FRM-05 @mentions | [FRM-05](FRM-05-mentions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Planned |
 | 34 | FRM-12 Reports and moderation queue | [FRM-12](FRM-12-reports-and-moderation-queue.md) | FRM-08, NTF-01 | `feat/phase-2/build` | Planned |
 | 35 | NTF-08 Template editor | [NTF-08](NTF-08-template-editor.md) | NTF-04 | `feat/phase-2/build` | Done |
-| 36 | CMS-11 Sitemap and robots | [CMS-11](CMS-11-sitemap-and-robots.md) | CMS-04, CMS-05, FRM-03 | `feat/phase-2/build` | Planned |
+| 36 | CMS-11 Sitemap and robots | [CMS-11](CMS-11-sitemap-and-robots.md) | CMS-04, CMS-05, FRM-03 | `feat/phase-2/build` | Done |
 | 37 | CMS-15 Draft preview | [CMS-15](CMS-15-draft-preview.md) | CMS-03, CMS-12 | `feat/phase-2/build` | Done |
 | 38 | FRM-09 Edit history | [FRM-09](FRM-09-edit-history.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 39 | FRM-11 Forum search | [FRM-11](FRM-11-forum-search.md) | CMS-09, FRM-02, FRM-07 | `feat/phase-2/build` | Planned |
@@ -602,6 +602,9 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   (CMS-11 adds `Disallow: /preview`, d56). Caddy's global `Referrer-Policy` may sit beside the API's `no-referrer` on
   `/api/v1/public/preview` (`header ?Referrer-Policy …` would keep the upstream value); the token is in the fragment, so
   no `Referer` carries it either way.
+- CMS-11: `/subscribe/`, and `/`, `/posts/`, `/gotchas/`, `/forum` while they have no content, take the instance's start
+  time as `lastmod` (no data behind them). The sitemap is built in memory per request (about 7 MB at the 50 000 cap, with
+  a 10-minute cache header); stream it or cache it in the app if the forum grows that large.
 
 ### Log
 
@@ -842,3 +845,12 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `notification.answer-accepted` → `ANSWER_ACCEPTED`; C accept button, `AcceptedAnswer` block. Checks:
   `-Dmodule=forum|notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test`
   (451), `build` with the bundle check green.
+- CMS-11 Sitemap and robots: B `common.sitemap` (`SitemapEntry`, keyset `SitemapPage` of at most 1 000),
+  `content.facade.ContentSitemap` (Published Posts, every Series, Topics with a Published Post, site pages, newest
+  changes) and `forum.facade.ForumSitemap` (Categories, visible Threads by newest activity); A app `app.seo`
+  `SitemapWriter` (sitemaps.org 0.9 `urlset`, JDK stream writer, absolute escaped `<loc>`, `<lastmod>` in UTC seconds,
+  cap `platform.seo.sitemap-max-urls`), `@Hidden` `SitemapController` (`/sitemap.xml`, `/sitemap-index.xml` → `301`)
+  and `RobotsController` (beta: `Disallow: /`; otherwise `/api/`, `/admin`, `/journal`, `/account`, `/preview` and the
+  sitemap line, d43, d56); D Caddy `/sitemap-index.xml`, Vite proxy for the three paths. No migration. Checks:
+  `-Dmodule=app|content|forum|common`, `spotless:check`; frontend `format:check`, `lint`, `typecheck`, `test` (601),
+  `build` with the bundle check green; `caddy adapt` of the Caddyfile.

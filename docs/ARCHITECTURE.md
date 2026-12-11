@@ -192,11 +192,11 @@ Methods planned in Phase 2, each built by the feature named (the earliest wave t
 | `identity.facade.MemberStats` | dashboard counts | ADM-03 |
 | `content.facade.PostDirectory` | `findPublishedByIds`, `findPublishedBySlug` → id, slug, title, excerpt, kind, error text, cover key and alt, author id, `publishedAt`, `updatedContentAt`; `resolveRedirect(path)` | CMS-02; CMS-06 |
 | `content.facade.PostSearch` | `search(query, page, size)` → `PostHits(items, total)`: slug, display title, kind, excerpt, `publishedAt`, snippet segments of Published Posts, a Gotcha whose Error text contains the query first, then `ts_rank_cd`, built (CMS-09) | CMS-09 |
-| `content.facade.ContentSitemap` | pages of `SitemapEntry(path, lastModified)` for posts, Series, Topics, site pages | CMS-11 |
+| `content.facade.ContentSitemap` | `newestPostChange()`, `newestGotchaChange()`, `sitePages()`, and keyset pages (`common.sitemap.SitemapPage`, at most 1 000, by slug) of `SitemapEntry(path, lastModified)` for Published Posts, every Series and Topics with a Published Post; reads only, built (CMS-11) | CMS-11 |
 | `content.facade.PostStats` | `counts()` → `PostCounts` per status, `views(from, to)` → Views of the UTC days, both included; `DASHBOARD_VIEW`; built (CMS-13) | CMS-13 |
 | `forum.facade.ThreadDirectory` | `byNumber(long)`, `byId(UUID)` (visible threads); `discussionOf(postId)` | FRM-03; CMS-08 |
 | `forum.facade.ThreadSearch` | `search(ThreadSearchRequest, page, size)` → `ThreadHits(items, total)`: number, slug, title, Category slug and name, reply count, solved, `lastReplyAt`, snippet segments of visible Threads (title and first post), built (CMS-09); filters category, tag, solved | CMS-09; FRM-11 |
-| `forum.facade.ForumSitemap` | pages of `SitemapEntry` for categories and visible threads | CMS-11 |
+| `forum.facade.ForumSitemap` | `newestActivity()`, keyset pages of `SitemapEntry` for Categories (by slug) and visible, not deleted Threads (newest activity first); reads only, built (CMS-11) | CMS-11 |
 | `forum.facade.ForumActivity` | `activityOf(Set<UUID>)` → threads, replies, reactions received, accepted answers, upheld reports, visit data | FRM-13 |
 | `forum.facade.ForumStats`, `notification.facade.EmailStats` | dashboard counts | ADM-03 |
 | `admin.facade.SiteSettings` | `get(SettingKey<T>)` with the defaults of `SiteSettingKeys`, built (ADM-05); `SiteProperties.beta()` (`platform.site.beta`, `SITE_BETA`) | ADM-05 |
