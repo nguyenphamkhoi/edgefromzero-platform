@@ -31,7 +31,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 2 | FRM-01 Categories | [FRM-01](FRM-01-categories.md) | P0 | `feat/phase-2/build` | Done |
 | 3 | NTF-01 In-app notifications | [NTF-01](NTF-01-in-app-notifications.md) | P0 | `feat/phase-2/build` | Done |
 | 4 | ADM-05 Site settings | [ADM-05](ADM-05-site-settings.md) | P0 | `feat/phase-2/build` | Done |
-| 5 | ADM-06 Email and event health | [ADM-06](ADM-06-email-and-event-health.md) | P0 | `feat/phase-2/build` | Planned |
+| 5 | ADM-06 Email and event health | [ADM-06](ADM-06-email-and-event-health.md) | P0 | `feat/phase-2/build` | Done |
 | 6 | CMS-02 Publishing workflow | [CMS-02](CMS-02-publishing-workflow.md) | CMS-01 | `feat/phase-2/build` | Planned |
 | 7 | CMS-18 Site pages | [CMS-18](CMS-18-site-pages.md) | CMS-01 | `feat/phase-2/build` | Planned |
 | 8 | FRM-03 Threads | [FRM-03](FRM-03-threads.md) | FRM-01, CMS-01 | `feat/phase-2/build` | Planned |
@@ -633,3 +633,10 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (350), `build` with the bundle
   check green. Hand-overs: the trust and limit keys to FRM-14, IDN-15; the quota keys to CMS-07, FRM-14; the site name
   and description to CMS-10, OPS-12; `platform.site.beta` to CMS-11.
+- ADM-06 Email and event health: A0 `common.event.DeadLetters` (list over the six schemas, `countByModule`, find,
+  conditional re-drive and discard with the audit entry through the Dead letter's own outbox, d31, d49), A admin
+  `/api/v1/admin/dead-letters` (`EMAIL_HEALTH`, `DEAD_LETTER_STATE_INVALID`, `DEAD_LETTER_NOT_REDRIVABLE`), B notification
+  `/api/v1/admin/email-deliveries` (retry → `PENDING`, discard → `DISCARDED`, `DELIVERY_STATE_INVALID`, masked
+  addresses), C `/admin/email-health` (`EmailHealthPage`). No migration. Checks: `-Dmodule=common|admin|notification`,
+  `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (328), `build` with the bundle
+  check green. Hand-over to ADM-03: `DeadLetters.countByModule(status)`.

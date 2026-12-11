@@ -1,10 +1,13 @@
 package com.edgefromzero.notification.email.application;
 
 import com.edgefromzero.common.id.Ids;
+import com.edgefromzero.notification.email.domain.DeliveryStatus;
 import com.edgefromzero.notification.email.domain.EmailPriority;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
@@ -13,6 +16,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -32,6 +36,31 @@ class EmailDeliveries {
             return "Due[id=" + id + ", template=" + templateCode + "]";
         }
     }
+
+    /**
+     * A delivery as the Administrators' list shows it (ADM-06), without its variables. The address is personal data, so
+     * {@code toString} leaves it out.
+     */
+    record Listed(
+            UUID id,
+            String to,
+            UUID userId,
+            String templateCode,
+            EmailPriority priority,
+            DeliveryStatus status,
+            int attempts,
+            String lastError,
+            Instant nextAttemptAt,
+            Instant createdAt) {
+
+        @Override
+        public String toString() {
+            return "Listed[id=" + id + ", template=" + templateCode + ", status=" + status + "]";
+        }
+    }
+
+    private static final String LISTED_COLUMNS = "id, to_address, user_id, template_code, priority, status, attempts,"
+            + " last_error, next_attempt_at, created_at";
 
     private static final TypeReference<Map<String, Object>> VARIABLES = new TypeReference<>() {};
 
@@ -152,6 +181,73 @@ class EmailDeliveries {
                         + " WHERE id = ?",
                 error,
                 id);
+    }
+
+    /** One page in {@code status}, of one template when {@code template} is not null, newest first. */
+    List<Listed> find(DeliveryStatus status, String template, int page, int size) {
+        return jdbc.query(
+                "SELECT " + LISTED_COLUMNS + " FROM notification.email_deliveries WHERE status = ?"
+                        + " AND (CAST(? AS VARCHAR) IS NULL OR template_code = ?)"
+                        + " ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?",
+                EmailDeliveries::listed,
+                status.name(),
+                template,
+                template,
+                size,
+                (long) page * size);
+    }
+
+    long count(DeliveryStatus status, String template) {
+        var count = jdbc.queryForObject(
+                "SELECT count(*) FROM notification.email_deliveries WHERE status = ?"
+                        + " AND (CAST(? AS VARCHAR) IS NULL OR template_code = ?)",
+                Long.class,
+                status.name(),
+                template,
+                template);
+        return count == null ? 0 : count;
+    }
+
+    Optional<Listed> findListed(UUID id) {
+        return jdbc
+                .query(
+                        "SELECT " + LISTED_COLUMNS + " FROM notification.email_deliveries WHERE id = ?",
+                        EmailDeliveries::listed,
+                        id)
+                .stream()
+                .findFirst();
+    }
+
+    /** {@code FAILED} to {@code PENDING} with no attempts, due now; false when the row is not {@code FAILED}. */
+    boolean retryFailed(UUID id) {
+        return jdbc.update(
+                        "UPDATE notification.email_deliveries SET status = 'PENDING', attempts = 0, next_attempt_at = ?"
+                                + " WHERE id = ? AND status = 'FAILED'",
+                        Timestamp.from(clock.instant()),
+                        id)
+                == 1;
+    }
+
+    /** {@code FAILED} to {@code DISCARDED}; false when the row is not {@code FAILED}. */
+    boolean discardFailed(UUID id) {
+        return jdbc.update(
+                        "UPDATE notification.email_deliveries SET status = 'DISCARDED' WHERE id = ? AND status = 'FAILED'",
+                        id)
+                == 1;
+    }
+
+    private static Listed listed(ResultSet rs, int n) throws SQLException {
+        return new Listed(
+                rs.getObject("id", UUID.class),
+                rs.getString("to_address"),
+                rs.getObject("user_id", UUID.class),
+                rs.getString("template_code"),
+                EmailPriority.valueOf(rs.getString("priority")),
+                DeliveryStatus.valueOf(rs.getString("status")),
+                rs.getInt("attempts"),
+                rs.getString("last_error"),
+                rs.getTimestamp("next_attempt_at").toInstant(),
+                rs.getTimestamp("created_at").toInstant());
     }
 
     /** Deletes every delivery of the member (IDN-13: the account is deleted); returns how many. */

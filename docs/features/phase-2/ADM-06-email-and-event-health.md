@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 2 — Community |
 | Module | admin (+ common `event`, notification, frontend) |
-| Status | Planned |
+| Status | Done |
 | Depends on | P0 |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 2, ADM-06 |
 
@@ -35,15 +35,15 @@ Controller methods `listDeadLetters`, `viewDeadLetter`, `redriveDeadLetter`, `di
 
 ## 3. Rules and acceptance criteria
 
-- [ ] Lists of failed email deliveries (retry, discard) and dead letters (re-drive, discard), with the error; Administrators
-- [ ] `common.event.DeadLetters` (infrastructure, no business logic, decision 31) lists, finds, re-drives and discards over the six schemas; the schema comes from the `EventSchemas` list, never from request text; discard deletes the row (derived)
-- [ ] Re-drive is one conditional `UPDATE … SET status = 'REDRIVE' WHERE status = 'DEAD'`; two concurrent re-drives: one `200`, one `409 DEAD_LETTER_STATE_INVALID`; the relay then delivers it again and sets `REDRIVEN` with `redriven_at` (integration test with a planted dead letter and a test subscriber) (derived, ARCHITECTURE §6.2)
-- [ ] A sensitive event's dead letter (no `envelope`) cannot be re-driven (`409 DEAD_LETTER_NOT_REDRIVABLE`) but can be discarded; a row in `REDRIVE` cannot be discarded (derived, glossary "Sensitive event")
-- [ ] Audit without a transaction over two modules (B3, plan decision 49): the admin application method (`@Transactional`) calls `DeadLetters.redrive(module, id, actor)` or `discard(module, id, actor)`, whose writes all fall in that module's schema: the conditional update (or delete) of `<module>.event_dead_letters` and `AuditRecorder.record(<module>, …)`, which writes `<module>.outbox_events`; the entry reaches the audit log as `<module>.audit.recorded` (`dead-letter.redriven` / `dead-letter.discarded`, actor the Administrator, target `dead-letter`/id, `after {module, eventType, subscriber}`). The transaction writes no admin table, and for `{module} = admin` it is the admin schema alone; a test re-drives a planted `forum` dead letter and finds the audit row in `forum.outbox_events`, none in `admin.outbox_events` (derived)
-- [ ] Delivery retry: `FAILED` → `PENDING` with `attempts = 0` and `next_attempt_at = now` (the sender job and the daily cap apply as usual); discard: `FAILED` → `DISCARDED`; both conditional on the status, anything else is `409 DELIVERY_STATE_INVALID`; audit `email-delivery.retried` and `email-delivery.discarded` (module `notification`) (derived)
-- [ ] The address is masked (`a***@example.com`), the error text is cut to 500 characters in lists, nothing personal is logged; variables of a delivery are never returned (derived)
-- [ ] `DeadLetters.countByModule(status)` returns the number of rows per module for ADM-03 and equals the listing's totals (hand-over to ADM-03) (derived)
-- [ ] Tests: rows planted in each of the six schemas appear with the right module; filters, paging bound, each action's success, `404` (unknown id, unknown module), conflicts above, forbidden (Moderator, Author; Administrator without `mfa`) (derived)
+- [x] Lists of failed email deliveries (retry, discard) and dead letters (re-drive, discard), with the error; Administrators
+- [x] `common.event.DeadLetters` (infrastructure, no business logic, decision 31) lists, finds, re-drives and discards over the six schemas; the schema comes from the `EventSchemas` list, never from request text; discard deletes the row (derived)
+- [x] Re-drive is one conditional `UPDATE … SET status = 'REDRIVE' WHERE status = 'DEAD'`; two concurrent re-drives: one `200`, one `409 DEAD_LETTER_STATE_INVALID`; the relay then delivers it again and sets `REDRIVEN` with `redriven_at` (integration test with a planted dead letter and a test subscriber) (derived, ARCHITECTURE §6.2)
+- [x] A sensitive event's dead letter (no `envelope`) cannot be re-driven (`409 DEAD_LETTER_NOT_REDRIVABLE`) but can be discarded; a row in `REDRIVE` cannot be discarded (derived, glossary "Sensitive event")
+- [x] Audit without a transaction over two modules (B3, plan decision 49): the admin application method (`@Transactional`) calls `DeadLetters.redrive(module, id, actor)` or `discard(module, id, actor)`, whose writes all fall in that module's schema: the conditional update (or delete) of `<module>.event_dead_letters` and `AuditRecorder.record(<module>, …)`, which writes `<module>.outbox_events`; the entry reaches the audit log as `<module>.audit.recorded` (`dead-letter.redriven` / `dead-letter.discarded`, actor the Administrator, target `dead-letter`/id, `after {module, eventType, subscriber}`). The transaction writes no admin table, and for `{module} = admin` it is the admin schema alone; a test re-drives a planted `forum` dead letter and finds the audit row in `forum.outbox_events`, none in `admin.outbox_events` (derived)
+- [x] Delivery retry: `FAILED` → `PENDING` with `attempts = 0` and `next_attempt_at = now` (the sender job and the daily cap apply as usual); discard: `FAILED` → `DISCARDED`; both conditional on the status, anything else is `409 DELIVERY_STATE_INVALID`; audit `email-delivery.retried` and `email-delivery.discarded` (module `notification`) (derived)
+- [x] The address is masked (`a***@example.com`), the error text is cut to 500 characters in lists, nothing personal is logged; variables of a delivery are never returned (derived)
+- [x] `DeadLetters.countByModule(status)` returns the number of rows per module for ADM-03 and equals the listing's totals (hand-over to ADM-03) (derived)
+- [x] Tests: rows planted in each of the six schemas appear with the right module; filters, paging bound, each action's success, `404` (unknown id, unknown module), conflicts above, forbidden (Moderator, Author; Administrator without `mfa`) (derived)
 
 ## 4. Data and events
 
@@ -69,3 +69,47 @@ confirmation, "cannot be re-driven" note for sensitive rows); count badges on th
 `DELIVERY_STATE_INVALID`.
 
 ## 7. Result
+
+Slices A0 (common), A (admin), B (notification) and C (frontend) done. No migration.
+
+- A0 common: `common.event.DeadLetters` (`list(module?, status, page, size)` as one `UNION ALL` over the six schemas,
+  newest first, `error` cut with `left(error, 500)`; `countByModule(status)` with every module present in
+  `EventSchemas` order; `find(module, id)` with the full error and the envelope; `redrive` and `discard`,
+  `Propagation.MANDATORY`, returning a sealed `Outcome` (`Done`, `NotFound`, `StateInvalid`, `NotRedrivable`)). Re-drive
+  is one `UPDATE … SET status = 'REDRIVE' WHERE id = ? AND status = 'DEAD' AND envelope IS NOT NULL`; discard is one
+  `DELETE … WHERE status <> 'REDRIVE' RETURNING …`; both record the audit entry with `AuditRecorder.record(<module>, …)`,
+  so every write falls in the Dead letter's schema (decision 49). The schema reaches SQL only through
+  `EventSchemas.require`.
+- A admin: `admin.eventhealth` (`ManageDeadLetters` with `@PreAuthorize("hasAuthority('EMAIL_HEALTH')")`, the actor's
+  handle through `MemberDirectory`; `DeadLetterErrorCode` `DEAD_LETTER_STATE_INVALID`, `DEAD_LETTER_NOT_REDRIVABLE`
+  (409); `DeadLetterController` with `listDeadLetters`, `viewDeadLetter`, `redriveDeadLetter`, `discardDeadLetter`;
+  bodies `DeadLetterListResponse`, `DeadLetterView`, `DeadLetterDetailView`). The admin transaction writes no admin table.
+- B notification: `EmailDeliveries` gains `find`, `count`, `findListed`, `retryFailed`, `discardFailed` (conditional on
+  `FAILED`); `EmailHealth` (`listFailedDeliveries`, `retryDelivery`, `discardDelivery`, audit `email-delivery.retried`
+  and `email-delivery.discarded` with `before {status}`, `after {status, templateCode}`); domain `DeliveryStatus`,
+  `MaskedAddress`; `NotificationErrorCode.DELIVERY_STATE_INVALID` (409); `EmailHealthController` with
+  `listFailedDeliveries`, `retryDelivery`, `discardDelivery` (body `DeliveryPage` of `DeliveryView`). ARCHITECTURE §6.4
+  lists the four audit actions.
+- C frontend: `features/admin/emailhealth` (`api.ts` with `emailHealthKeys`, `useDeliveries`, `useDeadLetters`,
+  `useDeadLetter`, `useDeliveryAction`, `useDeadLetterAction`, each action invalidating its list and the tab badge;
+  `types.ts` aliasing the generated types; `format.ts`; `FailedEmailsTab`, `DeadLettersTab` with the detail drawer;
+  `EmailHealthPage` at `/admin/email-health`, menu "Email and events" behind `EMAIL_HEALTH`). Confirmations reuse
+  `users/components/ConfirmButton`. Three new lines in `errorMessages.ts`.
+- Tests: `DeadLettersIT` (14: six schemas, filters, paging, the 500-character cut, `countByModule` equal to the listing
+  totals, re-drive with the audit row in `forum.outbox_events` and none in `admin.outbox_events`, the relay delivering
+  a re-driven row to a test subscriber and setting `REDRIVEN` with `redriven_at`, two concurrent re-drives, sensitive,
+  discard, unknown schema, `MANDATORY`); `DeadLetterAdminIT` (11, with two concurrent HTTP re-drives: one `200`, one
+  `409`); `EmailHealthIT` (8); `MaskedAddressTest`; `EmailHealthPage.test.tsx` (7).
+- Verified 2026-12-11 on the Linux cloud machine with Docker: `./mvnw -B clean verify -Dmodule=common` (152 unit, 38 IT),
+  `-Dmodule=admin` (43 unit, 15 IT), `-Dmodule=notification` (122 unit, 60 IT), `spotless:check`,
+  `sh scripts/gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (328), `build` with the bundle check.
+
+Deviations:
+
+- The `module` and `status` filters and the path module arrive as text and are checked in the application methods, so a
+  wrong value is `400 VALIDATION_FAILED` (a path module `404`) as the API table says; a Spring enum parameter would answer
+  `400 MALFORMED_REQUEST`. The module is checked against `EventSchemas.ALL` (no separate enum: the list is the one
+  source of the six names).
+- A re-drive answers the list's item (error cut to 500 characters) with `status = REDRIVE`; the full error stays on the
+  detail endpoint.
+- The tab badges count the default lists (`FAILED` emails, `DEAD` Dead letters) with a `size = 1` request each.

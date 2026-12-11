@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 import { AuditLogPage } from '../../features/admin/auditlog/pages/AuditLogPage';
+import { EmailHealthPage } from '../../features/admin/emailhealth/pages/EmailHealthPage';
 import { CategoriesAdminPage } from '../../features/admin/categories/pages/CategoriesAdminPage';
 import { UserDetailPage } from '../../features/admin/users/pages/UserDetailPage';
 import { UsersPage } from '../../features/admin/users/pages/UsersPage';
@@ -23,6 +24,7 @@ export default function AdminGroup() {
         <Route path="forum/categories" element={<CategoriesAdminPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="audit-log" element={<AuditLogPage />} />
+        <Route path="email-health" element={<EmailHealthPage />} />
       </Route>
     </Routes>
   );

@@ -59,6 +59,10 @@ const messages: Record<ErrorCodeValue, string> = {
     'This is a system category: it cannot be deleted, and who may start threads and its Q&A mode stay as they are.',
   REGISTRATION_CLOSED: 'Registration is closed at the moment. Members who already have an account can still log in.',
   SETTING_INVALID: 'One of the settings is not valid. Check the highlighted field.',
+  DEAD_LETTER_STATE_INVALID: 'This dead letter changed in the meantime. Reload the list and try again.',
+  DEAD_LETTER_NOT_REDRIVABLE:
+    'This dead letter belongs to a sensitive event and cannot be re-driven. You can discard it.',
+  DELIVERY_STATE_INVALID: 'Only a failed email can be retried or discarded. Reload the list and try again.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */
