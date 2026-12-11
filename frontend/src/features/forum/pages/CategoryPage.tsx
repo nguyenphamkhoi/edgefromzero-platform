@@ -1,4 +1,4 @@
-import { Alert, Button, Empty, List, Pagination, Space, Tabs, Tag, Typography } from 'antd';
+import { Alert, Button, Empty, List, Pagination, Select, Space, Tabs, Tag, Typography } from 'antd';
 import { useEffect } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/ApiError';
@@ -10,13 +10,19 @@ import { usePageTitle } from '../../../shared/hooks/usePageTitle';
 import { useForumCategories, useThreads } from '../api';
 import { AuthorName } from '../components/AuthorName';
 import { WatchControl } from '../components/WatchControl';
+import { THREAD_PERIODS, threadPeriod } from '../reactions';
 import { replies, threadPath, views } from '../threadRules';
-import { THREADS_PAGE_SIZE, type ThreadListItem, type ThreadSort } from '../types';
+import { THREADS_PAGE_SIZE, type ThreadListItem, type ThreadPeriod, type ThreadSort } from '../types';
 
 const TABS: { key: ThreadSort; label: string }[] = [
   { key: 'latest', label: 'Latest' },
   { key: 'unanswered', label: 'Unanswered' },
+  { key: 'top', label: 'Top' },
 ];
+
+function threadSort(value: string | null): ThreadSort {
+  return TABS.find((tab) => tab.key === value)?.key ?? 'latest';
+}
 
 function ThreadRow({ thread }: { thread: ThreadListItem }) {
   return (
@@ -46,18 +52,22 @@ function ThreadRow({ thread }: { thread: ThreadListItem }) {
   );
 }
 
-/** FRM-03: `/forum/c/<slug>`, a Category's threads in two tabs, 20 a page; "New thread" for members who may write. */
+/**
+ * FRM-03: `/forum/c/<slug>`, a Category's threads in tabs, 20 a page; "New thread" for members who may write. FRM-06: the
+ * Top tab (`?sort=top&period=`) with its period select.
+ */
 export function CategoryPage() {
   const { slug = '' } = useParams();
   const location = useLocation();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
-  const sort: ThreadSort = params.get('sort') === 'unanswered' ? 'unanswered' : 'latest';
+  const sort = threadSort(params.get('sort'));
+  const period = threadPeriod(params.get('period'));
   const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
   const user = useAuthStore((s) => s.user);
   const categories = useForumCategories();
   const category = categories.data?.find((c) => c.slug === slug);
-  const threads = useThreads({ category: slug, sort, page: page - 1 });
+  const threads = useThreads({ category: slug, sort, ...(sort === 'top' ? { period } : {}), page: page - 1 });
   usePageTitle(category?.name ?? 'Forum');
 
   // Forum addresses have no trailing slash (Phase 2 decision 16).
@@ -67,11 +77,13 @@ export function CategoryPage() {
     }
   }, [location.pathname, location.search, navigate]);
 
-  function show(next: { sort?: ThreadSort; page?: number }) {
+  function show(next: { sort?: ThreadSort; period?: ThreadPeriod; page?: number }) {
     const nextSort = next.sort ?? sort;
+    const nextPeriod = next.period ?? period;
     const nextPage = next.page ?? 1;
     const search = new URLSearchParams();
     if (nextSort !== 'latest') search.set('sort', nextSort);
+    if (nextSort === 'top' && nextPeriod !== 'week') search.set('period', nextPeriod);
     if (nextPage > 1) search.set('page', String(nextPage));
     setParams(search);
   }
@@ -114,8 +126,19 @@ export function CategoryPage() {
       </Space>
       <Tabs
         activeKey={sort}
-        onChange={(key) => show({ sort: key === 'unanswered' ? 'unanswered' : 'latest' })}
+        onChange={(key) => show({ sort: threadSort(key) })}
         items={TABS.map((tab) => ({ key: tab.key, label: tab.label }))}
+        tabBarExtraContent={
+          sort === 'top' && (
+            <Select
+              aria-label="Period"
+              value={period}
+              onChange={(value) => show({ period: value })}
+              options={THREAD_PERIODS.map((p) => ({ value: p.value, label: p.label }))}
+              style={{ minWidth: 130 }}
+            />
+          )
+        }
       />
       {threads.isPending && <PageSpinner />}
       {threads.isError && (

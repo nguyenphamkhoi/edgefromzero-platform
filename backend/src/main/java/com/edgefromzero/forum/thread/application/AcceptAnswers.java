@@ -86,7 +86,7 @@ public class AcceptAnswers {
             }
             auditIfModerated(actor, writer, thread, numberOf(previous), reply.number());
         }
-        return views.full(thread, category);
+        return views.full(thread, category, actor.id());
     }
 
     /** Clears the Thread's Accepted answer; nothing changes (and nothing is recorded) when none is set. No event. */

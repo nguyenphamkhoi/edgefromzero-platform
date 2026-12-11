@@ -362,6 +362,11 @@ _Avoid_: View (a blog term), hits, impressions
 A Thread with no Reply yet, or a Thread in a Q&A category without an Accepted answer; one of the Thread list's tabs.
 _Avoid_: Open, unsolved (except for Q&A), new
 
+**Top**:
+The Thread list's tab that orders Threads by the Reactions their Forum posts received in a period (the last week by
+default, or month, year, all time), measured by when each Reaction was put.
+_Avoid_: Popular, trending, hot
+
 **Discussion thread**:
 The Thread created once for each published blog Post, in the "Blog discussions" Category; it belongs to the site, and
 it is locked while its Post is unpublished.

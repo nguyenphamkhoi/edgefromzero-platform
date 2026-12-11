@@ -127,7 +127,7 @@ public class ManageThreads {
                             now));
         }
         var category = categories.findById(thread.categoryId()).orElseThrow();
-        return views.full(thread, category);
+        return views.full(thread, category, actor.id());
     }
 
     private ThreadContent content(String title, String bodyHtml) {

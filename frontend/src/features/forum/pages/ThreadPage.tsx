@@ -17,6 +17,7 @@ import type { ComposerQuote } from '../components/ReplyComposer';
 import { ReplyList, type ReplyActions } from '../components/ReplyList';
 import { QuotablePost } from '../components/QuotablePost';
 import { WatchControl } from '../components/WatchControl';
+import { ThreadReactionBar } from '../components/ReactionBar';
 import { canEditThread, replies, replyPage, threadPath, views } from '../threadRules';
 import type { ReplyView, ThreadView } from '../types';
 
@@ -176,6 +177,7 @@ export function ThreadPage() {
         onQuote={actions?.onQuote}
         actions={
           <>
+            <ThreadReactionBar thread={thread} />
             <Typography.Text type="secondary">
               {replies(thread.replyCount)} · {views(thread.viewCount)}
             </Typography.Text>

@@ -71,18 +71,21 @@ class ThreadController {
     @GetMapping(PUBLIC)
     ThreadPage listThreads(
             @RequestParam(required = false) @Nullable String category,
-            @Parameter(schema = @Schema(allowableValues = {"latest", "unanswered"}))
+            @Parameter(schema = @Schema(allowableValues = {"latest", "unanswered", "top"}))
                     @RequestParam(defaultValue = "latest")
                     String sort,
+            @Parameter(schema = @Schema(allowableValues = {"week", "month", "year", "all"}))
+                    @RequestParam(defaultValue = "week")
+                    String period,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return read.listThreads(category, sort, page, size);
+        return read.listThreads(category, sort, period, page, size);
     }
 
     /** A caller with {@code FORUM_MODERATE} also reads a hidden Thread (FRM-08). */
     @GetMapping(PUBLIC + "/{number}")
     ThreadView getThread(@Nullable Authentication authentication, @PathVariable long number) {
-        return read.getThread(number, holdsModerate(authentication));
+        return read.getThread(number, viewer(authentication), holdsModerate(authentication));
     }
 
     @PostMapping(PUBLIC + "/{number}/views")
@@ -97,6 +100,18 @@ class ThreadController {
         return authentication != null
                 && authentication.getAuthorities().stream()
                         .anyMatch(authority -> MODERATE.equals(authority.getAuthority()));
+    }
+
+    /** The signed-in visitor of a public read, null for a guest. */
+    private static UUID viewer(@Nullable Authentication authentication) {
+        if (authentication == null) {
+            return null;
+        }
+        try {
+            return UUID.fromString(authentication.getName());
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
     }
 
     private ForumActor actor(Authentication authentication, HttpServletRequest http) {

@@ -1,6 +1,7 @@
 package com.edgefromzero.forum.thread.application;
 
 import com.edgefromzero.forum.category.domain.Category;
+import com.edgefromzero.forum.reaction.application.ReactionsView;
 import com.edgefromzero.forum.thread.domain.Thread;
 import com.edgefromzero.forum.thread.domain.ThreadStatus;
 import com.edgefromzero.identity.facade.MemberDirectory;
@@ -9,6 +10,7 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import org.springframework.lang.Nullable;
 
 /** Maps Threads to their responses; Authors come from one batched {@code MemberDirectory} call per page. */
 public final class ThreadViews {
@@ -26,7 +28,8 @@ public final class ThreadViews {
             Thread thread,
             Category category,
             Map<UUID, MemberDirectory.Member> authors,
-            AcceptedAnswerView acceptedAnswer) {
+            @Nullable AcceptedAnswerView acceptedAnswer,
+            ReactionsView reactions) {
         var activity = thread.activity();
         var content = thread.content();
         return new ThreadView(
@@ -45,7 +48,8 @@ public final class ThreadViews {
                 thread.solved(),
                 thread.version(),
                 acceptedAnswer,
-                activity.status() == ThreadStatus.HIDDEN);
+                activity.status() == ThreadStatus.HIDDEN,
+                reactions);
     }
 
     static ThreadListItem listItem(Thread thread, Category category, Map<UUID, MemberDirectory.Member> authors) {

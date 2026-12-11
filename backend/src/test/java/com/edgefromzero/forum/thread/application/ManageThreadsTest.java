@@ -19,6 +19,8 @@ import com.edgefromzero.forum.category.FakeMemberDirectory;
 import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.category.domain.CategoryDetails;
+import com.edgefromzero.forum.reaction.FakeReactionStore;
+import com.edgefromzero.forum.reaction.application.PostReactions;
 import com.edgefromzero.forum.subscription.FakeSubscriptionStore;
 import com.edgefromzero.forum.subscription.application.Subscriptions;
 import com.edgefromzero.forum.subscription.domain.TargetType;
@@ -89,7 +91,8 @@ class ManageThreadsTest {
                 categories,
                 new ForumWriters(members),
                 new HtmlSanitizer(),
-                new AcceptedAnswerViews(new FakeAcceptedAnswerStore(), members),
+                new AcceptedAnswerViews(
+                        new FakeAcceptedAnswerStore(), members, new PostReactions(new FakeReactionStore())),
                 audit,
                 new Subscriptions(subscriptions, clock),
                 clock);

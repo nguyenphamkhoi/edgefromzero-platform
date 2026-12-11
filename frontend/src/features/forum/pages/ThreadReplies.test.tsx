@@ -84,7 +84,7 @@ describe('ThreadPage replies', () => {
     expect(within(second).getByText(/edited/)).toBeInTheDocument();
     const first = screen.getByRole('article', { name: 'Reply #1' });
     expect(within(first).getByText('This reply was deleted.')).toBeInTheDocument();
-    expect(within(first).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(first).queryByRole('button', { name: 'Reply' })).not.toBeInTheDocument();
   });
 
   it('shows the quote block of a reply with its author and link', async () => {
@@ -169,7 +169,7 @@ describe('ThreadPage replies', () => {
     renderAt();
 
     const first = await screen.findByRole('article', { name: 'Reply #1' });
-    expect(within(first).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(first).queryByRole('button', { name: 'Reply' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Log in' })).toHaveAttribute(
       'href',
       '/login?next=%2Fforum%2Ft%2F7%2Fposition-sizing-rules',

@@ -9,6 +9,7 @@ import com.edgefromzero.common.html.HtmlSanitizer;
 import com.edgefromzero.common.html.SanitizerPolicy;
 import com.edgefromzero.common.id.Ids;
 import com.edgefromzero.forum.ForumModuleConfig;
+import com.edgefromzero.forum.reaction.application.PostReactions;
 import com.edgefromzero.forum.reply.domain.Reply;
 import com.edgefromzero.forum.reply.domain.ReplyBody;
 import com.edgefromzero.forum.reply.domain.ReplyRejectedException;
@@ -24,6 +25,7 @@ import com.edgefromzero.forum.thread.domain.Thread;
 import com.edgefromzero.identity.facade.MemberDirectory;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -52,6 +54,7 @@ public class ManageReplies {
     private final AuditRecorder audit;
     private final Subscriptions subscriptions;
     private final RecipientPicker recipients;
+    private final PostReactions reactions;
     private final Clock clock;
 
     public ManageReplies(
@@ -64,6 +67,7 @@ public class ManageReplies {
             AuditRecorder audit,
             Subscriptions subscriptions,
             RecipientPicker recipients,
+            PostReactions reactions,
             Clock clock) {
         this.replies = replies;
         this.threads = threads;
@@ -74,6 +78,7 @@ public class ManageReplies {
         this.audit = audit;
         this.subscriptions = subscriptions;
         this.recipients = recipients;
+        this.reactions = reactions;
         this.clock = clock;
     }
 
@@ -140,6 +145,7 @@ public class ManageReplies {
             throw versionConflict();
         }
         reply.stored();
+        var reacted = reactions.ofReplies(List.of(reply.id()), actor.id());
         if (right == Reply.EditRight.MODERATOR) {
             audit.record(
                     ForumModuleConfig.SCHEMA,
@@ -153,9 +159,9 @@ public class ManageReplies {
                             null,
                             Map.of("threadNumber", thread.number(), "replyNumber", reply.number()),
                             now));
-            return ReplyViews.view(reply, members.find(Set.of(reply.authorId())));
+            return ReplyViews.view(reply, members.find(Set.of(reply.authorId())), reacted);
         }
-        return ReplyViews.view(reply, Map.of(writer.id(), writer));
+        return ReplyViews.view(reply, Map.of(writer.id(), writer), reacted);
     }
 
     /**

@@ -476,8 +476,11 @@ class ThreadsIT extends PostgresTestBase {
     }
 
     @Test
-    void listThreads_topOrBadPaging_isValidationFailed_unknownCategoryNotFound() throws Exception {
-        send(get(PUBLIC).param("sort", "top"), null, null)
+    void listThreads_unknownSortOrPeriodOrBadPaging_isValidationFailed_unknownCategoryNotFound() throws Exception {
+        send(get(PUBLIC).param("sort", "oldest"), null, null)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        send(get(PUBLIC).param("sort", "top").param("period", "decade"), null, null)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         send(get(PUBLIC).param("size", "51"), null, null)

@@ -2,6 +2,8 @@ package com.edgefromzero.forum.facade;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.edgefromzero.forum.reaction.FakeReactionStore;
+import com.edgefromzero.forum.reaction.application.ReactionExport;
 import com.edgefromzero.forum.reply.FakeReplyStore;
 import com.edgefromzero.forum.reply.application.ReplyExport;
 import com.edgefromzero.forum.reply.application.ReplyStore;
@@ -24,7 +26,7 @@ import org.junit.jupiter.api.Test;
 class ForumDataExporterTest {
 
     @Test
-    void export_member_isTheirThreadsRepliesSubscriptionsAndSettingsWithoutFiles() {
+    void export_member_isTheirThreadsRepliesSubscriptionsSettingsAndReactionsWithoutFiles() {
         var store = new FakeThreadStore();
         var member = UUID.randomUUID();
         var at = Instant.parse("2026-12-11T10:00:00Z");
@@ -53,7 +55,10 @@ class ForumDataExporterTest {
         var subscriptions = new FakeSubscriptionStore();
         subscriptions.saveAutoWatch(member, false, at);
         var exporter = new ForumDataExporter(
-                new ThreadExport(store), new ReplyExport(replies), new SubscriptionExport(subscriptions));
+                new ThreadExport(store),
+                new ReplyExport(replies),
+                new SubscriptionExport(subscriptions),
+                new ReactionExport(new FakeReactionStore()));
 
         var part = exporter.export(member);
 
@@ -67,7 +72,9 @@ class ForumDataExporterTest {
                         "subscriptions",
                         List.of(),
                         "settings",
-                        new ForumSettings.ForumSettingsView(false)));
+                        new ForumSettings.ForumSettingsView(false),
+                        "reactions",
+                        List.of()));
         assertThat(part.files()).isEmpty();
     }
 }

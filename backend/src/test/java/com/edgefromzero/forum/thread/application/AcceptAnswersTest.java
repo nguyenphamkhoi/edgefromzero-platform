@@ -21,6 +21,8 @@ import com.edgefromzero.forum.category.FakeCategoryStore;
 import com.edgefromzero.forum.category.FakeMemberDirectory;
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.category.domain.CategoryDetails;
+import com.edgefromzero.forum.reaction.FakeReactionStore;
+import com.edgefromzero.forum.reaction.application.PostReactions;
 import com.edgefromzero.forum.reply.application.ReplyErrorCode;
 import com.edgefromzero.forum.thread.FakeAcceptedAnswerStore;
 import com.edgefromzero.forum.thread.FakeThreadStore;
@@ -70,7 +72,7 @@ class AcceptAnswersTest {
                 threads,
                 categories,
                 answers,
-                new AcceptedAnswerViews(answers, members),
+                new AcceptedAnswerViews(answers, members, new PostReactions(new FakeReactionStore())),
                 new ForumWriters(members),
                 outbox,
                 audit,

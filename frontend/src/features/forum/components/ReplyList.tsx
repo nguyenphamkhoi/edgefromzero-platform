@@ -13,6 +13,7 @@ import { REPLIES_PAGE_SIZE, type ReplyView, type ThreadView } from '../types';
 import { AcceptAnswerButton } from './AcceptAnswerButton';
 import { AuthorName } from './AuthorName';
 import { QuotablePost } from './QuotablePost';
+import { ReplyReactionBar } from './ReactionBar';
 
 /** What a member who may reply can do on a reply; absent for guests and in a locked thread. */
 export interface ReplyActions {
@@ -70,6 +71,7 @@ function ReplyItem({
 
   const buttons = (
     <>
+      <ReplyReactionBar thread={thread} reply={reply} />
       {actions && !reply.deleted && (
         <Button size="small" onClick={() => actions.onReply(reply.number)}>
           Reply

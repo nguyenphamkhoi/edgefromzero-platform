@@ -7,21 +7,27 @@ import type {
   ForumCategory,
   ForumSettings,
   PostReplyRequest,
+  ReactionKind,
+  Reactions,
   ReplyPage,
   ReplyView,
   StartedThread,
   StartThreadRequest,
   SubscriptionView,
   ThreadPage,
+  ThreadPeriod,
   ThreadSort,
   ThreadView,
   WatchLevel,
 } from './types';
+import { toggled } from './reactions';
 import { REPLIES_PAGE_SIZE, THREADS_PAGE_SIZE } from './types';
 
 export interface ThreadListParams {
   category: string;
   sort: ThreadSort;
+  /** Only with `sort: 'top'` (FRM-06); the server's default is `week`. */
+  period?: ThreadPeriod;
   /** From 0. */
   page: number;
 }
@@ -58,7 +64,13 @@ export function useThreads(params: ThreadListParams) {
     queryFn: async (): Promise<ThreadPage> =>
       (
         await apiClient.get<ThreadPage>(PUBLIC_THREADS, {
-          params: { category: params.category, sort: params.sort, page: params.page, size: THREADS_PAGE_SIZE },
+          params: {
+            category: params.category,
+            sort: params.sort,
+            ...(params.sort === 'top' && params.period ? { period: params.period } : {}),
+            page: params.page,
+            size: THREADS_PAGE_SIZE,
+          },
         })
       ).data,
     placeholderData: keepPreviousData,
@@ -202,6 +214,59 @@ export function useAcceptAnswer(number: number) {
   });
 }
 
+type Client = ReturnType<typeof useQueryClient>;
+
+/** Writes `next(current)` into the thread page's Reactions (the first post). */
+function setThreadReactions(client: Client, number: number, next: (current: Reactions) => Reactions) {
+  client.setQueryData<ThreadView>(forumKeys.thread(number), (thread) =>
+    thread ? { ...thread, reactions: next(thread.reactions) } : thread,
+  );
+}
+
+/** Writes `next(current)` into reply `replyNumber`'s Reactions on every cached reply page of the thread. */
+function setReplyReactions(
+  client: Client,
+  number: number,
+  replyNumber: number,
+  next: (current: Reactions) => Reactions,
+) {
+  client.setQueriesData<ReplyPage>({ queryKey: forumKeys.replies(number) }, (page) =>
+    page
+      ? {
+          ...page,
+          items: page.items.map((r) => (r.number === replyNumber ? { ...r, reactions: next(r.reactions) } : r)),
+        }
+      : page,
+  );
+}
+
+/**
+ * The toggle of one post's Reaction (FRM-06 §6): the cache changes at once (optimistic), goes back to the snapshot on an
+ * error, takes the server's `{counts, mine}` on success, and the thread's keys (the thread and its reply pages) are
+ * invalidated when it settles.
+ */
+function useToggleReaction(
+  number: number,
+  url: string,
+  write: (client: Client, next: (r: Reactions) => Reactions) => void,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (kind: ReactionKind): Promise<Reactions> => (await apiClient.post<Reactions>(url, { kind })).data,
+    onMutate: async (kind) => {
+      await queryClient.cancelQueries({ queryKey: forumKeys.thread(number) });
+      const snapshot = queryClient.getQueriesData({ queryKey: forumKeys.thread(number) });
+      write(queryClient, (current) => toggled(current, kind));
+      return { snapshot };
+    },
+    onError: (_error, _kind, context) => {
+      context?.snapshot.forEach(([key, data]) => queryClient.setQueryData(key, data));
+    },
+    onSuccess: (answer) => write(queryClient, () => answer),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: forumKeys.thread(number) }),
+  });
+}
+
 /**
  * `DELETE /api/v1/forum/threads/{number}/accepted-answer` (`clearAcceptedAnswer`): `204` also when none is set. Errors:
  * `403 FORBIDDEN`, `403 MEMBER_MUTED`, `404 THREAD_NOT_FOUND`, `409 NOT_A_QA_CATEGORY`.
@@ -300,4 +365,24 @@ export function useSetMyForumSettings() {
       (await apiClient.put<ForumSettings>('/api/v1/me/forum-settings', settings)).data,
     onSuccess: (settings) => queryClient.setQueryData(subscriptionKeys.settings(), settings),
   });
+}
+
+/**
+ * `POST /api/v1/forum/threads/{number}/reactions` (`toggleThreadReaction`): adds or takes back one Reaction on the first
+ * post. Errors: `400 VALIDATION_FAILED`, `403 MEMBER_MUTED`, `404 THREAD_NOT_FOUND`, `409 OWN_POST_REACTION`.
+ */
+export function useToggleThreadReaction(number: number) {
+  return useToggleReaction(number, `${MEMBER_THREADS}/${number}/reactions`, (client, next) =>
+    setThreadReactions(client, number, next),
+  );
+}
+
+/**
+ * `POST /api/v1/forum/threads/{number}/replies/{replyNumber}/reactions` (`toggleReplyReaction`). Errors:
+ * `400 VALIDATION_FAILED`, `403 MEMBER_MUTED`, `404 THREAD_NOT_FOUND`, `404 REPLY_NOT_FOUND`, `409 OWN_POST_REACTION`.
+ */
+export function useToggleReplyReaction(number: number, replyNumber: number) {
+  return useToggleReaction(number, `${MEMBER_THREADS}/${number}/replies/${replyNumber}/reactions`, (client, next) =>
+    setReplyReactions(client, number, replyNumber, next),
+  );
 }

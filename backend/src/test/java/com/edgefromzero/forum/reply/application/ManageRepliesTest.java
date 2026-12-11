@@ -18,6 +18,8 @@ import com.edgefromzero.common.event.AuditRecorder;
 import com.edgefromzero.common.event.OutboxPublisher;
 import com.edgefromzero.common.html.HtmlSanitizer;
 import com.edgefromzero.forum.category.FakeMemberDirectory;
+import com.edgefromzero.forum.reaction.FakeReactionStore;
+import com.edgefromzero.forum.reaction.application.PostReactions;
 import com.edgefromzero.forum.reply.FakeReplyStore;
 import com.edgefromzero.forum.reply.domain.ReplyStatus;
 import com.edgefromzero.forum.subscription.FakeSubscriptionStore;
@@ -104,6 +106,7 @@ class ManageRepliesTest {
                 audit,
                 new Subscriptions(subscriptions, clock),
                 new RecipientPicker(subscriptions),
+                new PostReactions(new FakeReactionStore()),
                 clock);
         ada = member("ada", false);
         bob = member("bob", false);

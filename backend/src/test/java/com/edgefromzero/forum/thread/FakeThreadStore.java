@@ -23,6 +23,8 @@ public class FakeThreadStore implements ThreadStore {
     public boolean loseNextUpdate;
 
     public int writes;
+    /** The filter of the last page read. */
+    public ListFilter lastFilter;
 
     public void put(Thread thread) {
         rows.put(thread.number(), copy(thread));
@@ -122,6 +124,7 @@ public class FakeThreadStore implements ThreadStore {
 
     @Override
     public List<Thread> listVisible(ListFilter filter, int page, int size) {
+        lastFilter = filter;
         return matching(filter).stream()
                 .sorted(Comparator.comparing((Thread t) -> t.activity().lastReplyAt())
                         .thenComparing(Thread::number)

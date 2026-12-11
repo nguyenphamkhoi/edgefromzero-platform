@@ -56,6 +56,40 @@ describe('CategoryPage', () => {
     });
   });
 
+  it('requests the top threads of the week, then of the chosen period, when the Top tab is chosen', async () => {
+    const get = mockApi();
+
+    renderAt('/forum/c/strategy');
+    await screen.findByRole('link', { name: 'A latest thread' });
+    expect(screen.queryByRole('combobox', { name: 'Period' })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Top' }));
+
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith('/api/v1/public/forum/threads', {
+        params: { category: 'strategy', sort: 'top', period: 'week', page: 0, size: 20 },
+      }),
+    );
+    await userEvent.click(screen.getByRole('combobox', { name: 'Period' }));
+    await userEvent.click(await screen.findByText('All time'));
+
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith('/api/v1/public/forum/threads', {
+        params: { category: 'strategy', sort: 'top', period: 'all', page: 0, size: 20 },
+      }),
+    );
+  });
+
+  it('reads the Top tab and its period from the address', async () => {
+    const get = mockApi();
+
+    renderAt('/forum/c/strategy?sort=top&period=month');
+
+    expect(await screen.findByRole('tab', { name: 'Top', selected: true })).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith('/api/v1/public/forum/threads', {
+      params: { category: 'strategy', sort: 'top', period: 'month', page: 0, size: 20 },
+    });
+  });
+
   it('shows New thread to a member who may write when the category is open to everyone', async () => {
     mockApi();
     useAuthStore.setState({ user: member(['FORUM_PARTICIPATE']) });

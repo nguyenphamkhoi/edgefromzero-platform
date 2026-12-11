@@ -49,7 +49,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 20 | ADM-07 Review queue | [ADM-07](ADM-07-review-queue.md) | CMS-03 | `feat/phase-2/build` | Done |
 | 21 | CMS-05 Topics and kinds | [CMS-05](CMS-05-topics-and-kinds.md) | CMS-12 | `feat/phase-2/build` | Done |
 | 22 | CMS-10 RSS | [CMS-10](CMS-10-rss.md) | CMS-02 | `feat/phase-2/build` | Done |
-| 23 | FRM-06 Reactions | [FRM-06](FRM-06-reactions.md) | FRM-04 | `feat/phase-2/build` | Planned |
+| 23 | FRM-06 Reactions | [FRM-06](FRM-06-reactions.md) | FRM-04 | `feat/phase-2/build` | Done |
 | 24 | FRM-10 Subscriptions | [FRM-10](FRM-10-subscriptions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Done |
 | 25 | OPS-12 Open Graph injection | [OPS-12](OPS-12-open-graph-injection.md) | CMS-06, FRM-03 | `feat/phase-2/build` | Done |
 | 26 | CMS-08 Discussion thread per post | [CMS-08](CMS-08-discussion-thread-per-post.md) | CMS-06, CMS-12, FRM-04, FRM-08, FRM-10 | `feat/phase-2/build` | Planned |
@@ -838,3 +838,11 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `ModeratorMenu` toolbar, move and hide dialogs, "Hidden" banners (`forum-write` chunk). New codes `ALREADY_HIDDEN`,
   `NOT_HIDDEN`, `SAME_CATEGORY`, `SYSTEM_CATEGORY_PROTECTED`. Checks: `-Dmodule=forum`, `spotless:check`, `gen-api.sh`;
   frontend `format:check`, `lint`, `typecheck`, `test`, `build` with the bundle check green.
+- FRM-06 Reactions (forum group branch): A forum `V202612112300` (`forum.reactions`, key = target type, target, member,
+  kind), package `forum.reaction`: `ManageReactions` (`toggleThreadReaction`, `toggleReplyReaction`; delete, else insert
+  `ON CONFLICT DO NOTHING`), `PostReactions` (one grouped count and one own-kinds query per page), `reactions: {counts,
+  mine}` on the thread and reply views (also on FRM-07's and FRM-08's answers), `sort=top` with `period`
+  (`week|month|year|all`, pins left out of `top`), data export `reactions`; C `ReactionBar` (optimistic toggle,
+  rollback), Top tab with a period select. New code `OWN_POST_REACTION`. Checks: `-Dmodule=forum` (219 unit, 105
+  integration tests), `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (550),
+  `build` with the bundle check green.

@@ -1,5 +1,5 @@
 import type { AuthUser } from '../../shared/auth/authStore';
-import type { ForumCategory, ReplyPage, ReplyView, ThreadListItem, ThreadView } from './types';
+import type { ForumCategory, Reactions, ReplyPage, ReplyView, ThreadListItem, ThreadView } from './types';
 
 // Fixtures shared by the forum tests.
 
@@ -25,6 +25,10 @@ export const news: ForumCategory = {
   whoCanStart: 'STAFF',
 };
 
+export function reactions(overrides: Partial<Reactions['counts']> = {}, mine: Reactions['mine'] = []): Reactions {
+  return { counts: { thumbs_up: 0, heart: 0, target: 0, bulb: 0, laugh: 0, ...overrides }, mine };
+}
+
 export const author = { id: 'u1', handle: 'ada', displayName: 'Ada', avatarUrl: null, trustLevel: 1 };
 
 export function thread(overrides: Partial<ThreadView> = {}): ThreadView {
@@ -44,6 +48,7 @@ export function thread(overrides: Partial<ThreadView> = {}): ThreadView {
     solved: false,
     version: 2,
     hidden: false,
+    reactions: reactions(),
     ...overrides,
   };
 }
@@ -82,6 +87,7 @@ export function reply(number: number, overrides: Partial<ReplyView> = {}): Reply
     deleted: false,
     version: 0,
     hidden: false,
+    reactions: reactions(),
     ...overrides,
   };
 }

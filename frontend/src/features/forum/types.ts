@@ -25,6 +25,13 @@ export type EditReplyRequest = components['schemas']['EditReplyRequest'];
 /** The list tabs (`listThreads`); `top` comes with FRM-06. */
 export type ThreadSort = NonNullable<NonNullable<operations['listThreads']['parameters']['query']>['sort']>;
 
+/** The period of the `top` tab (FRM-06); the server's default is `week`. */
+export type ThreadPeriod = NonNullable<NonNullable<operations['listThreads']['parameters']['query']>['period']>;
+
+/** A post's Reactions (FRM-06): every kind's count and the caller's kinds (empty for guests). */
+export type Reactions = components['schemas']['ReactionsView'];
+export type ReactionKind = components['schemas']['ToggleReactionRequest']['kind'];
+
 /** Threads per page of a Category (FRM-03 §6). */
 export const THREADS_PAGE_SIZE = 20;
 
