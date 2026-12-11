@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
 import type {
   GotchaPage,
@@ -6,6 +6,7 @@ import type {
   PublicPost,
   PublicSeries,
   PublicSitePage,
+  ReadingProgressPage,
   SitePageSlug,
   TopicPostPage,
 } from './types';
@@ -25,6 +26,9 @@ export const blogKeys = {
   topicPosts: (slug: string, page: number, size: number) => [...blogKeys.posts(), 'topic', slug, page, size] as const,
   gotchas: (page: number, size: number) => [...blogKeys.posts(), 'gotchas', page, size] as const,
   series: (slug: string) => [...blogKeys.all, 'series', slug] as const,
+  readingProgress: () => [...blogKeys.all, 'reading-progress'] as const,
+  postProgress: (postId: string) => [...blogKeys.readingProgress(), 'post', postId] as const,
+  seriesProgress: (slug: string) => [...blogKeys.readingProgress(), 'series', slug] as const,
 };
 
 /** `GET /api/v1/public/pages/{slug}` (`readSitePage`, CMS-18): public; any slug but the three is `404`. */
@@ -104,5 +108,52 @@ export function useRecordPostView() {
       await apiClient.post(`/api/v1/public/posts/${encodeURIComponent(slug)}/views`);
     },
     retry: false,
+  });
+}
+
+/**
+ * `GET /api/v1/me/reading-progress?postId=` (`listMyReadingProgress`, CMS-14): whether the signed-in Member has read
+ * this Post. Only for a signed-in Member (`enabled`); guests never ask.
+ */
+export function usePostReadingProgress(postId: string, enabled: boolean) {
+  return useQuery({
+    queryKey: blogKeys.postProgress(postId),
+    queryFn: async (): Promise<ReadingProgressPage> =>
+      (await apiClient.get<ReadingProgressPage>('/api/v1/me/reading-progress', { params: { postId, size: 1 } })).data,
+    enabled,
+  });
+}
+
+/**
+ * `GET /api/v1/me/reading-progress?seriesSlug=` (`listMyReadingProgress`, CMS-14): the Lessons of the Series the
+ * signed-in Member has read, newest first (at most 100; `total` counts them all). One call serves every slot of the
+ * Series page; guests never ask.
+ */
+export function useSeriesReadingProgress(seriesSlug: string, enabled: boolean) {
+  return useQuery({
+    queryKey: blogKeys.seriesProgress(seriesSlug),
+    queryFn: async (): Promise<ReadingProgressPage> =>
+      (
+        await apiClient.get<ReadingProgressPage>('/api/v1/me/reading-progress', {
+          params: { seriesSlug, size: 100 },
+        })
+      ).data,
+    enabled,
+  });
+}
+
+/**
+ * `PUT` (`markPostRead`) or `DELETE` (`markPostUnread`) `/api/v1/me/reading-progress/{postId}` (CMS-14): both `204`
+ * and idempotent. Every Reading progress key (the Post's and the Series pages') is invalidated afterwards.
+ */
+export function useSetPostRead() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ postId, read }: { postId: string; read: boolean }): Promise<void> => {
+      const path = `/api/v1/me/reading-progress/${encodeURIComponent(postId)}`;
+      if (read) await apiClient.put(path);
+      else await apiClient.delete(path);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: blogKeys.readingProgress() }),
   });
 }

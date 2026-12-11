@@ -11,6 +11,8 @@ import com.edgefromzero.content.post.application.PostStore;
 import com.edgefromzero.content.post.domain.Post;
 import com.edgefromzero.content.post.domain.PostBody;
 import com.edgefromzero.content.post.domain.PostContent;
+import com.edgefromzero.content.progress.FakeReadingProgressStore;
+import com.edgefromzero.content.progress.application.ReadingProgressExport;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -25,12 +27,14 @@ class ContentDataExporterTest {
     void export_memberWithoutPosts_isAnEmptyPostListWithoutFiles() {
         var exporter = new ContentDataExporter(
                 new PostExport(new FakePostStore(), new FakePostRevisionStore(new FakePostStore())),
-                new PostImageExport(new FakePostImageStore()));
+                new PostImageExport(new FakePostImageStore()),
+                new ReadingProgressExport(new FakeReadingProgressStore()));
 
         var part = exporter.export(UUID.randomUUID());
 
         assertThat(exporter.section()).isEqualTo("content");
-        assertThat(part.data()).isEqualTo(Map.of("posts", List.of(), "images", List.of()));
+        assertThat(part.data())
+                .isEqualTo(Map.of("posts", List.of(), "images", List.of(), "reading_progress", List.of()));
         assertThat(part.files()).isEmpty();
     }
 
@@ -46,8 +50,14 @@ class ContentDataExporterTest {
         var images = new FakePostImageStore();
         images.put("public/content/2026/mine.png", ada.toString(), 123);
         images.put("public/content/2026/theirs.png", UUID.randomUUID().toString(), 9);
+        var progress = new FakeReadingProgressStore();
+        var read = progress.post("read-it", "PUBLISHED", null);
+        progress.mark(ada, read, Instant.parse("2026-12-12T09:00:00Z"));
+        progress.mark(UUID.randomUUID(), read, Instant.parse("2026-12-12T10:00:00Z"));
         var data = (Map<?, ?>) new ContentDataExporter(
-                        new PostExport(store, new FakePostRevisionStore(store)), new PostImageExport(images))
+                        new PostExport(store, new FakePostRevisionStore(store)),
+                        new PostImageExport(images),
+                        new ReadingProgressExport(progress))
                 .export(ada)
                 .data();
 
@@ -62,5 +72,8 @@ class ContentDataExporterTest {
                     assertThat(image.key()).isEqualTo("public/content/2026/mine.png");
                     assertThat(image.bytes()).isEqualTo(123);
                 });
+        assertThat(data.get("reading_progress"))
+                .isEqualTo(List.of(new ReadingProgressExport.ExportedReadingProgress(
+                        "read-it", Instant.parse("2026-12-12T09:00:00Z"))));
     }
 }

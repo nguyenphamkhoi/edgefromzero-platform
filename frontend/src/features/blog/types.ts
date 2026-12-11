@@ -60,3 +60,9 @@ export function topicPath(slug: string): string {
 export function seriesPath(slug: string): string {
   return `/series/${slug}/`;
 }
+
+/** A Post the signed-in Member has read (`listMyReadingProgress`, CMS-14). */
+export type ReadingProgressItem = components['schemas']['ReadingProgressItem'];
+
+/** One page of the signed-in Member's Reading progress, newest first. */
+export type ReadingProgressPage = components['schemas']['ReadingProgressPage'];

@@ -4,6 +4,7 @@ import type { PublicPost } from '../types';
 import { SeriesNav } from './SeriesNav';
 
 const post: PublicPost = {
+  id: '0193b5a0-0000-7000-8000-00000000c014',
   slug: 'sizing',
   title: 'Sizing',
   displayTitle: 'Sizing',

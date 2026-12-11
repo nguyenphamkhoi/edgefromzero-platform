@@ -57,7 +57,7 @@ export function SeriesPage() {
                 </Typography.Title>
                 <ReadingMeta publishedAt={lesson.publishedAt} readingMinutes={lesson.readingMinutes} />
                 <Typography.Paragraph style={{ margin: '8px 0' }}>{lesson.excerpt}</Typography.Paragraph>
-                <LessonProgressSlot lesson={lesson} />
+                <LessonProgressSlot lesson={lesson} seriesSlug={data.slug} />
               </article>
             </li>
           ))}

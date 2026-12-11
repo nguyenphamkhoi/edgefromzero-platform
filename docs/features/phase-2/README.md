@@ -58,7 +58,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 29 | FRM-15 Read tracking | [FRM-15](FRM-15-read-tracking.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 30 | NTF-05 Digests | [NTF-05](NTF-05-digests.md) | NTF-04, FRM-10 | `feat/phase-2/build` | Planned |
 | 31 | CMS-09 Search | [CMS-09](CMS-09-search.md) | CMS-12, FRM-03 | `feat/phase-2/build` | Done |
-| 32 | CMS-14 Reading progress | [CMS-14](CMS-14-reading-progress.md) | CMS-04 | `feat/phase-2/build` | Planned |
+| 32 | CMS-14 Reading progress | [CMS-14](CMS-14-reading-progress.md) | CMS-04 | `feat/phase-2/build` | Done |
 | 33 | FRM-05 @mentions | [FRM-05](FRM-05-mentions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Planned |
 | 34 | FRM-12 Reports and moderation queue | [FRM-12](FRM-12-reports-and-moderation-queue.md) | FRM-08, NTF-01 | `feat/phase-2/build` | Planned |
 | 35 | NTF-08 Template editor | [NTF-08](NTF-08-template-editor.md) | NTF-04 | `feat/phase-2/build` | Planned |
@@ -804,3 +804,10 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `/search/` (`SearchPage`, tabs with counts, `<mark>` snippets, `Pager`), "Search" in the public header. Checks:
   `-Dmodule=common|content|forum|app`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`,
   `test` (585), `build` with the bundle check green. Hand-over: `ThreadSearch`/`ThreadSearchRequest` to FRM-11.
+- CMS-14 Reading progress: A content `reading_progress` (`V202612120900`), `MyReadingProgress` with `markPostRead`
+  (`PUT`, Published only, `ON CONFLICT DO NOTHING`), `markPostUnread` (`DELETE`) and `listMyReadingProgress` (`seriesSlug`,
+  `postId`, newest first, Published only) under `/api/v1/me/reading-progress`, `PublicPost.id`, exporter section
+  `reading_progress` and `content.account-deletion` deleting the rows (d33); C `ReadMarker` after the body on the Post
+  page (sentinel, one `PUT` per page view, button with `aria-pressed`) and CMS-04's Series progress slots. Checks:
+  `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (580), `build`
+  with the bundle check green.

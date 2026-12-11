@@ -72,6 +72,7 @@ public class ReadPublicPosts {
         var summary = summary(post, postTopics);
         var content = post.content();
         return new PublicPost(
+                post.id(),
                 summary.slug(),
                 summary.title(),
                 summary.displayTitle(),

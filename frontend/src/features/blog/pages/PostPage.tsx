@@ -9,6 +9,7 @@ import { SubscribeForm } from '../../newsletter/components/SubscribeForm';
 import { usePublicPost } from '../api';
 import { DiscussionPanel } from '../components/DiscussionPanel';
 import { PostBody } from '../components/PostBody';
+import { ReadMarker } from '../components/ReadMarker';
 import { ReadingMeta } from '../components/ReadingMeta';
 import { RepoTagLink } from '../components/RepoTagLink';
 import { SeriesNav } from '../components/SeriesNav';
@@ -21,8 +22,8 @@ import { NotFoundPage } from './NotFoundPage';
 
 /**
  * `/posts/<slug>/` (CMS-12): a Published Post with its reading aids, the newsletter form under it and the slots
- * `series` (CMS-04), `discussion` (CMS-08) and the view ping (CMS-13). An unknown or unpublished Slug is the not-found
- * page. No source credit is ever shown.
+ * `series` (CMS-04), `discussion` (CMS-08), the view ping (CMS-13) and the read marker after the body (CMS-14). An
+ * unknown or unpublished Slug is the not-found page. No source credit is ever shown.
  */
 export function PostPage() {
   const { slug = '' } = useParams();
@@ -68,6 +69,7 @@ export function PostPage() {
       <SeriesNav post={data} />
       <TableOfContents entries={toc} />
       <PostBody html={data.bodyHtml} toc={toc} youtubeId={data.youtubeId} />
+      <ReadMarker key={data.id} post={data} />
       <RepoTagLink repoRef={data.repoRef} repoUrl={data.repoUrl} />
       <Divider />
       <section aria-labelledby="post-subscribe">
