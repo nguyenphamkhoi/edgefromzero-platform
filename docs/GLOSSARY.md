@@ -2,7 +2,7 @@
 
 The ubiquitous language of the EdgeFromZero platform: one section per module (bounded context). A term used in several
 modules is defined in each, and the definitions say how they differ. Phase 1 defined Identity, Notification and Admin;
-Phase 2 adds Content and Forum; Journal gets its section with Phase 3.
+Phase 2 adds Content and Forum; Phase 3 adds Journal.
 
 ## Relationships between modules
 
@@ -19,6 +19,11 @@ Phase 2 adds Content and Forum; Journal gets its section with Phase 3.
 - **Content → Notification**: new Posts feed Digests and can become a Newsletter issue
 - **Admin → every module**: Site settings (Trust-level thresholds, forum limits, registration open) are read by the
   modules they govern
+- **Journal → Forum**: a Shared trade becomes a Thread in the System category "Trade reviews", written by the journal and
+  posted unchanged; unsharing hides it. Nothing else of the Journal leaves it
+- **Journal → Notification**: a Rule alert and a ready Weekly review become in-app Notifications
+- **Content → Journal**: a Review may link a published Post as its lesson
+- **Identity → Journal**: the Journal reads the Member's time zone; an Account deletion deletes the whole Journal
 
 ## Identity
 
@@ -326,7 +331,8 @@ A section of the forum with its own rules: who may start Threads (everyone or St
 _Avoid_: Board, forum, subforum, topic (a Topic is a blog term)
 
 **System category**:
-A Category the platform itself needs and that cannot be deleted: "Blog discussions" (and "Trade reviews" in Phase 3).
+A Category the platform itself needs and that cannot be deleted: "Blog discussions" and "Trade reviews" (the Threads of
+Shared trades, Phase 3).
 _Avoid_: Built-in category, default category
 
 **Q&A category**:
@@ -474,6 +480,158 @@ _Avoid_: Stats, karma, reputation
 **Link limit**:
 The most links a Forum post may hold at the author's Trust level.
 _Avoid_: URL quota, spam filter
+
+## Journal
+
+The Journal is private: only its owner reads or changes it, Staff included; it leaves the module only through the
+owner's own requests, their Data export and a Shared trade.
+
+**Journal**:
+A Member's private record of their trading: Trading accounts, Instruments, Setups, Trades with their Plans, Screenshots
+and Reviews, Mistakes, Imports, Weekly reviews and Rule alerts.
+_Avoid_: Diary, log, trade log
+
+**Trading account**:
+One broker account the Member journals (name, broker, platform, demo or live, currency, Server UTC offset, starting
+balance); archived rather than deleted once it has Trades.
+_Avoid_: Account (an Identity term), broker account, portfolio
+
+**Server UTC offset**:
+How far the broker server's clock is from UTC, in minutes; an Import subtracts it from the report's times.
+_Avoid_: Time zone (a Member's), broker time
+
+**Instrument**:
+What a Trade is in (XAUUSD, EURUSD …), with the contract size, tick size, tick value (in the account currency) and digits
+used to compute results; each Member has their own list, started from a default list.
+_Avoid_: Symbol (the Instrument's name), market, asset, pair
+
+**Trade**:
+One position in one Instrument on one Trading account, from its plan to its last Exit, in one of the states Planned,
+Open, Closed or Cancelled.
+_Avoid_: Order, deal, position (MT5's word, used only for the Position id)
+
+**Planned trade**:
+A Trade not entered yet: its planned entry, stop-loss, take-profit and size. It becomes Open when entered or Cancelled.
+_Avoid_: Idea, setup (a Setup is a playbook entry), pending order
+
+**Exit**:
+One closing of part or all of a Trade's size at a time and price; a Trade is Closed when its Exits add up to its size.
+_Avoid_: Fill, close, partial
+
+**Initial stop-loss**:
+The stop-loss at entry, the base of the Initial risk and the R-multiple; the Final stop-loss is where it stood at the end.
+_Avoid_: SL (in prose), risk level
+
+**Gross result**, **Net result**:
+The sum of the Exits' results in the account currency; the Net result adds commission and swap.
+_Avoid_: P&L, profit (one is either sign)
+
+**Initial risk**:
+What the Trade stood to lose at the Initial stop-loss, in the account currency.
+_Avoid_: Risk amount, exposure
+
+**R-multiple**:
+The Trade's price move in units of its initial stop distance (entry to Initial stop-loss), weighted by Exit size: +2R
+gained twice the distance risked. Absent without an Initial stop-loss.
+_Avoid_: R:R, risk-reward (a planned ratio), return
+
+**Setup**:
+An entry in the Member's playbook: name, description, timeframes, Rules and typical Confluences; active or retired. A
+Trade has at most one.
+_Avoid_: Strategy, system, pattern
+
+**Rule** (of a Setup):
+One item of a Setup's ordered checklist; becomes an item of the Pre-trade checklist.
+_Avoid_: Condition, criterion (a Discipline rule is something else)
+
+**Plan**:
+The reason for a Trade, written before or after it: Setup, thesis, Confluences, higher-timeframe context, rationale,
+Invalidation, confidence, emotions before, and the Pre-trade checklist's answers. "Require plan" makes a complete Plan
+(thesis, Invalidation, confidence) a condition for opening a Planned trade.
+_Avoid_: Trade idea, notes, journal entry
+
+**Confluence**:
+A reason that supports the entry, picked from the Setup's list or written freely.
+_Avoid_: Signal, factor
+
+**Invalidation**:
+What would prove the thesis wrong.
+_Avoid_: Stop reason, exit condition
+
+**Pre-trade checklist**:
+The questions answered while planning a Trade: the Setup's Rules plus "Avoid: <Mistake>" for the Member's three most
+frequent Mistakes of their last 30 Closed trades.
+_Avoid_: Checklist template, preflight
+
+**Screenshot**:
+An image of a Trade's chart at a Stage (before entry, at entry, at exit, review), uploaded, pasted, or a TradingView
+link stored as a link; private, counted against the Member's quota.
+_Avoid_: Attachment, chart (the market's), picture
+
+**Chart reading**:
+Values read from a Screenshot by the chart reader that pre-fill empty form fields, each marked until the Member
+confirms it; never saved by itself.
+_Avoid_: OCR result, auto-fill, detection
+
+**Review**:
+What the Member writes after a Trade closes: whether the Plan was followed, the Mistakes and their cost, emotions after,
+what went well, the lesson, and a lesson Post. A Closed trade without one is "to review".
+_Avoid_: Post-mortem, debrief, evaluation (not a Weekly review)
+
+**Mistake**:
+An error in the Member's list, in one of four groups (plan, execution, risk, psychology), marked on a Trade with an
+estimated cost in R; it can be retired or merged into another.
+_Avoid_: Error, fault, tag
+
+**Import**:
+Reading the closed positions of an MT5 report or a CSV into a Trading account. A Dry run shows the rows without saving;
+the saved result is an Import batch, which can be undone (deleting the Trades it created). A position already imported
+(same Position id) is updated in its execution only.
+_Avoid_: Sync, upload
+
+**Position id**:
+MT5's number of a position, which identifies an imported Trade within its Trading account.
+_Avoid_: Ticket, order number
+
+**Analytics**:
+The figures of the Closed trades of a filter: win rate, averages and Expectancy in R, Profit factor, Drawdown, streaks,
+breakdowns and the Equity curve.
+_Avoid_: Stats, report, dashboard (a Staff term)
+
+**Expectancy**:
+The average result per Closed trade, in R and in money.
+_Avoid_: Edge (the site's name), average return
+
+**Profit factor**:
+The sum of winning Net results divided by the size of the sum of losing ones.
+_Avoid_: Gain ratio
+
+**Drawdown**:
+The largest fall from a running peak of the cumulative result, in R and in money.
+_Avoid_: Loss streak (a run of losing Trades)
+
+**Equity curve**:
+The cumulative R after each Closed trade, in closing order.
+_Avoid_: Balance chart, P&L chart
+
+**Weekly review**:
+The Member's review of one ISO week (Monday to Sunday in their time zone), created on Monday with the week's figures,
+top Mistakes and best and worst Trades, plus their notes and the focus for the next week.
+_Avoid_: Weekly report, recap, Review (a single Trade's)
+
+**Discipline rule**:
+A limit the Member sets on themselves: a pause of N minutes after a losing Trade, at most N Trades a day.
+_Avoid_: Rule (alone; a Setup's Rule is something else), limit (a forum term)
+
+**Rule alert**:
+The flag on a Trade entered against a Discipline rule, and the in-app Notification it causes when the entry is recent.
+_Avoid_: Warning, violation, breach (in the UI)
+
+**Shared trade**:
+An anonymised copy of one Closed trade the owner posted as a Thread in "Trade reviews": the Instrument, direction,
+timeframe, Setup, days, R-multiple and the texts and Screenshots they ticked, never money, sizes, prices or account
+details. It never changes with the Trade; unsharing hides the Thread.
+_Avoid_: Published trade, public trade, trade post
 
 ## Notification
 
