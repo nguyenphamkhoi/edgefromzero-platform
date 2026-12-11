@@ -2,6 +2,7 @@ package com.edgefromzero.content.post.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import com.edgefromzero.common.error.BusinessException;
 import com.edgefromzero.common.error.CommonErrorCode;
@@ -19,8 +20,10 @@ import com.edgefromzero.content.post.domain.PostContent;
 import com.edgefromzero.content.post.domain.PostStatus;
 import com.edgefromzero.content.post.domain.RevisionReason;
 import com.edgefromzero.content.topic.FakeTopicStore;
+import com.edgefromzero.content.view.FakeViewStore;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
@@ -40,6 +43,7 @@ class ManagePostsTest {
     private RecordingRevisionHook revisions;
     private FakePostRevisionStore revisionStore;
     private FakePostImageStore images;
+    private FakeViewStore views;
     private Editor ada;
     private Editor bob;
     private Editor admin;
@@ -52,6 +56,7 @@ class ManagePostsTest {
         revisions = new RecordingRevisionHook();
         revisionStore = new FakePostRevisionStore(store);
         images = new FakePostImageStore();
+        views = new FakeViewStore();
         posts = new ManagePosts(
                 store,
                 topics,
@@ -60,6 +65,7 @@ class ManagePostsTest {
                 revisions,
                 revisionStore,
                 images,
+                views,
                 Clock.fixed(NOW, ZoneOffset.UTC));
         ada = new Editor(UUID.randomUUID(), false);
         bob = new Editor(UUID.randomUUID(), false);
@@ -112,6 +118,13 @@ class ManagePostsTest {
         var third = posts.createPost(bob, command("risk"));
 
         assertThat(third.slug()).isEqualTo("risk-3");
+    }
+
+    @Test
+    void createPost_titleOfAnOldSlugThatStillRedirects_getsTheNextFreeSuffix() {
+        store.redirectSources.add("/posts/old-name/");
+
+        assertThat(posts.createPost(ada, command("Old name")).slug()).isEqualTo("old-name-2");
     }
 
     @Test
@@ -327,6 +340,23 @@ class ManagePostsTest {
                 .allSatisfy(item -> assertThat(item.author().handle()).isEqualTo("ada"));
         assertThat(page.items().get(0).topics()).hasSize(2);
         assertThat(members.calls).isEqualTo(1);
+    }
+
+    @Test
+    void searchStaffPosts_views_dailyTotalsPlusRawRowsInOneCallPerPage() {
+        var alpha = posts.createPost(ada, command("Alpha"));
+        var gamma = posts.createPost(ada, command("Gamma"));
+        var yesterday = LocalDate.of(2026, 12, 11);
+        views.daily.put(new FakeViewStore.Daily(alpha.id(), yesterday), 5L);
+        views.recordView(alpha.id(), yesterday.plusDays(1), "a".repeat(64));
+        views.recordView(alpha.id(), yesterday.plusDays(1), "b".repeat(64));
+
+        var page = posts.searchStaffPosts(ada, null, null, null, 0, 25);
+
+        assertThat(page.items())
+                .extracting(PostListItem::id, PostListItem::views)
+                .containsExactlyInAnyOrder(tuple(alpha.id(), 7L), tuple(gamma.id(), 0L));
+        assertThat(views.totalsCalls).isEqualTo(1);
     }
 
     @Test

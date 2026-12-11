@@ -73,6 +73,7 @@ services:
       MANAGEMENT_SERVER_PORT: "8081"
       APP_PUBLIC_URL: https://localhost:8443
       SITE_BETA: "true"
+      OG_INDEX_HTML_PATH: /app/web/index.html # the build in the image (OPS-12)
       FILE_STORAGE_ROOT: /data/uploads
       JWT_SIGNING_KEYS_DIR: /keys
       JWT_ACTIVE_KID: local-1

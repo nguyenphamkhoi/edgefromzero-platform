@@ -213,6 +213,11 @@ _Avoid_: Error string, message
 The 50–160 character summary of a Post, shown in lists, previews and search results.
 _Avoid_: Summary, description, teaser
 
+**Snippet**:
+The passage of a Post's body or a Thread's first post that a search result shows, with the words that matched the query
+highlighted; it is plain text, never markup.
+_Avoid_: Excerpt (the Author's fixed summary), headline, preview
+
 **Cover**:
 The image shown at the head of a Post and in share previews; it always has alt text.
 _Avoid_: Hero image, thumbnail
@@ -265,6 +270,12 @@ _Avoid_: Admonition, alert, box
 A rule that sends an old address to a new one; a published Post's Slug changes only together with a Redirect.
 _Avoid_: Alias, forward
 
+**Share preview**:
+The card a social network or chat app shows for a shared Post or Thread link: title, description and image, read from
+the Open Graph tags the server writes into the SPA's `index.html` (OPS-12). Only published Posts and visible Threads get
+one.
+_Avoid_: Link card, OG card, preview tag
+
 **Publishing workflow**:
 The states a Post moves through: Draft, In review, Scheduled, Published, Unpublished; an Author submits, an
 Administrator approves (now or at a time), sends back with a Review comment, or unpublishes.
@@ -290,6 +301,11 @@ _Avoid_: Share link, draft link
 **View**:
 One reader reading one Post on one day; a reader is recognised for that day only, never stored as an address.
 _Avoid_: Hit, page view, impression
+
+**Visitor hash**:
+How a reader is recognised for one day: a one-way hash of that day's random salt, the day, the reader's address and
+browser, which cannot be recomputed once the day's salt is deleted.
+_Avoid_: Visitor id, fingerprint
 
 **Reading progress**:
 Which Posts a Member has read to the end (or marked read), shown against each Series.

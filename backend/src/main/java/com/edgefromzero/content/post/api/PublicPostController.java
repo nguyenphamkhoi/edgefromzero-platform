@@ -1,10 +1,16 @@
 package com.edgefromzero.content.post.api;
 
+import com.edgefromzero.common.error.BusinessException;
+import com.edgefromzero.common.error.CommonErrorCode;
 import com.edgefromzero.content.post.application.PostSummaryPage;
 import com.edgefromzero.content.post.application.PublicPost;
 import com.edgefromzero.content.post.application.ReadPublicPosts;
+import com.edgefromzero.content.redirect.application.FollowRedirects;
 import jakarta.servlet.http.HttpServletResponse;
+import java.net.URI;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,9 +25,11 @@ class PublicPostController {
     private static final String CACHE = "public, max-age=60";
 
     private final ReadPublicPosts posts;
+    private final FollowRedirects redirects;
 
-    PublicPostController(ReadPublicPosts posts) {
+    PublicPostController(ReadPublicPosts posts, FollowRedirects redirects) {
         this.posts = posts;
+        this.redirects = redirects;
     }
 
     @GetMapping
@@ -34,10 +42,23 @@ class PublicPostController {
         return result;
     }
 
+    /**
+     * CMS-06: an unknown Slug whose old path redirects to a Published Post answers {@code 301} with {@code Location} the
+     * new Slug's address (the browser follows it, so the client reads the Post and compares its {@code slug}).
+     */
     @GetMapping("/{slug}")
-    PublicPost viewPublicPost(@PathVariable String slug, HttpServletResponse response) {
-        var post = posts.viewPublicPost(slug);
-        response.setHeader(HttpHeaders.CACHE_CONTROL, CACHE);
-        return post;
+    ResponseEntity<PublicPost> viewPublicPost(@PathVariable String slug) {
+        try {
+            return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, CACHE).body(posts.viewPublicPost(slug));
+        } catch (BusinessException notFound) {
+            if (notFound.errorCode() != CommonErrorCode.NOT_FOUND) {
+                throw notFound;
+            }
+            var moved = redirects.followPostRedirect(slug).orElseThrow(() -> notFound);
+            return ResponseEntity.status(HttpStatus.MOVED_PERMANENTLY)
+                    .header(HttpHeaders.CACHE_CONTROL, CACHE)
+                    .location(URI.create("/api/v1/public/posts/" + moved))
+                    .build();
+        }
     }
 }

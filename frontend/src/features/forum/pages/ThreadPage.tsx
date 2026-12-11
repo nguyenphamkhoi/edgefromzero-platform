@@ -16,6 +16,7 @@ import { AuthorName } from '../components/AuthorName';
 import type { ComposerQuote } from '../components/ReplyComposer';
 import { ReplyList, type ReplyActions } from '../components/ReplyList';
 import { QuotablePost } from '../components/QuotablePost';
+import { WatchControl } from '../components/WatchControl';
 import { canEditThread, replies, replyPage, threadPath, views } from '../threadRules';
 import type { ReplyView, ThreadView } from '../types';
 
@@ -161,6 +162,7 @@ export function ThreadPage() {
   return (
     <article>
       <ThreadHeader thread={thread} />
+      <WatchControl thread={thread.number} />
       <Can perm="FORUM_MODERATE">
         <Suspense fallback={null}>
           <div style={{ marginTop: 12 }}>

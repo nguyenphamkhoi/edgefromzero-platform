@@ -21,6 +21,15 @@ export type PostSummaryPage = components['schemas']['PostSummaryPage'];
 /** A Published Post as a guest reads it (`viewPublicPost`, CMS-12). */
 export type PublicPost = components['schemas']['PublicPost'];
 
+/** A Series as every visitor reads it (`viewPublicSeries`, CMS-04): its Published Lessons only, in order. */
+export type PublicSeries = components['schemas']['PublicSeries'];
+
+/** A Published Lesson on the Series page; `position` is its rank among the Published Lessons. */
+export type PublicLesson = components['schemas']['PublicLesson'];
+
+/** "Lesson n of m" on a Post page (CMS-04); absent when the Post is in no Series. */
+export type PostSeriesNav = components['schemas']['PostSeriesNav'];
+
 /** Posts a page of `/posts/` shows; the home page shows the newest five. */
 export const POSTS_PAGE_SIZE = 20;
 export const HOME_POSTS = 5;
@@ -46,3 +55,14 @@ export type GotchaPage = components['schemas']['GotchaPage'];
 export function topicPath(slug: string): string {
   return `/topics/${slug}/`;
 }
+
+/** The address of a Series page, with the trailing slash like every old blog path (CMS-04). */
+export function seriesPath(slug: string): string {
+  return `/series/${slug}/`;
+}
+
+/** A Post the signed-in Member has read (`listMyReadingProgress`, CMS-14). */
+export type ReadingProgressItem = components['schemas']['ReadingProgressItem'];
+
+/** One page of the signed-in Member's Reading progress, newest first. */
+export type ReadingProgressPage = components['schemas']['ReadingProgressPage'];

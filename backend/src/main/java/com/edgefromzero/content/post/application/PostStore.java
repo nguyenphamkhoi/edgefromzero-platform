@@ -56,6 +56,12 @@ public interface PostStore {
     /** True when a Post other than {@code exceptPostId} (null for none) holds {@code slug}. */
     boolean slugTaken(String slug, UUID exceptPostId);
 
+    /**
+     * {@link #slugTaken}, or the Slug's path {@code /posts/<slug>/} is the source of a Redirect (CMS-06): a new Slug
+     * never takes an old address that still redirects.
+     */
+    boolean slugUnavailable(String slug, UUID exceptPostId);
+
     /** Throws {@link SlugTakenException} when {@code posts_slug_uq} refuses the Slug. */
     void insert(Post post, String actor);
 

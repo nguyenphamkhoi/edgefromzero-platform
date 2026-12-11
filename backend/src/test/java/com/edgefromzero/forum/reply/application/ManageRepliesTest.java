@@ -20,6 +20,11 @@ import com.edgefromzero.common.html.HtmlSanitizer;
 import com.edgefromzero.forum.category.FakeMemberDirectory;
 import com.edgefromzero.forum.reply.FakeReplyStore;
 import com.edgefromzero.forum.reply.domain.ReplyStatus;
+import com.edgefromzero.forum.subscription.FakeSubscriptionStore;
+import com.edgefromzero.forum.subscription.application.RecipientPicker;
+import com.edgefromzero.forum.subscription.application.Subscriptions;
+import com.edgefromzero.forum.subscription.domain.TargetType;
+import com.edgefromzero.forum.subscription.domain.WatchLevel;
 import com.edgefromzero.forum.thread.FakeThreadStore;
 import com.edgefromzero.forum.thread.application.ForumActor;
 import com.edgefromzero.forum.thread.application.ForumWriters;
@@ -53,6 +58,7 @@ class ManageRepliesTest {
     private OutboxPublisher outbox;
     private AuditRecorder audit;
     private MovableClock clock;
+    private FakeSubscriptionStore subscriptions;
     private ManageReplies manage;
     private Thread thread;
     private ForumActor ada;
@@ -87,8 +93,18 @@ class ManageRepliesTest {
         outbox = mock(OutboxPublisher.class);
         audit = mock(AuditRecorder.class);
         clock = new MovableClock();
+        subscriptions = new FakeSubscriptionStore();
         manage = new ManageReplies(
-                replies, threads, new ForumWriters(members), new HtmlSanitizer(), members, outbox, audit, clock);
+                replies,
+                threads,
+                new ForumWriters(members),
+                new HtmlSanitizer(),
+                members,
+                outbox,
+                audit,
+                new Subscriptions(subscriptions, clock),
+                new RecipientPicker(subscriptions),
+                clock);
         ada = member("ada", false);
         bob = member("bob", false);
         moderator = member("mod", true);
@@ -154,6 +170,41 @@ class ManageRepliesTest {
         var event = (ReplyEvents.ReplyCreated) payload.getAllValues().get(0);
         var stored = replies.row(thread.id(), 1).orElseThrow();
         assertThat(event).isEqualTo(new ReplyEvents.ReplyCreated(thread.id(), stored.id(), 1, bob.id(), List.of()));
+    }
+
+    @Test
+    void postReply_watchers_areTheRecipientsWithoutTheAuthorAndTheAuthorIsAutoWatching() {
+        var carl = member("carl", false);
+        var dana = member("dana", false);
+        subscriptions.save(ada.id(), TargetType.THREAD, thread.id(), WatchLevel.WATCHING, NOW);
+        subscriptions.save(carl.id(), TargetType.CATEGORY, thread.categoryId(), WatchLevel.WATCHING, NOW);
+        subscriptions.save(dana.id(), TargetType.THREAD, thread.id(), WatchLevel.MUTED, NOW);
+        subscriptions.save(dana.id(), TargetType.CATEGORY, thread.categoryId(), WatchLevel.WATCHING, NOW);
+
+        reply(bob, null);
+
+        var payload = ArgumentCaptor.forClass(Object.class);
+        verify(outbox).publish(eq("forum"), eq(ReplyEvents.CREATED), eq(1), payload.capture());
+        var event = (ReplyEvents.ReplyCreated) payload.getValue();
+        assertThat(event.recipientIds())
+                .containsExactlyElementsOf(
+                        java.util.stream.Stream.of(ada.id(), carl.id()).sorted().toList());
+        assertThat(subscriptions.levelOf(bob.id(), TargetType.THREAD, thread.id()))
+                .contains(WatchLevel.WATCHING);
+    }
+
+    @Test
+    void postReply_autoWatchOffOrAnExplicitRow_writesNoWatchingRow() {
+        subscriptions.saveAutoWatch(bob.id(), false, NOW);
+        subscriptions.save(ada.id(), TargetType.THREAD, thread.id(), WatchLevel.NORMAL, NOW);
+
+        reply(bob, null);
+        reply(ada, null);
+
+        assertThat(subscriptions.levelOf(bob.id(), TargetType.THREAD, thread.id()))
+                .isEmpty();
+        assertThat(subscriptions.levelOf(ada.id(), TargetType.THREAD, thread.id()))
+                .contains(WatchLevel.NORMAL);
     }
 
     @Test

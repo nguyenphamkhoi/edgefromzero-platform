@@ -11,6 +11,7 @@ import com.edgefromzero.forum.ForumModuleConfig;
 import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.application.CategoryStore;
 import com.edgefromzero.forum.category.domain.WhoCanStart;
+import com.edgefromzero.forum.subscription.application.Subscriptions;
 import com.edgefromzero.forum.thread.domain.EditWindowClosedException;
 import com.edgefromzero.forum.thread.domain.Thread;
 import com.edgefromzero.forum.thread.domain.ThreadContent;
@@ -25,7 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * FRM-03: a Member who may write ({@code FORUM_PARTICIPATE}, no active Mute) starts a Thread and edits it within 24 hours;
  * a holder of {@code FORUM_MODERATE} edits any Thread, and an edit of another member's Thread writes the audit entry
- * {@code thread.edited}. The body goes through the FORUM policy of the HTML sanitizer on every write. No event.
+ * {@code thread.edited}. The body goes through the FORUM policy of the HTML sanitizer on every write. No event. A new
+ * Thread makes its author Watching through Auto-watch (FRM-10) in the same transaction.
  */
 @Service
 public class ManageThreads {
@@ -39,6 +41,7 @@ public class ManageThreads {
     private final HtmlSanitizer sanitizer;
     private final AcceptedAnswerViews views;
     private final AuditRecorder audit;
+    private final Subscriptions subscriptions;
     private final Clock clock;
 
     public ManageThreads(
@@ -48,6 +51,7 @@ public class ManageThreads {
             HtmlSanitizer sanitizer,
             AcceptedAnswerViews views,
             AuditRecorder audit,
+            Subscriptions subscriptions,
             Clock clock) {
         this.threads = threads;
         this.categories = categories;
@@ -55,6 +59,7 @@ public class ManageThreads {
         this.sanitizer = sanitizer;
         this.views = views;
         this.audit = audit;
+        this.subscriptions = subscriptions;
         this.clock = clock;
     }
 
@@ -77,6 +82,7 @@ public class ManageThreads {
         var thread =
                 Thread.start(Ids.newId(), threads.nextNumber(), category.id(), actor.id(), content, clock.instant());
         threads.insert(thread, actor.id().toString());
+        subscriptions.autoWatch(actor.id(), thread.id());
         return new StartedThread(thread.number(), thread.slug());
     }
 

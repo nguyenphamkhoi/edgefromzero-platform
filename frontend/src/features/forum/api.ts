@@ -5,14 +5,17 @@ import type {
   EditReplyRequest,
   EditThreadRequest,
   ForumCategory,
+  ForumSettings,
   PostReplyRequest,
   ReplyPage,
   ReplyView,
   StartedThread,
   StartThreadRequest,
+  SubscriptionView,
   ThreadPage,
   ThreadSort,
   ThreadView,
+  WatchLevel,
 } from './types';
 import { REPLIES_PAGE_SIZE, THREADS_PAGE_SIZE } from './types';
 
@@ -214,5 +217,87 @@ export function useClearAcceptedAnswer(number: number) {
         queryClient.invalidateQueries({ queryKey: forumKeys.thread(number), exact: true }),
         invalidateLists(queryClient),
       ]),
+  });
+}
+
+/** What a Watch level is set on (FRM-10): a thread by number or a category by slug. */
+export type WatchTarget = { thread: number } | { category: string };
+
+export const subscriptionKeys = {
+  all: ['forum-subscriptions'] as const,
+  target: (target: WatchTarget) => [...subscriptionKeys.all, target] as const,
+  settings: () => [...subscriptionKeys.all, 'settings'] as const,
+};
+
+function subscriptionPath(target: WatchTarget): string {
+  return 'thread' in target
+    ? `${MEMBER_THREADS}/${target.thread}/subscription`
+    : `/api/v1/forum/categories/${encodeURIComponent(target.category)}/subscription`;
+}
+
+/**
+ * `GET /api/v1/forum/threads/{number}/subscription` (`getMyThreadSubscription`) or
+ * `GET /api/v1/forum/categories/{slug}/subscription` (`getMyCategorySubscription`): the signed-in member's effective
+ * level. Errors: `404 THREAD_NOT_FOUND`, `404 CATEGORY_NOT_FOUND`.
+ */
+export function useMySubscription(target: WatchTarget, enabled: boolean) {
+  return useQuery({
+    queryKey: subscriptionKeys.target(target),
+    queryFn: async (): Promise<SubscriptionView> =>
+      (await apiClient.get<SubscriptionView>(subscriptionPath(target))).data,
+    enabled,
+  });
+}
+
+/**
+ * `PUT` (`setMyThreadSubscription`, `setMyCategorySubscription`) a level, or `null` to `DELETE`
+ * (`clearMyThreadSubscription`, `clearMyCategorySubscription`) the member's row so the level is inherited again.
+ * Optimistic: the new level shows at once and the previous one comes back on an error. A category change also moves
+ * what its threads inherit. Errors: `400 VALIDATION_FAILED`, `403`, `404 THREAD_NOT_FOUND`, `404 CATEGORY_NOT_FOUND`.
+ */
+export function useSetMySubscription(target: WatchTarget) {
+  const queryClient = useQueryClient();
+  const key = subscriptionKeys.target(target);
+  return useMutation({
+    mutationFn: async (level: WatchLevel | null): Promise<SubscriptionView | null> => {
+      if (level === null) {
+        await apiClient.delete(subscriptionPath(target));
+        return null;
+      }
+      return (await apiClient.put<SubscriptionView>(subscriptionPath(target), { level })).data;
+    },
+    onMutate: async (level) => {
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<SubscriptionView>(key);
+      if (level !== null) {
+        queryClient.setQueryData<SubscriptionView>(key, { level, inherited: false });
+      }
+      return { previous };
+    },
+    onError: (_error, _level, context) => {
+      queryClient.setQueryData(key, context?.previous);
+    },
+    onSettled: () =>
+      'thread' in target
+        ? queryClient.invalidateQueries({ queryKey: key })
+        : queryClient.invalidateQueries({ queryKey: subscriptionKeys.all }),
+  });
+}
+
+/** `GET /api/v1/me/forum-settings` (`getMyForumSettings`). */
+export function useMyForumSettings() {
+  return useQuery({
+    queryKey: subscriptionKeys.settings(),
+    queryFn: async (): Promise<ForumSettings> => (await apiClient.get<ForumSettings>('/api/v1/me/forum-settings')).data,
+  });
+}
+
+/** `PUT /api/v1/me/forum-settings` (`setMyForumSettings`). Errors: `400 VALIDATION_FAILED`. */
+export function useSetMyForumSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (settings: ForumSettings): Promise<ForumSettings> =>
+      (await apiClient.put<ForumSettings>('/api/v1/me/forum-settings', settings)).data,
+    onSuccess: (settings) => queryClient.setQueryData(subscriptionKeys.settings(), settings),
   });
 }

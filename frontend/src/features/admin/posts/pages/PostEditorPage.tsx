@@ -12,10 +12,12 @@ import { usePageTitle } from '../../../../shared/hooks/usePageTitle';
 import { LazyRichTextEditor } from '../../../../shared/richtext/LazyRichTextEditor';
 import type { ImageUploader } from '../../../../shared/richtext/editor/RichTextEditor';
 import { RichTextView } from '../../../../shared/richtext/RichTextView';
+import { ChangeAddressButton } from '../../redirects/components/ChangeAddressButton';
 import { useCreatePost, useEditPost, usePost, useUploadPostImage } from '../api';
 import { CoverPicker } from '../components/CoverPicker';
 import { PostRevisionsPanel } from '../components/PostRevisionsPanel';
 import { PostWorkflowActions } from '../components/PostWorkflowActions';
+import { SharePreviewButton } from '../components/SharePreviewButton';
 import {
   EMPTY_POST,
   LIMITS,
@@ -50,9 +52,11 @@ interface PostFormProps {
   onReload?: () => void;
   /** In review or Scheduled (CMS-02): every field is shown but cannot be changed. */
   readOnly?: boolean;
+  /** Told whether the form holds unsaved changes (the Share preview dialog warns about them, CMS-15). */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
-function PostForm({ post, onReload, readOnly = false }: PostFormProps) {
+function PostForm({ post, onReload, readOnly = false, onDirtyChange }: PostFormProps) {
   const navigate = useNavigate();
   const create = useCreatePost();
   const edit = useEditPost(post?.id ?? '');
@@ -74,6 +78,10 @@ function PostForm({ post, onReload, readOnly = false }: PostFormProps) {
     resolver: zodResolver(postSchema),
     defaultValues: post ? toFormValues(post) : EMPTY_POST,
   });
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+  }, [isDirty, onDirtyChange]);
 
   const firstInvalid = FIELDS.find((name) => errors[name]);
   useEffect(() => {
@@ -341,6 +349,7 @@ function PostForm({ post, onReload, readOnly = false }: PostFormProps) {
 function EditPost({ id }: { id: string }) {
   const post = usePost(id);
   const [loads, setLoads] = useState(0);
+  const [dirty, setDirty] = useState(false);
 
   if (post.isPending) return <PageSpinner />;
   if (post.isError) {
@@ -357,8 +366,11 @@ function EditPost({ id }: { id: string }) {
   return (
     <>
       <Typography.Paragraph type="secondary">
-        /posts/{data.slug}/ · by {data.author?.displayName ?? SITE_AUTHOR}
+        /posts/{data.slug}/ · by {data.author?.displayName ?? SITE_AUTHOR} <ChangeAddressButton post={data} />
       </Typography.Paragraph>
+      <Space wrap style={{ marginBottom: 16 }}>
+        <SharePreviewButton post={data} unsaved={dirty} />
+      </Space>
       <PostWorkflowActions post={data} />
       {data.status === 'DRAFT' && data.reviewComment && (
         <Alert
@@ -373,6 +385,7 @@ function EditPost({ id }: { id: string }) {
         key={`${data.id}:${loads}`}
         post={data}
         readOnly={isLocked(data.status)}
+        onDirtyChange={setDirty}
         onReload={() => void post.refetch().then(() => setLoads((n) => n + 1))}
       />
       <PostRevisionsPanel post={data} onRestored={() => setLoads((n) => n + 1)} />

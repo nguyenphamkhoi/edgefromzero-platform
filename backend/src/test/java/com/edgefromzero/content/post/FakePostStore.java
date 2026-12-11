@@ -46,6 +46,14 @@ public class FakePostStore implements PostStore {
         return posts.values().stream().anyMatch(p -> p.slug().equals(slug) && !p.id().equals(exceptPostId));
     }
 
+    /** Redirect sources, as {@code /posts/<slug>/}, that {@link #slugUnavailable} treats as taken. */
+    public final Set<String> redirectSources = ConcurrentHashMap.newKeySet();
+
+    @Override
+    public boolean slugUnavailable(String slug, UUID exceptPostId) {
+        return slugTaken(slug, exceptPostId) || redirectSources.contains("/posts/" + slug + "/");
+    }
+
     @Override
     public void insert(Post post, String actor) {
         checkSlug(post);

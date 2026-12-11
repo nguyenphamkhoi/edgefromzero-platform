@@ -98,6 +98,18 @@ public final class Post {
         }
     }
 
+    /**
+     * CMS-06: an Administrator changes the frozen Slug, always together with a Redirect from the old path (written by
+     * the application in the same transaction). A Slug that is not frozen still follows the title, so it is refused.
+     */
+    public void changeSlug(String newSlug, Instant now) {
+        if (!slugFrozen) {
+            throw new IllegalStateException("The slug of post " + id + " is not frozen");
+        }
+        slug = Objects.requireNonNull(newSlug, "newSlug");
+        updatedAt = now;
+    }
+
     /** An Author asks for review: Draft or Unpublished to In review; a Post without body text cannot be submitted. */
     public void submit(Instant now) {
         require("submitted", PostStatus.DRAFT, PostStatus.UNPUBLISHED);

@@ -9,6 +9,7 @@ import { PageSpinner } from '../../../shared/components/PageSpinner';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
 import { useForumCategories, useThreads } from '../api';
 import { AuthorName } from '../components/AuthorName';
+import { WatchControl } from '../components/WatchControl';
 import { replies, threadPath, views } from '../threadRules';
 import { THREADS_PAGE_SIZE, type ThreadListItem, type ThreadSort } from '../types';
 
@@ -101,6 +102,7 @@ export function CategoryPage() {
             {category?.name ?? slug}
           </Typography.Title>
           {category?.description && <Typography.Paragraph>{category.description}</Typography.Paragraph>}
+          {category && <WatchControl category={category.slug} />}
         </div>
         {category && mayStart && (
           <Can perm="FORUM_PARTICIPATE">

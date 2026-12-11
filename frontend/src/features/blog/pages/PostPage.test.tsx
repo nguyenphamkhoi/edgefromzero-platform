@@ -16,8 +16,12 @@ vi.mock('../components/DiscussionPanel', () => ({
   DiscussionPanel: ({ post }: { post: PublicPost }) => <div data-testid="slot-discussion">{post.slug}</div>,
 }));
 vi.mock('../useViewPing', () => ({ useViewPing: vi.fn() }));
+vi.mock('../components/ReadMarker', () => ({
+  ReadMarker: ({ post }: { post: PublicPost }) => <div data-testid="slot-read-marker">{post.id}</div>,
+}));
 
 const post: PublicPost = {
+  id: '0193b5a0-0000-7000-8000-00000000c014',
   slug: 'ticks',
   title: 'Ticks and bars',
   displayTitle: "KeyError: 'close'",
@@ -73,13 +77,14 @@ describe('PostPage', () => {
     expect(screen.getByRole('button', { name: 'Subscribe' })).toBeInTheDocument();
   });
 
-  it('fills the series, discussion and view-ping slots with the post when it loads', async () => {
+  it('fills the series, discussion, read-marker and view-ping slots with the post when it loads', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue({ data: post });
 
     renderPage();
 
     expect(await screen.findByTestId('slot-series')).toHaveTextContent('ticks');
     expect(screen.getByTestId('slot-discussion')).toHaveTextContent('ticks');
+    expect(screen.getByTestId('slot-read-marker')).toHaveTextContent(post.id);
     expect(vi.mocked(useViewPing)).toHaveBeenLastCalledWith('ticks');
   });
 

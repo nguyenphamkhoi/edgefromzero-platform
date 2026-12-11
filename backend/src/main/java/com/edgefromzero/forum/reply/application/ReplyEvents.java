@@ -13,7 +13,8 @@ public final class ReplyEvents {
 
     /**
      * {@code forum.reply.created} v1, written in the transaction that creates the Reply, never on an edit or a deletion.
-     * {@code recipientIds} stays empty until FRM-10 names the watchers (ADR 0031).
+     * {@code recipientIds} are the Thread's watchers minus the author and the Members mentioned in the Reply (FRM-10,
+     * {@code RecipientPicker}; ADR 0031).
      */
     public record ReplyCreated(UUID threadId, UUID replyId, int number, UUID authorId, List<UUID> recipientIds) {}
 }

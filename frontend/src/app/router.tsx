@@ -53,6 +53,16 @@ export const routes: RouteObject[] = [
             path: 'gotchas',
             element: <TrailingSlashRoute>{lazyGroup(<PublicGroup page="gotchas" />)}</TrailingSlashRoute>,
           },
+          // CMS-09: the search page keeps the old blog's trailing slash (`/search/?q=`).
+          {
+            path: 'search',
+            element: <TrailingSlashRoute>{lazyGroup(<PublicGroup page="search" />)}</TrailingSlashRoute>,
+          },
+          // CMS-04: a Series page keeps the old blog's trailing slash like the post addresses.
+          {
+            path: 'series/:slug',
+            element: <TrailingSlashRoute>{lazyGroup(<PublicGroup page="series" />)}</TrailingSlashRoute>,
+          },
           { path: 'members/:handle', element: lazyGroup(<PublicGroup page="member" />) },
           { path: 'forum', element: lazyGroup(<PublicGroup page="forum" />) },
           // CMS-18: the Site pages at fixed addresses; an unknown path under them falls through to the not-found page.
@@ -72,6 +82,7 @@ export const routes: RouteObject[] = [
             element: <TrailingSlashRoute>{lazyGroup(<PublicGroup page="subscribe" />)}</TrailingSlashRoute>,
           },
           { path: 'subscribe/confirm', element: lazyGroup(<PublicGroup page="subscribeConfirm" />) },
+          { path: 'preview', element: lazyGroup(<PublicGroup page="preview" />) },
           { path: 'login', element: lazyGroup(<AuthGroup page="login" />) },
           { path: 'login/totp', element: lazyGroup(<AuthGroup page="login-totp" />) },
           { path: 'register', element: lazyGroup(<AuthGroup page="register" />) },

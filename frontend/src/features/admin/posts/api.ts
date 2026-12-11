@@ -9,6 +9,7 @@ import type {
   PostPage,
   PostQuery,
   PostView,
+  PreviewLink,
   RestorePostRevisionRequest,
   RevisionPage,
   RevisionQuery,
@@ -196,5 +197,19 @@ export function useUploadPostImage() {
       return response.data;
     },
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: postsKeys.images() }),
+  });
+}
+
+/**
+ * `POST /api/v1/posts/{id}/preview-links` (`sharePostPreview`, CMS-15, `POST_WRITE`): a Preview link of the saved post,
+ * valid 7 days, replacing the post's earlier links. It may write a `PREVIEW` Revision, so the Revisions are reloaded.
+ * Errors: `404` (another Author's or an unknown post).
+ */
+export function useSharePostPreview(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (): Promise<PreviewLink> =>
+      (await apiClient.post<PreviewLink>(`${base}/${id}/preview-links`)).data,
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: postsKeys.revisions(id) }),
   });
 }

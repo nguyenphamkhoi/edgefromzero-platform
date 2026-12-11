@@ -3,6 +3,7 @@ import { HomePage } from '../../features/blog/pages/HomePage';
 import { NotFoundPage } from '../../features/blog/pages/NotFoundPage';
 import { PostListPage } from '../../features/blog/pages/PostListPage';
 import { PostPage } from '../../features/blog/pages/PostPage';
+import { SeriesPage } from '../../features/blog/pages/SeriesPage';
 import { SitePage } from '../../features/blog/pages/SitePage';
 import { TopicPage } from '../../features/blog/pages/TopicPage';
 import type { SitePageSlug } from '../../features/blog/types';
@@ -12,7 +13,9 @@ import { ThreadPage } from '../../features/forum/pages/ThreadPage';
 import { UnsubscribePage } from '../../features/notifications/pages/UnsubscribePage';
 import { SubscribeConfirmPage } from '../../features/newsletter/pages/SubscribeConfirmPage';
 import { SubscribePage } from '../../features/newsletter/pages/SubscribePage';
+import { PreviewPage } from '../../features/preview/pages/PreviewPage';
 import { MemberPage } from '../../features/profile/pages/MemberPage';
+import { SearchPage } from '../../features/search/pages/SearchPage';
 
 type PublicPage =
   | {
@@ -20,6 +23,7 @@ type PublicPage =
         | 'home'
         | 'posts'
         | 'post'
+        | 'series'
         | 'member'
         | 'forum'
         | 'forumCategory'
@@ -29,6 +33,8 @@ type PublicPage =
         | 'subscribeConfirm'
         | 'topic'
         | 'gotchas'
+        | 'search'
+        | 'preview'
         | 'notFound';
     }
   | { page: 'sitePage'; slug: SitePageSlug };
@@ -42,6 +48,8 @@ export default function PublicGroup(props: PublicPage) {
       return <PostListPage />;
     case 'post':
       return <PostPage />;
+    case 'series':
+      return <SeriesPage />;
     case 'member':
       return <MemberPage />;
     case 'forum':
@@ -62,6 +70,10 @@ export default function PublicGroup(props: PublicPage) {
       return <TopicPage />;
     case 'gotchas':
       return <GotchasPage />;
+    case 'search':
+      return <SearchPage />;
+    case 'preview':
+      return <PreviewPage />;
     case 'notFound':
       return <NotFoundPage />;
   }
