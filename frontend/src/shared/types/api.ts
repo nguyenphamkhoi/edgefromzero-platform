@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/notification-preferences/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setMyNotificationPreference"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/avatar": {
         parameters: {
             query?: never;
@@ -127,6 +143,22 @@ export interface paths {
         put: operations["updateCategory"];
         post?: never;
         delete: operations["deleteCategory"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/unsubscribe/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unsubscribeByToken"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -868,6 +900,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyNotificationPreferences"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users": {
         parameters: {
             query?: never;
@@ -1127,6 +1175,19 @@ export interface components {
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
+        };
+        SetPreferenceRequest: {
+            /** @enum {string} */
+            channel: "IN_APP" | "EMAIL" | "DIGEST" | "OFF";
+        };
+        PreferenceView: {
+            /** @enum {string} */
+            type: "REPLY_IN_WATCHED" | "MENTION" | "ANSWER_ACCEPTED" | "REPORT_OUTCOME" | "MODERATION_QUEUE" | "NEW_POST" | "RULE_ALERT" | "WEEKLY_REVIEW_DUE";
+            /** @enum {string} */
+            channel: "IN_APP" | "EMAIL" | "DIGEST" | "OFF";
+            /** @enum {string} */
+            defaultChannel: "IN_APP" | "EMAIL" | "DIGEST" | "OFF";
+            allowedChannels: ("IN_APP" | "EMAIL" | "DIGEST" | "OFF")[];
         };
         AvatarResponse: {
             avatarUrl: string;
@@ -1797,7 +1858,7 @@ export interface components {
          * @description Every value of the `code` property of a problem document.
          * @enum {string}
          */
-        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NOT_FOUND" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_NOT_EDITABLE" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "SANCTION_TARGET_PROTECTED" | "SETTING_INVALID" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "TEMPLATE_INVALID" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
+        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NOT_FOUND" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_NOT_EDITABLE" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "SANCTION_TARGET_PROTECTED" | "SETTING_INVALID" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "TEMPLATE_INVALID" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
         FieldProblem: {
             field: string;
             message: string;
@@ -1892,6 +1953,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    setMyNotificationPreference: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetPreferenceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreferenceView"];
+                };
             };
         };
     };
@@ -2127,6 +2214,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    unsubscribeByToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };
@@ -3322,6 +3433,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UnreadCount"];
+                };
+            };
+        };
+    };
+    listMyNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreferenceView"][];
                 };
             };
         };

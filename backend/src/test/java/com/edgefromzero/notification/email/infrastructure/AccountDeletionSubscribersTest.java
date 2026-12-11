@@ -13,6 +13,7 @@ import com.edgefromzero.notification.email.application.EmailDeliveryErasure;
 import com.edgefromzero.notification.email.application.EmailDeliveryService;
 import com.edgefromzero.notification.email.application.EmailSendException;
 import com.edgefromzero.notification.inapp.application.NotificationErasure;
+import com.edgefromzero.notification.preference.application.PreferenceErasure;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.Map;
@@ -28,8 +29,9 @@ class AccountDeletionSubscribersTest {
     private final EmailDeliveryService emails = mock(EmailDeliveryService.class);
     private final EmailDeliveryErasure erasure = mock(EmailDeliveryErasure.class);
     private final NotificationErasure notificationErasure = mock(NotificationErasure.class);
+    private final PreferenceErasure preferenceErasure = mock(PreferenceErasure.class);
     private final AccountDeletionSubscribers subscribers =
-            new AccountDeletionSubscribers(emails, erasure, notificationErasure, mapper);
+            new AccountDeletionSubscribers(emails, erasure, notificationErasure, preferenceErasure, mapper);
 
     private EventEnvelope scheduled(String timeZone) throws Exception {
         var json = "{\"userId\":\"" + USER + "\",\"email\":\"ada@example.test\",\"displayName\":\"Ada\","
@@ -109,6 +111,7 @@ class AccountDeletionSubscribersTest {
 
         verify(erasure).eraseOf(USER);
         verify(notificationErasure).eraseOf(USER);
+        verify(preferenceErasure).eraseOf(USER);
         assertThat(AccountDeletionSubscribers.format(NOW, "UTC")).isEqualTo("10 December 2026, 10:00 UTC");
     }
 }

@@ -1,8 +1,18 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
-import type { MarkedCount, NotificationPage, NotificationQuery, UnreadCount } from './types';
+import type {
+  MarkedCount,
+  NotificationChannel,
+  NotificationPage,
+  NotificationPreference,
+  NotificationPreferenceType,
+  NotificationQuery,
+  UnreadCount,
+} from './types';
 
 const BASE = '/api/v1/me/notifications';
+const PREFERENCES = '/api/v1/me/notification-preferences';
+const UNSUBSCRIBE = '/api/v1/public/unsubscribe';
 
 /** How often the bell asks for the unread count (NTF-01: every 60 s, only while the tab is visible). */
 export const UNREAD_POLL_MS = 60_000;
@@ -60,5 +70,56 @@ export function useMarkAllNotificationsRead() {
   return useMutation({
     mutationFn: async (): Promise<number> => (await apiClient.post<MarkedCount>(`${BASE}/read-all`)).data.marked,
     onSettled: () => queryClient.invalidateQueries({ queryKey: notificationKeys.all }),
+  });
+}
+
+export const preferenceKeys = {
+  all: ['notification-preferences'] as const,
+  list: () => [...preferenceKeys.all, 'list'] as const,
+};
+
+/**
+ * `GET /api/v1/me/notification-preferences`: one row per notification type the member sees (the moderation queue only
+ * with that permission), with the current channel, the default and the allowed channels.
+ */
+export function useMyNotificationPreferences() {
+  return useQuery({
+    queryKey: preferenceKeys.list(),
+    queryFn: async (): Promise<NotificationPreference[]> =>
+      (await apiClient.get<NotificationPreference[]>(PREFERENCES)).data,
+  });
+}
+
+export interface PreferenceChange {
+  type: NotificationPreferenceType;
+  channel: NotificationChannel;
+}
+
+/**
+ * `PUT /api/v1/me/notification-preferences/{type}` answers the changed row; `400 CHANNEL_NOT_ALLOWED` for a channel the
+ * type does not offer, `404 NOT_FOUND` for a type the member does not see. The list is fetched again either way.
+ */
+export function useSetNotificationPreference() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ type, channel }: PreferenceChange): Promise<NotificationPreference> =>
+      (await apiClient.put<NotificationPreference>(`${PREFERENCES}/${encodeURIComponent(type)}`, { channel })).data,
+    onSuccess: (row) =>
+      queryClient.setQueryData<NotificationPreference[]>(preferenceKeys.list(), (rows) =>
+        rows?.map((r) => (r.type === row.type ? row : r)),
+      ),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: preferenceKeys.all }),
+  });
+}
+
+/**
+ * `POST /api/v1/public/unsubscribe/{token}` (no login): answers `200 {}` for every token, so the page cannot tell a valid
+ * link from an invalid one (ADR 0030).
+ */
+export function useUnsubscribeByToken() {
+  return useMutation({
+    mutationFn: async (token: string): Promise<void> => {
+      await apiClient.post(`${UNSUBSCRIBE}/${encodeURIComponent(token)}`);
+    },
   });
 }

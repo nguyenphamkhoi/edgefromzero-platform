@@ -14,7 +14,18 @@ import java.util.List;
  */
 public final class SeedTemplates {
 
-    /** The account emails, in the order of the spec. */
+    /** The notification emails of NTF-04, one per type that can have the email channel. */
+    public static final List<String> NOTIFY_CODES = List.of(
+            "NOTIFY_REPLY_IN_WATCHED",
+            "NOTIFY_MENTION",
+            "NOTIFY_ANSWER_ACCEPTED",
+            "NOTIFY_REPORT_OUTCOME",
+            "NOTIFY_MODERATION_QUEUE");
+
+    /**
+     * Every seeded template: the account emails in the order of the spec, then each later feature's codes appended
+     * (Phase 2 plan decision 30).
+     */
     public static final List<String> CODES = List.of(
             "ACCOUNT_VERIFY_EMAIL",
             "ACCOUNT_RESET_PASSWORD",
@@ -23,7 +34,12 @@ public final class SeedTemplates {
             "ACCOUNT_EMAIL_CHANGE_NOTICE",
             "ACCOUNT_EXPORT_READY",
             "ACCOUNT_DELETION_SCHEDULED",
-            "ACCOUNT_INVITATION");
+            "ACCOUNT_INVITATION",
+            "NOTIFY_REPLY_IN_WATCHED",
+            "NOTIFY_MENTION",
+            "NOTIFY_ANSWER_ACCEPTED",
+            "NOTIFY_REPORT_OUTCOME",
+            "NOTIFY_MODERATION_QUEUE");
 
     private static final TypeReference<List<String>> NAMES = new TypeReference<>() {};
 

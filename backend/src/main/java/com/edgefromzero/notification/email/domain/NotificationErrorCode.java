@@ -7,7 +7,9 @@ import org.springframework.http.HttpStatus;
 public enum NotificationErrorCode implements ErrorCode {
     TEMPLATE_INVALID(HttpStatus.BAD_REQUEST),
     /** A retry or a discard of a delivery that is not {@code FAILED} (ADM-06). */
-    DELIVERY_STATE_INVALID(HttpStatus.CONFLICT);
+    DELIVERY_STATE_INVALID(HttpStatus.CONFLICT),
+    /** A channel the notification type does not offer, for example email for new posts (NTF-04). */
+    CHANNEL_NOT_ALLOWED(HttpStatus.BAD_REQUEST);
 
     private final HttpStatus status;
 

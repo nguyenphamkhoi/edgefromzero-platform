@@ -1,10 +1,15 @@
 package com.edgefromzero.notification.email.application;
 
 import com.edgefromzero.notification.email.domain.DailyCap;
+import com.edgefromzero.notification.email.domain.EmailPriority;
 import com.edgefromzero.notification.email.domain.RetrySchedule;
+import com.edgefromzero.notification.preference.application.UnsubscribeTokens;
+import com.edgefromzero.notification.preference.domain.UnsubscribeScope;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -14,7 +19,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * One round of the {@code notification.email-sender} job: claim due rows in a short transaction, send them outside any
- * transaction, record each outcome in another (ADR 0011).
+ * transaction, record each outcome in another (ADR 0011). A row with an unsubscribe scope first gets a fresh token in
+ * its own short transaction, and its email the {@code List-Unsubscribe} headers and the body link (NTF-04).
  */
 @Component
 public class EmailSenderRound {
@@ -30,7 +36,9 @@ public class EmailSenderRound {
     private final EmailSender sender;
     private final TransactionTemplate transactions;
     private final Clock clock;
+    private final UnsubscribeTokens unsubscribeTokens;
     private final int dailyLimit;
+    private final String publicUrl;
 
     EmailSenderRound(
             EmailDeliveries deliveries,
@@ -38,13 +46,17 @@ public class EmailSenderRound {
             EmailSender sender,
             PlatformTransactionManager transactionManager,
             Clock clock,
-            @Value("${platform.mail.daily-limit:90}") int dailyLimit) {
+            UnsubscribeTokens unsubscribeTokens,
+            @Value("${platform.mail.daily-limit:90}") int dailyLimit,
+            @Value("${platform.public-url}") String publicUrl) {
         this.deliveries = deliveries;
         this.renderer = renderer;
         this.sender = sender;
         this.transactions = new TransactionTemplate(transactionManager);
         this.clock = clock;
+        this.unsubscribeTokens = unsubscribeTokens;
         this.dailyLimit = dailyLimit;
+        this.publicUrl = publicUrl.endsWith("/") ? publicUrl.substring(0, publicUrl.length() - 1) : publicUrl;
     }
 
     /** Runs one round; returns the number of emails sent. */
@@ -68,8 +80,24 @@ public class EmailSenderRound {
 
     private boolean deliver(EmailDeliveries.Due row) {
         try {
-            var rendered = renderer.render(row.templateCode(), row.variables());
-            sender.send(new OutgoingEmail(row.to(), rendered.subject(), rendered.html(), rendered.text(), null));
+            var variables = row.variables();
+            Map<String, String> headers = Map.of();
+            if (row.unsubscribeType() != null && row.priority() != EmailPriority.ACCOUNT) {
+                // A fresh token per email, committed before the SMTP call; a retry issues another (ADR 0030 as
+                // amended).
+                var token = unsubscribeTokens.issue(UnsubscribeScope.ofDelivery(
+                        row.userId(), row.unsubscribeType(), row.unsubscribeSubscriberId()));
+                var withLink = new HashMap<>(variables);
+                withLink.put("unsubscribeUrl", publicUrl + "/unsubscribe#token=" + token);
+                variables = withLink;
+                headers = Map.of(
+                        "List-Unsubscribe",
+                        "<" + publicUrl + "/api/v1/public/unsubscribe/" + token + ">",
+                        "List-Unsubscribe-Post",
+                        "List-Unsubscribe=One-Click");
+            }
+            var rendered = renderer.render(row.templateCode(), variables);
+            sender.send(new OutgoingEmail(row.to(), rendered.subject(), rendered.html(), rendered.text(), headers));
         } catch (RuntimeException e) {
             recordFailure(row, e);
             return false;

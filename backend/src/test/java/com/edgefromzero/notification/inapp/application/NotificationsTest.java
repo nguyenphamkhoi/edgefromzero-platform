@@ -5,14 +5,23 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.edgefromzero.common.error.BusinessException;
 import com.edgefromzero.common.error.CommonErrorCode;
+import com.edgefromzero.identity.facade.MemberContacts;
 import com.edgefromzero.notification.inapp.FakeNotificationStore;
 import com.edgefromzero.notification.inapp.domain.NotificationType;
+import com.edgefromzero.notification.preference.FakePreferenceStore;
+import com.edgefromzero.notification.preference.application.ChannelDecision;
+import com.edgefromzero.notification.preference.domain.Channel;
+import com.edgefromzero.notification.preference.domain.PreferenceType;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -24,7 +33,18 @@ class NotificationsTest {
 
     private final FakeNotificationStore store = new FakeNotificationStore();
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-    private final Notifications notifications = new Notifications(store, clock);
+    private final FakePreferenceStore preferences = new FakePreferenceStore();
+    private final Map<UUID, String> addresses = new HashMap<>();
+    private final List<Set<UUID>> contactCalls = new ArrayList<>();
+    private final MemberContacts contacts = ids -> {
+        contactCalls.add(ids);
+        var found = new HashMap<UUID, String>();
+        ids.stream().filter(addresses::containsKey).forEach(id -> found.put(id, addresses.get(id)));
+        return found;
+    };
+    // No address is known in these tests, so the email delivery is never reached (NotificationPreferencesIT covers it).
+    private final Notifications notifications = new Notifications(
+            store, new ChannelDecision(preferences), contacts, null, clock, "https://beta.example.test/");
     private final MyNotifications mine = new MyNotifications(store, clock);
     private final NotificationCleanup cleanup = new NotificationCleanup(store, clock);
     private final NotificationErasure erasure = new NotificationErasure(store);
@@ -57,6 +77,58 @@ class NotificationsTest {
             assertThat(r.link).isEqualTo(LINK);
             assertThat(r.createdAt).isEqualTo(NOW);
         });
+    }
+
+    @Test
+    void notify_channelOff_writesNoRowAndAsksForNoAddress() {
+        preferences.upsert(ada, PreferenceType.ANSWER_ACCEPTED, Channel.OFF, NOW);
+
+        var written = notifications.notify(
+                Set.of(ada, bob), NotificationType.ANSWER_ACCEPTED, "Accepted", LINK, UUID.randomUUID());
+
+        assertThat(written).isEqualTo(1);
+        assertThat(store.rows).extracting(r -> r.userId).containsExactly(bob);
+        assertThat(contactCalls).isEmpty();
+        assertThat(preferences.batchedReads).isEqualTo(1);
+    }
+
+    @Test
+    void notify_everyRecipientOff_writesNothing() {
+        preferences.upsert(ada, PreferenceType.MENTION, Channel.OFF, NOW);
+
+        assertThat(notifications.notify(Set.of(ada), NotificationType.MENTION, "x", LINK, UUID.randomUUID()))
+                .isZero();
+        assertThat(store.rows).isEmpty();
+    }
+
+    @Test
+    void notify_inAppAndDigest_writeTheRowOnly() {
+        preferences.upsert(ada, PreferenceType.MENTION, Channel.IN_APP, NOW);
+        preferences.upsert(bob, PreferenceType.MENTION, Channel.DIGEST, NOW);
+
+        notifications.notify(Set.of(ada, bob), NotificationType.MENTION, "x", LINK, UUID.randomUUID());
+
+        assertThat(store.rows).hasSize(2);
+        assertThat(contactCalls).isEmpty();
+    }
+
+    @Test
+    void notify_emailWithoutAnAddress_writesTheRowOnlyAfterOneBatchedLookup() {
+        // MENTION defaults to EMAIL; neither Member has a verified, live address.
+        notifications.notify(Set.of(ada, bob), NotificationType.MENTION, "x", LINK, UUID.randomUUID());
+
+        assertThat(store.rows).hasSize(2);
+        assertThat(contactCalls).containsExactly(Set.of(ada, bob));
+    }
+
+    @Test
+    void notify_emailSameEventAgain_asksForNoAddress() {
+        var event = UUID.randomUUID();
+        notifications.notify(Set.of(ada), NotificationType.MENTION, "x", LINK, event);
+
+        notifications.notify(Set.of(ada), NotificationType.MENTION, "x", LINK, event);
+
+        assertThat(contactCalls).hasSize(1);
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.edgefromzero.notification.email.application;
 
 import com.edgefromzero.common.id.Ids;
+import com.edgefromzero.notification.email.domain.DeliveryScope;
 import com.edgefromzero.notification.email.domain.DeliveryStatus;
 import com.edgefromzero.notification.email.domain.EmailPriority;
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -28,8 +29,20 @@ import org.springframework.stereotype.Component;
 @Component
 class EmailDeliveries {
 
-    /** A row taken by the sender job. The address is personal data, so {@code toString} leaves it out. */
-    record Due(UUID id, String to, String templateCode, Map<String, Object> variables, int attempts) {
+    /**
+     * A row taken by the sender job, with its unsubscribe scope ({@code unsubscribeType} null = none; NTF-04). The address
+     * is personal data, so {@code toString} leaves it out.
+     */
+    record Due(
+            UUID id,
+            String to,
+            UUID userId,
+            String templateCode,
+            Map<String, Object> variables,
+            EmailPriority priority,
+            String unsubscribeType,
+            UUID unsubscribeSubscriberId,
+            int attempts) {
 
         @Override
         public String toString() {
@@ -74,13 +87,19 @@ class EmailDeliveries {
         this.clock = clock;
     }
 
+    /** {@code scope} null: an email without unsubscribe headers. */
     void insertPending(
-            String to, UUID userId, String templateCode, Map<String, Object> variables, EmailPriority priority) {
+            String to,
+            UUID userId,
+            String templateCode,
+            Map<String, Object> variables,
+            EmailPriority priority,
+            DeliveryScope scope) {
         var now = Timestamp.from(clock.instant());
         jdbc.update(
                 "INSERT INTO notification.email_deliveries (id, to_address, user_id, template_code, variables, sensitive,"
-                        + " priority, status, attempts, next_attempt_at, created_at)"
-                        + " VALUES (?, ?, ?, ?, ?::jsonb, FALSE, ?, 'PENDING', 0, ?, ?)",
+                        + " priority, status, attempts, next_attempt_at, created_at, unsubscribe_type,"
+                        + " unsubscribe_subscriber_id) VALUES (?, ?, ?, ?, ?::jsonb, FALSE, ?, 'PENDING', 0, ?, ?, ?, ?)",
                 Ids.newId(),
                 to,
                 userId,
@@ -88,7 +107,9 @@ class EmailDeliveries {
                 toJson(variables),
                 priority.name(),
                 now,
-                now);
+                now,
+                scope == null ? null : scope.type(),
+                scope == null ? null : scope.subscriberId());
     }
 
     /** Records a sensitive email already sent: no variables, so the single-use link is never stored. */
@@ -138,7 +159,8 @@ class EmailDeliveries {
     private List<Due> claim(String priorityFilter, int limit, Duration lease) {
         var now = clock.instant();
         var rows = jdbc.query(
-                "SELECT id, to_address, template_code, variables::text AS variables, attempts"
+                "SELECT id, to_address, user_id, template_code, variables::text AS variables, priority, attempts,"
+                        + " unsubscribe_type, unsubscribe_subscriber_id"
                         + " FROM notification.email_deliveries WHERE status = 'PENDING' AND next_attempt_at <= ? AND "
                         + priorityFilter
                         + " ORDER BY CASE priority WHEN 'ACCOUNT' THEN 0 WHEN 'NOTIFICATION' THEN 1 WHEN 'DIGEST' THEN 2"
@@ -146,8 +168,12 @@ class EmailDeliveries {
                 (rs, n) -> new Due(
                         rs.getObject("id", UUID.class),
                         rs.getString("to_address"),
+                        rs.getObject("user_id", UUID.class),
                         rs.getString("template_code"),
                         fromJson(rs.getString("variables")),
+                        EmailPriority.valueOf(rs.getString("priority")),
+                        rs.getString("unsubscribe_type"),
+                        rs.getObject("unsubscribe_subscriber_id", UUID.class),
                         rs.getInt("attempts")),
                 Timestamp.from(now),
                 limit);
@@ -248,6 +274,17 @@ class EmailDeliveries {
                 rs.getString("last_error"),
                 rs.getTimestamp("next_attempt_at").toInstant(),
                 rs.getTimestamp("created_at").toInstant());
+    }
+
+    /**
+     * {@code PENDING} deliveries of the member, of every priority but {@code ACCOUNT}, to {@code DISCARDED} (the member
+     * was banned, Phase 2 plan decision 34); returns how many.
+     */
+    int discardPendingOf(UUID userId) {
+        return jdbc.update(
+                "UPDATE notification.email_deliveries SET status = 'DISCARDED' WHERE user_id = ? AND status = 'PENDING'"
+                        + " AND priority <> 'ACCOUNT'",
+                userId);
     }
 
     /** Deletes every delivery of the member (IDN-13: the account is deleted); returns how many. */

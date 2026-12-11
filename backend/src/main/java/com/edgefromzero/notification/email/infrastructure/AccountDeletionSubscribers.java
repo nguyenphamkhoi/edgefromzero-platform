@@ -5,6 +5,7 @@ import com.edgefromzero.common.event.EventSubscriber;
 import com.edgefromzero.notification.email.application.EmailDeliveryErasure;
 import com.edgefromzero.notification.email.application.EmailDeliveryService;
 import com.edgefromzero.notification.inapp.application.NotificationErasure;
+import com.edgefromzero.notification.preference.application.PreferenceErasure;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.DateTimeException;
@@ -21,8 +22,8 @@ import org.springframework.stereotype.Component;
  * The two reactions to an account deletion (IDN-13, ADR 0025). {@code identity.user.deletion-scheduled} is sensitive and
  * carries the recipient, so its email goes out at once with {@code sendNow} (not transactional: the inbox row is written
  * after the send, and a failed send throws so the relay retries). {@code identity.user.deleted} carries only the id: the
- * subscriber deletes the account's email deliveries and Notifications (NTF-01, Phase 2 plan decision 33) in one
- * transaction with its inbox row, so a duplicate delivery does nothing more.
+ * subscriber deletes the account's email deliveries, Notifications (NTF-01), preferences and unsubscribe tokens (NTF-04;
+ * Phase 2 plan decision 33) in one transaction with its inbox row, so a duplicate delivery does nothing more.
  */
 @Component
 public class AccountDeletionSubscribers {
@@ -46,16 +47,19 @@ public class AccountDeletionSubscribers {
     private final EmailDeliveryService emails;
     private final EmailDeliveryErasure erasure;
     private final NotificationErasure notificationErasure;
+    private final PreferenceErasure preferenceErasure;
     private final ObjectMapper objectMapper;
 
     AccountDeletionSubscribers(
             EmailDeliveryService emails,
             EmailDeliveryErasure erasure,
             NotificationErasure notificationErasure,
+            PreferenceErasure preferenceErasure,
             ObjectMapper objectMapper) {
         this.emails = emails;
         this.erasure = erasure;
         this.notificationErasure = notificationErasure;
+        this.preferenceErasure = preferenceErasure;
         this.objectMapper = objectMapper;
     }
 
@@ -84,6 +88,7 @@ public class AccountDeletionSubscribers {
         var userId = read(event, Deleted.class).userId();
         erasure.eraseOf(userId);
         notificationErasure.eraseOf(userId);
+        preferenceErasure.eraseOf(userId);
     }
 
     /** {@code 17 December 2026, 11:41 CET} in the member's zone; an unknown or missing zone is UTC. */

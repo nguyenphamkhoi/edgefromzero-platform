@@ -45,6 +45,8 @@ export const routes: RouteObject[] = [
           // Forum addresses have no trailing slash and the thread number is the key (Phase 2 decision 16).
           { path: 'forum/c/:slug', element: lazyGroup(<PublicGroup page="forumCategory" />) },
           { path: 'forum/t/:number/:slug?', element: lazyGroup(<PublicGroup page="forumThread" />) },
+          // The body link of every non-account email: the token in the fragment, no login (NTF-04, ADR 0030).
+          { path: 'unsubscribe', element: lazyGroup(<PublicGroup page="unsubscribe" />) },
           { path: 'login', element: lazyGroup(<AuthGroup page="login" />) },
           { path: 'login/totp', element: lazyGroup(<AuthGroup page="login-totp" />) },
           { path: 'register', element: lazyGroup(<AuthGroup page="register" />) },

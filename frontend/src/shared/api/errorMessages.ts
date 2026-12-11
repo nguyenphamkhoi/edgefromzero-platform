@@ -72,6 +72,7 @@ const messages: Record<ErrorCodeValue, string> = {
   THREAD_NOT_FOUND: 'That thread does not exist or is no longer available.',
   MEMBER_MUTED: 'You are muted for now, so you cannot write in the forum.',
   EDIT_WINDOW_CLOSED: 'A thread can be edited only within 24 hours of posting it.',
+  CHANNEL_NOT_ALLOWED: 'This notification type does not offer that channel.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

@@ -5,6 +5,7 @@ import { SecurityPage } from '../../features/account/pages/SecurityPage';
 import { TotpSetupPage } from '../../features/totp/pages/TotpSetupPage';
 import { ExportDownloadPage } from '../../features/dataexport/pages/ExportDownloadPage';
 import { NotificationsPage } from '../../features/notifications/pages/NotificationsPage';
+import { PreferencesPage } from '../../features/notifications/pages/PreferencesPage';
 import { ProfilePage } from '../../features/profile/pages/ProfilePage';
 import { AccountLayout } from '../layouts/AccountLayout';
 
@@ -21,6 +22,7 @@ export default function AccountGroup({ page }: { page?: 'export' }) {
         <Route path="totp-setup" element={<TotpSetupPage />} />
         <Route path="privacy" element={<PrivacyPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
+        <Route path="preferences" element={<PreferencesPage />} />
       </Route>
     </Routes>
   );

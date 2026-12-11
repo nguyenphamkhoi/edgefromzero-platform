@@ -10,6 +10,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -30,7 +31,7 @@ class JdbcNotificationStore implements NotificationStore {
                     + " updated_by, user_id, type, title, link, read_at, source_event_id)"
                     + " SELECT r.id, ?, ?, ?, ?, r.user_id, ?, ?, ?, NULL, ?"
                     + " FROM unnest(?::uuid[], ?::uuid[]) AS r(id, user_id)"
-                    + " ON CONFLICT (user_id, source_event_id, type) DO NOTHING";
+                    + " ON CONFLICT (user_id, source_event_id, type) DO NOTHING RETURNING user_id";
 
     private final JdbcTemplate jdbc;
 
@@ -39,7 +40,7 @@ class JdbcNotificationStore implements NotificationStore {
     }
 
     @Override
-    public int insertAll(
+    public Set<UUID> insertAll(
             Set<UUID> recipients,
             NotificationType type,
             NotificationTitle title,
@@ -53,20 +54,26 @@ class JdbcNotificationStore implements NotificationStore {
             ids[i] = Ids.newId();
         }
         var at = Timestamp.from(now);
-        return jdbc.update(connection -> {
-            var statement = connection.prepareStatement(INSERT);
-            statement.setTimestamp(1, at);
-            statement.setTimestamp(2, at);
-            statement.setString(3, SYSTEM);
-            statement.setString(4, SYSTEM);
-            statement.setString(5, type.name());
-            statement.setString(6, title.value());
-            statement.setString(7, link.value());
-            statement.setObject(8, sourceEventId);
-            statement.setArray(9, connection.createArrayOf("uuid", ids));
-            statement.setArray(10, connection.createArrayOf("uuid", userIds));
-            return statement;
-        });
+        var written = new HashSet<UUID>();
+        jdbc.query(
+                connection -> {
+                    var statement = connection.prepareStatement(INSERT);
+                    statement.setTimestamp(1, at);
+                    statement.setTimestamp(2, at);
+                    statement.setString(3, SYSTEM);
+                    statement.setString(4, SYSTEM);
+                    statement.setString(5, type.name());
+                    statement.setString(6, title.value());
+                    statement.setString(7, link.value());
+                    statement.setObject(8, sourceEventId);
+                    statement.setArray(9, connection.createArrayOf("uuid", ids));
+                    statement.setArray(10, connection.createArrayOf("uuid", userIds));
+                    return statement;
+                },
+                rs -> {
+                    written.add(rs.getObject("user_id", UUID.class));
+                });
+        return written;
     }
 
     @Override

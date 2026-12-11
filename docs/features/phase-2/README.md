@@ -35,7 +35,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 6 | CMS-02 Publishing workflow | [CMS-02](CMS-02-publishing-workflow.md) | CMS-01 | `feat/phase-2/build` | Done |
 | 7 | CMS-18 Site pages | [CMS-18](CMS-18-site-pages.md) | CMS-01 | `feat/phase-2/build` | Done |
 | 8 | FRM-03 Threads | [FRM-03](FRM-03-threads.md) | FRM-01, CMS-01 | `feat/phase-2/build` | Done |
-| 9 | NTF-04 Preferences | [NTF-04](NTF-04-preferences.md) | NTF-01 | `feat/phase-2/build` | Planned |
+| 9 | NTF-04 Preferences | [NTF-04](NTF-04-preferences.md) | NTF-01 | `feat/phase-2/build` | Done |
 | 10 | NTF-06 Newsletter subscription | [NTF-06](NTF-06-newsletter-subscription.md) | NTF-01 | `feat/phase-2/build` | Planned |
 | 11 | CMS-12 Public blog pages | [CMS-12](CMS-12-public-blog-pages.md) | CMS-02, NTF-06 | `feat/phase-2/build` | Planned |
 | 12 | CMS-03 Revisions | [CMS-03](CMS-03-revisions.md) | CMS-02 | `feat/phase-2/build` | Planned |
@@ -666,3 +666,12 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (387), `build` with the bundle check green.
   Hand-overs: the reply slot and `ForumWriters` to FRM-04, `sort` to FRM-06, `clearAcceptedAnswer` to FRM-07, FRM-08,
   pinned ordering to FRM-08, `ForumMemberErasure` to FRM-10–13, the `301` to OPS-12.
+- NTF-04 Preferences: A notification `preferences`, `unsubscribe_tokens` and the delivery's unsubscribe scope
+  (`V202612110900`), five `NOTIFY_*` templates (`V202612110901`), the channel decision inside the unchanged `notify`
+  (one batched preference read, `MemberContacts` only for `EMAIL`), `DeliveryScope` + `EmailDeliveryService.enqueue(…,
+  scope)`, a fresh token per send with `List-Unsubscribe`/`-Post` and `unsubscribeUrl`, `/api/v1/me/notification-preferences`
+  (`CHANNEL_NOT_ALLOWED`), `POST /api/v1/public/unsubscribe/{token}` (type and digest scopes, `200 {}` always),
+  `notification.ban-mail-stop`, erasure and export extended; C `/account/preferences` and `/unsubscribe`. Checks:
+  `-Dmodule=notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (375),
+  `build` with the bundle check green. Hand-overs: `DeliveryScope.digest()` to NTF-05, `DeliveryScope.newsletter` and the
+  subscriber scope's effect to NTF-07, the page's settings place to NTF-05 and NTF-06 (d58).

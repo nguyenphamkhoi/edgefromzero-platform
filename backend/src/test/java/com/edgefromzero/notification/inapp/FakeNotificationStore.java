@@ -8,6 +8,7 @@ import com.edgefromzero.notification.inapp.domain.NotificationType;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -42,21 +43,21 @@ public class FakeNotificationStore implements NotificationStore {
     public Instant lastCutoff;
 
     @Override
-    public int insertAll(
+    public Set<UUID> insertAll(
             Set<UUID> recipients,
             NotificationType type,
             NotificationTitle title,
             NotificationLink link,
             UUID sourceEventId,
             Instant now) {
-        var written = 0;
+        var written = new HashSet<UUID>();
         for (var recipient : recipients) {
             var exists = rows.stream()
                     .anyMatch(
                             r -> r.userId.equals(recipient) && r.type == type && r.sourceEventId.equals(sourceEventId));
             if (!exists) {
                 rows.add(new Row(recipient, type, title.value(), link.value(), sourceEventId, now));
-                written++;
+                written.add(recipient);
             }
         }
         return written;

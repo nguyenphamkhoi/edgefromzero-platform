@@ -12,10 +12,10 @@ import java.util.UUID;
 public interface NotificationStore {
 
     /**
-     * One row per recipient, {@code ON CONFLICT (user_id, source_event_id, type) DO NOTHING}; returns how many rows were
-     * written (a recipient who already has this event's row of this type is not counted).
+     * One row per recipient, {@code ON CONFLICT (user_id, source_event_id, type) DO NOTHING}; returns the recipients whose
+     * row was written (a recipient who already has this event's row of this type is not among them).
      */
-    int insertAll(
+    Set<UUID> insertAll(
             Set<UUID> recipients,
             NotificationType type,
             NotificationTitle title,

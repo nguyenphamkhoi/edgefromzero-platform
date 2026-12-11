@@ -1,5 +1,6 @@
 package com.edgefromzero.notification.email.application;
 
+import com.edgefromzero.notification.email.domain.DeliveryScope;
 import com.edgefromzero.notification.email.domain.EmailPriority;
 import java.util.Map;
 import java.util.UUID;
@@ -33,7 +34,39 @@ public class EmailDeliveryService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void enqueue(
             String to, UUID userId, String templateCode, Map<String, Object> variables, EmailPriority priority) {
-        deliveries.insertPending(to, userId, templateCode, variables, priority);
+        deliveries.insertPending(to, userId, templateCode, variables, priority, null);
+    }
+
+    /**
+     * Writes a {@code PENDING} row with an unsubscribe scope in the caller's transaction (NTF-04): the sender issues a
+     * fresh unsubscribe token for it when it sends, adds the {@code List-Unsubscribe} headers and gives the template the
+     * variable {@code unsubscribeUrl} (ADR 0030 as amended). A scope on an {@code ACCOUNT} email, or a type or digest
+     * scope without {@code userId}, is a programming error ({@link IllegalArgumentException}).
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void enqueue(
+            String to,
+            UUID userId,
+            String templateCode,
+            Map<String, Object> variables,
+            EmailPriority priority,
+            DeliveryScope scope) {
+        if (scope == null || priority == EmailPriority.ACCOUNT) {
+            throw new IllegalArgumentException("An unsubscribe scope belongs to a non-account email");
+        }
+        if (!DeliveryScope.NEWSLETTER.equals(scope.type()) && userId == null) {
+            throw new IllegalArgumentException("A type or digest scope needs the delivery's Member");
+        }
+        deliveries.insertPending(to, userId, templateCode, variables, priority, scope);
+    }
+
+    /**
+     * Discards the member's {@code PENDING} deliveries of every priority but {@code ACCOUNT} (subscriber
+     * {@code notification.ban-mail-stop}, Phase 2 plan decision 34), in the caller's transaction; returns how many.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public int discardPendingOf(UUID userId) {
+        return deliveries.discardPendingOf(userId);
     }
 
     /**
