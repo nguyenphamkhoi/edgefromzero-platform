@@ -1,21 +1,10 @@
 import type { components, operations } from '../../../shared/types/api';
 
-/**
- * The post's Author, or `null` when the account was deleted (shown as the site). The generated `AuthorView` came out as
- * `null` (the nullable record's schema type), so its fields are written here from the OpenAPI document's properties.
- */
-export interface PostAuthor {
-  id: string;
-  handle: string;
-  displayName: string;
-  avatarUrl?: string | null;
-}
-
-type WithAuthor<T> = Omit<T, 'author'> & { author?: PostAuthor | null };
-
-export type PostView = WithAuthor<components['schemas']['PostView']>;
-export type PostListItem = WithAuthor<components['schemas']['PostListItem']>;
-export type PostPage = Omit<components['schemas']['PostPage'], 'items'> & { items: PostListItem[] };
+/** The post's Author, or `null` when the account was deleted (shown as the site). */
+export type PostAuthor = components['schemas']['AuthorView'];
+export type PostView = components['schemas']['PostView'];
+export type PostListItem = components['schemas']['PostListItem'];
+export type PostPage = components['schemas']['PostPage'];
 export type CreatePostRequest = components['schemas']['CreatePostRequest'];
 export type EditPostRequest = components['schemas']['EditPostRequest'];
 export type PostQuery = NonNullable<operations['searchStaffPosts']['parameters']['query']>;

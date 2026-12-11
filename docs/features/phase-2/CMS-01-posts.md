@@ -139,8 +139,9 @@ Slices A0 (common), A (content), B (identity) and C (frontend) done.
   (not the framework's `MALFORMED_REQUEST`); the OpenAPI document still lists their values. (7) Topics in answers are
   sorted by name. (8) The account-deletion update does not change `version` or `updated_at`, so an open editor can still
   save. (9) The controller reads the account from `Authentication` (not `@AuthenticationPrincipal Jwt`), so the generated
-  operations carry no `jwt` query parameter. (10, C) The generated `AuthorView` schema is `type: null` (the nullable record), so `api.ts` types it as
-  `null`; `features/admin/posts/types.ts` writes `PostAuthor` by hand from the document's properties. (11, C) The editor
+  operations carry no `jwt` query parameter. (10, C) Withdrawn by the platform fix of the OpenAPI customiser after FRM-01: the
+  generated `AuthorView` is an object again and `author` is `AuthorView | null`, so `features/admin/posts/types.ts`
+  aliases the generated types (`PostAuthor` = `AuthorView`). (11, C) The editor
   adds no image (the picker is CMS-07's) and no code-language picker; a stored language class is kept. The cover key is
   shown read-only. TipTap writes `colgroup`/`col` and a `style` in tables, which the sanitizer removes. (12, C)
   `src/test/setup.ts` stubs `Range.getClientRects`/`getBoundingClientRect` for ProseMirror in jsdom.

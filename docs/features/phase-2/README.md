@@ -581,14 +581,6 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
 - W12 (CI as verification) and W14 (deleting a banned member) are still the owner's questions.
 - Phase 1 worktrees and their 8 `feat/<ID>-*` branches (P0): they exist only on the work machine; remove them there
   (`git worktree list`, `git worktree remove`, `git branch -D`) before wave 1 starts its own worktrees.
-- The generated document lists `@AuthenticationPrincipal Jwt jwt` as a required `jwt` query parameter (and a `Jwt`
-  schema) on every authenticated operation: `OpenApiDocumentIT` does not import springdoc's security configuration. Only
-  `operations[…]['parameters']` types see it; fix when a feature first reads them.
-- The generated `AuthorView` (CMS-01) is `type: null`: the springdoc customiser turns a nullable record into a `null`
-  schema with properties, so `api.ts` loses its fields (`features/admin/posts/types.ts` hand-types `PostAuthor`). Fix
-  the customiser (`["object", "null"]` or a nullable `$ref`) when a backend slice next touches `common.openapi`.
-- FRM-01 sidestepped the same springdoc problem with `@JsonInclude(NON_NULL)` on `latest`; when the customiser is
-  fixed, FRM-03 may switch it back to `@Nullable` (then `latest: null` in the JSON).
 - The public header has no "Forum" link yet (FRM-01 built `/forum`); add it with FRM-03's pages or CMS-12's header work.
 
 ### Log
@@ -619,3 +611,9 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   C `/forum` (`ForumHomePage`) and `/admin/forum/categories` (`CategoriesAdminPage`). Checks: `-Dmodule=forum`,
   `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (297), `build` with the bundle
   check green. Hand-overs to FRM-03 (counts, latest, `CATEGORY_NOT_EMPTY`) and CMS-08 (`systemCategory`).
+- Platform fix (OpenAPI): `RequiredRecordComponents` resolves a `@Nullable` record component without the annotation
+  (swagger-core had set the shared model's type to `null`) and writes `oneOf: [{$ref}, {type: null}]` (OpenAPI 3.1), so
+  `api.ts` types `AuthorView | null`; `OpenApiDocumentIT` imports `SpringDocSecurityConfiguration`, so no operation
+  lists a `jwt` query parameter or a `Jwt` schema. FRM-01's `latest` is `@Nullable` again (`null` in the JSON);
+  `PostAuthor` aliases the generated `AuthorView`. Checks: `-Dmodule=common|app|content|forum`, `spotless:check`,
+  `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (297), `build` with the bundle check green.

@@ -248,7 +248,7 @@ class CategoriesIT extends PostgresTestBase {
         assertThat(blog.get("system").asBoolean()).isTrue();
         assertThat(blog.get("whoCanStart").asText()).isEqualTo("STAFF");
         assertThat(blog.get("threadCount").asLong()).isZero();
-        assertThat(blog.has("latest")).isFalse();
+        assertThat(blog.get("latest").isNull()).isTrue();
         assertThat(blog.has("position")).isFalse();
         assertThat(blog.has("version")).isFalse();
     }

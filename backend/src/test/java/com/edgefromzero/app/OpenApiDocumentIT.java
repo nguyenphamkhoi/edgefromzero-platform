@@ -50,6 +50,7 @@ import org.springframework.web.bind.annotation.RestController;
 @ImportAutoConfiguration(
         classes = {
             org.springdoc.core.configuration.SpringDocConfiguration.class,
+            org.springdoc.core.configuration.SpringDocSecurityConfiguration.class,
             org.springdoc.core.properties.SpringDocConfigProperties.class,
             org.springdoc.webmvc.core.configuration.SpringDocWebMvcConfiguration.class,
             org.springdoc.webmvc.core.configuration.MultipleOpenApiSupportConfiguration.class
@@ -141,6 +142,44 @@ class OpenApiDocumentIT {
                 .contains("email", "password", "displayName", "handle")
                 .doesNotContain("website", "captchaToken");
         assertThat(schemas.path("UpdateProfileRequest").has("required")).isFalse();
+    }
+
+    @Test
+    void apiDocs_nullableRecordComponentOfARecordType_isANullableReferenceToAnObjectSchema() throws Exception {
+        var schemas = document().path("components").path("schemas");
+
+        assertThat(schemas.path("AuthorView").path("type").asText()).isEqualTo("object");
+        assertThat(texts(schemas.path("AuthorView").path("required"))).contains("id", "handle", "displayName");
+        for (var holder : List.of("PostView", "PostListItem")) {
+            var author = schemas.path(holder).path("properties").path("author");
+            assertThat(author.path("oneOf").path(0).path("$ref").asText())
+                    .as(holder + ".author")
+                    .isEqualTo("#/components/schemas/AuthorView");
+            assertThat(author.path("oneOf").path(1).path("type").asText()).isEqualTo("null");
+            assertThat(texts(schemas.path(holder).path("required"))).doesNotContain("author");
+        }
+        for (var holder : List.of("CategoryView", "AdminCategoryView")) {
+            var latest = schemas.path(holder).path("properties").path("latest");
+            assertThat(latest.path("oneOf").path(0).path("$ref").asText())
+                    .as(holder + ".latest")
+                    .isEqualTo("#/components/schemas/LatestThread");
+            assertThat(latest.path("oneOf").path(1).path("type").asText()).isEqualTo("null");
+        }
+        assertThat(schemas.path("LatestThread").path("type").asText()).isEqualTo("object");
+    }
+
+    @Test
+    void apiDocs_authenticationPrincipal_isNoRequestParameter() throws Exception {
+        var document = document();
+        var parameters = new ArrayList<String>();
+        document.path("paths")
+                .forEach(path -> path.forEach(operation -> operation
+                        .path("parameters")
+                        .forEach(parameter ->
+                                parameters.add(parameter.path("name").asText()))));
+
+        assertThat(parameters).doesNotContain("jwt");
+        assertThat(document.path("components").path("schemas").has("Jwt")).isFalse();
     }
 
     private JsonNode document() throws Exception {

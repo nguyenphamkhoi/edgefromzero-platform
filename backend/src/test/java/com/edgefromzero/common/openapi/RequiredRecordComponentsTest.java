@@ -27,6 +27,10 @@ class RequiredRecordComponentsTest {
 
     record Request(@NotBlank String email, @Nullable String website) {}
 
+    record Holder(String name, @Nullable Nested nested) {}
+
+    record PlainHolder(Nested nested) {}
+
     static class NotARecord {
         public String value;
     }
@@ -66,6 +70,42 @@ class RequiredRecordComponentsTest {
     @Test
     void resolve_classThatIsNotARecord_isLeftAlone() {
         assertThat(read(NotARecord.class).get("NotARecord").getRequired()).isNull();
+    }
+
+    @Test
+    void resolve_nullableNestedRecordInOpenApi31_isANullableReferenceAndTheModelStaysAnObject() {
+        var schemas = read31(Holder.class);
+
+        assertThat(schemas.get("Nested").getTypes()).containsExactly("object");
+        assertThat(schemas.get("Nested").getProperties()).containsKeys("at", "until");
+        Schema<?> nested = property(schemas.get("Holder"), "nested");
+        assertThat(nested.get$ref()).isNull();
+        assertThat(nested.getTypes()).isNull();
+        assertThat(nested.getOneOf()).hasSize(2);
+        assertThat(nested.getOneOf().get(0).get$ref()).isEqualTo("#/components/schemas/Nested");
+        assertThat(nested.getOneOf().get(1).getTypes()).containsExactly("null");
+        assertThat(schemas.get("Holder").getRequired()).containsExactly("name");
+    }
+
+    @Test
+    void resolve_nestedRecordInOpenApi31WithoutNullable_staysAPlainRequiredReference() {
+        var schemas = read31(PlainHolder.class);
+
+        Schema<?> nested = property(schemas.get("PlainHolder"), "nested");
+        assertThat(nested.get$ref()).isEqualTo("#/components/schemas/Nested");
+        assertThat(nested.getOneOf()).isNull();
+        assertThat(schemas.get("PlainHolder").getRequired()).containsExactly("nested");
+    }
+
+    private static Schema<?> property(Schema<?> schema, String name) {
+        return schema.getProperties().get(name);
+    }
+
+    @SuppressWarnings("rawtypes")
+    private static Map<String, Schema> read31(Class<?> type) {
+        var converters = new ModelConverters(true);
+        converters.addConverter(new RequiredRecordComponents());
+        return converters.readAll(type);
     }
 
     @SuppressWarnings("rawtypes")

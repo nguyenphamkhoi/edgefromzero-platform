@@ -5,12 +5,16 @@ import io.swagger.v3.core.converter.AnnotatedType;
 import io.swagger.v3.core.converter.ModelConverter;
 import io.swagger.v3.core.converter.ModelConverterContext;
 import io.swagger.v3.core.util.Json;
+import io.swagger.v3.oas.models.media.JsonSchema;
 import io.swagger.v3.oas.models.media.Schema;
+import java.lang.annotation.Annotation;
 import java.lang.reflect.AnnotatedElement;
 import java.lang.reflect.RecordComponent;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
+import java.util.List;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -23,21 +27,71 @@ import java.util.stream.Stream;
 public class RequiredRecordComponents implements ModelConverter {
 
     private static final String REF_PREFIX = "#/components/schemas/";
+    private static final String NULLABLE = "Nullable";
 
     @Override
     public Schema<?> resolve(AnnotatedType type, ModelConverterContext context, Iterator<ModelConverter> chain) {
         if (!chain.hasNext()) {
             return null;
         }
-        Schema<?> schema = chain.next().resolve(type, context, chain);
-        if (schema == null || type.getType() == null) {
+        var next = chain.next();
+        var raw = type.getType() == null
+                ? null
+                : Json.mapper().constructType(type.getType()).getRawClass();
+        if (raw == null || !raw.isRecord()) {
+            return next.resolve(type, context, chain);
+        }
+        var nullableReference = next.isOpenapi31() && isNullable(type.getCtxAnnotations());
+        Schema<?> schema = next.resolve(nullableReference ? withoutNullable(type) : type, context, chain);
+        if (schema == null) {
+            return null;
+        }
+        markRequired(definition(schema, context), raw);
+        return nullableReference ? nullableReference(schema) : schema;
+    }
+
+    /**
+     * swagger-core applies {@code @Nullable} of a property to the schema it resolves for the property's type. For a
+     * record that schema is the shared model, which then becomes {@code type: null}; so the record is resolved without
+     * the annotation, and the property becomes {@code oneOf: [{$ref}, {type: null}]}, which {@code openapi-typescript}
+     * turns into {@code X | null}.
+     */
+    private static Schema<?> nullableReference(Schema<?> schema) {
+        if (schema.get$ref() == null && schema.getName() == null) {
             return schema;
         }
-        var raw = Json.mapper().constructType(type.getType()).getRawClass();
-        if (raw != null && raw.isRecord()) {
-            markRequired(definition(schema, context), raw);
-        }
-        return schema;
+        var ref = schema.get$ref() != null ? schema.get$ref() : REF_PREFIX + schema.getName();
+        return new JsonSchema().oneOf(List.of(new JsonSchema().$ref(ref), new JsonSchema().types(Set.of("null"))));
+    }
+
+    private static boolean isNullable(Annotation[] annotations) {
+        return annotations != null && Arrays.stream(annotations).anyMatch(RequiredRecordComponents::isNullable);
+    }
+
+    private static boolean isNullable(Annotation annotation) {
+        return annotation.annotationType().getSimpleName().equals(NULLABLE);
+    }
+
+    private static AnnotatedType withoutNullable(AnnotatedType type) {
+        var annotations = Arrays.stream(type.getCtxAnnotations())
+                .filter(annotation -> !isNullable(annotation))
+                .toArray(Annotation[]::new);
+        return new AnnotatedType(type.getType())
+                .name(type.getName())
+                .parent(type.getParent())
+                .ctxAnnotations(annotations)
+                .components(type.getComponents())
+                .jsonViewAnnotation(type.getJsonViewAnnotation())
+                .includePropertiesWithoutJSONView(type.isIncludePropertiesWithoutJSONView())
+                .jsonUnwrappedHandler(type.getJsonUnwrappedHandler())
+                .propertyName(type.getPropertyName())
+                .resolveAsRef(type.isResolveAsRef())
+                .resolveEnumAsRef(type.isResolveEnumAsRef())
+                .schemaProperty(type.isSchemaProperty())
+                .skipOverride(type.isSkipOverride())
+                .skipJsonIdentity(type.isSkipJsonIdentity())
+                .skipSchemaName(type.isSkipSchemaName())
+                .subtype(type.isSubtype());
     }
 
     /** The schema with the properties: the resolved one, or the defined model a {@code $ref} points to. */
@@ -86,9 +140,7 @@ public class RequiredRecordComponents implements ModelConverter {
     }
 
     private static boolean mayBeEmpty(AnnotatedElement element) {
-        return Arrays.stream(element.getAnnotations())
-                        .anyMatch(annotation ->
-                                annotation.annotationType().getSimpleName().equals("Nullable"))
+        return Arrays.stream(element.getAnnotations()).anyMatch(RequiredRecordComponents::isNullable)
                 || leftOutWhenEmpty(element);
     }
 

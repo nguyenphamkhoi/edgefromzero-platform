@@ -94,9 +94,9 @@ Slices A (forum) and C (frontend) done.
 - Verified 2026-12-11 (frontend, Linux cloud machine): `corepack pnpm format:check`, `lint`, `typecheck`, `test` (51
   files, 297 tests), `build` with the bundle check green.
 - Deviations: (1) Categories are read and written with `JdbcTemplate` like every store (no JPA `@Version`): an edit is
-  `UPDATE … WHERE id = ? AND version = ?`, the loser gets `409 CONFLICT`. (2) `latest` is left out of the JSON when there
-  is none (`@JsonInclude(NON_NULL)`) instead of `null`: a `@Nullable` record makes springdoc write a `type: null` schema
-  (the open follow-up on `AuthorView`), so the generated types stay usable; the frontend reads a missing `latest` as none.
+  `UPDATE … WHERE id = ? AND version = ?`, the loser gets `409 CONFLICT`. (2) Withdrawn by the platform fix of the OpenAPI
+  customiser after FRM-01: `latest` is `@Nullable` again and `null` in the JSON when there is none; the generated type
+  is `LatestThread | null`.
   (3) Name and description are trimmed; a blank description is NULL; the colour is stored in lower case; the slug is
   taken exactly as sent (no trimming or case folding). (4) An edit that changes nothing writes nothing (the version stays)
   and records no audit entry. (5) The `slug` of a `PUT` body is ignored (the record has no such field). (6) The public

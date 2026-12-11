@@ -1,7 +1,6 @@
 package com.edgefromzero.forum.category.application;
 
 import com.edgefromzero.forum.category.domain.WhoCanStart;
-import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.UUID;
 import org.springframework.lang.Nullable;
 
@@ -16,6 +15,6 @@ public record AdminCategoryView(
         boolean qaMode,
         boolean system,
         long threadCount,
-        @JsonInclude(JsonInclude.Include.NON_NULL) LatestThread latest,
+        @Nullable LatestThread latest,
         int position,
         long version) {}

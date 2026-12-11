@@ -695,7 +695,13 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
-        AuthorView: null;
+        AuthorView: {
+            /** Format: uuid */
+            id: string;
+            handle: string;
+            displayName: string;
+            avatarUrl?: string | null;
+        };
         PostView: {
             /** Format: uuid */
             id: string;
@@ -713,7 +719,7 @@ export interface components {
             coverAlt?: string | null;
             youtubeId?: string | null;
             repoRef?: string | null;
-            author?: components["schemas"]["AuthorView"];
+            author?: components["schemas"]["AuthorView"] | null;
             /** Format: date-time */
             publishedAt?: string | null;
             /** Format: date-time */
@@ -733,26 +739,6 @@ export interface components {
         TopicView: {
             slug: string;
             name: string;
-        };
-        Jwt: {
-            tokenValue?: string;
-            /** Format: date-time */
-            issuedAt?: string | null;
-            /** Format: date-time */
-            expiresAt?: string | null;
-            headers?: {
-                [key: string]: unknown;
-            };
-            claims?: {
-                [key: string]: unknown;
-            };
-            subject?: string;
-            id?: string;
-            /** Format: url */
-            issuer?: string;
-            audience?: string[];
-            /** Format: date-time */
-            notBefore?: string;
         };
         ChangePasswordRequest: {
             currentPassword: string;
@@ -794,7 +780,7 @@ export interface components {
             system: boolean;
             /** Format: int64 */
             threadCount: number;
-            latest?: components["schemas"]["LatestThread"];
+            latest?: components["schemas"]["LatestThread"] | null;
             /** Format: int32 */
             position: number;
             /** Format: int64 */
@@ -983,7 +969,7 @@ export interface components {
             system: boolean;
             /** Format: int64 */
             threadCount: number;
-            latest?: components["schemas"]["LatestThread"];
+            latest?: components["schemas"]["LatestThread"] | null;
         };
         ProviderResponse: {
             id: string;
@@ -1005,7 +991,7 @@ export interface components {
             coverAlt?: string | null;
             youtubeId?: string | null;
             repoRef?: string | null;
-            author?: components["schemas"]["AuthorView"];
+            author?: components["schemas"]["AuthorView"] | null;
             /** Format: date-time */
             publishedAt?: string | null;
             /** Format: date-time */
@@ -1250,9 +1236,7 @@ export interface operations {
     };
     changePassword: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -1281,7 +1265,10 @@ export interface operations {
         };
         requestBody?: {
             content: {
-                "multipart/form-data": components["schemas"]["Jwt"];
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
             };
         };
         responses: {
@@ -1298,9 +1285,7 @@ export interface operations {
     };
     removeAvatar: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -1318,9 +1303,7 @@ export interface operations {
     };
     setRoles: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -1466,9 +1449,7 @@ export interface operations {
     };
     setup: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -1492,9 +1473,7 @@ export interface operations {
     };
     confirm: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -1518,9 +1497,7 @@ export interface operations {
     };
     listMyExports: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -1540,9 +1517,7 @@ export interface operations {
     };
     requestMyExport: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -1562,9 +1537,7 @@ export interface operations {
     };
     requestEmailChange: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -1586,9 +1559,7 @@ export interface operations {
     };
     requestMyDeletion: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -1856,9 +1827,7 @@ export interface operations {
     };
     resendVerificationEmail: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -1878,9 +1847,7 @@ export interface operations {
     };
     mute: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -1906,9 +1873,7 @@ export interface operations {
     };
     unmute: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -1928,9 +1893,7 @@ export interface operations {
     };
     ban: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -1956,9 +1919,7 @@ export interface operations {
     };
     unban: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -2022,9 +1983,7 @@ export interface operations {
     };
     getMyProfile: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -2044,9 +2003,7 @@ export interface operations {
     };
     update: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -2132,9 +2089,7 @@ export interface operations {
     };
     status: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -2154,9 +2109,7 @@ export interface operations {
     };
     disable: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -2178,9 +2131,7 @@ export interface operations {
     };
     listMySessions: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -2200,9 +2151,7 @@ export interface operations {
     };
     logoutEverywhere: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -2220,9 +2169,7 @@ export interface operations {
     };
     listLinks: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
@@ -2342,9 +2289,7 @@ export interface operations {
     };
     revokeMySession: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -2364,9 +2309,7 @@ export interface operations {
     };
     unlink: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path: {
                 provider: string;
@@ -2386,9 +2329,7 @@ export interface operations {
     };
     resetTotp: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
@@ -2408,9 +2349,7 @@ export interface operations {
     };
     revokeUserSessions: {
         parameters: {
-            query: {
-                jwt: components["schemas"]["Jwt"];
-            };
+            query?: never;
             header?: never;
             path: {
                 id: string;
