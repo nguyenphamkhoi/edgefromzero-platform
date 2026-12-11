@@ -12,8 +12,11 @@ import { NewThreadPage } from './NewThreadPage';
 
 // The TipTap editor has its own tests; here a plain text area stands in for it.
 vi.mock('../../../shared/richtext/LazyRichTextEditor', () => ({
-  LazyRichTextEditor: ({ value, onChange, label }: RichTextEditorProps) => (
-    <textarea aria-label={label} defaultValue={value} onChange={(e) => onChange(e.target.value)} />
+  LazyRichTextEditor: ({ value, onChange, label, uploadImage }: RichTextEditorProps) => (
+    <>
+      <textarea aria-label={label} defaultValue={value} onChange={(e) => onChange(e.target.value)} />
+      {uploadImage && <button type="button">Image</button>}
+    </>
   ),
 }));
 
@@ -89,5 +92,24 @@ describe('NewThreadPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Post thread' }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(errorMessage('MEMBER_MUTED'));
+  });
+
+  it('offers the image button when the member is at trust level 1', async () => {
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) =>
+      url === '/api/v1/me' ? { data: { trustLevel: 1 } } : { data: [strategy, news] },
+    );
+    renderAt('/forum/new?category=strategy');
+
+    expect(await screen.findByRole('button', { name: 'Image' })).toBeInTheDocument();
+  });
+
+  it('hides the image button and shows the remaining links when the member is at trust level 0', async () => {
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) =>
+      url === '/api/v1/me' ? { data: { trustLevel: 0 } } : { data: [strategy, news] },
+    );
+    renderAt('/forum/new?category=strategy');
+
+    expect(await screen.findByText(/You can add 2 more links to this post/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Image' })).not.toBeInTheDocument();
   });
 });

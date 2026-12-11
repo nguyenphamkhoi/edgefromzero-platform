@@ -34,6 +34,7 @@ public final class ReplyViews {
             Reply reply, Map<UUID, MemberDirectory.Member> authors, Map<UUID, ReactionsView> reactions) {
         if (reply.deleted()) {
             return new ReplyView(
+                    reply.id(),
                     reply.number(),
                     reply.replyToNumber(),
                     null,
@@ -43,9 +44,11 @@ public final class ReplyViews {
                     true,
                     reply.version(),
                     reply.status() == ReplyStatus.HIDDEN,
-                    ReactionsView.none());
+                    ReactionsView.none(),
+                    reply.status() == ReplyStatus.PENDING_APPROVAL);
         }
         return new ReplyView(
+                reply.id(),
                 reply.number(),
                 reply.replyToNumber(),
                 author(authors.get(reply.authorId())),
@@ -55,7 +58,8 @@ public final class ReplyViews {
                 false,
                 reply.version(),
                 reply.status() == ReplyStatus.HIDDEN,
-                reactions.getOrDefault(reply.id(), ReactionsView.none()));
+                reactions.getOrDefault(reply.id(), ReactionsView.none()),
+                reply.status() == ReplyStatus.PENDING_APPROVAL);
     }
 
     private static ThreadAuthor author(MemberDirectory.Member member) {

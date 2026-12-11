@@ -571,6 +571,8 @@ class TagsIT extends PostgresTestBase {
 
     @Test
     void listThreads_byTag_combinesWithCategoryAndSortAndHidesHiddenThreads() throws Exception {
+        // FRM-14: trust level 3 has no daily thread limit, so the four threads are all stored.
+        jdbc.update("UPDATE identity.users SET trust_level = 3 WHERE id = ?", ada);
         var risk = id(create("Risk " + suffix));
         var other = id(create("Other " + suffix));
         var otherCategory = category("o-" + suffix);

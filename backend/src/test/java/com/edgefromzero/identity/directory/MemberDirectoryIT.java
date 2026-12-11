@@ -18,7 +18,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** CMS-01 slice B against PostgreSQL (skipped without Docker): {@code MemberDirectory.find}. */
+/**
+ * CMS-01 slice B and FRM-12 slice B against PostgreSQL (skipped without Docker): {@code MemberDirectory.find} and
+ * {@code staffWith}.
+ */
 @SpringBootTest(classes = com.edgefromzero.app.PlatformApplication.class, properties = "management.server.port=")
 class MemberDirectoryIT extends PostgresTestBase {
 
@@ -106,6 +109,30 @@ class MemberDirectoryIT extends PostgresTestBase {
         jdbc.update("UPDATE identity.users SET status = 'DELETED', email = NULL, handle = NULL WHERE id = ?", gone);
 
         assertThat(directory.find(Set.of(gone))).isEmpty();
+    }
+
+    @Test
+    void staffWith_liveUnbannedHolders_ofThatRoleOnly() {
+        var mod = account("smod", null, 0, "MEMBER", "MODERATOR");
+        var admin = account("sadm", null, 0, "MEMBER", "ADMIN");
+        var member = account("smem", null, 0, "MEMBER");
+        var banned = account("sban", null, 0, "MEMBER", "MODERATOR");
+        sanction(banned, "BAN", null, null);
+        var banEnded = account("send", null, 0, "MEMBER", "MODERATOR");
+        sanction(banEnded, "BAN", Instant.now().minus(Duration.ofHours(1)), null);
+        var unbanned = account("slif", null, 0, "MEMBER", "MODERATOR");
+        sanction(unbanned, "BAN", null, Instant.now());
+        var muted = account("smut", null, 0, "MEMBER", "MODERATOR");
+        sanction(muted, "MUTE", Instant.now().plus(Duration.ofDays(1)), null);
+        var gone = account("sgon", null, 0, "MEMBER", "MODERATOR");
+        jdbc.update("UPDATE identity.users SET status = 'DELETED', email = NULL, handle = NULL WHERE id = ?", gone);
+
+        var moderators = directory.staffWith("MODERATOR");
+        var admins = directory.staffWith("ADMIN");
+
+        assertThat(moderators).contains(mod, banEnded, unbanned, muted).doesNotContain(admin, member, banned, gone);
+        assertThat(admins).contains(admin).doesNotContain(mod, member);
+        assertThatThrownBy(() -> directory.staffWith("OWNER")).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

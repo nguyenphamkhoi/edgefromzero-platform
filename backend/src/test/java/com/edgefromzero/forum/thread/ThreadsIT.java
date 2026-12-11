@@ -317,6 +317,8 @@ class ThreadsIT extends PostgresTestBase {
     @Test
     void startThread_concurrentCreates_getDistinctNumbers() throws Exception {
         int writers = 8;
+        // FRM-14: trust level 3 has no daily thread limit, so the eight creates are all stored.
+        jdbc.update("UPDATE identity.users SET trust_level = 3 WHERE id = ?", ada);
         var pool = Executors.newFixedThreadPool(writers);
         var ready = new CountDownLatch(1);
         try {
@@ -346,7 +348,7 @@ class ThreadsIT extends PostgresTestBase {
     // --- PUT /api/v1/forum/threads/{number}
 
     @Test
-    void editThread_authorInWindow_isEditedWithNewSlugAndMarker() throws Exception {
+    void editThread_authorInWindow_isEditedWithNewSlug_noMarkerWithinFiveMinutes() throws Exception {
         var number = number(start(ada, "The original title " + tag));
 
         send(put(MEMBER + "/" + number), member(ada), editBody("The edited title " + tag, "<p>New</p>", 0))
@@ -354,7 +356,7 @@ class ThreadsIT extends PostgresTestBase {
                 .andExpect(jsonPath("$.title").value("The edited title " + tag))
                 .andExpect(jsonPath("$.slug").value("the-edited-title-" + tag))
                 .andExpect(jsonPath("$.bodyHtml").value("<p>New</p>"))
-                .andExpect(jsonPath("$.editedAt").isNotEmpty())
+                .andExpect(jsonPath("$.editedAt").isEmpty())
                 .andExpect(jsonPath("$.version").value(1));
         assertThat(jdbc.queryForObject(
                         "SELECT search_vector @@ to_tsquery('english', 'edited') FROM forum.threads WHERE number = ?",

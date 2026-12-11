@@ -884,6 +884,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forum/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reportContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forum/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["uploadForumImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/verify-email": {
         parameters: {
             query?: never;
@@ -1182,6 +1214,54 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["createNewsletterIssueFromPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/moderation/queue/{targetType}/{targetId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["decideReports"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/moderation/pending/{targetType}/{targetId}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["rejectPendingPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/moderation/pending/{targetType}/{targetId}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approvePendingPost"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1780,6 +1860,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forum/threads/{number}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listThreadRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forum/threads/{number}/replies/{replyNumber}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listReplyRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users": {
         parameters: {
             query?: never;
@@ -1868,6 +1980,38 @@ export interface paths {
             cookie?: never;
         };
         get: operations["previewNewsletterIssue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/moderation/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listModerationQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/moderation/queue/{targetType}/{targetId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getModerationQueueItem"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2250,6 +2394,8 @@ export interface components {
             name: string;
         };
         ThreadView: {
+            /** Format: uuid */
+            id: string;
             /** Format: int64 */
             number: number;
             slug: string;
@@ -2276,6 +2422,7 @@ export interface components {
             reactions: components["schemas"]["ReactionsView"];
             tags: components["schemas"]["ThreadTag"][];
             firstUnread?: components["schemas"]["FirstUnread"] | null;
+            pending: boolean;
         };
         SetSubscriptionRequest: {
             /** @enum {string} */
@@ -2292,6 +2439,8 @@ export interface components {
             version: number;
         };
         ReplyView: {
+            /** Format: uuid */
+            id: string;
             /** Format: int32 */
             number: number;
             /** Format: int32 */
@@ -2307,6 +2456,7 @@ export interface components {
             version: number;
             hidden: boolean;
             reactions: components["schemas"]["ReactionsView"];
+            pending: boolean;
         };
         AcceptAnswerRequest: {
             /** Format: int32 */
@@ -2623,11 +2773,14 @@ export interface components {
             title: string;
             bodyHtml: string;
             tagIds?: string[] | null;
+            website?: string | null;
+            captchaToken?: string | null;
         };
         StartedThread: {
             /** Format: int64 */
             number: number;
             slug: string;
+            pending: boolean;
         };
         MarkThreadSeenRequest: {
             /** Format: int32 */
@@ -2637,10 +2790,29 @@ export interface components {
             bodyHtml: string;
             /** Format: int32 */
             replyToNumber?: number | null;
+            website?: string | null;
+            captchaToken?: string | null;
         };
         ToggleReactionRequest: {
             /** @enum {string} */
             kind: "thumbs_up" | "heart" | "target" | "bulb" | "laugh";
+        };
+        ReportContentRequest: {
+            /** @enum {string} */
+            targetType: "THREAD" | "REPLY" | "MEMBER";
+            /** Format: uuid */
+            targetId: string;
+            /** @enum {string} */
+            reason: "SPAM" | "ABUSE" | "OFF_TOPIC" | "OTHER";
+            text?: string | null;
+        };
+        FiledReport: {
+            /** Format: uuid */
+            id: string;
+        };
+        ForumImageView: {
+            key: string;
+            url: string;
         };
         VerifyEmailRequest: {
             token: string;
@@ -2714,6 +2886,17 @@ export interface components {
         CreateNewsletterIssueRequest: {
             subject: string;
             bodyHtml: string;
+        };
+        DecideReportsRequest: {
+            /** @enum {string} */
+            decision: "DISMISS" | "HIDE" | "DELETE" | "MUTE_AUTHOR";
+            banRequest?: boolean | null;
+        };
+        DecisionResult: {
+            /** @enum {string} */
+            decision: "DISMISS" | "HIDE" | "DELETE" | "MUTE_AUTHOR";
+            /** Format: int32 */
+            closedReports: number;
         };
         HideRequest: {
             reason?: string | null;
@@ -3013,6 +3196,8 @@ export interface components {
             avatarUrl?: string | null;
         };
         PublicProfile: {
+            /** Format: uuid */
+            id: string;
             handle: string;
             displayName: string;
             avatarUrl?: string | null;
@@ -3258,6 +3443,24 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string | null;
         };
+        ForumRevisionPage: {
+            items: components["schemas"]["ForumRevisionView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        ForumRevisionView: {
+            /** Format: int32 */
+            revision: number;
+            title?: string | null;
+            bodyHtml: string;
+            editedBy?: components["schemas"]["ThreadAuthor"] | null;
+            /** Format: date-time */
+            editedAt: string;
+        };
         UserListItem: {
             /** Format: uuid */
             id: string;
@@ -3439,6 +3642,73 @@ export interface components {
             html: string;
             text: string;
         };
+        ModerationQueueItem: {
+            /** @enum {string} */
+            kind: "REPORT" | "PENDING_APPROVAL";
+            /** @enum {string} */
+            targetType: "THREAD" | "REPLY" | "MEMBER";
+            /** Format: uuid */
+            targetId: string;
+            snippet: string;
+            authorHandle?: string | null;
+            /** Format: int64 */
+            reportCount: number;
+            reasons: ("SPAM" | "ABUSE" | "OFF_TOPIC" | "OTHER")[];
+            hidden: boolean;
+            /** Format: date-time */
+            firstReportedAt: string;
+        };
+        ModerationQueuePage: {
+            items: components["schemas"]["ModerationQueueItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        ModerationQueueDetail: {
+            /** @enum {string} */
+            kind: "REPORT" | "PENDING_APPROVAL";
+            /** @enum {string} */
+            targetType: "THREAD" | "REPLY" | "MEMBER";
+            /** Format: uuid */
+            targetId: string;
+            target: components["schemas"]["ReportedTarget"];
+            reports: components["schemas"]["ReportView"][];
+        };
+        ReportView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            reason: "SPAM" | "ABUSE" | "OFF_TOPIC" | "OTHER";
+            text?: string | null;
+            /** Format: uuid */
+            reporterId?: string | null;
+            reporterHandle?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            hidTarget: boolean;
+        };
+        ReportedTarget: {
+            /** @enum {string} */
+            state: "VISIBLE" | "HIDDEN" | "PENDING_APPROVAL" | "DELETED" | "GONE";
+            /** Format: int64 */
+            threadNumber?: number | null;
+            threadSlug?: string | null;
+            /** Format: int32 */
+            replyNumber?: number | null;
+            title?: string | null;
+            bodyHtml?: string | null;
+            /** Format: date-time */
+            createdAt?: string | null;
+            /** Format: uuid */
+            authorId?: string | null;
+            authorHandle?: string | null;
+            authorDisplayName?: string | null;
+            /** Format: date-time */
+            authorMutedUntil?: string | null;
+        };
         EmailTemplateListItem: {
             code: string;
             subject: string;
@@ -3573,7 +3843,7 @@ export interface components {
          * @description Every value of the `code` property of a problem document.
          * @enum {string}
          */
-        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_HIDDEN" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_NOT_AVAILABLE" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "ISSUE_NOT_EDITABLE" | "ISSUE_NOT_SENDABLE" | "ISSUE_SEND_IN_PROGRESS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_A_QA_CATEGORY" | "NOT_FOUND" | "NOT_HIDDEN" | "NO_RECIPIENTS" | "OWN_POST_REACTION" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_IMAGE_ALT_MISSING" | "POST_IN_OTHER_SERIES" | "POST_NOT_EDITABLE" | "POST_NOT_PUBLISHED" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "PREVIEW_NOT_FOUND" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REDIRECT_EXISTS" | "REDIRECT_FROM_IN_USE" | "REDIRECT_LOOP" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "SAME_CATEGORY" | "SANCTION_TARGET_PROTECTED" | "SERIES_NOT_EMPTY" | "SERIES_SLUG_TAKEN" | "SETTING_INVALID" | "SLUG_NOT_FROZEN" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "SYSTEM_CATEGORY_PROTECTED" | "TAG_NOT_FOUND" | "TAG_SLUG_TAKEN" | "TEMPLATE_INVALID" | "TEMPLATE_VERSION_CONFLICT" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
+        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_HIDDEN" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "AUTHOR_NOT_MUTED" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DECISION_NOT_ALLOWED" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_NOT_AVAILABLE" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGES_NOT_ALLOWED" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "ISSUE_NOT_EDITABLE" | "ISSUE_NOT_SENDABLE" | "ISSUE_SEND_IN_PROGRESS" | "LAST_ADMINISTRATOR" | "LINK_LIMIT_EXCEEDED" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_A_QA_CATEGORY" | "NOT_FOUND" | "NOT_HIDDEN" | "NOT_PENDING" | "NO_RECIPIENTS" | "OWN_POST_REACTION" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_IMAGE_ALT_MISSING" | "POST_IN_OTHER_SERIES" | "POST_NOT_EDITABLE" | "POST_NOT_PUBLISHED" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "PREVIEW_NOT_FOUND" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REDIRECT_EXISTS" | "REDIRECT_FROM_IN_USE" | "REDIRECT_LOOP" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "REPORTS_ALREADY_DECIDED" | "REPORT_ALREADY_OPEN" | "REPORT_OWN_TARGET" | "SAME_CATEGORY" | "SANCTION_TARGET_PROTECTED" | "SERIES_NOT_EMPTY" | "SERIES_SLUG_TAKEN" | "SETTING_INVALID" | "SLUG_NOT_FROZEN" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "SYSTEM_CATEGORY_PROTECTED" | "TAG_NOT_FOUND" | "TAG_SLUG_TAKEN" | "TEMPLATE_INVALID" | "TEMPLATE_VERSION_CONFLICT" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED" | "VIDEO_NOT_ALLOWED";
         FieldProblem: {
             field: string;
             message: string;
@@ -5503,6 +5773,57 @@ export interface operations {
             };
         };
     };
+    reportContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportContentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FiledReport"];
+                };
+            };
+        };
+    };
+    uploadForumImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForumImageView"];
+                };
+            };
+        };
+    };
     verify: {
         parameters: {
             query?: never;
@@ -6019,6 +6340,75 @@ export interface operations {
             };
         };
     };
+    decideReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                targetType: "THREAD" | "REPLY" | "MEMBER";
+                targetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideReportsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DecisionResult"];
+                };
+            };
+        };
+    };
+    rejectPendingPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                targetType: "THREAD" | "REPLY";
+                targetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    approvePendingPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                targetType: "THREAD" | "REPLY";
+                targetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     restoreThread: {
         parameters: {
             query?: never;
@@ -6397,6 +6787,12 @@ export interface operations {
                 scope?: "posts" | "forum" | "all";
                 page?: number;
                 size?: number;
+                /** @description FRM-11: a Category slug; filters the forum section only */
+                category?: string;
+                /** @description FRM-11: a Tag slug; filters the forum section only */
+                tag?: string;
+                /** @description FRM-11: only Solved Threads, or Solved Threads first */
+                solved?: "only" | "first";
             };
             header?: never;
             path?: never;
@@ -6942,6 +7338,57 @@ export interface operations {
             };
         };
     };
+    listThreadRevisions: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForumRevisionPage"];
+                };
+            };
+        };
+    };
+    listReplyRevisions: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                number: number;
+                replyNumber: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForumRevisionPage"];
+                };
+            };
+        };
+    };
     searchUsers: {
         parameters: {
             query?: {
@@ -7074,6 +7521,53 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["NewsletterIssuePreview"];
+                };
+            };
+        };
+    };
+    listModerationQueue: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                targetType?: "THREAD" | "REPLY" | "MEMBER" | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ModerationQueuePage"];
+                };
+            };
+        };
+    };
+    getModerationQueueItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                targetType: "THREAD" | "REPLY" | "MEMBER";
+                targetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ModerationQueueDetail"];
                 };
             };
         };

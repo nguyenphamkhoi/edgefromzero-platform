@@ -60,14 +60,14 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 31 | CMS-09 Search | [CMS-09](CMS-09-search.md) | CMS-12, FRM-03 | `feat/phase-2/build` | Done |
 | 32 | CMS-14 Reading progress | [CMS-14](CMS-14-reading-progress.md) | CMS-04 | `feat/phase-2/build` | Done |
 | 33 | FRM-05 @mentions | [FRM-05](FRM-05-mentions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Done |
-| 34 | FRM-12 Reports and moderation queue | [FRM-12](FRM-12-reports-and-moderation-queue.md) | FRM-08, NTF-01 | `feat/phase-2/build` | Planned |
+| 34 | FRM-12 Reports and moderation queue | [FRM-12](FRM-12-reports-and-moderation-queue.md) | FRM-08, NTF-01 | `feat/phase-2/build` | Done |
 | 35 | NTF-08 Template editor | [NTF-08](NTF-08-template-editor.md) | NTF-04 | `feat/phase-2/build` | Done |
 | 36 | CMS-11 Sitemap and robots | [CMS-11](CMS-11-sitemap-and-robots.md) | CMS-04, CMS-05, FRM-03 | `feat/phase-2/build` | Done |
 | 37 | CMS-15 Draft preview | [CMS-15](CMS-15-draft-preview.md) | CMS-03, CMS-12 | `feat/phase-2/build` | Done |
-| 38 | FRM-09 Edit history | [FRM-09](FRM-09-edit-history.md) | FRM-04 | `feat/phase-2/build` | Planned |
-| 39 | FRM-11 Forum search | [FRM-11](FRM-11-forum-search.md) | CMS-09, FRM-02, FRM-07 | `feat/phase-2/build` | Planned |
+| 38 | FRM-09 Edit history | [FRM-09](FRM-09-edit-history.md) | FRM-04 | `feat/phase-2/build` | Done |
+| 39 | FRM-11 Forum search | [FRM-11](FRM-11-forum-search.md) | CMS-09, FRM-02, FRM-07 | `feat/phase-2/build` | Done |
 | 40 | FRM-13 Member activity | [FRM-13](FRM-13-member-activity.md) | FRM-06, FRM-07, FRM-12, FRM-15 | `feat/phase-2/build` | Planned |
-| 41 | FRM-14 Anti-spam | [FRM-14](FRM-14-anti-spam.md) | FRM-12, ADM-05 | `feat/phase-2/build` | Planned |
+| 41 | FRM-14 Anti-spam | [FRM-14](FRM-14-anti-spam.md) | FRM-12, ADM-05 | `feat/phase-2/build` | Done |
 | 42 | IDN-15 Trust levels | [IDN-15](IDN-15-trust-levels.md) | FRM-13, ADM-05 | `feat/phase-2/build` | Planned |
 | 43 | ADM-03 Dashboard | [ADM-03](ADM-03-dashboard.md) | CMS-13, FRM-12, ADM-06 | `feat/phase-2/build` | Planned |
 | 44 | ADM-04 Moderation workspace | [ADM-04](ADM-04-moderation-workspace.md) | FRM-08, FRM-12 | `feat/phase-2/build` | Planned |
@@ -918,3 +918,11 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `reactions`); C `UnreadBadge`, `JumpToUnreadLink`, the thread header's "Jump to first unread", `useThreadSeen` in
   `ReplyList`. No new code. Checks: `-Dmodule=forum` (265 unit, 139 integration tests), `spotless:check`, `gen-api.sh`;
   frontend `format:check`, `lint`, `typecheck`, `test` (585), `build` with the bundle check green.
+- FRM-09 Edit history (forum group branch): A forum `V202612121500` (`forum.reply_revisions`), package
+  `forum.history`: `EditHistory` (the replaced title and body kept in the edit's transaction for an edit more than five
+  minutes after `created_at`, the reply's revisions deleted with it), `ReadEditHistory` (`listThreadRevisions`,
+  `listReplyRevisions`, author or `FORUM_MODERATE`, otherwise `404`), `edited_at` set only past the five minutes, beside
+  FRM-02's tags, FRM-06's reactions and FRM-15's read positions in `ManageThreads` / `ManageReplies`; C `EditedMarker`
+  (public) beside the post date and the accepted-answer tag, `HistoryDialog` (`forum-write`, beside FRM-08's moderation
+  tools). No new code. Checks: `-Dmodule=forum` (283 unit, 149 integration tests), `spotless:check`, `gen-api.sh`;
+  frontend `format:check`, `lint`, `typecheck`, `test` (591), `build` with the bundle check green.

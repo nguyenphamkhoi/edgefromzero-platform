@@ -2,6 +2,7 @@ package com.edgefromzero.forum.moderation.application;
 
 import com.edgefromzero.common.error.BusinessException;
 import com.edgefromzero.common.error.CommonErrorCode;
+import com.edgefromzero.forum.history.application.EditHistory;
 import com.edgefromzero.forum.reply.application.ReplyErrorCode;
 import com.edgefromzero.forum.reply.application.ReplyStore;
 import com.edgefromzero.forum.reply.domain.Reply;
@@ -20,8 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * FRM-08's operations that other forum features call as well, without a permission check of their own: the lock (CMS-08's
- * subscriber locks a Discussion thread on unpublish and unlocks it on republish, actor {@code system}) and hide and restore
- * of a Thread or Reply (FRM-12's report decisions and automatic hide). The endpoints reach them through
+ * subscriber locks a Discussion thread on unpublish and unlocks it on republish, actor {@code system}), hide and restore
+ * of a Thread or Reply (FRM-12's report decisions and automatic hide) and their deletion (FRM-12's {@code DELETE}). The endpoints reach them through
  * {@link ModerateThreads}, which checks {@code FORUM_MODERATE}. Each change writes one audit entry in the same transaction;
  * a lock that changes nothing writes nothing.
  */
@@ -34,6 +35,8 @@ public class ForumModeration {
     static final String THREAD_RESTORED = "thread.restored";
     static final String REPLY_HIDDEN = "reply.hidden";
     static final String REPLY_RESTORED = "reply.restored";
+    static final String THREAD_DELETED = "thread.deleted";
+    static final String REPLY_DELETED = "reply.deleted";
 
     static final int REASON_MIN = 3;
     static final int REASON_MAX = 300;
@@ -41,12 +44,15 @@ public class ForumModeration {
     private final ThreadStore threads;
     private final ReplyStore replies;
     private final ModerationAudit audit;
+    private final EditHistory history;
     private final Clock clock;
 
-    public ForumModeration(ThreadStore threads, ReplyStore replies, ModerationAudit audit, Clock clock) {
+    public ForumModeration(
+            ThreadStore threads, ReplyStore replies, ModerationAudit audit, EditHistory history, Clock clock) {
         this.threads = threads;
         this.replies = replies;
         this.audit = audit;
+        this.history = history;
         this.clock = clock;
     }
 
@@ -89,6 +95,58 @@ public class ForumModeration {
             case THREAD -> restoreThread(target.id(), actor);
             case REPLY -> restoreReply(target.id(), actor);
         }
+    }
+
+    /**
+     * Soft-deletes a Thread or a Reply (FRM-12's {@code DELETE} decision): a Thread leaves every read with its Replies; a
+     * Reply keeps its number, loses its body and its revisions (FRM-09, as an author's deletion), leaves the reply count
+     * and stops being the accepted answer. Audit
+     * {@code thread.deleted} or {@code reply.deleted} ({@code before {status}}, {@code after {deleted: true}}). An unknown
+     * or already deleted target is {@code 404 THREAD_NOT_FOUND} or {@code 404 REPLY_NOT_FOUND}.
+     */
+    @Transactional
+    public void delete(ModerationTarget target, ModerationActor actor) {
+        switch (target.kind()) {
+            case THREAD -> deleteThread(target.id(), actor);
+            case REPLY -> deleteReply(target.id(), actor);
+        }
+    }
+
+    private void deleteThread(UUID threadId, ModerationActor actor) {
+        var thread = threads.lockById(threadId).orElseThrow(ForumModeration::threadNotFound);
+        var now = clock.instant();
+        if (!threads.markDeleted(thread.id(), now, actor.rowActor())) {
+            throw threadNotFound();
+        }
+        audit.record(
+                actor,
+                THREAD_DELETED,
+                ModerationAudit.THREAD,
+                thread.id(),
+                Map.of("status", thread.activity().status().name()),
+                Map.of("deleted", true),
+                now);
+    }
+
+    private void deleteReply(UUID replyId, ModerationActor actor) {
+        var thread = threadOf(replyId);
+        var reply = existing(replyId);
+        var status = reply.status();
+        var now = clock.instant();
+        if (!reply.deleteByModerator(now) || !replies.markDeleted(reply, actor.rowActor())) {
+            throw replyNotFound();
+        }
+        history.forgetReply(reply.id());
+        thread.clearAcceptedAnswer(reply.id());
+        recount(thread);
+        audit.record(
+                actor,
+                REPLY_DELETED,
+                ModerationAudit.REPLY,
+                reply.id(),
+                Map.of("status", status.name()),
+                Map.of("deleted", true),
+                now);
     }
 
     /**

@@ -33,6 +33,7 @@ export const author = { id: 'u1', handle: 'ada', displayName: 'Ada', avatarUrl: 
 
 export function thread(overrides: Partial<ThreadView> = {}): ThreadView {
   return {
+    id: 't7',
     number: 7,
     slug: 'position-sizing-rules',
     title: 'Position sizing rules',
@@ -50,6 +51,7 @@ export function thread(overrides: Partial<ThreadView> = {}): ThreadView {
     hidden: false,
     reactions: reactions(),
     tags: [],
+    pending: false,
     ...overrides,
   };
 }
@@ -80,6 +82,7 @@ export const otherAuthor = { id: 'u2', handle: 'bob_2', displayName: 'Bob', avat
 
 export function reply(number: number, overrides: Partial<ReplyView> = {}): ReplyView {
   return {
+    id: `r${number}`,
     number,
     replyToNumber: null,
     author,
@@ -90,6 +93,7 @@ export function reply(number: number, overrides: Partial<ReplyView> = {}): Reply
     version: 0,
     hidden: false,
     reactions: reactions(),
+    pending: false,
     ...overrides,
   };
 }

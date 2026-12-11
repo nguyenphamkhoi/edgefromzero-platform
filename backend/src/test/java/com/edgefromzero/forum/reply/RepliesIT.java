@@ -466,13 +466,13 @@ class RepliesIT extends PostgresTestBase {
     // --- PUT /api/v1/forum/threads/{number}/replies/{replyNumber}
 
     @Test
-    void editReply_authorInWindow_isEditedWithMarker() throws Exception {
+    void editReply_authorInWindow_isEdited_noMarkerWithinFiveMinutes() throws Exception {
         reply(bob, null);
 
         send(put(member(thread) + "/1"), member(bob), editBody("<p>Now 2 %</p>", 0))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.bodyHtml").value("<p>Now 2 %</p>"))
-                .andExpect(jsonPath("$.editedAt").isNotEmpty())
+                .andExpect(jsonPath("$.editedAt").isEmpty())
                 .andExpect(jsonPath("$.version").value(1));
         assertThat(jdbc.queryForObject("SELECT body_text FROM forum.replies WHERE id = ?", String.class, replyId(1)))
                 .isEqualTo("Now 2 %");

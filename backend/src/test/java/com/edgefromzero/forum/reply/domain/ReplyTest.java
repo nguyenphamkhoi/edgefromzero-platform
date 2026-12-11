@@ -81,7 +81,7 @@ class ReplyTest {
     @Test
     void edit_setsTheBodyAndMarker_notOnceDeleted() {
         var reply = reply(1, null);
-        var later = NOW.plusSeconds(60);
+        var later = NOW.plusSeconds(301);
 
         reply.edit(ReplyBody.of("<p>New</p>", "New"), later);
 

@@ -26,6 +26,7 @@ const items = [
     perm: 'TEMPLATE_EDIT',
   },
   { key: 'newsletter', label: <Link to="/admin/newsletter">Newsletter</Link>, perm: 'NEWSLETTER_SEND' },
+  { key: 'moderation', label: <Link to="/admin/moderation">Moderation</Link>, perm: 'MODERATION_QUEUE' },
   // Later features add their items here with the permission that opens them.
 ];
 

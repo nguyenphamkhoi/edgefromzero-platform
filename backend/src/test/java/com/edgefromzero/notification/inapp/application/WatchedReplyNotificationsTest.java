@@ -60,6 +60,11 @@ class WatchedReplyNotificationsTest {
         public Map<String, Member> findByHandles(Set<String> handles) {
             return Map.of();
         }
+
+        @Override
+        public Set<UUID> staffWith(String role) {
+            return Set.of();
+        }
     };
     // Every recipient is on the default DIGEST channel: a row, no email, so no address is ever asked for.
     private final Notifications notifications = new Notifications(

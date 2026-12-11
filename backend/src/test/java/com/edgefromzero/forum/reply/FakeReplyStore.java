@@ -123,6 +123,31 @@ public class FakeReplyStore implements ReplyStore {
     }
 
     @Override
+    public List<Reply> listShownTo(UUID threadId, boolean moderator, UUID viewerId, int page, int size) {
+        return shownTo(threadId, moderator, viewerId).stream()
+                .skip((long) page * size)
+                .limit(size)
+                .map(r -> copy(r, r.status()))
+                .toList();
+    }
+
+    @Override
+    public long countShownTo(UUID threadId, boolean moderator, UUID viewerId) {
+        return shownTo(threadId, moderator, viewerId).size();
+    }
+
+    private List<Reply> shownTo(UUID threadId, boolean moderator, UUID viewerId) {
+        return rows.stream()
+                .filter(r -> r.threadId().equals(threadId))
+                .filter(r -> r.status() == ReplyStatus.VISIBLE
+                        || (moderator && r.status() == ReplyStatus.HIDDEN)
+                        || (r.status() == ReplyStatus.PENDING_APPROVAL
+                                && r.authorId().equals(viewerId)))
+                .sorted(Comparator.comparingInt(Reply::number))
+                .toList();
+    }
+
+    @Override
     public List<ExportedReply> authoredBy(UUID authorId) {
         return rows.stream()
                 .filter(r -> r.authorId().equals(authorId) && !r.deleted())

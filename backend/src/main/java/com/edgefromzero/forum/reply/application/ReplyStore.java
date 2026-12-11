@@ -48,6 +48,14 @@ public interface ReplyStore {
 
     long countVisible(UUID threadId);
 
+    /**
+     * FRM-14: one page of the Replies {@code viewerId} sees, by number: the {@code VISIBLE} ones (and the {@code HIDDEN}
+     * ones for a {@code moderator}) plus the viewer's own that wait for approval; deleted ones as placeholders.
+     */
+    List<Reply> listShownTo(UUID threadId, boolean moderator, UUID viewerId, int page, int size);
+
+    long countShownTo(UUID threadId, boolean moderator, UUID viewerId);
+
     /** Every Reply the member wrote that is not deleted, oldest first, for their data export. */
     List<ExportedReply> authoredBy(UUID authorId);
 

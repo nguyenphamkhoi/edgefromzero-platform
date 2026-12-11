@@ -106,6 +106,13 @@ public class FakeThreadStore implements ThreadStore {
     }
 
     @Override
+    public boolean markDeleted(UUID id, java.time.Instant at, String actor) {
+        var found = rows.values().stream().filter(t -> t.id().equals(id)).findFirst();
+        found.ifPresent(t -> rows.remove(t.number()));
+        return found.isPresent();
+    }
+
+    @Override
     public void updateModeration(Thread thread, String actor) {
         writes++;
         var stored = rows.get(thread.number());
