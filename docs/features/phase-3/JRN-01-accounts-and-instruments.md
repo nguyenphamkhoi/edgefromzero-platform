@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 3 — Trading journal |
 | Module | journal (+ frontend) |
-| Status | Planned |
+| Status | Done |
 | Depends on | — |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 3, JRN-01 |
 
@@ -38,14 +38,14 @@ of decimals (`BigDecimal`), never as floating point.
 
 ## 3. Rules and acceptance criteria
 
-- [ ] Trading accounts (name, broker, platform, demo or live, currency, server UTC offset, starting balance, archived); instruments per user from a seed list (XAUUSD, EURUSD, GBPUSD, USDJPY, US30, NAS100, BTCUSD) with contract size, tick size, tick value, digits; editable
-- [ ] Name 1–50 characters after trimming, unique per member (`trading_accounts_user_name_uq` → `409 ACCOUNT_NAME_TAKEN`, also under concurrency); broker ≤ 50; platform `MT5`/`OTHER`; kind `DEMO`/`LIVE`; currency three upper-case letters (ISO 4217 form); server offset −720 to +840 minutes in steps of 15; starting balance ≥ 0 with at most 4 decimals; each broken rule `400 VALIDATION_FAILED` (derived)
-- [ ] The first instruments read (or the first account created) copies the seven defaults into the member's own rows, once (`ON CONFLICT DO NOTHING`; two parallel first reads make seven rows), with these values for a USD account: XAUUSD 100 / 0.01 / 1 / 2 / USD; EURUSD and GBPUSD 100 000 / 0.00001 / 1 / 5 / USD; USDJPY 100 000 / 0.001 / 0.67 / 3 / JPY; US30, NAS100, BTCUSD 1 / 0.01 / 0.01 / 2 / USD (contract size / tick size / tick value / digits / quote currency); the page says to match them to the broker's specification (decision 6, derived)
-- [ ] Symbol 1–20 of `[A-Za-z0-9._-]`, unique per member case-insensitively (`instruments_user_symbol_uq` on `lower(symbol)`); contract size, tick size and tick value > 0; digits 0–8; quote currency three letters; tick value is in the account currency (decision 8) (derived)
-- [ ] An account or instrument that a trade uses cannot be deleted: `409 ACCOUNT_IN_USE` / `INSTRUMENT_IN_USE` from the foreign key by name; an account is archived instead (archived accounts are hidden from pickers, kept in lists with `archived=true` or `all`) (decision 34; the check is real once JRN-02 adds `trades`; hand-over to JRN-02 with its test) (derived)
-- [ ] Another member's account or instrument id answers `404` on every endpoint, also for an Administrator's token (derived)
-- [ ] `loginLinked` is true when an import stored the login hash (JRN-03); the number itself is never stored or shown (decision 14) (derived)
-- [ ] `JournalDataExporter` exports accounts and instruments (`journal.json`); `journal.account-deletion` on `identity.user.deleted` deletes every journal row of the account, inbox-checked, idempotent; both are the place later features extend (decision 32) (derived)
+- [x] Trading accounts (name, broker, platform, demo or live, currency, server UTC offset, starting balance, archived); instruments per user from a seed list (XAUUSD, EURUSD, GBPUSD, USDJPY, US30, NAS100, BTCUSD) with contract size, tick size, tick value, digits; editable
+- [x] Name 1–50 characters after trimming, unique per member (`trading_accounts_user_name_uq` → `409 ACCOUNT_NAME_TAKEN`, also under concurrency); broker ≤ 50; platform `MT5`/`OTHER`; kind `DEMO`/`LIVE`; currency three upper-case letters (ISO 4217 form); server offset −720 to +840 minutes in steps of 15; starting balance ≥ 0 with at most 4 decimals; each broken rule `400 VALIDATION_FAILED` (derived)
+- [x] The first instruments read (or the first account created) copies the seven defaults into the member's own rows, once (`ON CONFLICT DO NOTHING`; two parallel first reads make seven rows), with these values for a USD account: XAUUSD 100 / 0.01 / 1 / 2 / USD; EURUSD and GBPUSD 100 000 / 0.00001 / 1 / 5 / USD; USDJPY 100 000 / 0.001 / 0.67 / 3 / JPY; US30, NAS100, BTCUSD 1 / 0.01 / 0.01 / 2 / USD (contract size / tick size / tick value / digits / quote currency); the page says to match them to the broker's specification (decision 6, derived)
+- [x] Symbol 1–20 of `[A-Za-z0-9._-]`, unique per member case-insensitively (`instruments_user_symbol_uq` on `lower(symbol)`); contract size, tick size and tick value > 0; digits 0–8; quote currency three letters; tick value is in the account currency (decision 8) (derived)
+- [x] An account or instrument that a trade uses cannot be deleted: `409 ACCOUNT_IN_USE` / `INSTRUMENT_IN_USE` from the foreign key by name; an account is archived instead (archived accounts are hidden from pickers, kept in lists with `archived=true` or `all`) (decision 34; the check is real once JRN-02 adds `trades`; hand-over to JRN-02 with its test) (derived)
+- [x] Another member's account or instrument id answers `404` on every endpoint, also for an Administrator's token (derived)
+- [x] `loginLinked` is true when an import stored the login hash (JRN-03); the number itself is never stored or shown (decision 14) (derived)
+- [x] `JournalDataExporter` exports accounts and instruments (`journal.json`); `journal.account-deletion` on `identity.user.deleted` deletes every journal row of the account, inbox-checked, idempotent; both are the place later features extend (decision 32) (derived)
 
 ## 4. Data and events
 
@@ -74,3 +74,35 @@ header for members with the permission. `/journal` (home: an empty state "Add yo
 (`api.ts` with a key factory, `types.ts`, `schemas.ts`). `check-bundles.mjs` stays green.
 
 ## 7. Result
+
+Built in slices A (journal) and C (frontend).
+
+- **A.** Migration `V202612130100__journal_accounts_and_instruments.sql`; packages `journal.account`,
+  `journal.instrument`, `journal.money.domain` (`Decimals`: parses and formats the decimal strings, for JRN-02 to reuse)
+  and `journal.deletion` (`JournalAccountDeletion`, subscriber `journal.account-deletion`); the eight endpoints of §2
+  with their method names; `JournalDataExporter` writes `{"accounts": [...], "instruments": [...]}`, one line per part.
+  Creating the first account or the first Instrument read seeds the seven defaults (`InstrumentDefaults`).
+- **C.** Lazy group `journal` (`app/groups/journal.tsx`, `lazyGroups.ts`, `router.tsx` behind `RequireAuth`),
+  `JournalLayout` with its menu list `JOURNAL_MENU` in `app/layouts/journalMenu.ts` and the pages behind
+  `<Can perm="JOURNAL_USE">` (fallback: verify your email address); `/journal`, `/journal/accounts`,
+  `/journal/instruments`; the "Journal" header link for `JOURNAL_USE`; six error messages.
+- **Checks run.** `./mvnw clean verify -Dmodule=journal` (94 unit, 31 integration tests; domain and application line
+  coverage 99 %), `-Dmodule=identity` (the data export test), `-Dmodule=app` (`OpenApiDocumentIT`), `spotless:check`;
+  `sh scripts/gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (744 tests), `build` with
+  `check-bundles.mjs` green. All green.
+
+Decisions taken in the build:
+
+- An account name is unique per member case-insensitively (unique index on `user_id`, `lower(name)`), like symbols.
+- A blank broker is stored as `NULL`. Currency and quote currency must be three upper-case letters (the form upper-cases
+  them); a decimal with more decimals or digits than its column is refused, never rounded.
+- The defaults are copied when the member has no Instrument at all: deleting one default does not bring it back, deleting
+  every Instrument does on the next read.
+- The lists answer 50 rows by default (at most 100), accounts by `lower(name)`, instruments by `lower(symbol)`.
+- The frontend keeps one folder per sub-feature (`features/journal/accounts/`, `features/journal/instruments/`, each with
+  `api.ts`, `types.ts`, `schemas.ts`), as the admin features do, so parallel journal features share no file.
+
+Hand-over: JRN-02 names its foreign keys `trades_account_fk` and `trades_instrument_fk` (composite with `user_id`), which
+the stores already translate into `ACCOUNT_IN_USE` and `INSTRUMENT_IN_USE`, and adds the real in-use test (the JRN-01
+tests use a stand-in table with those constraint names). Later features add their tables to `JournalDataExporter` and
+`JournalAccountDeletion` (children first) and their pages to `JOURNAL_MENU` and `app/groups/journal.tsx`.

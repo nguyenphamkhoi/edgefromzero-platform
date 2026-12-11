@@ -1,0 +1,19 @@
+import { Route, Routes } from 'react-router-dom';
+import { AccountsPage } from '../../features/journal/accounts/pages/AccountsPage';
+import { InstrumentsPage } from '../../features/journal/instruments/pages/InstrumentsPage';
+import { JournalHomePage } from '../../features/journal/pages/JournalHomePage';
+import { JournalLayout } from '../layouts/JournalLayout';
+
+// Route group `journal` (decision 33): mounted at /journal/* behind RequireAuth. A later journal feature adds its route
+// here and its menu entry in JOURNAL_MENU (app/layouts/journalMenu.ts).
+export default function JournalGroup() {
+  return (
+    <Routes>
+      <Route element={<JournalLayout />}>
+        <Route index element={<JournalHomePage />} />
+        <Route path="accounts" element={<AccountsPage />} />
+        <Route path="instruments" element={<InstrumentsPage />} />
+      </Route>
+    </Routes>
+  );
+}

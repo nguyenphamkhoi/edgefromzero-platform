@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { apiClient } from '../../shared/api/client';
+import { useAuthStore } from '../../shared/auth/authStore';
 import type { PublicSite } from '../../features/site/types';
 import { PublicLayout } from './PublicLayout';
 
@@ -90,5 +91,25 @@ describe('PublicLayout', () => {
     renderLayout();
 
     expect(screen.getByRole('link', { name: 'Search' })).toHaveAttribute('href', '/search/');
+  });
+
+  it('links the journal in the header when the member has JOURNAL_USE', () => {
+    vi.spyOn(apiClient, 'get').mockReturnValue(new Promise(() => {}));
+    useAuthStore.setState({
+      user: { id: 'u1', handle: 'ada', displayName: 'Ada', roles: ['MEMBER'], perms: ['JOURNAL_USE'], mfa: false },
+    });
+
+    renderLayout();
+
+    expect(screen.getByRole('link', { name: 'Journal' })).toHaveAttribute('href', '/journal');
+    useAuthStore.setState({ accessToken: null, user: null });
+  });
+
+  it('hides the journal link when the visitor is not signed in', () => {
+    vi.spyOn(apiClient, 'get').mockReturnValue(new Promise(() => {}));
+
+    renderLayout();
+
+    expect(screen.queryByRole('link', { name: 'Journal' })).toBeNull();
   });
 });

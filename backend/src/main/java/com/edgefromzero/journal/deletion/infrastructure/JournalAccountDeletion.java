@@ -1,0 +1,40 @@
+package com.edgefromzero.journal.deletion.infrastructure;
+
+import com.edgefromzero.common.event.EventEnvelope;
+import com.edgefromzero.common.event.EventSubscriber;
+import com.edgefromzero.journal.account.application.TradingAccountErasure;
+import com.edgefromzero.journal.instrument.application.InstrumentErasure;
+import java.util.UUID;
+import org.springframework.stereotype.Component;
+
+/**
+ * {@code journal.account-deletion} (Phase 3 plan decision 32, ARCHITECTURE 6.4): on {@code identity.user.deleted} every
+ * journal row of the account is deleted, in one transaction with the inbox row, so a duplicate delivery has no extra
+ * effect. Each later feature adds its erasure as one line of {@link #onDeleted}, above the tables it references (a
+ * Trade before its account and Instrument), and its files after the commit.
+ */
+@Component
+public class JournalAccountDeletion {
+
+    public static final String NAME = "journal.account-deletion";
+
+    private final TradingAccountErasure accounts;
+    private final InstrumentErasure instruments;
+
+    JournalAccountDeletion(TradingAccountErasure accounts, InstrumentErasure instruments) {
+        this.accounts = accounts;
+        this.instruments = instruments;
+    }
+
+    @EventSubscriber(name = NAME, patterns = "identity.user.deleted", schema = "journal")
+    public void onDeleted(EventEnvelope event) {
+        var userId = event.payload().path("userId").asText(null);
+        if (userId == null) {
+            throw new IllegalArgumentException("Event " + event.eventId() + " carries no userId");
+        }
+        var member = UUID.fromString(userId);
+        // Children first: later features add the rows that reference accounts and Instruments above these two lines.
+        accounts.eraseOf(member);
+        instruments.eraseOf(member);
+    }
+}

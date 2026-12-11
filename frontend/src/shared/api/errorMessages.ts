@@ -104,6 +104,12 @@ const messages: Record<ErrorCodeValue, string> = {
   NO_RECIPIENTS: 'No subscriber has confirmed yet, so there is nobody to send the issue to.',
   EMAIL_NOT_AVAILABLE: 'Your account has no verified email address to send the test to.',
   OWN_POST_REACTION: 'You cannot react to your own post.',
+  TRADING_ACCOUNT_NOT_FOUND: 'That trading account does not exist or was deleted.',
+  ACCOUNT_NAME_TAKEN: 'Another of your accounts already has this name. Choose another.',
+  ACCOUNT_IN_USE: 'Trades use this account, so it cannot be deleted. Archive it instead.',
+  INSTRUMENT_NOT_FOUND: 'That instrument does not exist or was deleted.',
+  INSTRUMENT_SYMBOL_TAKEN: 'Another of your instruments already has this symbol. Choose another.',
+  INSTRUMENT_IN_USE: 'Trades use this instrument, so it cannot be deleted.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

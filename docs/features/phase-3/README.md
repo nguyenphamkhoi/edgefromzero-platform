@@ -29,7 +29,7 @@ Every feature runs on `feat/phase-3/build` (built in a worktree branch `feat/<ID
 
 | # | Feature | Spec | Depends on | Branch | Status |
 |---|---|---|---|---|---|
-| 1 | JRN-01 Accounts and instruments | [JRN-01](JRN-01-accounts-and-instruments.md) | — | `feat/phase-3/build` | Planned |
+| 1 | JRN-01 Accounts and instruments | [JRN-01](JRN-01-accounts-and-instruments.md) | — | `feat/phase-3/build` | Done |
 | 2 | JRN-04 Setups | [JRN-04](JRN-04-setups.md) | — (C after JRN-01's merge) | `feat/phase-3/build` | Planned |
 | 3 | JRN-02 Trades by hand | [JRN-02](JRN-02-trades-by-hand.md) | JRN-01, JRN-04 | `feat/phase-3/build` | Planned |
 | 4 | JRN-03 MT5 report import | [JRN-03](JRN-03-mt5-report-import.md) | JRN-02 | `feat/phase-3/build` | Planned |
@@ -326,7 +326,11 @@ line here. The §9 report lists the retrospective's proposals.
 - ADR 0032: if Phase 2 adds an ADR numbered 0032 before Phase 3 merges, renumber this one (file, `docs/README.md` row,
   links in this plan, JRN-15 and ARCHITECTURE) at the merge of Phase 2 into the phase branch.
 - The phase merges into `main` only after Phase 2 is `Done` and merged (decision 2).
+- JRN-02: name the trade foreign keys `trades_account_fk` and `trades_instrument_fk` (composite with `user_id`) and add
+  the real `ACCOUNT_IN_USE` / `INSTRUMENT_IN_USE` tests; JRN-01's stores already translate them (JRN-01 hand-over).
 
 ### Log
 
 - Plan written (15 features in 6 waves; ADR 0032; W16).
+- JRN-01 built (A journal, C frontend): accounts and instruments with seeded defaults, the exporter part, the
+  `journal.account-deletion` subscriber, the `journal` route group with `JOURNAL_MENU`; all module and frontend checks green.

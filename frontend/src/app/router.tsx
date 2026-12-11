@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router-dom';
 import { RequireAuth, RequirePerm, StaffMfaGate } from '../shared/auth/guards';
 import { PageSpinner } from '../shared/components/PageSpinner';
-import { AccountGroup, AdminGroup, AuthGroup, ForumWriteGroup, PublicGroup } from './groups/lazyGroups';
+import { AccountGroup, AdminGroup, AuthGroup, ForumWriteGroup, JournalGroup, PublicGroup } from './groups/lazyGroups';
 import { SITE_PAGES } from '../features/blog/types';
 import { PublicLayout } from './layouts/PublicLayout';
 import { TrailingSlashRoute } from './TrailingSlashRoute';
@@ -104,6 +104,7 @@ export const routes: RouteObject[] = [
             children: [
               { path: 'account/*', element: lazyGroup(<AccountGroup />) },
               { path: 'forum/new', element: lazyGroup(<ForumWriteGroup page="new" />) },
+              { path: 'journal/*', element: lazyGroup(<JournalGroup />) },
             ],
           },
           {
