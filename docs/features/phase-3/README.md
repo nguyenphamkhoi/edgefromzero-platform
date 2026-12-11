@@ -30,7 +30,7 @@ Every feature runs on `feat/phase-3/build` (built in a worktree branch `feat/<ID
 | # | Feature | Spec | Depends on | Branch | Status |
 |---|---|---|---|---|---|
 | 1 | JRN-01 Accounts and instruments | [JRN-01](JRN-01-accounts-and-instruments.md) | — | `feat/phase-3/build` | Done |
-| 2 | JRN-04 Setups | [JRN-04](JRN-04-setups.md) | — (C after JRN-01's merge) | `feat/phase-3/build` | Planned |
+| 2 | JRN-04 Setups | [JRN-04](JRN-04-setups.md) | — (C after JRN-01's merge) | `feat/phase-3/build` | In progress |
 | 3 | JRN-02 Trades by hand | [JRN-02](JRN-02-trades-by-hand.md) | JRN-01, JRN-04 | `feat/phase-3/build` | Planned |
 | 4 | JRN-03 MT5 report import | [JRN-03](JRN-03-mt5-report-import.md) | JRN-02 | `feat/phase-3/build` | Planned |
 | 5 | JRN-05 Reason for the trade | [JRN-05](JRN-05-reason-for-the-trade.md) | JRN-02, JRN-04 | `feat/phase-3/build` | Planned |

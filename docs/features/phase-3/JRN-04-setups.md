@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 3 — Trading journal |
 | Module | journal (+ frontend) |
-| Status | Planned |
+| Status | In progress |
 | Depends on | — (its C slice after JRN-01's merge: the `journal` group and `JournalLayout`) |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 3, JRN-04 |
 
@@ -55,3 +55,48 @@ keyboard and buttons, confluence chips), menu entry "Setups". Tests: the editor 
 shows the server error.
 
 ## 7. Result
+
+### Slice A (journal backend) — built
+
+Files: migration `journal/V202612130200__journal_setups.sql`; package `journal.setup`: `domain` (`Setup`, `SetupDetails`,
+`Timeframe`, `SetupRejectedException`), `application` (`MySetups`, `SetupStore`, `SetupView`, `SetupPage`,
+`SetupCommand`, `ActiveFilter`, `SetupErrorCode`, `SetupNameTakenException`, `SetupInUseException`), `infrastructure`
+(`JdbcSetupStore`, `SetupConfig`), `api` (`SetupController`, `CreateSetupRequest`, `UpdateSetupRequest`); tests
+`SetupDetailsTest`, `SetupTest`, `ActiveFilterTest`, `SetupsIT` (26 cases); `docs/DATABASE.md` (`setups` row);
+`frontend/src/shared/api/errorMessages.ts` (three lines, so `typecheck` stays green); `api.ts` regenerated. No event, no
+job, no environment variable, no audit (decision 30).
+
+API as §2. Operation ids `listMySetups`, `getMySetup`, `createSetup`, `updateSetup`, `deleteSetup`. Error codes
+`SETUP_NOT_FOUND` (404), `SETUP_NAME_TAKEN` (409), `SETUP_IN_USE` (409), plus `VALIDATION_FAILED` and `CONFLICT` (stale
+`version`). Every answer is `Cache-Control: private, no-store`.
+
+Decisions taken (closest to the documents):
+
+- `active` of the list defaults to `true` (pickers and the default page show active Setups); any value other than
+  `true`/`false`/`all` is `400 VALIDATION_FAILED`. Default `size` 20, at most 100. Order: `lower(name)`, `name`, `id`.
+- Name uniqueness is exact (`UNIQUE (user_id, name)` after trimming), as DATABASE §7 names it without `lower()` (unlike
+  `instruments_user_symbol_uq`); "Breakout" and "breakout" are two Setups.
+- Timeframes are a set: stored and answered shortest first (`M1` … `MN1`), whatever order was sent; a repeated one is
+  `400`. Values are matched case-insensitively. Rules and confluences keep the order sent; every item is trimmed and a
+  blank item is `400`. Duplicate confluences or rules are not refused (no rule asks for it).
+- A blank description is stored as null (`description` is `@Nullable` in the API).
+- A PUT that changes nothing writes nothing and keeps the version.
+- `SETUP_IN_USE` comes only from `trades_setup_fk` (no pre-check: `journal.trades` does not exist yet). `SetupsIT`
+  shows the translation with a stand-in table carrying a foreign key of that name; JRN-02 tests it against
+  `journal.trades` (hand-over).
+- `SETUP_RETIRED` is not defined here: JRN-02 adds it where a Trade picks a Setup. JRN-02 reads the Setup through
+  `SetupStore.findOwned(userId, id)` (`Setup.active()`), inside the module.
+
+To add after JRN-01's merge (orchestrator; JRN-01 builds both places):
+
+- `JournalDataExporter`: a `setups` list in `journal.json`, from `SetupStore.findAllOf(userId)` (the owner's Setups by
+  name) mapped with `SetupView.of(setup)` (id, name, description, timeframes, rules, confluences, active, version).
+- `JournalAccountDeletion` (`journal.account-deletion` on `identity.user.deleted`): `SetupStore.deleteAllOf(userId)`,
+  run after the account's trades are deleted (trades refer to setups through `trades_setup_fk` once JRN-02 adds it);
+  idempotent (a second run deletes 0 rows). Add a case to JRN-01's deletion and export tests.
+
+Commands: `./mvnw -B clean verify -Dmodule=journal` — BUILD SUCCESS (39 unit/boundary tests, 26 `SetupsIT`, JaCoCo
+check passed); `./mvnw spotless:apply && ./mvnw spotless:check` — BUILD SUCCESS; `sh scripts/gen-api.sh` — done;
+`corepack pnpm typecheck` and `format:check` — pass.
+
+Slice C (frontend) follows after JRN-01's merge.

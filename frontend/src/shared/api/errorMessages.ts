@@ -110,6 +110,9 @@ const messages: Record<ErrorCodeValue, string> = {
   INSTRUMENT_NOT_FOUND: 'That instrument does not exist or was deleted.',
   INSTRUMENT_SYMBOL_TAKEN: 'Another of your instruments already has this symbol. Choose another.',
   INSTRUMENT_IN_USE: 'Trades use this instrument, so it cannot be deleted.',
+  SETUP_NOT_FOUND: 'That setup does not exist or was deleted.',
+  SETUP_NAME_TAKEN: 'You already have a setup with this name. Choose another name.',
+  SETUP_IN_USE: 'A trade uses this setup, so it cannot be deleted. Retire it instead.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */
