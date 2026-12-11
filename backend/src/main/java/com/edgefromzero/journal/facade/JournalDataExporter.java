@@ -6,6 +6,7 @@ import com.edgefromzero.journal.account.application.TradingAccountExport;
 import com.edgefromzero.journal.image.application.TradeImageExport;
 import com.edgefromzero.journal.importing.application.ImportBatchExport;
 import com.edgefromzero.journal.instrument.application.InstrumentExport;
+import com.edgefromzero.journal.mistake.application.MistakeExport;
 import com.edgefromzero.journal.plan.application.TradePlanExport;
 import com.edgefromzero.journal.settings.application.JournalSettingsData;
 import com.edgefromzero.journal.setup.application.SetupExport;
@@ -20,7 +21,8 @@ import org.springframework.stereotype.Component;
  * each Instrument by symbol (JRN-01), each Setup by name (JRN-04), each Trade with its Exits and Tags, newest entry
  * first (JRN-02), each Import batch with its report, newest first (JRN-03),
  * each Plan with its checklist answers by Trade id and the stored settings or null (JRN-05),
- * each Trade image's metadata with its key or link, without the file (JRN-06).
+ * each Trade image's metadata with its key or link, without the file (JRN-06),
+ * each Mistake with the Trades that have it and their costs (JRN-09).
  * Each later feature adds its part as one line of {@link #export} and, for its files, to the part's file list. Reads
  * only.
  */
@@ -37,6 +39,7 @@ public class JournalDataExporter implements PersonalDataExporter {
     private final TradePlanExport plans;
     private final JournalSettingsData settings;
     private final TradeImageExport images;
+    private final MistakeExport mistakes;
 
     JournalDataExporter(
             TradingAccountExport accounts,
@@ -46,7 +49,8 @@ public class JournalDataExporter implements PersonalDataExporter {
             ImportBatchExport imports,
             TradePlanExport plans,
             JournalSettingsData settings,
-            TradeImageExport images) {
+            TradeImageExport images,
+            MistakeExport mistakes) {
         this.accounts = accounts;
         this.instruments = instruments;
         this.setups = setups;
@@ -55,6 +59,7 @@ public class JournalDataExporter implements PersonalDataExporter {
         this.plans = plans;
         this.settings = settings;
         this.images = images;
+        this.mistakes = mistakes;
     }
 
     @Override
@@ -73,6 +78,7 @@ public class JournalDataExporter implements PersonalDataExporter {
         data.put("plans", plans.plansOf(userId));
         data.put("settings", settings.settingsOf(userId));
         data.put("images", images.imagesOf(userId)); // metadata and keys only, the files stay out (JRN-06)
+        data.put("mistakes", mistakes.mistakesOf(userId));
         return ExportPart.of(data);
     }
 }

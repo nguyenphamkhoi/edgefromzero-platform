@@ -8,6 +8,7 @@ import { formatInZone } from '../../../../shared/time/zonedTime';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PlanForm } from '../../plan/components/PlanForm';
 import { TradeImagesPanel } from '../../images/components/TradeImagesPanel';
+import { TradeMistakesPanel } from '../../mistakes/components/TradeMistakesPanel';
 import { useCancelTrade, useDeleteTrade, useTimeZone, useTrade } from '../api';
 import { ExitsDialog } from '../components/ExitsDialog';
 import { OpenTradeDialog } from '../components/OpenTradeDialog';
@@ -172,6 +173,7 @@ export function TradePage() {
           { key: 'overview', label: 'Overview', children: <Overview trade={trade} timeZone={timeZone} /> },
           { key: 'plan', label: 'Plan', children: <PlanForm trade={trade} /> },
           { key: 'images', label: 'Screenshots', children: <TradeImagesPanel tradeId={trade.id} /> },
+          { key: 'mistakes', label: 'Mistakes', children: <TradeMistakesPanel tradeId={trade.id} /> },
         ]}
       />
 

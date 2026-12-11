@@ -15,6 +15,8 @@ import com.edgefromzero.journal.instrument.FakeInstrumentStore;
 import com.edgefromzero.journal.instrument.application.ExportedInstrument;
 import com.edgefromzero.journal.instrument.application.InstrumentDefaults;
 import com.edgefromzero.journal.instrument.application.InstrumentExport;
+import com.edgefromzero.journal.mistake.FakeMistakeStore;
+import com.edgefromzero.journal.mistake.application.MistakeExport;
 import com.edgefromzero.journal.plan.FakeTradePlanStore;
 import com.edgefromzero.journal.plan.application.TradePlanExport;
 import com.edgefromzero.journal.settings.FakeJournalSettingsStore;
@@ -56,7 +58,8 @@ class JournalDataExporterTest {
                 new ImportBatchExport(new FakeImportBatchStore()),
                 new TradePlanExport(new FakeTradePlanStore(new FakeTradeStore())),
                 new JournalSettingsData(new FakeJournalSettingsStore()),
-                new TradeImageExport(new FakeTradeImageStore()));
+                new TradeImageExport(new FakeTradeImageStore()),
+                new MistakeExport(new FakeMistakeStore()));
 
         var part = exporter.export(ada);
 
@@ -64,7 +67,15 @@ class JournalDataExporterTest {
         var data = (Map<String, Object>) part.data();
         assertThat(data)
                 .containsOnlyKeys(
-                        "accounts", "instruments", "setups", "trades", "imports", "plans", "settings", "images");
+                        "accounts",
+                        "instruments",
+                        "setups",
+                        "trades",
+                        "imports",
+                        "plans",
+                        "settings",
+                        "images",
+                        "mistakes");
         assertThat((List<?>) data.get("trades")).isEmpty();
         assertThat((List<?>) data.get("imports")).isEmpty();
         assertThat((List<?>) data.get("plans")).isEmpty();

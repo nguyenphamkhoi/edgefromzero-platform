@@ -130,6 +130,12 @@ const messages: Record<ErrorCodeValue, string> = {
   IMAGE_NOT_FOUND: 'That screenshot does not exist or was deleted.',
   TRADINGVIEW_LINK_INVALID: 'Paste a TradingView snapshot link, such as https://www.tradingview.com/x/AbC123/.',
   TRADE_IMAGE_LIMIT: 'A trade holds at most 20 screenshots. Delete one to add another.',
+  MISTAKE_NOT_FOUND: 'That mistake does not exist. Reload the page to see your current list.',
+  MISTAKE_NAME_TAKEN: 'You already have a mistake with this name. Choose another name.',
+  MISTAKE_MERGED: 'This mistake was merged into another one, so it stays retired.',
+  MISTAKE_MERGE_INVALID: 'Merge needs two different mistakes that are both active.',
+  MISTAKE_RETIRED: 'A retired mistake cannot be added to a trade. Make it active again on the Mistakes page.',
+  MISTAKE_LIMIT_REACHED: 'You keep the most mistakes allowed (200). Merge or rename one instead.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

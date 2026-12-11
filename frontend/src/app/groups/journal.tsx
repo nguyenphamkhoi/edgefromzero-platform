@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router-dom';
 import { AccountsPage } from '../../features/journal/accounts/pages/AccountsPage';
 import { ImportsPage } from '../../features/journal/imports/pages/ImportsPage';
 import { InstrumentsPage } from '../../features/journal/instruments/pages/InstrumentsPage';
+import { MistakesPage } from '../../features/journal/mistakes/pages/MistakesPage';
 import { JournalHomePage } from '../../features/journal/pages/JournalHomePage';
 import { JournalSettingsPage } from '../../features/journal/settings/pages/JournalSettingsPage';
 import { SetupEditorPage } from '../../features/journal/setups/pages/SetupEditorPage';
@@ -29,6 +30,7 @@ export default function JournalGroup() {
         <Route path="trades/:id" element={<TradePage />} />
         <Route path="trades/:id/edit" element={<EditTradePage />} />
         <Route path="settings" element={<JournalSettingsPage />} />
+        <Route path="mistakes" element={<MistakesPage />} />
       </Route>
     </Routes>
   );

@@ -35,7 +35,7 @@ Every feature runs on `feat/phase-3/build` (built in a worktree branch `feat/<ID
 | 4 | JRN-03 MT5 report import | [JRN-03](JRN-03-mt5-report-import.md) | JRN-02 | `feat/phase-3/build` | Done |
 | 5 | JRN-05 Reason for the trade | [JRN-05](JRN-05-reason-for-the-trade.md) | JRN-02, JRN-04 | `feat/phase-3/build` | Done |
 | 6 | JRN-06 Screenshots | [JRN-06](JRN-06-screenshots.md) | JRN-02 | `feat/phase-3/build` | Done |
-| 7 | JRN-09 Mistake taxonomy | [JRN-09](JRN-09-mistake-taxonomy.md) | JRN-02 | `feat/phase-3/build` | Planned |
+| 7 | JRN-09 Mistake taxonomy | [JRN-09](JRN-09-mistake-taxonomy.md) | JRN-02 | `feat/phase-3/build` | Done |
 | 8 | JRN-07 Chart image reading | [JRN-07](JRN-07-chart-image-reading.md) | JRN-06, JRN-05 | `feat/phase-3/build` | Planned |
 | 9 | JRN-08 Review after the trade | [JRN-08](JRN-08-review-after-the-trade.md) | JRN-06, JRN-09 | `feat/phase-3/build` | Planned |
 | 10 | JRN-12 Pre-trade checklist | [JRN-12](JRN-12-pre-trade-checklist.md) | JRN-04, JRN-05, JRN-09 | `feat/phase-3/build` | Planned |
@@ -337,6 +337,8 @@ line here. The §9 report lists the retrospective's proposals.
 - JRN-03's undo of an import must call every `TradeDeletionHook` (JRN-06) with the created trades' ids before it deletes
   them, so their image bytes leave `storage_usage` and their files are deleted after the commit (merge of JRN-06 and
   JRN-03).
+- JRN-08: move `TradeMistakesField` into the review form and drop the "Mistakes" tab (`TradeMistakesPanel`) from
+  `TradePage`; JRN-09 added `MISTAKE_LIMIT_REACHED` (200 per member), outside its spec's table.
 
 ### Log
 
@@ -357,3 +359,6 @@ line here. The §9 report lists the retrospective's proposals.
 - JRN-06 built (A journal, C frontend): private trade screenshots (upload, paste, drop) and TradingView links by stage,
   the quota by one conditional `UPDATE` of `storage_usage`, 20 per trade, `TradeDeletionHook`, the exporter and deletion
   parts, the "Screenshots" tab with blob loading and the usage meter; journal and frontend checks green.
+- JRN-09 built (A journal, C frontend): Mistakes with 14 seeded defaults per member, merge and retire (d21), Trade
+  Mistakes with cost in R through `TradeMistakes.replace`, exporter and deletion parts, `/journal/mistakes`,
+  `TradeMistakesField` on a "Mistakes" tab of the trade page; journal and frontend checks green.

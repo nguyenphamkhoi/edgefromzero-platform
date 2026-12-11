@@ -595,7 +595,9 @@ _Avoid_: Post-mortem, debrief, evaluation (not a Weekly review)
 
 **Mistake**:
 An error in the Member's list, in one of four groups (plan, execution, risk, psychology), marked on a Trade with an
-estimated cost in R; it can be retired or merged into another.
+estimated cost in R; it can be retired or merged into another. The default Mistakes are copied into the Member's own
+list on the first visit and are edited, retired and merged like the Member's own. A retired Mistake stays on its Trades
+but cannot be added to another; a merged one is retired for good.
 _Avoid_: Error, fault, tag
 
 **Import**:
