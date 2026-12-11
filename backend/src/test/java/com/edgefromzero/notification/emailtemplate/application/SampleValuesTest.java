@@ -23,4 +23,14 @@ class SampleValuesTest {
         assertThat(values.keySet())
                 .containsExactly("displayName", "link", "unsubscribeUrl", "expiresInHours", "bodyHtml", "title");
     }
+
+    @Test
+    void of_items_isAListOfTitlesAndLinks() {
+        var values = SampleValues.of(List.of("items"), "https://site.test");
+
+        assertThat(values.get("items"))
+                .isEqualTo(List.of(
+                        java.util.Map.of("title", "Sample thread title", "link", "https://site.test/example"),
+                        java.util.Map.of("title", "New post: Sample post title", "link", "https://site.test/example")));
+    }
 }

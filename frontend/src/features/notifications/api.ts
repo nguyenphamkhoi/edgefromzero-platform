@@ -1,18 +1,21 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
 import type {
+  DigestSettings,
   MarkedCount,
   NotificationChannel,
   NotificationPage,
   NotificationPreference,
   NotificationPreferenceType,
   NotificationQuery,
+  SetDigestFrequencyRequest,
   UnreadCount,
 } from './types';
 
 const BASE = '/api/v1/me/notifications';
 const PREFERENCES = '/api/v1/me/notification-preferences';
 const UNSUBSCRIBE = '/api/v1/public/unsubscribe';
+const DIGEST_SETTINGS = '/api/v1/me/digest-settings';
 
 /** How often the bell asks for the unread count (NTF-01: every 60 s, only while the tab is visible). */
 export const UNREAD_POLL_MS = 60_000;
@@ -109,6 +112,29 @@ export function useSetNotificationPreference() {
         rows?.map((r) => (r.type === row.type ? row : r)),
       ),
     onSettled: () => queryClient.invalidateQueries({ queryKey: preferenceKeys.all }),
+  });
+}
+
+export const digestKeys = {
+  all: ['digest-settings'] as const,
+  settings: () => [...digestKeys.all, 'settings'] as const,
+};
+
+/** `GET /api/v1/me/digest-settings` (`getMyDigestSettings`): the digest frequency, `WEEKLY` when never set (NTF-05). */
+export function useMyDigestSettings() {
+  return useQuery({
+    queryKey: digestKeys.settings(),
+    queryFn: async (): Promise<DigestSettings> => (await apiClient.get<DigestSettings>(DIGEST_SETTINGS)).data,
+  });
+}
+
+/** `PUT /api/v1/me/digest-settings` (`setMyDigestFrequency`) answers the saved settings. Errors: `400 VALIDATION_FAILED`. */
+export function useSetMyDigestFrequency() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (request: SetDigestFrequencyRequest): Promise<DigestSettings> =>
+      (await apiClient.put<DigestSettings>(DIGEST_SETTINGS, request)).data,
+    onSuccess: (settings) => queryClient.setQueryData(digestKeys.settings(), settings),
   });
 }
 

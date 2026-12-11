@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.edgefromzero.common.event.EventEnvelope;
 import com.edgefromzero.forum.facade.ThreadDirectory;
 import com.edgefromzero.identity.facade.MemberDirectory;
+import com.edgefromzero.notification.FakeMemberContacts;
 import com.edgefromzero.notification.inapp.FakeNotificationStore;
 import com.edgefromzero.notification.inapp.application.MentionNotifications;
 import com.edgefromzero.notification.inapp.application.Notifications;
@@ -60,7 +61,7 @@ class MentionSubscriberTest {
     private final Notifications notifications = new Notifications(
             store,
             new ChannelDecision(new FakePreferenceStore()),
-            ids -> Map.of(),
+            FakeMemberContacts.of(ids -> Map.of()),
             null,
             Clock.fixed(NOW, ZoneOffset.UTC),
             "https://beta.example.test");

@@ -183,4 +183,71 @@ class TemplateCheckTest {
         assertThatCode(() -> TemplateCheck.check(SeedTemplates.load(SeedTemplates.NEWSLETTER_ISSUE)))
                 .doesNotThrowAnyException();
     }
+
+    private static EmailTemplate digest(String body, String text) {
+        return new EmailTemplate(
+                "NOTIFY_DIGEST", "Your [[${periodLabel}]] digest", body, text, List.of("periodLabel", "items"));
+    }
+
+    private static final String TEXT_LOOP = "[# th:each=\"item : ${items}\"][[${item.title}]] [[${item.link}]][/]";
+
+    @Test
+    void check_loopOverDeclaredItems_passes() {
+        assertThatCode(() -> TemplateCheck.check(digest(
+                        "<li th:each=\"item : ${items}\"><a th:href=\"${item.link}\" th:text=\"${item.title}\">t</a>"
+                                + " [[${item.title}]]</li>",
+                        TEXT_LOOP)))
+                .doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "<li th:each=\"x : ${items}\">a</li>",
+                "<li th:each=\"item : ${T(java.lang.Runtime).getRuntime()}\">a</li>",
+                "<li th:each=\"item : ${items}, i : ${items}\">a</li>",
+                "<li th:each=\"item : ${periodLabel}\">a</li>",
+                "<li th:each=\"item : ${items}\" th:text=\"${item.class}\">a</li>",
+                "<li th:each=\"item : ${items}\" th:text=\"${item.title.class}\">a</li>",
+                "<li th:each=\"item : ${items}\" th:text=\"${items}\">a</li>",
+                "<li th:each=\"item : ${items}\">[[${item.getClass()}]]</li>",
+                "<li th:each=\"item : ${items}\" data-x=\"${items}\">a</li>",
+                "<li th:each=\"item : ${items}\" th:utext=\"${item.title}\">a</li>",
+                "<li data-th-each=\"item : ${items}\">[[${items}]]</li>"
+            })
+    void check_loopAttack_isRefused(String body) {
+        assertThatThrownBy(() -> TemplateCheck.check(digest(body, TEXT_LOOP)))
+                .isInstanceOf(TemplateInvalidException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "[# th:each=\"item : ${items}\"][[${item.title}]]",
+                "[# th:each=\"x : ${items}\"][[${x}]][/]",
+                "[# th:each=\"item : ${items}\"][(${item.title})][/]",
+                "[# th:text=\"${items}\"][/]",
+                "[[${items}]]",
+                "[# th:each=\"item : ${items}\"][[${item.title.bytes}]][/]"
+            })
+    void check_textLoopAttack_isRefused(String text) {
+        assertThatThrownBy(() -> TemplateCheck.check(digest("<p th:text=\"${periodLabel}\">p</p>", text)))
+                .isInstanceOf(TemplateInvalidException.class);
+    }
+
+    @Test
+    void check_loopWithoutDeclaredItems_isRefused() {
+        var html = new EmailTemplate(
+                "T", "s", "<li th:each=\"item : ${items}\" th:text=\"${item.title}\">a</li>", "t", List.of("name"));
+        var text = new EmailTemplate("T", "s", "<p>x</p>", TEXT_LOOP, List.of("name"));
+
+        assertThatThrownBy(() -> TemplateCheck.check(html)).isInstanceOf(TemplateInvalidException.class);
+        assertThatThrownBy(() -> TemplateCheck.check(text)).isInstanceOf(TemplateInvalidException.class);
+    }
+
+    @Test
+    void check_seededDigest_passes() {
+        assertThatCode(() -> TemplateCheck.check(SeedTemplates.load(SeedTemplates.NOTIFY_DIGEST)))
+                .doesNotThrowAnyException();
+    }
 }

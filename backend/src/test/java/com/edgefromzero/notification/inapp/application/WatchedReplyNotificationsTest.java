@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.edgefromzero.forum.facade.ThreadDirectory;
 import com.edgefromzero.identity.facade.MemberDirectory;
+import com.edgefromzero.notification.FakeMemberContacts;
 import com.edgefromzero.notification.inapp.FakeNotificationStore;
 import com.edgefromzero.notification.inapp.domain.NotificationType;
 import com.edgefromzero.notification.preference.FakePreferenceStore;
@@ -59,7 +60,7 @@ class WatchedReplyNotificationsTest {
     private final Notifications notifications = new Notifications(
             store,
             new ChannelDecision(new FakePreferenceStore()),
-            ids -> Map.of(),
+            FakeMemberContacts.of(ids -> Map.of()),
             null,
             Clock.fixed(NOW, ZoneOffset.UTC),
             "https://beta.example.test");

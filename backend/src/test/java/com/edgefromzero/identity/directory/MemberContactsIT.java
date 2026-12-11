@@ -144,4 +144,46 @@ class MemberContactsIT extends PostgresTestBase {
 
         assertThatThrownBy(() -> contacts.emailsOf(tooMany)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void verifiedMembers_pagesInIdOrder_withTheExclusionsOfEmailsOf() {
+        var ada = account("ACTIVE", true);
+        var bob = account("ACTIVE", true);
+        var unverified = account("ACTIVE", false);
+        var banned = account("ACTIVE", true);
+        ban(banned, null, null);
+
+        var seen = new java.util.ArrayList<MemberContacts.Contact>();
+        UUID cursor = null;
+        while (true) {
+            var page = contacts.verifiedMembers(cursor, 100);
+            if (page.isEmpty()) {
+                break;
+            }
+            seen.addAll(page);
+            cursor = page.get(page.size() - 1).id();
+        }
+
+        var ids = seen.stream().map(MemberContacts.Contact::id).toList();
+        assertThat(ids).contains(ada, bob).doesNotContain(unverified, banned).doesNotHaveDuplicates();
+        // PostgreSQL orders UUIDs as unsigned bytes, which is the order of their text form (UUID.compareTo is signed).
+        assertThat(ids.stream().map(UUID::toString).toList()).isSorted();
+        assertThat(seen.stream()
+                        .filter(c -> c.id().equals(ada))
+                        .findFirst()
+                        .orElseThrow()
+                        .email())
+                .isEqualTo(emailOf(ada));
+        assertThat(contacts.verifiedMembers(ada, 1))
+                .singleElement()
+                .satisfies(next -> assertThat(next.id().toString()).isGreaterThan(ada.toString()));
+        assertThat(seen.get(0).toString()).doesNotContain("@");
+    }
+
+    @Test
+    void verifiedMembers_limitOutOfRange_isRefused() {
+        assertThatThrownBy(() -> contacts.verifiedMembers(null, 0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> contacts.verifiedMembers(null, MemberContacts.MAX_IDS + 1))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

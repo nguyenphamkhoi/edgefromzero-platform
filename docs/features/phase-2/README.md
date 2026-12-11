@@ -56,7 +56,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 27 | CMS-13 View counts | [CMS-13](CMS-13-view-counts.md) | CMS-12 | `feat/phase-2/build` | Done |
 | 28 | FRM-02 Tags | [FRM-02](FRM-02-tags.md) | FRM-03 | `feat/phase-2/build` | Planned |
 | 29 | FRM-15 Read tracking | [FRM-15](FRM-15-read-tracking.md) | FRM-04 | `feat/phase-2/build` | Planned |
-| 30 | NTF-05 Digests | [NTF-05](NTF-05-digests.md) | NTF-04, FRM-10 | `feat/phase-2/build` | Planned |
+| 30 | NTF-05 Digests | [NTF-05](NTF-05-digests.md) | NTF-04, FRM-10 | `feat/phase-2/build` | Done |
 | 31 | CMS-09 Search | [CMS-09](CMS-09-search.md) | CMS-12, FRM-03 | `feat/phase-2/build` | Done |
 | 32 | CMS-14 Reading progress | [CMS-14](CMS-14-reading-progress.md) | CMS-04 | `feat/phase-2/build` | Done |
 | 33 | FRM-05 @mentions | [FRM-05](FRM-05-mentions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Done |
@@ -865,3 +865,10 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (646), `build` with the bundle check green.
   Hand-overs: `Mentions.record` on approval to FRM-14, `findByHandles` to FRM-13. Docs to apply: the §6.4
   `identity.user.deleted` row (spec §7).
+- NTF-05 Digests (built on `feat/phase-2/notification-group-j3zerq`): A notification `digest_settings` and `digest_runs`
+  (`V202612120700`), the `NOTIFY_DIGEST` seed (`V202612120701`), `TemplateCheck` allows the `items` loop only (d52),
+  `notification.digest` with job `notification.digests` (daily and weekly, once per Member and period) and
+  `/api/v1/me/digest-settings`; B identity `MemberContacts.verifiedMembers`; content `PostDirectory.findPublishedBetween`;
+  C the digest frequency on `/account/preferences`. Checks: `-Dmodule=notification`, `-Dmodule=identity`,
+  `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (636), `build`
+  with the bundle check green.

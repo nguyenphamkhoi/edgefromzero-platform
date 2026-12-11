@@ -132,6 +132,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/digest-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyDigestSettings"];
+        put: operations["setMyDigestFrequency"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/avatar": {
         parameters: {
             query?: never;
@@ -1924,6 +1940,14 @@ export interface components {
         ForumSettingsView: {
             autoWatch: boolean;
         };
+        SetDigestFrequencyRequest: {
+            /** @enum {string} */
+            frequency: "DAILY" | "WEEKLY";
+        };
+        DigestSettingsView: {
+            /** @enum {string} */
+            frequency: "DAILY" | "WEEKLY";
+        };
         AvatarResponse: {
             avatarUrl: string;
         };
@@ -3517,6 +3541,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ForumSettingsView"];
+                };
+            };
+        };
+    };
+    getMyDigestSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DigestSettingsView"];
+                };
+            };
+        };
+    };
+    setMyDigestFrequency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetDigestFrequencyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DigestSettingsView"];
                 };
             };
         };

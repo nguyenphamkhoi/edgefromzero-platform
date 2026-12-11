@@ -5,6 +5,7 @@ import com.edgefromzero.content.redirect.domain.RedirectPath;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -72,6 +73,31 @@ class JdbcPostDirectory implements PostDirectory {
                                 from.value())
                         .stream()
                         .findFirst());
+    }
+
+    @Override
+    public PublishedInPeriod findPublishedBetween(Instant from, Instant to, int limit) {
+        if (limit < 1) {
+            throw new IllegalArgumentException("A limit of at least 1, got " + limit);
+        }
+        var start = Timestamp.from(from);
+        var end = Timestamp.from(to);
+        var newest = jdbc.query(
+                "SELECT " + COLUMNS + " FROM content.posts WHERE status = 'PUBLISHED' AND published_at > ?"
+                        + " AND published_at <= ? ORDER BY published_at DESC, id DESC LIMIT ?",
+                (rs, row) -> post(rs),
+                start,
+                end,
+                limit);
+        var total = newest.size() < limit
+                ? newest.size()
+                : jdbc.queryForObject(
+                        "SELECT count(*) FROM content.posts WHERE status = 'PUBLISHED' AND published_at > ?"
+                                + " AND published_at <= ?",
+                        Long.class,
+                        start,
+                        end);
+        return new PublishedInPeriod(newest, total);
     }
 
     private static PublishedPost post(ResultSet rs) throws SQLException {
