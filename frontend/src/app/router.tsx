@@ -47,6 +47,13 @@ export const routes: RouteObject[] = [
           { path: 'forum/t/:number/:slug?', element: lazyGroup(<PublicGroup page="forumThread" />) },
           // The body link of every non-account email: the token in the fragment, no login (NTF-04, ADR 0030).
           { path: 'unsubscribe', element: lazyGroup(<PublicGroup page="unsubscribe" />) },
+          // NTF-06: the newsletter form keeps the old blog's trailing slash; the double opt-in link has the token in
+          // the fragment (ADR 0026).
+          {
+            path: 'subscribe',
+            element: <TrailingSlashRoute>{lazyGroup(<PublicGroup page="subscribe" />)}</TrailingSlashRoute>,
+          },
+          { path: 'subscribe/confirm', element: lazyGroup(<PublicGroup page="subscribeConfirm" />) },
           { path: 'login', element: lazyGroup(<AuthGroup page="login" />) },
           { path: 'login/totp', element: lazyGroup(<AuthGroup page="login-totp" />) },
           { path: 'register', element: lazyGroup(<AuthGroup page="register" />) },

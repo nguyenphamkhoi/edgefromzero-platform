@@ -36,7 +36,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 7 | CMS-18 Site pages | [CMS-18](CMS-18-site-pages.md) | CMS-01 | `feat/phase-2/build` | Done |
 | 8 | FRM-03 Threads | [FRM-03](FRM-03-threads.md) | FRM-01, CMS-01 | `feat/phase-2/build` | Done |
 | 9 | NTF-04 Preferences | [NTF-04](NTF-04-preferences.md) | NTF-01 | `feat/phase-2/build` | Done |
-| 10 | NTF-06 Newsletter subscription | [NTF-06](NTF-06-newsletter-subscription.md) | NTF-01 | `feat/phase-2/build` | Planned |
+| 10 | NTF-06 Newsletter subscription | [NTF-06](NTF-06-newsletter-subscription.md) | NTF-01 | `feat/phase-2/build` | Done |
 | 11 | CMS-12 Public blog pages | [CMS-12](CMS-12-public-blog-pages.md) | CMS-02, NTF-06 | `feat/phase-2/build` | Planned |
 | 12 | CMS-03 Revisions | [CMS-03](CMS-03-revisions.md) | CMS-02 | `feat/phase-2/build` | Planned |
 | 13 | FRM-04 Replies and quotes | [FRM-04](FRM-04-replies-and-quotes.md) | FRM-03 | `feat/phase-2/build` | Planned |
@@ -585,6 +585,8 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   ADM-07 decides whether the review queue uses the profile's.
 - The public header has no "Forum" link yet (FRM-01 built `/forum`); add it with FRM-03's pages or CMS-12's header work.
 - CMS-12 reuses `app/TrailingSlashRoute.tsx` (CMS-18) for its slash paths instead of writing its own.
+- NTF-06: a Member's newsletter row follows the verified address at the time they subscribe; a row of an earlier
+  address stays linked to them. Decide with IDN email-change work whether a confirmed address change moves the row.
 
 ### Log
 
@@ -675,3 +677,12 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `-Dmodule=notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (375),
   `build` with the bundle check green. Hand-overs: `DeliveryScope.digest()` to NTF-05, `DeliveryScope.newsletter` and the
   subscriber scope's effect to NTF-07, the page's settings place to NTF-05 and NTF-06 (d58).
+- NTF-06 Newsletter subscription: A notification `newsletter_subscribers` (`V202612111000`) and the `NEWSLETTER_CONFIRM`
+  seed (`V202612111001`), `POST /api/v1/public/newsletter/subscriptions` (`202 {}` always, in-memory 3/hour/IP limit,
+  honeypot, `CaptchaVerifier`, `CAPTCHA_FAILED` added to common), the sensitive event
+  `notification.newsletter.confirmation-requested` with its own `sendNow` subscriber (d29), the conditional confirm
+  (`NEWSLETTER_TOKEN_INVALID`), `/api/v1/me/newsletter` through `MemberContacts` (`NEWSLETTER_EMAIL_UNVERIFIED`),
+  `NewsletterSubscribers.confirmedAfter`, account deletion and export extended; C `/subscribe/`, `/subscribe/confirm`,
+  `SubscribeForm`, the newsletter checkbox on `/account/preferences` (d58). Checks: `-Dmodule=notification|common`,
+  `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (420), `build` with the bundle
+  check green. Hand-overs: `SubscribeForm` to CMS-12, `confirmedAfter` to NTF-07.

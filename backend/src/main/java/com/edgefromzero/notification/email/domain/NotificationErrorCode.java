@@ -9,7 +9,11 @@ public enum NotificationErrorCode implements ErrorCode {
     /** A retry or a discard of a delivery that is not {@code FAILED} (ADM-06). */
     DELIVERY_STATE_INVALID(HttpStatus.CONFLICT),
     /** A channel the notification type does not offer, for example email for new posts (NTF-04). */
-    CHANNEL_NOT_ALLOWED(HttpStatus.BAD_REQUEST);
+    CHANNEL_NOT_ALLOWED(HttpStatus.BAD_REQUEST),
+    /** A newsletter confirmation token that is unknown, used or expired (NTF-06). */
+    NEWSLETTER_TOKEN_INVALID(HttpStatus.BAD_REQUEST),
+    /** A Member subscribes to the newsletter without a verified, live address (NTF-06). */
+    NEWSLETTER_EMAIL_UNVERIFIED(HttpStatus.CONFLICT);
 
     private final HttpStatus status;
 

@@ -73,6 +73,9 @@ const messages: Record<ErrorCodeValue, string> = {
   MEMBER_MUTED: 'You are muted for now, so you cannot write in the forum.',
   EDIT_WINDOW_CLOSED: 'A thread can be edited only within 24 hours of posting it.',
   CHANNEL_NOT_ALLOWED: 'This notification type does not offer that channel.',
+  CAPTCHA_FAILED: 'The check that you are not a robot failed. Please try again.',
+  NEWSLETTER_TOKEN_INVALID: 'This link has expired or was already used.',
+  NEWSLETTER_EMAIL_UNVERIFIED: 'Verify your email address before you subscribe to the newsletter.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */
