@@ -51,12 +51,18 @@ class ManageSiteSettingsTest {
         cache = new CachedSiteSettings(store);
         audit = mock(AuditRecorder.class);
         admin = new StaffActor(UUID.randomUUID(), "203.0.113.7");
-        MemberDirectory members = ids -> ids.contains(admin.id())
-                ? Map.of(
-                        admin.id(),
-                        new MemberDirectory.Member(
-                                admin.id(), "boss", "Boss", null, 0, Set.of("MEMBER", "ADMIN"), null))
-                : Map.of();
+        var boss = new MemberDirectory.Member(admin.id(), "boss", "Boss", null, 0, Set.of("MEMBER", "ADMIN"), null);
+        MemberDirectory members = new MemberDirectory() {
+            @Override
+            public Map<UUID, Member> find(Set<UUID> ids) {
+                return ids.contains(boss.id()) ? Map.of(boss.id(), boss) : Map.of();
+            }
+
+            @Override
+            public Map<String, Member> findByHandles(Set<String> handles) {
+                return handles.contains(boss.handle()) ? Map.of(boss.handle(), boss) : Map.of();
+            }
+        };
         settings = new ManageSiteSettings(store, cache, members, audit, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 

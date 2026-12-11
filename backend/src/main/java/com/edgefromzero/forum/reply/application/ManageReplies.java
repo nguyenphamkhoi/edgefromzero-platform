@@ -9,6 +9,9 @@ import com.edgefromzero.common.html.HtmlSanitizer;
 import com.edgefromzero.common.html.SanitizerPolicy;
 import com.edgefromzero.common.id.Ids;
 import com.edgefromzero.forum.ForumModuleConfig;
+import com.edgefromzero.forum.mention.application.LinkedBody;
+import com.edgefromzero.forum.mention.application.MentionedPost;
+import com.edgefromzero.forum.mention.application.Mentions;
 import com.edgefromzero.forum.reply.domain.Reply;
 import com.edgefromzero.forum.reply.domain.ReplyBody;
 import com.edgefromzero.forum.reply.domain.ReplyRejectedException;
@@ -35,7 +38,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Replies, edits their Reply within 24 hours (a holder of {@code FORUM_MODERATE} always, audit {@code reply.edited} for
  * another member's) and deletes it. A Reply's number and the Thread's reply count are taken under the Thread's row lock;
  * a new Reply publishes {@code forum.reply.created} in the same transaction. FRM-10: the new Reply makes its author
- * Watching through Auto-watch, and the event names the Thread's watchers ({@link RecipientPicker}).
+ * Watching through Auto-watch, and the event names the Thread's watchers ({@link RecipientPicker}). FRM-05: every body
+ * goes through the Mention step after sanitizing; the Members a new Reply mentions leave the watcher list.
  */
 @Service
 public class ManageReplies {
@@ -52,6 +56,7 @@ public class ManageReplies {
     private final AuditRecorder audit;
     private final Subscriptions subscriptions;
     private final RecipientPicker recipients;
+    private final Mentions mentions;
     private final Clock clock;
 
     public ManageReplies(
@@ -64,6 +69,7 @@ public class ManageReplies {
             AuditRecorder audit,
             Subscriptions subscriptions,
             RecipientPicker recipients,
+            Mentions mentions,
             Clock clock) {
         this.replies = replies;
         this.threads = threads;
@@ -74,6 +80,7 @@ public class ManageReplies {
         this.audit = audit;
         this.subscriptions = subscriptions;
         this.recipients = recipients;
+        this.mentions = mentions;
         this.clock = clock;
     }
 
@@ -85,7 +92,8 @@ public class ManageReplies {
     @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
     @Transactional
     public ReplyView postReply(ForumActor actor, long threadNumber, String bodyHtml, Integer replyToNumber) {
-        var body = body(bodyHtml);
+        var linked = linked(bodyHtml);
+        var body = body(linked);
         var writer = writers.checkMayWrite(actor.id());
         var thread = threads.lockVisibleByNumber(threadNumber).orElseThrow(ManageReplies::threadNotFound);
         if (thread.activity().locked() && !actor.moderator()) {
@@ -103,8 +111,10 @@ public class ManageReplies {
         replies.insert(reply, actor.id().toString());
         recount(thread, now);
         subscriptions.autoWatch(actor.id(), thread.id());
-        // FRM-05 passes the Reply's mentioned ids here (decision 53).
-        var watchers = recipients.recipientsOf(thread.id(), thread.categoryId(), actor.id(), Set.of());
+        var mentioned = mentions.record(
+                MentionedPost.reply(thread.id(), thread.categoryId(), reply.id(), reply.number(), actor.id()),
+                linked.linkedIds());
+        var watchers = recipients.recipientsOf(thread.id(), thread.categoryId(), actor.id(), mentioned);
         outbox.publish(
                 ForumModuleConfig.SCHEMA,
                 ReplyEvents.CREATED,
@@ -121,7 +131,8 @@ public class ManageReplies {
     @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
     @Transactional
     public ReplyView editReply(ForumActor actor, long threadNumber, int replyNumber, long version, String bodyHtml) {
-        var body = body(bodyHtml);
+        var linked = linked(bodyHtml);
+        var body = body(linked);
         var writer = writers.checkMayWrite(actor.id());
         var thread = threads.findVisibleByNumber(threadNumber).orElseThrow(ManageReplies::threadNotFound);
         var reply = shown(thread, replyNumber);
@@ -140,6 +151,9 @@ public class ManageReplies {
             throw versionConflict();
         }
         reply.stored();
+        mentions.record(
+                MentionedPost.reply(thread.id(), thread.categoryId(), reply.id(), reply.number(), reply.authorId()),
+                linked.linkedIds());
         if (right == Reply.EditRight.MODERATOR) {
             audit.record(
                     ForumModuleConfig.SCHEMA,
@@ -190,10 +204,13 @@ public class ManageReplies {
         threads.updateReplies(thread);
     }
 
-    private ReplyBody body(String bodyHtml) {
+    private LinkedBody linked(String bodyHtml) {
+        return mentions.link(sanitizer.sanitize(bodyHtml, SanitizerPolicy.FORUM));
+    }
+
+    private static ReplyBody body(LinkedBody linked) {
         try {
-            var clean = sanitizer.sanitize(bodyHtml, SanitizerPolicy.FORUM);
-            return ReplyBody.of(clean.html(), clean.text());
+            return ReplyBody.of(linked.html(), linked.text());
         } catch (ReplyRejectedException rejected) {
             throw new BusinessException(CommonErrorCode.VALIDATION_FAILED, rejected.getMessage());
         }

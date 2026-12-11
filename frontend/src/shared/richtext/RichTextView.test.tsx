@@ -33,6 +33,19 @@ describe('RichTextView', () => {
     expect(screen.getByText('ok')).toHaveAttribute('href', 'https://ok.example');
   });
 
+  it('shows a mention as a link to the profile when the anchor carries data-mention', () => {
+    view(
+      '<p>Hi <a data-mention="" href="/members/ada_l" rel="noopener noreferrer nofollow ugc">@ada_l</a> ' +
+        '<a href="/members/bob">@bob</a> <a data-mention="" href="/admin">@x</a></p>',
+    );
+
+    const mention = screen.getByRole('link', { name: '@ada_l' });
+    expect(mention).toHaveAttribute('href', '/members/ada_l');
+    expect(mention).toHaveAttribute('data-mention', '');
+    expect(screen.getByText('@bob')).not.toHaveAttribute('href');
+    expect(screen.getByText('@x')).not.toHaveAttribute('href');
+  });
+
   it('keeps own images when their source is under /media/', () => {
     view('<img src="/media/content/a/b.png" alt="Chart">');
 

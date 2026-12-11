@@ -59,7 +59,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 30 | NTF-05 Digests | [NTF-05](NTF-05-digests.md) | NTF-04, FRM-10 | `feat/phase-2/build` | Planned |
 | 31 | CMS-09 Search | [CMS-09](CMS-09-search.md) | CMS-12, FRM-03 | `feat/phase-2/build` | Done |
 | 32 | CMS-14 Reading progress | [CMS-14](CMS-14-reading-progress.md) | CMS-04 | `feat/phase-2/build` | Done |
-| 33 | FRM-05 @mentions | [FRM-05](FRM-05-mentions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Planned |
+| 33 | FRM-05 @mentions | [FRM-05](FRM-05-mentions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Done |
 | 34 | FRM-12 Reports and moderation queue | [FRM-12](FRM-12-reports-and-moderation-queue.md) | FRM-08, NTF-01 | `feat/phase-2/build` | Planned |
 | 35 | NTF-08 Template editor | [NTF-08](NTF-08-template-editor.md) | NTF-04 | `feat/phase-2/build` | Done |
 | 36 | CMS-11 Sitemap and robots | [CMS-11](CMS-11-sitemap-and-robots.md) | CMS-04, CMS-05, FRM-03 | `feat/phase-2/build` | Done |
@@ -605,6 +605,8 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
 - CMS-11: `/subscribe/`, and `/`, `/posts/`, `/gotchas/`, `/forum` while they have no content, take the instance's start
   time as `lastmod` (no data behind them). The sitemap is built in memory per request (about 7 MB at the 50 000 cap, with
   a 10-minute cache header); stream it or cache it in the app if the forum grows that large.
+- FRM-05: the forum data export has no `mentions` section (a member's mentions of others are in their exported posts);
+  add one if mentions of the member should be exported too.
 
 ### Log
 
@@ -854,3 +856,12 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   sitemap line, d43, d56); D Caddy `/sitemap-index.xml`, Vite proxy for the three paths. No migration. Checks:
   `-Dmodule=app|content|forum|common`, `spotless:check`; frontend `format:check`, `lint`, `typecheck`, `test` (601),
   `build` with the bundle check green; `caddy adapt` of the Caddyfile.
+- FRM-05 @mentions: A `common.html` mention links (FORUM policy, `MentionMarkup`), forum `mentions`
+  (`V202612121000`), `forum.mention.Mentions` (link on save, at most 10, never the author, Muted left out of the event,
+  edits add and remove rows), `forum.member.mentioned` v1, mentioned ids passed to `RecipientPicker`, erasure; B
+  identity `MemberDirectory.findByHandles`, `GET /api/v1/public/members?prefix=` (`suggestMembers`); B2 notification
+  `notification.mention` → `MENTION`; C `@` list in the forum editor (`@tiptap/suggestion` 3.35.2), mention links in
+  `RichTextView`. Checks: `-Dmodule=forum|identity|notification|common|app|content|admin`, `spotless:check`,
+  `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (646), `build` with the bundle check green.
+  Hand-overs: `Mentions.record` on approval to FRM-14, `findByHandles` to FRM-13. Docs to apply: the §6.4
+  `identity.user.deleted` row (spec §7).

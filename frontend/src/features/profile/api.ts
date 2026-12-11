@@ -1,12 +1,34 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import { apiClient } from '../../shared/api/client';
-import type { AvatarResponse, ProfileView, PublicProfile, UpdateProfileRequest } from './types';
+import type { AvatarResponse, MemberSuggestion, ProfileView, PublicProfile, UpdateProfileRequest } from './types';
 
 export const profileKeys = {
   all: ['profile'] as const,
   me: () => [...profileKeys.all, 'me'] as const,
   member: (handle: string) => [...profileKeys.all, 'member', handle] as const,
+  suggestions: (prefix: string) => [...profileKeys.all, 'suggestions', prefix] as const,
 };
+
+/**
+ * FRM-05: `GET /api/v1/public/members?prefix=` for the editor's `@` list; answers a function the editor calls with the
+ * typed prefix (2–20 characters), each prefix cached for a minute.
+ */
+export function useMemberSuggestions() {
+  const queryClient = useQueryClient();
+  return useCallback(
+    (prefix: string): Promise<MemberSuggestion[]> => {
+      const lower = prefix.toLowerCase();
+      return queryClient.fetchQuery({
+        queryKey: profileKeys.suggestions(lower),
+        queryFn: async () =>
+          (await apiClient.get<MemberSuggestion[]>('/api/v1/public/members', { params: { prefix: lower } })).data,
+        staleTime: 60_000,
+      });
+    },
+    [queryClient],
+  );
+}
 
 /** `GET /api/v1/me`: the signed-in member's own profile. */
 export function useMyProfile() {

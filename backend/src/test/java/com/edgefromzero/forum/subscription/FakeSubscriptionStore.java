@@ -61,6 +61,19 @@ public class FakeSubscriptionStore implements SubscriptionStore {
     }
 
     @Override
+    public Set<UUID> mutedAmong(UUID threadId, UUID categoryId, Set<UUID> userIds) {
+        var muted = new HashSet<UUID>();
+        for (var userId : userIds) {
+            var threadRow = rows.get(new Key(userId, TargetType.THREAD, threadId));
+            var level = threadRow != null ? threadRow : rows.get(new Key(userId, TargetType.CATEGORY, categoryId));
+            if (level == WatchLevel.MUTED) {
+                muted.add(userId);
+            }
+        }
+        return muted;
+    }
+
+    @Override
     public Optional<Boolean> autoWatchOf(UUID userId) {
         return Optional.ofNullable(autoWatch.get(userId));
     }

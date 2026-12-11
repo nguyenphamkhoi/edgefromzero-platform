@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import org.jsoup.Jsoup;
+import org.jsoup.nodes.Attribute;
 import org.jsoup.nodes.Document;
 import org.jsoup.nodes.Element;
 import org.jsoup.nodes.Entities;
@@ -29,7 +30,10 @@ import org.springframework.stereotype.Component;
  *   <li>FORUM only (FRM-04): a Quote block {@code <blockquote data-quote="<handle>" data-quote-link="/forum/t/<n>/<slug>">}
  *       with an optional {@code #reply-<k>} on the link; any other value of either attribute drops both and leaves a plain
  *       {@code blockquote}; a {@code blockquote} inside a Quote block is unwrapped (flattened), and a Quote block holding
- *       more than 1 000 characters of text is refused with {@code 400 VALIDATION_FAILED}.
+ *       more than 1 000 characters of text is refused with {@code 400 VALIDATION_FAILED};
+ *   <li>FORUM only (FRM-05): a Mention link {@code <a data-mention href="/members/<handle>">} is the one relative
+ *       {@code href} kept, and only together with {@code data-mention}; {@code data-mention} on any other link is dropped.
+ *       {@link MentionMarkup} makes these links; a submitted one is unwrapped and resolved again by the forum.
  * </ul>
  *
  * No {@code style}, no event attribute, no iframe, script or SVG survives. Sanitizing a result again changes nothing;
@@ -69,6 +73,7 @@ public class HtmlSanitizer {
     static final String CALLOUT_ATTR = "data-callout";
     static final String QUOTE_ATTR = "data-quote";
     static final String QUOTE_LINK_ATTR = "data-quote-link";
+    static final String MENTION_ATTR = "data-mention";
     /** The most text a Quote block holds, in characters. */
     public static final int QUOTE_MAX = 1_000;
 
@@ -81,6 +86,9 @@ public class HtmlSanitizer {
     /** A Thread's address (Phase 2 decision 16), optionally at one of its Replies. */
     private static final Pattern QUOTE_LINK = Pattern.compile(
             "/forum/t/[1-9][0-9]{0,17}/(?=[a-z0-9-]{1,80}(#|$))[a-z0-9]+(-[a-z0-9]+)*(#reply-[1-9][0-9]{0,8})?");
+
+    /** A Mention link's address: a Member's profile (GLOSSARY Handle). */
+    static final Pattern MENTION_HREF = Pattern.compile("/members/[a-z0-9_]{3,20}");
 
     private final Map<SanitizerPolicy, Safelist> safelists = new EnumMap<>(SanitizerPolicy.class);
 
@@ -111,7 +119,7 @@ public class HtmlSanitizer {
     }
 
     private static Safelist safelist(SanitizerPolicy policy) {
-        var safelist = new Safelist()
+        var safelist = (policy == SanitizerPolicy.FORUM ? new ForumSafelist() : new Safelist())
                 .addTags(TAGS)
                 .addAttributes("a", "href")
                 .addProtocols("a", "href", "http", "https", "mailto")
@@ -123,8 +131,27 @@ public class HtmlSanitizer {
         }
         if (policy == SanitizerPolicy.FORUM) {
             safelist.addAttributes("blockquote", QUOTE_ATTR, QUOTE_LINK_ATTR);
+            safelist.addAttributes("a", MENTION_ATTR);
         }
         return safelist;
+    }
+
+    /**
+     * The FORUM allowlist: a link's relative {@code href} survives only when it is a Mention link's address and the link
+     * carries {@code data-mention} (FRM-05); every other {@code href} still needs one of the allowed protocols.
+     */
+    private static final class ForumSafelist extends Safelist {
+
+        @Override
+        public boolean isSafeAttribute(String tagName, Element el, Attribute attr) {
+            if ("a".equals(tagName)
+                    && "href".equals(attr.getKey())
+                    && el.hasAttr(MENTION_ATTR)
+                    && MENTION_HREF.matcher(attr.getValue()).matches()) {
+                return true;
+            }
+            return super.isSafeAttribute(tagName, el, attr);
+        }
     }
 
     /** The rules a tag-and-attribute allowlist cannot express: attribute values and where a tag sits. */
@@ -142,6 +169,13 @@ public class HtmlSanitizer {
             }
         }
         quotes(body);
+        for (var link : body.select("a[" + MENTION_ATTR + "]")) {
+            if (MENTION_HREF.matcher(link.attr("href")).matches()) {
+                link.attr(MENTION_ATTR, "");
+            } else {
+                link.removeAttr(MENTION_ATTR);
+            }
+        }
         for (var div : body.select("div")) {
             if (div.parent() == null) {
                 continue; // inside a div removed above

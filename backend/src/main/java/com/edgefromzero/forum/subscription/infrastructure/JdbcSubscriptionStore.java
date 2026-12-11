@@ -99,6 +99,36 @@ class JdbcSubscriptionStore implements SubscriptionStore {
     }
 
     @Override
+    public Set<UUID> mutedAmong(UUID threadId, UUID categoryId, Set<UUID> userIds) {
+        var muted = new HashSet<UUID>();
+        if (userIds.isEmpty()) {
+            return muted;
+        }
+        jdbc.query(
+                connection -> {
+                    var statement = connection.prepareStatement(
+                            "SELECT s.user_id FROM forum.subscriptions s WHERE s.user_id = ANY (?)"
+                                    + " AND s.target_type = 'THREAD' AND s.target_id = ? AND s.level = 'MUTED'"
+                                    + " UNION"
+                                    + " SELECT c.user_id FROM forum.subscriptions c WHERE c.user_id = ANY (?)"
+                                    + " AND c.target_type = 'CATEGORY' AND c.target_id = ? AND c.level = 'MUTED'"
+                                    + " AND NOT EXISTS (SELECT 1 FROM forum.subscriptions t WHERE t.user_id ="
+                                    + " c.user_id AND t.target_type = 'THREAD' AND t.target_id = ?)");
+                    var ids = connection.createArrayOf("uuid", userIds.toArray());
+                    statement.setArray(1, ids);
+                    statement.setObject(2, threadId);
+                    statement.setArray(3, ids);
+                    statement.setObject(4, categoryId);
+                    statement.setObject(5, threadId);
+                    return statement;
+                },
+                rs -> {
+                    muted.add(rs.getObject("user_id", UUID.class));
+                });
+        return muted;
+    }
+
+    @Override
     public Optional<Boolean> autoWatchOf(UUID userId) {
         return jdbc
                 .queryForList("SELECT auto_watch FROM forum.member_settings WHERE user_id = ?", Boolean.class, userId)

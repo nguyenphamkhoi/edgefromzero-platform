@@ -41,11 +41,19 @@ class WatchedReplyNotificationsTest {
             return Optional.ofNullable(visible.get(id));
         }
     };
-    private final MemberDirectory members = ids -> {
-        memberCalls.add(ids);
-        var found = new HashMap<UUID, MemberDirectory.Member>();
-        ids.stream().filter(known::containsKey).forEach(id -> found.put(id, known.get(id)));
-        return found;
+    private final MemberDirectory members = new MemberDirectory() {
+        @Override
+        public Map<UUID, Member> find(Set<UUID> ids) {
+            memberCalls.add(ids);
+            var found = new HashMap<UUID, Member>();
+            ids.stream().filter(known::containsKey).forEach(id -> found.put(id, known.get(id)));
+            return found;
+        }
+
+        @Override
+        public Map<String, Member> findByHandles(Set<String> handles) {
+            return Map.of();
+        }
     };
     // Every recipient is on the default DIGEST channel: a row, no email, so no address is ever asked for.
     private final Notifications notifications = new Notifications(

@@ -117,4 +117,39 @@ class MemberDirectoryIT extends PostgresTestBase {
 
         assertThatThrownBy(() -> directory.find(tooMany)).isInstanceOf(IllegalArgumentException.class);
     }
+
+    // --- findByHandles (FRM-05)
+
+    private String handleOf(UUID id) {
+        return jdbc.queryForObject("SELECT handle FROM identity.users WHERE id = ?", String.class, id);
+    }
+
+    @Test
+    void findByHandles_liveMembersBannedAndMutedIncluded_byLowerCaseHandle() {
+        var ada = account("ada", null, 1, "MEMBER");
+        var bob = account("bob", null, 0, "MEMBER");
+        var gone = account("gone", null, 0, "MEMBER");
+        var goneHandle = handleOf(gone);
+        sanction(ada, "MUTE", Instant.now().plus(Duration.ofDays(1)), null);
+        sanction(bob, "BAN", null, null);
+        jdbc.update("UPDATE identity.users SET status = 'DELETED', email = NULL, handle = NULL WHERE id = ?", gone);
+
+        var found = directory.findByHandles(
+                Set.of(handleOf(ada).toUpperCase(java.util.Locale.ROOT), handleOf(bob), goneHandle, "nobody_xyz"));
+
+        assertThat(found).containsOnlyKeys(handleOf(ada), handleOf(bob));
+        assertThat(found.get(handleOf(ada)).id()).isEqualTo(ada);
+        assertThat(found.get(handleOf(ada)).muted()).isTrue();
+        assertThat(found.get(handleOf(bob)).displayName()).isEqualTo("Name bob");
+    }
+
+    @Test
+    void findByHandles_emptySet_isEmpty_tooManyHandles_isRefused() {
+        assertThat(directory.findByHandles(Set.of())).isEmpty();
+        var tooMany = IntStream.range(0, MemberDirectory.MAX_IDS + 1)
+                .mapToObj(i -> "h" + i)
+                .collect(Collectors.toCollection(HashSet::new));
+
+        assertThatThrownBy(() -> directory.findByHandles(tooMany)).isInstanceOf(IllegalArgumentException.class);
+    }
 }
