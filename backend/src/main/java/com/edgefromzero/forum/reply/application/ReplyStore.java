@@ -26,6 +26,20 @@ public interface ReplyStore {
     /** A Reply of the Thread by its number, deleted and hidden ones included. */
     Optional<Reply> findByNumber(UUID threadId, int number);
 
+    /** FRM-08: a Reply by its id, deleted and hidden ones included. */
+    Optional<Reply> findById(UUID id);
+
+    /** FRM-08: writes the status (a hide or restore); the version and the "edited" marker do not move. */
+    void updateStatus(Reply reply, String actor);
+
+    /**
+     * FRM-08: one page of the Thread's {@code VISIBLE} and {@code HIDDEN} Replies by number, deleted ones included as
+     * placeholders, for a holder of {@code FORUM_MODERATE}.
+     */
+    List<Reply> listWithHidden(UUID threadId, int page, int size);
+
+    long countWithHidden(UUID threadId);
+
     /** Replies neither deleted nor hidden (nor pending): the Thread's reply count. */
     int countShown(UUID threadId);
 

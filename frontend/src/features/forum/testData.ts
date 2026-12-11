@@ -43,6 +43,7 @@ export function thread(overrides: Partial<ThreadView> = {}): ThreadView {
     viewCount: 3,
     solved: false,
     version: 2,
+    hidden: false,
     ...overrides,
   };
 }
@@ -80,6 +81,7 @@ export function reply(number: number, overrides: Partial<ReplyView> = {}): Reply
     editedAt: null,
     deleted: false,
     version: 0,
+    hidden: false,
     ...overrides,
   };
 }

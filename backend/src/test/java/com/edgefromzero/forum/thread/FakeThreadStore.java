@@ -74,6 +74,32 @@ public class FakeThreadStore implements ThreadStore {
     }
 
     @Override
+    public Optional<Thread> lockById(UUID id) {
+        return rows.values().stream().filter(t -> t.id().equals(id)).findFirst().map(FakeThreadStore::copy);
+    }
+
+    @Override
+    public void updateModeration(Thread thread, String actor) {
+        writes++;
+        var stored = rows.get(thread.number());
+        rows.put(
+                thread.number(),
+                new Thread(
+                        stored.id(),
+                        stored.number(),
+                        stored.slug(),
+                        thread.categoryId(),
+                        stored.authorId(),
+                        stored.content(),
+                        thread.activity(),
+                        stored.acceptedReplyId(),
+                        stored.createdAt(),
+                        thread.updatedAt(),
+                        stored.editedAt(),
+                        stored.version()));
+    }
+
+    @Override
     public void updateReplies(Thread thread) {
         writes++;
         var stored = rows.get(thread.number());

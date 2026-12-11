@@ -4,6 +4,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { ForumWriteGroup } from '../../../app/groups/lazyGroups';
 import { ApiError } from '../../../shared/api/ApiError';
 import { errorMessage } from '../../../shared/api/errorMessages';
+import { Can } from '../../../shared/auth/Can';
 import { hasPerm, useAuthStore } from '../../../shared/auth/authStore';
 import { PageSpinner } from '../../../shared/components/PageSpinner';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
@@ -49,7 +50,25 @@ function ThreadHeader({ thread }: { thread: ThreadView }) {
         {thread.locked && <Tag>Locked</Tag>}
         {thread.solved && <Tag color="green">Solved</Tag>}
       </Space>
+      {thread.hidden && (
+        <Alert
+          type="warning"
+          showIcon
+          title="Hidden"
+          description="Members do not see this thread; moderators can restore it."
+          style={{ marginTop: 12 }}
+        />
+      )}
     </>
+  );
+}
+
+/** FRM-08: a reply's Hide… or Restore, from the lazy group `forum-write`. */
+function moderateReply(thread: ThreadView, reply: ReplyView) {
+  return (
+    <Suspense fallback={null}>
+      <ForumWriteGroup page="moderate-reply" thread={thread} reply={reply} />
+    </Suspense>
   );
 }
 
@@ -73,7 +92,7 @@ function usePage(): [number, (page: number) => void] {
  * FRM-03: `/forum/t/<number>/<slug>`. The number is the key: a wrong or missing slug (or a trailing slash) is replaced
  * by the canonical address (Phase 2 decision 16). The edit dialogs and the reply composer come from the lazy group
  * `forum-write`. FRM-04: the replies, 20 a page, with Reply and Quote for members who may write (moderators in a locked
- * thread too).
+ * thread too). FRM-08: the moderation tools from `forum-write` behind `<Can perm="FORUM_MODERATE">`.
  */
 export function ThreadPage() {
   const params = useParams();
@@ -144,6 +163,13 @@ export function ThreadPage() {
     <article>
       <ThreadHeader thread={thread} />
       <WatchControl thread={thread.number} />
+      <Can perm="FORUM_MODERATE">
+        <Suspense fallback={null}>
+          <div style={{ marginTop: 12 }}>
+            <ForumWriteGroup page="moderate" thread={thread} />
+          </div>
+        </Suspense>
+      </Can>
       <Divider />
       <QuotablePost
         source={firstPost}
@@ -168,7 +194,14 @@ export function ThreadPage() {
       <Divider />
       <section aria-label="Replies" id="replies">
         <Typography.Title level={3}>Replies</Typography.Title>
-        <ReplyList thread={thread} page={page} onPage={setPage} actions={actions} onEdit={setEditingReply} />
+        <ReplyList
+          thread={thread}
+          page={page}
+          onPage={setPage}
+          actions={actions}
+          onEdit={setEditingReply}
+          moderation={hasPerm(user, 'FORUM_MODERATE') ? (reply) => moderateReply(thread, reply) : undefined}
+        />
         {mayReply && (
           <Suspense fallback={<PageSpinner />}>
             <ForumWriteGroup

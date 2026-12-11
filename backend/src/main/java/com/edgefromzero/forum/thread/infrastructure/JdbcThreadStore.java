@@ -125,6 +125,33 @@ class JdbcThreadStore implements ThreadStore {
     }
 
     @Override
+    public Optional<Thread> lockById(UUID id) {
+        return jdbc
+                .query(
+                        "SELECT " + COLUMNS
+                                + " FROM forum.threads t WHERE t.id = ? AND t.deleted_at IS NULL FOR UPDATE",
+                        (rs, row) -> thread(rs),
+                        id)
+                .stream()
+                .findFirst();
+    }
+
+    @Override
+    public void updateModeration(Thread thread, String actor) {
+        var activity = thread.activity();
+        jdbc.update(
+                "UPDATE forum.threads SET status = ?, pinned = ?, locked = ?, category_id = ?, updated_at = ?,"
+                        + " updated_by = ? WHERE id = ?",
+                activity.status().name(),
+                activity.pinned().name(),
+                activity.locked(),
+                thread.categoryId(),
+                Timestamp.from(thread.updatedAt()),
+                actor,
+                thread.id());
+    }
+
+    @Override
     public void updateReplies(Thread thread) {
         var activity = thread.activity();
         jdbc.update(
@@ -143,7 +170,7 @@ class JdbcThreadStore implements ThreadStore {
         args.add((long) page * size);
         return jdbc.query(
                 "SELECT " + COLUMNS + " FROM forum.threads t JOIN forum.categories c ON c.id = t.category_id" + where
-                        + " ORDER BY t.last_reply_at DESC, t.number DESC LIMIT ? OFFSET ?",
+                        + " ORDER BY " + pinOrder(filter) + "t.last_reply_at DESC, t.number DESC LIMIT ? OFFSET ?",
                 (rs, row) -> thread(rs),
                 args.toArray());
     }
@@ -157,6 +184,20 @@ class JdbcThreadStore implements ThreadStore {
                 Long.class,
                 args.toArray());
         return count == null ? 0 : count;
+    }
+
+    /**
+     * FRM-08: pinning orders the {@code latest} list only; {@code GLOBAL} Threads lead every list, a Category's own list
+     * then shows its {@code CATEGORY} Threads.
+     */
+    private static String pinOrder(ListFilter filter) {
+        if (filter.unanswered()) {
+            return "";
+        }
+        if (filter.categoryId() == null) {
+            return "CASE WHEN t.pinned = 'GLOBAL' THEN 0 ELSE 1 END, ";
+        }
+        return "CASE t.pinned WHEN 'GLOBAL' THEN 0 WHEN 'CATEGORY' THEN 1 ELSE 2 END, ";
     }
 
     private static String where(ListFilter filter, List<Object> args) {

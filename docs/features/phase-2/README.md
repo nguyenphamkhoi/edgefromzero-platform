@@ -45,7 +45,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 16 | CMS-04 Series and lessons | [CMS-04](CMS-04-series-and-lessons.md) | CMS-12 | `feat/phase-2/build` | Done |
 | 17 | CMS-06 Slugs and redirects | [CMS-06](CMS-06-slugs-and-redirects.md) | CMS-02, CMS-12 | `feat/phase-2/build` | Done |
 | 18 | FRM-07 Accepted answer | [FRM-07](FRM-07-accepted-answer.md) | FRM-04, NTF-01 | `feat/phase-2/build` | Done |
-| 19 | FRM-08 Pin, lock, move, hide | [FRM-08](FRM-08-pin-lock-move-hide.md) | FRM-04 | `feat/phase-2/build` | Planned |
+| 19 | FRM-08 Pin, lock, move, hide | [FRM-08](FRM-08-pin-lock-move-hide.md) | FRM-04 | `feat/phase-2/build` | Done |
 | 20 | ADM-07 Review queue | [ADM-07](ADM-07-review-queue.md) | CMS-03 | `feat/phase-2/build` | Done |
 | 21 | CMS-05 Topics and kinds | [CMS-05](CMS-05-topics-and-kinds.md) | CMS-12 | `feat/phase-2/build` | Done |
 | 22 | CMS-10 RSS | [CMS-10](CMS-10-rss.md) | CMS-02 | `feat/phase-2/build` | Done |
@@ -872,3 +872,12 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   C the digest frequency on `/account/preferences`. Checks: `-Dmodule=notification`, `-Dmodule=identity`,
   `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (636), `build`
   with the bundle check green.
+- FRM-08 Pin, lock, move, hide (forum group branch): A forum `V202612111900` (two partial indexes), package
+  `forum.moderation`: `ModerateThreads` (`setThreadPin`, `setThreadLock`, `moveThread`, `hideThread`, `restoreThread`,
+  `hideReply`, `restoreReply`, `FORUM_MODERATE`) under `/api/v1/admin/forum/threads/{number}`, `ForumModeration`
+  (`lock(threadId, locked, actor)` for CMS-08, `hide`/`restore(target, actor)` for FRM-12), audit `thread.*`/`reply.*`,
+  hidden items left out of every public read and flagged `hidden` for a Moderator's bearer read; hiding the accepted
+  reply clears it (FRM-07); the moderation response carries the accepted answer (`AcceptedAnswerViews`); C
+  `ModeratorMenu` toolbar, move and hide dialogs, "Hidden" banners (`forum-write` chunk). New codes `ALREADY_HIDDEN`,
+  `NOT_HIDDEN`, `SAME_CATEGORY`, `SYSTEM_CATEGORY_PROTECTED`. Checks: `-Dmodule=forum`, `spotless:check`, `gen-api.sh`;
+  frontend `format:check`, `lint`, `typecheck`, `test`, `build` with the bundle check green.

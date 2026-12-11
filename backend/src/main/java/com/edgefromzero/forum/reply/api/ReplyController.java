@@ -12,6 +12,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -55,12 +56,14 @@ class ReplyController {
         return manage.postReply(actor(authentication, http), number, request.bodyHtml(), request.replyToNumber());
     }
 
+    /** A caller with {@code FORUM_MODERATE} also reads hidden Replies and a hidden Thread's (FRM-08). */
     @GetMapping(PUBLIC)
     ReplyPage listReplies(
+            @Nullable Authentication authentication,
             @PathVariable long number,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return read.listReplies(number, page, size);
+        return read.listReplies(number, page, size, holdsModerate(authentication));
     }
 
     @PutMapping(MEMBER + "/{replyNumber}")
@@ -82,6 +85,12 @@ class ReplyController {
             @PathVariable int replyNumber,
             HttpServletRequest http) {
         manage.deleteOwnReply(actor(authentication, http), number, replyNumber);
+    }
+
+    private static boolean holdsModerate(@Nullable Authentication authentication) {
+        return authentication != null
+                && authentication.getAuthorities().stream()
+                        .anyMatch(authority -> MODERATE.equals(authority.getAuthority()));
     }
 
     private ForumActor actor(Authentication authentication, HttpServletRequest http) {

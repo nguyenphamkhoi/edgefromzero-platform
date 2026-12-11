@@ -6,6 +6,7 @@ import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.application.CategoryStore;
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.thread.domain.BotAgents;
+import com.edgefromzero.forum.thread.domain.ThreadStatus;
 import com.edgefromzero.identity.facade.MemberDirectory;
 import java.util.UUID;
 import java.util.function.Function;
@@ -78,7 +79,20 @@ public class ReadThreads {
      */
     @Transactional(readOnly = true)
     public ThreadView getThread(long number) {
-        var thread = threads.findVisibleByNumber(number).orElseThrow(ReadThreads::notFound);
+        return getThread(number, false);
+    }
+
+    /**
+     * As {@link #getThread(long)}; a caller holding {@code FORUM_MODERATE} ({@code moderator}) also reads a hidden
+     * Thread, flagged {@code hidden} (FRM-08). A Thread pending approval stays unknown here.
+     */
+    @Transactional(readOnly = true)
+    public ThreadView getThread(long number, boolean moderator) {
+        var thread = (moderator
+                        ? threads.findByNumber(number)
+                                .filter(found -> found.activity().status() != ThreadStatus.PENDING_APPROVAL)
+                        : threads.findVisibleByNumber(number))
+                .orElseThrow(ReadThreads::notFound);
         var category = categories.findById(thread.categoryId()).orElseThrow();
         return views.full(thread, category);
     }

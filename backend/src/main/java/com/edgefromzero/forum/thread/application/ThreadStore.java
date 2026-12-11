@@ -33,13 +33,25 @@ public interface ThreadStore {
      */
     Optional<Thread> lockVisibleByNumber(long number);
 
+    /** FRM-08: a Thread that is not deleted, whatever its status, its row locked until the transaction ends. */
+    Optional<Thread> lockById(UUID id);
+
+    /**
+     * FRM-08: writes the status, pin, lock and Category; the version and the "edited" marker do not move, so an open edit
+     * of the first post stays valid.
+     */
+    void updateModeration(Thread thread, String actor);
+
     /**
      * Writes the reply count, the last activity and the accepted answer (FRM-04, FRM-07); the version and the "edited"
      * marker do not move, so an open edit of the first post stays valid.
      */
     void updateReplies(Thread thread);
 
-    /** One page of visible Threads, newest activity first. */
+    /**
+     * One page of visible Threads, newest activity first. The {@code latest} list (not {@code unanswered}) puts pinned
+     * Threads first (FRM-08): {@code GLOBAL} ones, then, in one Category's list, its {@code CATEGORY} ones.
+     */
     List<Thread> listVisible(ListFilter filter, int page, int size);
 
     long countVisible(ListFilter filter);

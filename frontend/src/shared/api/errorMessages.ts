@@ -85,6 +85,12 @@ const messages: Record<ErrorCodeValue, string> = {
   NEWSLETTER_EMAIL_UNVERIFIED: 'Verify your email address before you subscribe to the newsletter.',
   REPLY_NOT_FOUND: 'That reply does not exist or is no longer available.',
   THREAD_LOCKED: 'This thread is locked, so it takes no new replies.',
+  NOT_A_QA_CATEGORY: 'Answers can be accepted in question-and-answer categories only.',
+  ALREADY_HIDDEN: 'This is already hidden. Reload the page to see its current state.',
+  NOT_HIDDEN: 'This is not hidden, so there is nothing to restore. Reload the page to see its current state.',
+  SAME_CATEGORY: 'The thread is already in this category. Choose another one.',
+  SYSTEM_CATEGORY_PROTECTED:
+    'Threads cannot be moved into a system category, and a blog discussion stays in its system category.',
   SLUG_NOT_FROZEN: 'This post was never published, so its address still follows its title. Change the title instead.',
   REDIRECT_LOOP: 'This would send the address back to itself. Delete the redirect to this post first.',
   REDIRECT_EXISTS: 'A redirect from this address already exists. Delete it first.',
@@ -95,7 +101,6 @@ const messages: Record<ErrorCodeValue, string> = {
   ISSUE_SEND_IN_PROGRESS: 'Another issue is being sent. Wait until it has finished, then try again.',
   NO_RECIPIENTS: 'No subscriber has confirmed yet, so there is nobody to send the issue to.',
   EMAIL_NOT_AVAILABLE: 'Your account has no verified email address to send the test to.',
-  NOT_A_QA_CATEGORY: 'Answers can be accepted in question-and-answer categories only.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */
