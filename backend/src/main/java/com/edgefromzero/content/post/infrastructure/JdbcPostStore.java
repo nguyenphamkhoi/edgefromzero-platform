@@ -47,6 +47,16 @@ class JdbcPostStore implements PostStore {
     }
 
     @Override
+    public boolean reachableBy(UUID postId, UUID editorId, boolean seesAll) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM content.posts WHERE id = ? AND (? OR author_id = ?))",
+                Boolean.class,
+                postId,
+                seesAll,
+                editorId));
+    }
+
+    @Override
     public boolean slugTaken(String slug, UUID exceptPostId) {
         return Boolean.TRUE.equals(jdbc.queryForObject(
                 "SELECT EXISTS (SELECT 1 FROM content.posts WHERE slug = ? AND id IS DISTINCT FROM ?)",
@@ -187,7 +197,8 @@ class JdbcPostStore implements PostStore {
                         instant(rs, "created_at"),
                         instant(rs, "updated_at"),
                         instant(rs, "published_at"),
-                        instant(rs, "first_published_at")),
+                        instant(rs, "first_published_at"),
+                        List.of()),
                 userId);
     }
 

@@ -48,7 +48,7 @@ public final class Thread {
     private final UUID categoryId;
     private final UUID authorId;
     private final Instant createdAt;
-    private final Activity activity;
+    private Activity activity;
     private String slug;
     private ThreadContent content;
     private UUID acceptedReplyId;
@@ -126,6 +126,21 @@ public final class Thread {
         }
         acceptedReplyId = null;
         return true;
+    }
+
+    /**
+     * The Replies changed (FRM-04): {@code replyCount} Replies are neither deleted nor hidden, and the last activity is
+     * {@code lastReplyAt}. Neither the version nor the "edited" marker moves.
+     */
+    public void repliesChanged(int replyCount, Instant lastReplyAt) {
+        activity = new Activity(
+                activity.status(),
+                activity.pinned(),
+                activity.locked(),
+                replyCount,
+                lastReplyAt,
+                activity.viewCount(),
+                activity.postId());
     }
 
     /** The stored version after a successful update. */

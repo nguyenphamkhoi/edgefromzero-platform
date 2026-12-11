@@ -1,0 +1,42 @@
+package com.edgefromzero.forum.reply.application;
+
+import com.edgefromzero.forum.reply.domain.Reply;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+/** Persistence of {@code forum.replies}. */
+public interface ReplyStore {
+
+    /** The Thread's highest number plus one (deleted and hidden Replies count); call it under the Thread's row lock. */
+    int nextNumber(UUID threadId);
+
+    void insert(Reply reply, String actor);
+
+    /**
+     * Writes the body and the "edited" marker only when the stored version is {@code expectedVersion} and the Reply is not
+     * deleted, and raises the version by one; false otherwise.
+     */
+    boolean update(Reply reply, long expectedVersion, String actor);
+
+    /** Marks the Reply deleted and clears its body; false when it already was. */
+    boolean markDeleted(Reply reply, String actor);
+
+    /** A Reply of the Thread by its number, deleted and hidden ones included. */
+    Optional<Reply> findByNumber(UUID threadId, int number);
+
+    /** Replies neither deleted nor hidden (nor pending): the Thread's reply count. */
+    int countShown(UUID threadId);
+
+    /** One page of the Thread's {@code VISIBLE} Replies by number, deleted ones included as placeholders. */
+    List<Reply> listVisible(UUID threadId, int page, int size);
+
+    long countVisible(UUID threadId);
+
+    /** Every Reply the member wrote that is not deleted, oldest first, for their data export. */
+    List<ExportedReply> authoredBy(UUID authorId);
+
+    /** A Reply in the member's data export. */
+    record ExportedReply(long threadNumber, int replyNumber, String bodyText, Instant createdAt) {}
+}

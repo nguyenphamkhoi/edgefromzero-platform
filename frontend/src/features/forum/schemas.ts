@@ -36,3 +36,14 @@ export type ThreadFormData = z.output<typeof threadSchema>;
 export function toFormValues(thread: ThreadView): ThreadFormValues {
   return { categoryId: thread.category.id, title: thread.title, bodyHtml: thread.bodyHtml };
 }
+
+/** A reply's body (FRM-04): the composer and the edit dialog. */
+export const replySchema = z.object({
+  bodyHtml: z
+    .string()
+    .max(LIMITS.bodyMax, 'The reply is too long.')
+    .refine((html) => textOf(html).length > 0, 'Write your reply.'),
+});
+
+export type ReplyFormValues = z.input<typeof replySchema>;
+export type ReplyFormData = z.output<typeof replySchema>;

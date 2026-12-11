@@ -1,17 +1,21 @@
 import { Alert, Button, Divider, Space, Tag, Typography } from 'antd';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ForumWriteGroup } from '../../../app/groups/lazyGroups';
 import { ApiError } from '../../../shared/api/ApiError';
 import { errorMessage } from '../../../shared/api/errorMessages';
-import { useAuthStore } from '../../../shared/auth/authStore';
+import { hasPerm, useAuthStore } from '../../../shared/auth/authStore';
 import { PageSpinner } from '../../../shared/components/PageSpinner';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
+import { quoteHtml, type QuoteSource } from '../../../shared/richtext/quote';
 import { RichTextView } from '../../../shared/richtext/RichTextView';
 import { useThread, useThreadViewPing } from '../api';
 import { AuthorName } from '../components/AuthorName';
-import { canEditThread, replies, threadPath, views } from '../threadRules';
-import type { ThreadView } from '../types';
+import type { ComposerQuote } from '../components/ReplyComposer';
+import { ReplyList, type ReplyActions } from '../components/ReplyList';
+import { QuotablePost } from '../components/QuotablePost';
+import { canEditThread, replies, replyPage, threadPath, views } from '../threadRules';
+import type { ReplyView, ThreadView } from '../types';
 
 /** One view ping per page load and thread (React's development double effects included). */
 function useViewPing(number: number, loaded: boolean) {
@@ -47,10 +51,27 @@ function ThreadHeader({ thread }: { thread: ThreadView }) {
   );
 }
 
+/** The reply page from `?page=` (from 1), or the page of `#reply-<n>` when the address names no page. */
+function usePage(): [number, (page: number) => void] {
+  const [params, setParams] = useSearchParams();
+  const { hash } = useLocation();
+  const anchored = /^#reply-(\d+)$/.exec(hash);
+  const fromParam = Number.parseInt(params.get('page') ?? '', 10);
+  const page = fromParam > 0 ? fromParam : anchored ? replyPage(Number(anchored[1])) : 1;
+  const setPage = (next: number) => {
+    const search = new URLSearchParams(params);
+    if (next > 1) search.set('page', String(next));
+    else search.delete('page');
+    setParams(search);
+  };
+  return [page, setPage];
+}
+
 /**
  * FRM-03: `/forum/t/<number>/<slug>`. The number is the key: a wrong or missing slug (or a trailing slash) is replaced
- * by the canonical address (Phase 2 decision 16). The edit dialog comes from the lazy group `forum-write`; the replies
- * section is the slot FRM-04 fills.
+ * by the canonical address (Phase 2 decision 16). The edit dialogs and the reply composer come from the lazy group
+ * `forum-write`. FRM-04: the replies, 20 a page, with Reply and Quote for members who may write (moderators in a locked
+ * thread too).
  */
 export function ThreadPage() {
   const params = useParams();
@@ -60,6 +81,10 @@ export function ThreadPage() {
   const user = useAuthStore((s) => s.user);
   const { data: thread, isPending, isError, error } = useThread(number);
   const [editing, setEditing] = useState(false);
+  const [editingReply, setEditingReply] = useState<ReplyView | null>(null);
+  const [replyTo, setReplyTo] = useState<number | null>(null);
+  const [quote, setQuote] = useState<ComposerQuote | null>(null);
+  const [page, setPage] = usePage();
   // The edit button's window is judged when the page opens; the server checks again on save.
   const [openedAt] = useState(() => Date.now());
   usePageTitle(thread?.title ?? 'Forum');
@@ -95,27 +120,91 @@ export function ThreadPage() {
     );
   }
 
+  const mayReply = hasPerm(user, 'FORUM_PARTICIPATE') && (!thread.locked || hasPerm(user, 'FORUM_MODERATE'));
+  const toComposer = () => document.getElementById('reply-composer')?.scrollIntoView?.({ block: 'center' });
+  const actions: ReplyActions | undefined = mayReply
+    ? {
+        onReply: (replyNumber) => {
+          setReplyTo(replyNumber);
+          toComposer();
+        },
+        onQuote: (source: QuoteSource, text: string) => {
+          setQuote((current) => ({ id: (current?.id ?? 0) + 1, html: quoteHtml(source, text) }));
+          toComposer();
+        },
+      }
+    : undefined;
+  const firstPost: QuoteSource | null = thread.author
+    ? { handle: thread.author.handle, link: threadPath(thread.number, thread.slug) }
+    : null;
+
   return (
     <article>
       <ThreadHeader thread={thread} />
       <Divider />
-      <RichTextView html={thread.bodyHtml} />
-      <Space size="middle" style={{ marginTop: 16 }}>
-        <Typography.Text type="secondary">
-          {replies(thread.replyCount)} · {views(thread.viewCount)}
-        </Typography.Text>
-        {canEditThread(user, thread, openedAt) && <Button onClick={() => setEditing(true)}>Edit</Button>}
-      </Space>
+      <QuotablePost
+        source={firstPost}
+        onQuote={actions?.onQuote}
+        actions={
+          <>
+            <Typography.Text type="secondary">
+              {replies(thread.replyCount)} · {views(thread.viewCount)}
+            </Typography.Text>
+            {canEditThread(user, thread, openedAt) && <Button onClick={() => setEditing(true)}>Edit</Button>}
+          </>
+        }
+      >
+        <RichTextView html={thread.bodyHtml} />
+      </QuotablePost>
       {editing && (
         <Suspense fallback={<PageSpinner />}>
           <ForumWriteGroup page="edit" thread={thread} onClose={() => setEditing(false)} />
         </Suspense>
       )}
       <Divider />
-      <section aria-label="Replies" id="replies" data-reply-slot="">
+      <section aria-label="Replies" id="replies">
         <Typography.Title level={3}>Replies</Typography.Title>
-        {thread.replyCount === 0 && <Typography.Text type="secondary">No replies yet.</Typography.Text>}
+        <ReplyList thread={thread} page={page} onPage={setPage} actions={actions} onEdit={setEditingReply} />
+        {mayReply && (
+          <Suspense fallback={<PageSpinner />}>
+            <ForumWriteGroup
+              page="reply"
+              thread={thread}
+              replyTo={replyTo}
+              onClearReplyTo={() => setReplyTo(null)}
+              quote={quote}
+              onPosted={(reply) =>
+                navigate({ search: `?page=${replyPage(reply.number)}`, hash: `reply-${reply.number}` })
+              }
+            />
+          </Suspense>
+        )}
+        {!mayReply && thread.locked && (
+          <Typography.Paragraph type="secondary" style={{ marginTop: 16 }}>
+            This thread is locked, so it takes no new replies.
+          </Typography.Paragraph>
+        )}
+        {!user && !thread.locked && (
+          <Typography.Paragraph style={{ marginTop: 16 }}>
+            <Link to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`}>Log in</Link> to reply.
+          </Typography.Paragraph>
+        )}
+        {user && !hasPerm(user, 'FORUM_PARTICIPATE') && !thread.locked && (
+          <Typography.Paragraph type="secondary" style={{ marginTop: 16 }}>
+            Verify your email address to reply in the forum.
+          </Typography.Paragraph>
+        )}
       </section>
+      {editingReply && (
+        <Suspense fallback={<PageSpinner />}>
+          <ForumWriteGroup
+            page="edit-reply"
+            thread={thread}
+            reply={editingReply}
+            onClose={() => setEditingReply(null)}
+          />
+        </Suspense>
+      )}
     </article>
   );
 }

@@ -114,6 +114,28 @@ class JdbcThreadStore implements ThreadStore {
     }
 
     @Override
+    public Optional<Thread> lockVisibleByNumber(long number) {
+        return jdbc
+                .query(
+                        "SELECT " + COLUMNS + " FROM forum.threads t WHERE t.number = ? AND " + VISIBLE + " FOR UPDATE",
+                        (rs, row) -> thread(rs),
+                        number)
+                .stream()
+                .findFirst();
+    }
+
+    @Override
+    public void updateReplies(Thread thread) {
+        var activity = thread.activity();
+        jdbc.update(
+                "UPDATE forum.threads SET reply_count = ?, last_reply_at = ?, accepted_reply_id = ? WHERE id = ?",
+                activity.replyCount(),
+                Timestamp.from(activity.lastReplyAt()),
+                thread.acceptedReplyId(),
+                thread.id());
+    }
+
+    @Override
     public List<Thread> listVisible(ListFilter filter, int page, int size) {
         var args = new ArrayList<Object>();
         var where = where(filter, args);

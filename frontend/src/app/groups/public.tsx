@@ -6,10 +6,23 @@ import { CategoryPage } from '../../features/forum/pages/CategoryPage';
 import { ForumHomePage } from '../../features/forum/pages/ForumHomePage';
 import { ThreadPage } from '../../features/forum/pages/ThreadPage';
 import { UnsubscribePage } from '../../features/notifications/pages/UnsubscribePage';
+import { SubscribeConfirmPage } from '../../features/newsletter/pages/SubscribeConfirmPage';
+import { SubscribePage } from '../../features/newsletter/pages/SubscribePage';
 import { MemberPage } from '../../features/profile/pages/MemberPage';
 
 type PublicPage =
-  | { page: 'home' | 'member' | 'forum' | 'forumCategory' | 'forumThread' | 'unsubscribe' | 'notFound' }
+  | {
+      page:
+        | 'home'
+        | 'member'
+        | 'forum'
+        | 'forumCategory'
+        | 'forumThread'
+        | 'unsubscribe'
+        | 'subscribe'
+        | 'subscribeConfirm'
+        | 'notFound';
+    }
   | { page: 'sitePage'; slug: SitePageSlug };
 
 // Route group `public`: blog, series and forum reading pages join here. Never import admin or journal code.
@@ -29,6 +42,10 @@ export default function PublicGroup(props: PublicPage) {
       return <ThreadPage />;
     case 'unsubscribe':
       return <UnsubscribePage />;
+    case 'subscribe':
+      return <SubscribePage />;
+    case 'subscribeConfirm':
+      return <SubscribeConfirmPage />;
     case 'notFound':
       return <NotFoundPage />;
   }

@@ -49,6 +49,7 @@ public class ManagePosts {
     private final HtmlSanitizer sanitizer;
     private final MemberDirectory members;
     private final PostRevisionHook revisions;
+    private final PostRevisionStore revisionStore;
     private final Clock clock;
 
     public ManagePosts(
@@ -57,12 +58,14 @@ public class ManagePosts {
             HtmlSanitizer sanitizer,
             MemberDirectory members,
             PostRevisionHook revisions,
+            PostRevisionStore revisionStore,
             Clock clock) {
         this.posts = posts;
         this.topics = topics;
         this.sanitizer = sanitizer;
         this.members = members;
         this.revisions = revisions;
+        this.revisionStore = revisionStore;
         this.clock = clock;
     }
 
@@ -95,6 +98,47 @@ public class ManagePosts {
     public PostView editPost(Editor editor, UUID postId, long version, PostCommand command) {
         var post = reachable(editor, postId);
         var input = validate(command);
+        edit(editor, post, version, input);
+        if (post.status() == PostStatus.PUBLISHED) {
+            revisions.onPublishedEdit(post, editor.id());
+        }
+        return view(post);
+    }
+
+    /**
+     * CMS-03: copies a Revision's title, Excerpt and body into the Post as a new change, through the same edit (the body
+     * sanitized again, the Slug rule unchanged; the other fields and Topics stay), and writes a {@code RESTORE}
+     * Revision. Allowed in Draft, Unpublished and Published (a live edit there); In review or Scheduled is
+     * {@code 409 POST_NOT_EDITABLE}, an old {@code version} {@code 409 POST_VERSION_CONFLICT}, an unknown number
+     * {@code 404}.
+     */
+    @PreAuthorize("hasAuthority('POST_WRITE')")
+    @Transactional
+    public PostView restorePostRevision(Editor editor, UUID postId, int number, long version) {
+        var post = reachable(editor, postId);
+        var revision = revisionStore.find(postId, number).orElseThrow(PostRevisions::notFound);
+        var content = post.content();
+        var names = topics.topicsOf(List.of(post.id())).getOrDefault(post.id(), List.of()).stream()
+                .map(Topic::name)
+                .toList();
+        var input = validate(new PostCommand(
+                revision.title(),
+                revision.excerpt(),
+                content.kind().value(),
+                content.errorText(),
+                revision.bodyHtml(),
+                names,
+                content.coverKey(),
+                content.coverAlt(),
+                content.youtubeId(),
+                content.repoRef()));
+        edit(editor, post, version, input);
+        revisions.onRestored(post, editor.id());
+        return view(post);
+    }
+
+    /** The edit shared by {@link #editPost} and {@link #restorePostRevision}: checks, writes and links the Topics. */
+    private void edit(Editor editor, Post post, long version, Input input) {
         if (post.version() != version) {
             throw versionConflict();
         }
@@ -118,10 +162,6 @@ public class ManagePosts {
         }
         post.stored();
         linkTopics(post, input.topics(), actor);
-        if (post.status() == PostStatus.PUBLISHED) {
-            revisions.onPublishedEdit(post);
-        }
-        return view(post);
     }
 
     @PreAuthorize("hasAuthority('POST_WRITE')")
@@ -223,7 +263,10 @@ public class ManagePosts {
 
     private PostView view(Post post) {
         var postTopics = topics.topicsOf(List.of(post.id())).get(post.id());
-        return PostViews.full(post, postTopics, authorsOf(List.of(post)));
+        var comment = post.status() == PostStatus.DRAFT
+                ? revisionStore.newestSubmitComment(post.id()).orElse(null)
+                : null;
+        return PostViews.full(post, postTopics, authorsOf(List.of(post)), comment);
     }
 
     /** One batched directory call for the Authors of a page (ARCHITECTURE B4). */

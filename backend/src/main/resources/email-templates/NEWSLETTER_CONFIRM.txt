@@ -1,0 +1,7 @@
+Someone asked to send the [[${siteName}]] newsletter to this address. Confirm that it was you.
+
+Confirm my subscription: [[${link}]]
+
+This link works for [[${expiresInDays}]] days and only once. If you did not ask for the newsletter, ignore this email: nothing will be sent to you.
+
+-- [[${siteName}]]

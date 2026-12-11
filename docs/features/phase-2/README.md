@@ -36,10 +36,10 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 7 | CMS-18 Site pages | [CMS-18](CMS-18-site-pages.md) | CMS-01 | `feat/phase-2/build` | Done |
 | 8 | FRM-03 Threads | [FRM-03](FRM-03-threads.md) | FRM-01, CMS-01 | `feat/phase-2/build` | Done |
 | 9 | NTF-04 Preferences | [NTF-04](NTF-04-preferences.md) | NTF-01 | `feat/phase-2/build` | Done |
-| 10 | NTF-06 Newsletter subscription | [NTF-06](NTF-06-newsletter-subscription.md) | NTF-01 | `feat/phase-2/build` | Planned |
+| 10 | NTF-06 Newsletter subscription | [NTF-06](NTF-06-newsletter-subscription.md) | NTF-01 | `feat/phase-2/build` | Done |
 | 11 | CMS-12 Public blog pages | [CMS-12](CMS-12-public-blog-pages.md) | CMS-02, NTF-06 | `feat/phase-2/build` | Planned |
-| 12 | CMS-03 Revisions | [CMS-03](CMS-03-revisions.md) | CMS-02 | `feat/phase-2/build` | Planned |
-| 13 | FRM-04 Replies and quotes | [FRM-04](FRM-04-replies-and-quotes.md) | FRM-03 | `feat/phase-2/build` | Planned |
+| 12 | CMS-03 Revisions | [CMS-03](CMS-03-revisions.md) | CMS-02 | `feat/phase-2/build` | Done |
+| 13 | FRM-04 Replies and quotes | [FRM-04](FRM-04-replies-and-quotes.md) | FRM-03 | `feat/phase-2/build` | Done |
 | 14 | NTF-07 Newsletter issues | [NTF-07](NTF-07-newsletter-issues.md) | NTF-06, NTF-04, CMS-02 | `feat/phase-2/build` | Planned |
 | 15 | CMS-07 Post images | [CMS-07](CMS-07-post-images.md) | CMS-01 | `feat/phase-2/build` | Planned |
 | 16 | CMS-04 Series and lessons | [CMS-04](CMS-04-series-and-lessons.md) | CMS-12 | `feat/phase-2/build` | Planned |
@@ -585,6 +585,10 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   ADM-07 decides whether the review queue uses the profile's.
 - The public header has no "Forum" link yet (FRM-01 built `/forum`); add it with FRM-03's pages or CMS-12's header work.
 - CMS-12 reuses `app/TrailingSlashRoute.tsx` (CMS-18) for its slash paths instead of writing its own.
+- NTF-06: a Member's newsletter row follows the verified address at the time they subscribe; a row of an earlier
+  address stays linked to them. Decide with IDN email-change work whether a confirmed address change moves the row.
+- FRM-04's "reply to #n" and `#reply-<n>` links open page ⌈n / 20⌉; once FRM-08 hides replies, a reply can sit on an
+  earlier page. A position lookup (`replyPage(number)` on the server) would make it exact if that matters.
 
 ### Log
 
@@ -675,10 +679,36 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `-Dmodule=notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (375),
   `build` with the bundle check green. Hand-overs: `DeliveryScope.digest()` to NTF-05, `DeliveryScope.newsletter` and the
   subscriber scope's effect to NTF-07, the page's settings place to NTF-05 and NTF-06 (d58).
+- NTF-06 Newsletter subscription: A notification `newsletter_subscribers` (`V202612111000`) and the `NEWSLETTER_CONFIRM`
+  seed (`V202612111001`), `POST /api/v1/public/newsletter/subscriptions` (`202 {}` always, in-memory 3/hour/IP limit,
+  honeypot, `CaptchaVerifier`, `CAPTCHA_FAILED` added to common), the sensitive event
+  `notification.newsletter.confirmation-requested` with its own `sendNow` subscriber (d29), the conditional confirm
+  (`NEWSLETTER_TOKEN_INVALID`), `/api/v1/me/newsletter` through `MemberContacts` (`NEWSLETTER_EMAIL_UNVERIFIED`),
+  `NewsletterSubscribers.confirmedAfter`, account deletion and export extended; C `/subscribe/`, `/subscribe/confirm`,
+  `SubscribeForm`, the newsletter checkbox on `/account/preferences` (d58). Checks: `-Dmodule=notification|common`,
+  `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (420), `build` with the bundle
+  check green. Hand-overs: `SubscribeForm` to CMS-12, `confirmedAfter` to NTF-07.
+- CMS-03 Revisions: A content `post_revisions` (`V202612111200`, the five reasons of d45), `StoredPostRevisionHook`
+  replacing the no-op (`SUBMIT` on submit, `EDIT_PUBLISHED` on a live edit, the Review comment on the newest `SUBMIT`
+  Revision on send back, `RESTORE` on a restore; the hook now takes the acting account), `listPostRevisions`,
+  `viewPostRevision`, `restorePostRevision` (the shared edit of `ManagePosts`), `PostView.reviewComment`, Revisions in the
+  data export; C the "Revisions" panel with viewer and restore on `PostEditorPage`, the "Sent back" banner. Checks:
+  `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (413),
+  `build` with the bundle check green. Hand-overs: `PostRevisions.lastPublished` to ADM-07; `PostRevisions.latestNumber`,
+  `find` and `PostRevisionStore.append(…, PREVIEW, …)` to CMS-15.
+- FRM-04 Replies and quotes: A forum `replies` (`V202612111300`), `postReply` (number and count under the thread's row
+  lock, `409 THREAD_LOCKED`, `404 REPLY_NOT_FOUND`), `listReplies` (20 a page, hidden left out, deleted as placeholders),
+  `editReply` (24-hour window, `FORUM_MODERATE` always, audit `reply.edited`), `deleteOwnReply` (soft, recount,
+  `clearAcceptedAnswer`), `forum.reply.created` with `recipientIds: []`, replies in the exporter (d33); `common.html` Quote
+  block in the FORUM policy (ADR 0009 amended); C `ReplyList` in the thread page's slot, Reply, Quote on a selection,
+  composer and edit dialog in `forum-write`. Checks: `-Dmodule=forum|common`, `spotless:check`, `gen-api.sh`; frontend
+  `format:check`, `lint`, `typecheck`, `test` (427), `build` with the bundle check green. Hand-overs: the event to FRM-10
+  (`recipientIds`) and FRM-05; `threads_accepted_reply_fk` to FRM-07 (the table exists now); reply hide/restore to FRM-08
+  (`replies.status`, recount through `ThreadStore.updateReplies`); `reply_revisions` to FRM-09 (the edit sets
+  `edited_at` only).
 - NTF-08 Template editor (built on `feat/phase-2/notification-group-j3zerq`): A notification `TemplateCheck` rules beyond
   the allowlist (links in both bodies, no active content, sizes, one-line subject), `UnsavedTemplateRenderer`,
   `notification.emailtemplate` with the four `/api/v1/admin/email-templates` endpoints (`TEMPLATE_EDIT`,
   `TEMPLATE_VERSION_CONFLICT`, audit `email-template.updated`); C `/admin/email-templates` and its editor. Checks:
   `-Dmodule=notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (421),
   `build` with the bundle check green.
-

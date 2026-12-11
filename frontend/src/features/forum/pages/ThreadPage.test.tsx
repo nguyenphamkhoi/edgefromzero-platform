@@ -6,7 +6,7 @@ import { ApiError } from '../../../shared/api/ApiError';
 import { apiClient } from '../../../shared/api/client';
 import { useAuthStore } from '../../../shared/auth/authStore';
 import type { RichTextEditorProps } from '../../../shared/richtext/editor/RichTextEditor';
-import { member, thread } from '../testData';
+import { member, replyPage, thread } from '../testData';
 import { ThreadPage } from './ThreadPage';
 
 // The TipTap editor has its own tests; here a plain text area stands in for it.
@@ -39,7 +39,9 @@ function renderAt(path: string) {
 }
 
 function mockThread(overrides = {}) {
-  vi.spyOn(apiClient, 'get').mockResolvedValue({ data: thread(overrides) });
+  vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) =>
+    url.endsWith('/replies') ? { data: replyPage([]) } : { data: thread(overrides) },
+  );
   return vi.spyOn(apiClient, 'post').mockResolvedValue({ data: undefined });
 }
 

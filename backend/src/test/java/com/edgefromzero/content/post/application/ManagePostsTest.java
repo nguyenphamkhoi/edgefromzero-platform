@@ -9,9 +9,14 @@ import com.edgefromzero.common.error.ErrorCode;
 import com.edgefromzero.common.html.HtmlSanitizer;
 import com.edgefromzero.common.storage.StorageErrorCode;
 import com.edgefromzero.content.post.FakeMemberDirectory;
+import com.edgefromzero.content.post.FakePostRevisionStore;
 import com.edgefromzero.content.post.FakePostStore;
 import com.edgefromzero.content.post.RecordingRevisionHook;
+import com.edgefromzero.content.post.domain.Post;
+import com.edgefromzero.content.post.domain.PostBody;
+import com.edgefromzero.content.post.domain.PostContent;
 import com.edgefromzero.content.post.domain.PostStatus;
+import com.edgefromzero.content.post.domain.RevisionReason;
 import com.edgefromzero.content.topic.FakeTopicStore;
 import java.time.Clock;
 import java.time.Instant;
@@ -32,6 +37,7 @@ class ManagePostsTest {
     private FakeMemberDirectory members;
     private ManagePosts posts;
     private RecordingRevisionHook revisions;
+    private FakePostRevisionStore revisionStore;
     private Editor ada;
     private Editor bob;
     private Editor admin;
@@ -42,8 +48,15 @@ class ManagePostsTest {
         topics = new FakeTopicStore();
         members = new FakeMemberDirectory();
         revisions = new RecordingRevisionHook();
+        revisionStore = new FakePostRevisionStore(store);
         posts = new ManagePosts(
-                store, topics, new HtmlSanitizer(), members, revisions, Clock.fixed(NOW, ZoneOffset.UTC));
+                store,
+                topics,
+                new HtmlSanitizer(),
+                members,
+                revisions,
+                revisionStore,
+                Clock.fixed(NOW, ZoneOffset.UTC));
         ada = new Editor(UUID.randomUUID(), false);
         bob = new Editor(UUID.randomUUID(), false);
         admin = new Editor(UUID.randomUUID(), true);
@@ -353,16 +366,110 @@ class ManagePostsTest {
     }
 
     @Test
-    void postExport_returnsTheMembersPostsOnly() {
-        posts.createPost(ada, command("Alpha"));
+    void postExport_returnsTheMembersPostsOnlyWithTheirRevisions() {
+        var alpha = posts.createPost(ada, command("Alpha"));
         posts.createPost(bob, command("Beta"));
+        revisionStore.append(
+                store.get(alpha.id()), RevisionReason.SUBMIT, ada.id().toString(), NOW);
 
-        var exported = new PostExport(store).postsOf(ada.id());
+        var exported = new PostExport(store, revisionStore).postsOf(ada.id());
 
         assertThat(exported).singleElement().satisfies(post -> {
             assertThat(post.title()).isEqualTo("Alpha");
             assertThat(post.bodyHtml()).isEqualTo("<p>Body</p>");
             assertThat(post.status()).isEqualTo(PostStatus.DRAFT);
+            assertThat(post.revisions()).singleElement().satisfies(revision -> {
+                assertThat(revision.number()).isEqualTo(1);
+                assertThat(revision.reason()).isEqualTo(RevisionReason.SUBMIT);
+                assertThat(revision.bodyHtml()).isEqualTo("<p>Body</p>");
+            });
         });
+    }
+
+    // --- CMS-03: restore and the Review comment
+
+    /** A Post of Ada's with one stored Revision 1 titled "Old title" and its own body. */
+    private UUID withRevision(String title) {
+        var created = posts.createPost(ada, command(title));
+        var old = PostContent.of(
+                "Old title", EXCERPT.replace("long", "lengthy"), "article", null, null, null, null, null);
+        var post = store.get(created.id());
+        var snapshot = new Post(
+                post.id(),
+                post.slug(),
+                old,
+                new PostBody("<p>Old body<script>x()</script></p>", "Old body"),
+                post.status(),
+                post.authorId(),
+                null,
+                null,
+                null,
+                false,
+                null,
+                NOW,
+                NOW,
+                0);
+        revisionStore.append(snapshot, RevisionReason.SUBMIT, ada.id().toString(), NOW);
+        return created.id();
+    }
+
+    @Test
+    void restorePostRevision_draft_copiesTitleExcerptAndSanitizedBodyKeepsTheRest() {
+        var id = withRevision("Current title");
+
+        var restored = posts.restorePostRevision(ada, id, 1, 0);
+
+        assertThat(restored.title()).isEqualTo("Old title");
+        assertThat(restored.excerpt()).isEqualTo(EXCERPT.replace("long", "lengthy"));
+        assertThat(restored.bodyHtml()).isEqualTo("<p>Old body</p>");
+        assertThat(restored.slug()).isEqualTo("old-title");
+        assertThat(restored.topics()).extracting(TopicView::name).containsExactlyInAnyOrder("Risk", "Python");
+        assertThat(restored.kind()).isEqualTo("article");
+        assertThat(restored.version()).isEqualTo(1);
+        assertThat(restored.updatedContentAt()).isNull();
+        assertThat(revisions.calls).containsExactly("restored:" + id);
+    }
+
+    @Test
+    void restorePostRevision_published_isALiveEditWithTheFrozenSlug() {
+        var id = withRevision("Live now");
+        var post = store.get(id);
+        post.submit(NOW);
+        post.approveNow(NOW);
+        store.put(post);
+
+        var restored = posts.restorePostRevision(admin, id, 1, 0);
+
+        assertThat(restored.status()).isEqualTo(PostStatus.PUBLISHED);
+        assertThat(restored.slug()).isEqualTo("live-now");
+        assertThat(restored.title()).isEqualTo("Old title");
+        assertThat(restored.updatedContentAt()).isEqualTo(NOW);
+        assertThat(revisions.calls).containsExactly("restored:" + id);
+    }
+
+    @Test
+    void restorePostRevision_refusals() {
+        var id = withRevision("Refused");
+
+        assertCode(() -> posts.restorePostRevision(ada, id, 2, 0), CommonErrorCode.NOT_FOUND);
+        assertCode(() -> posts.restorePostRevision(bob, id, 1, 0), CommonErrorCode.NOT_FOUND);
+        assertCode(() -> posts.restorePostRevision(ada, id, 1, 7), PostErrorCode.POST_VERSION_CONFLICT);
+        var post = store.get(id);
+        post.submit(NOW);
+        store.put(post);
+        assertCode(() -> posts.restorePostRevision(ada, id, 1, 0), PostErrorCode.POST_NOT_EDITABLE);
+        assertThat(revisions.calls).isEmpty();
+    }
+
+    @Test
+    void findPost_sentBackDraft_showsTheReviewCommentOnlyWhileDraft() {
+        var id = withRevision("Commented");
+        revisionStore.commentNewestSubmit(id, "Shorten the intro.", "admin", NOW);
+
+        assertThat(posts.findPost(ada, id).reviewComment()).isEqualTo("Shorten the intro.");
+        var post = store.get(id);
+        post.submit(NOW);
+        store.put(post);
+        assertThat(posts.findPost(ada, id).reviewComment()).isNull();
     }
 }

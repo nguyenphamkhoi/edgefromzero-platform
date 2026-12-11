@@ -1,5 +1,6 @@
 import { createElement, useMemo, type CSSProperties, type ReactNode } from 'react';
 import { CodeBlock } from './CodeBlock';
+import { isQuote } from './quote';
 import { YOUTUBE_ID } from './youtube';
 import { YouTubeLite } from './YouTubeLite';
 
@@ -92,6 +93,20 @@ function render(node: Node, key: string): ReactNode {
     }
     return children(element, key);
   }
+  if (tag === 'blockquote') {
+    const handle = element.getAttribute('data-quote');
+    const link = element.getAttribute('data-quote-link');
+    if (isQuote(handle, link)) {
+      return (
+        <blockquote key={key} data-quote={handle}>
+          <div>
+            <a href={link ?? undefined}>{handle} wrote:</a>
+          </div>
+          {children(element, key)}
+        </blockquote>
+      );
+    }
+  }
   if (tag === 'pre') {
     const code = element.querySelector(':scope > code');
     const language = code?.getAttribute('class')?.match(LANGUAGE)?.[1];
@@ -136,7 +151,7 @@ interface RichTextViewProps {
 /**
  * The one way server HTML reaches the page: parsed inert with `DOMParser` and rebuilt as React elements from the
  * allowlist, so nothing outside it is rendered. YouTube placeholders become `YouTubeLite`, code blocks `CodeBlock`,
- * `div[data-callout]` a labelled aside.
+ * `div[data-callout]` a labelled aside, and a forum Quote block (FRM-04) shows its author with a link to the quoted post.
  */
 export function RichTextView({ html, className }: RichTextViewProps) {
   const content = useMemo(() => {

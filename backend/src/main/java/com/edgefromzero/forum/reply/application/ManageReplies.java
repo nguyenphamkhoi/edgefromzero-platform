@@ -1,0 +1,203 @@
+package com.edgefromzero.forum.reply.application;
+
+import com.edgefromzero.common.error.BusinessException;
+import com.edgefromzero.common.error.CommonErrorCode;
+import com.edgefromzero.common.event.AuditEntry;
+import com.edgefromzero.common.event.AuditRecorder;
+import com.edgefromzero.common.event.OutboxPublisher;
+import com.edgefromzero.common.html.HtmlSanitizer;
+import com.edgefromzero.common.html.SanitizerPolicy;
+import com.edgefromzero.common.id.Ids;
+import com.edgefromzero.forum.ForumModuleConfig;
+import com.edgefromzero.forum.reply.domain.Reply;
+import com.edgefromzero.forum.reply.domain.ReplyBody;
+import com.edgefromzero.forum.reply.domain.ReplyRejectedException;
+import com.edgefromzero.forum.reply.domain.ReplyStatus;
+import com.edgefromzero.forum.thread.application.ForumActor;
+import com.edgefromzero.forum.thread.application.ForumWriters;
+import com.edgefromzero.forum.thread.application.ThreadErrorCode;
+import com.edgefromzero.forum.thread.application.ThreadStore;
+import com.edgefromzero.forum.thread.domain.EditWindowClosedException;
+import com.edgefromzero.forum.thread.domain.Thread;
+import com.edgefromzero.identity.facade.MemberDirectory;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * FRM-04: a Member who may write ({@code FORUM_PARTICIPATE}, no active Mute) replies to a visible Thread or to one of its
+ * Replies, edits their Reply within 24 hours (a holder of {@code FORUM_MODERATE} always, audit {@code reply.edited} for
+ * another member's) and deletes it. A Reply's number and the Thread's reply count are taken under the Thread's row lock;
+ * a new Reply publishes {@code forum.reply.created} in the same transaction.
+ */
+@Service
+public class ManageReplies {
+
+    static final String TARGET = "reply";
+    static final String EDITED = "reply.edited";
+
+    private final ReplyStore replies;
+    private final ThreadStore threads;
+    private final ForumWriters writers;
+    private final HtmlSanitizer sanitizer;
+    private final MemberDirectory members;
+    private final OutboxPublisher outbox;
+    private final AuditRecorder audit;
+    private final Clock clock;
+
+    public ManageReplies(
+            ReplyStore replies,
+            ThreadStore threads,
+            ForumWriters writers,
+            HtmlSanitizer sanitizer,
+            MemberDirectory members,
+            OutboxPublisher outbox,
+            AuditRecorder audit,
+            Clock clock) {
+        this.replies = replies;
+        this.threads = threads;
+        this.writers = writers;
+        this.sanitizer = sanitizer;
+        this.members = members;
+        this.outbox = outbox;
+        this.audit = audit;
+        this.clock = clock;
+    }
+
+    /**
+     * A new Reply to the Thread, or to its Reply {@code replyToNumber} when given. A locked Thread answers
+     * {@code 409 THREAD_LOCKED} to a caller without {@code FORUM_MODERATE}; an answered Reply that is unknown, deleted,
+     * hidden or of another Thread answers {@code 404 REPLY_NOT_FOUND}.
+     */
+    @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
+    @Transactional
+    public ReplyView postReply(ForumActor actor, long threadNumber, String bodyHtml, Integer replyToNumber) {
+        var body = body(bodyHtml);
+        var writer = writers.checkMayWrite(actor.id());
+        var thread = threads.lockVisibleByNumber(threadNumber).orElseThrow(ManageReplies::threadNotFound);
+        if (thread.activity().locked() && !actor.moderator()) {
+            throw new BusinessException(ReplyErrorCode.THREAD_LOCKED, "This thread is locked.");
+        }
+        Reply replyTo = null;
+        if (replyToNumber != null) {
+            replyTo = replies.findByNumber(thread.id(), replyToNumber)
+                    .filter(Reply::answerable)
+                    .orElseThrow(ManageReplies::replyNotFound);
+        }
+        var now = clock.instant();
+        var reply =
+                Reply.post(Ids.newId(), thread.id(), replies.nextNumber(thread.id()), actor.id(), replyTo, body, now);
+        replies.insert(reply, actor.id().toString());
+        recount(thread, now);
+        outbox.publish(
+                ForumModuleConfig.SCHEMA,
+                ReplyEvents.CREATED,
+                ReplyEvents.VERSION,
+                new ReplyEvents.ReplyCreated(thread.id(), reply.id(), reply.number(), actor.id(), List.of()));
+        return ReplyViews.view(reply, Map.of(writer.id(), writer));
+    }
+
+    /**
+     * Replaces the body when {@code version} is the stored one ({@code 409 CONFLICT} otherwise). The author edits while
+     * the window is open ({@code 409 EDIT_WINDOW_CLOSED} after), a moderator always; anyone else, and every caller for a
+     * deleted Reply, gets {@code 404 REPLY_NOT_FOUND}.
+     */
+    @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
+    @Transactional
+    public ReplyView editReply(ForumActor actor, long threadNumber, int replyNumber, long version, String bodyHtml) {
+        var body = body(bodyHtml);
+        var writer = writers.checkMayWrite(actor.id());
+        var thread = threads.findVisibleByNumber(threadNumber).orElseThrow(ManageReplies::threadNotFound);
+        var reply = shown(thread, replyNumber);
+        var now = clock.instant();
+        Reply.EditRight right;
+        try {
+            right = reply.editRight(actor.id(), actor.moderator(), now).orElseThrow(ManageReplies::replyNotFound);
+        } catch (EditWindowClosedException closed) {
+            throw new BusinessException(ThreadErrorCode.EDIT_WINDOW_CLOSED, "The 24-hour edit window is closed.");
+        }
+        if (reply.version() != version) {
+            throw versionConflict();
+        }
+        reply.edit(body, now);
+        if (!replies.update(reply, version, actor.id().toString())) {
+            throw versionConflict();
+        }
+        reply.stored();
+        if (right == Reply.EditRight.MODERATOR) {
+            audit.record(
+                    ForumModuleConfig.SCHEMA,
+                    new AuditEntry(
+                            actor.id(),
+                            writer.handle(),
+                            EDITED,
+                            TARGET,
+                            reply.id().toString(),
+                            actor.ip(),
+                            null,
+                            Map.of("threadNumber", thread.number(), "replyNumber", reply.number()),
+                            now));
+            return ReplyViews.view(reply, members.find(Set.of(reply.authorId())));
+        }
+        return ReplyViews.view(reply, Map.of(writer.id(), writer));
+    }
+
+    /**
+     * The author deletes their Reply: soft, the number stays and the body goes; the reply count is taken again and an
+     * accepted answer on it is forgotten (FRM-03's {@code clearAcceptedAnswer}, decision 46). Another member's or an
+     * already deleted Reply is {@code 404 REPLY_NOT_FOUND}. No Mute check and no time limit: deleting is always the
+     * author's own (FRM-04 §2 lists no other error).
+     */
+    @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
+    @Transactional
+    public void deleteOwnReply(ForumActor actor, long threadNumber, int replyNumber) {
+        var thread = threads.lockVisibleByNumber(threadNumber).orElseThrow(ManageReplies::threadNotFound);
+        var reply = shown(thread, replyNumber);
+        var now = clock.instant();
+        if (!reply.deleteBy(actor.id(), now)
+                || !replies.markDeleted(reply, actor.id().toString())) {
+            throw replyNotFound();
+        }
+        thread.clearAcceptedAnswer(reply.id());
+        recount(thread, thread.activity().lastReplyAt());
+    }
+
+    /** A visible Reply of the Thread, deleted ones included (the domain refuses them with the right answer). */
+    private Reply shown(Thread thread, int replyNumber) {
+        return replies.findByNumber(thread.id(), replyNumber)
+                .filter(reply -> reply.status() == ReplyStatus.VISIBLE)
+                .orElseThrow(ManageReplies::replyNotFound);
+    }
+
+    private void recount(Thread thread, Instant lastReplyAt) {
+        thread.repliesChanged(replies.countShown(thread.id()), lastReplyAt);
+        threads.updateReplies(thread);
+    }
+
+    private ReplyBody body(String bodyHtml) {
+        try {
+            var clean = sanitizer.sanitize(bodyHtml, SanitizerPolicy.FORUM);
+            return ReplyBody.of(clean.html(), clean.text());
+        } catch (ReplyRejectedException rejected) {
+            throw new BusinessException(CommonErrorCode.VALIDATION_FAILED, rejected.getMessage());
+        }
+    }
+
+    private static BusinessException threadNotFound() {
+        return new BusinessException(ThreadErrorCode.THREAD_NOT_FOUND, "Thread not found.");
+    }
+
+    private static BusinessException replyNotFound() {
+        return new BusinessException(ReplyErrorCode.REPLY_NOT_FOUND, "Reply not found.");
+    }
+
+    private static BusinessException versionConflict() {
+        return new BusinessException(
+                CommonErrorCode.CONFLICT, "The reply changed since you opened it; reload it and edit again.");
+    }
+}

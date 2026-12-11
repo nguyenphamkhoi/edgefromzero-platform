@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.edgefromzero.common.event.AuditRecorder;
 import com.edgefromzero.common.event.OutboxPublisher;
 import com.edgefromzero.content.facade.PostDirectory;
+import com.edgefromzero.content.post.application.PostRevisionStore;
 import com.edgefromzero.content.post.application.PostStore;
 import com.edgefromzero.content.post.application.PostWorkflow;
 import com.edgefromzero.content.post.application.WorkflowActor;
@@ -82,6 +83,9 @@ class PostWorkflowIT extends PostgresTestBase {
 
     @Autowired
     private TopicStore topics;
+
+    @Autowired
+    private PostRevisionStore revisionStore;
 
     @Autowired
     private MemberDirectory members;
@@ -586,7 +590,7 @@ class PostWorkflowIT extends PostgresTestBase {
         var id = draft("Hook");
         var hook = new RecordingRevisionHook();
         hook.fail = true;
-        var workflow = new PostWorkflow(store, topics, members, hook, audit, outbox, clock);
+        var workflow = new PostWorkflow(store, topics, members, hook, revisionStore, audit, outbox, clock);
         var inTransaction = new TransactionTemplate(transactions);
 
         assertThatThrownBy(() -> inTransaction.executeWithoutResult(

@@ -75,4 +75,11 @@ describe('editorExtensions', () => {
 
     expect(output).toBe('<p>Title</p><p>n</p>');
   });
+
+  it('keeps the quote block attributes when the variant is forum and drops them for posts', () => {
+    const quote = '<blockquote data-quote="ada" data-quote-link="/forum/t/7/rules"><p>q</p></blockquote>';
+
+    expect(html(quote, 'forum')).toBe(quote);
+    expect(html(quote, 'post')).toBe('<blockquote><p>q</p></blockquote>');
+  });
 });

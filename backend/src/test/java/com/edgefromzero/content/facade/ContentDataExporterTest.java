@@ -2,6 +2,7 @@ package com.edgefromzero.content.facade;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.edgefromzero.content.post.FakePostRevisionStore;
 import com.edgefromzero.content.post.FakePostStore;
 import com.edgefromzero.content.post.application.PostExport;
 import com.edgefromzero.content.post.application.PostStore;
@@ -20,7 +21,8 @@ class ContentDataExporterTest {
 
     @Test
     void export_memberWithoutPosts_isAnEmptyPostListWithoutFiles() {
-        var exporter = new ContentDataExporter(new PostExport(new FakePostStore()));
+        var exporter = new ContentDataExporter(
+                new PostExport(new FakePostStore(), new FakePostRevisionStore(new FakePostStore())));
 
         var part = exporter.export(UUID.randomUUID());
 
@@ -38,8 +40,9 @@ class ContentDataExporterTest {
         store.put(Post.draft(
                 UUID.randomUUID(), UUID.randomUUID(), "other", content, new PostBody("<p>o</p>", "o"), Instant.now()));
 
-        var data = (Map<?, ?>)
-                new ContentDataExporter(new PostExport(store)).export(ada).data();
+        var data = (Map<?, ?>) new ContentDataExporter(new PostExport(store, new FakePostRevisionStore(store)))
+                .export(ada)
+                .data();
 
         assertThat((List<?>) data.get("posts"))
                 .singleElement()

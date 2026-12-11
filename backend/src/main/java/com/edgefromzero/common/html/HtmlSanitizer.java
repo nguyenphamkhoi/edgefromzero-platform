@@ -25,7 +25,11 @@ import org.springframework.stereotype.Component;
  *       any other image is removed;
  *   <li>{@code div} only as a YouTube placeholder {@code <div data-youtube-id="<11 chars>"></div>} (emptied; an invalid id
  *       removes it) or a callout {@code <div data-callout="note|warning|tip">}; any other {@code div} is unwrapped;
- *   <li>{@code class} only {@code language-<name>} on a {@code code} directly inside {@code pre}.
+ *   <li>{@code class} only {@code language-<name>} on a {@code code} directly inside {@code pre};
+ *   <li>FORUM only (FRM-04): a Quote block {@code <blockquote data-quote="<handle>" data-quote-link="/forum/t/<n>/<slug>">}
+ *       with an optional {@code #reply-<k>} on the link; any other value of either attribute drops both and leaves a plain
+ *       {@code blockquote}; a {@code blockquote} inside a Quote block is unwrapped (flattened), and a Quote block holding
+ *       more than 1 000 characters of text is refused with {@code 400 VALIDATION_FAILED}.
  * </ul>
  *
  * No {@code style}, no event attribute, no iframe, script or SVG survives. Sanitizing a result again changes nothing;
@@ -63,10 +67,20 @@ public class HtmlSanitizer {
     };
     static final String YOUTUBE_ATTR = "data-youtube-id";
     static final String CALLOUT_ATTR = "data-callout";
+    static final String QUOTE_ATTR = "data-quote";
+    static final String QUOTE_LINK_ATTR = "data-quote-link";
+    /** The most text a Quote block holds, in characters. */
+    public static final int QUOTE_MAX = 1_000;
+
     private static final Pattern YOUTUBE_ID = Pattern.compile("[A-Za-z0-9_-]{11}");
     private static final Set<String> CALLOUTS = Set.of("note", "warning", "tip");
     private static final Pattern MEDIA_SRC = Pattern.compile("/media/[a-z0-9-]+(/[a-z0-9-]+)+\\.(png|jpg)");
     private static final Pattern CODE_LANGUAGE = Pattern.compile("language-[a-z0-9+#-]{1,30}");
+    /** A Handle (GLOSSARY): 3–20 of {@code [a-z0-9_]}. */
+    private static final Pattern QUOTE_HANDLE = Pattern.compile("[a-z0-9_]{3,20}");
+    /** A Thread's address (Phase 2 decision 16), optionally at one of its Replies. */
+    private static final Pattern QUOTE_LINK = Pattern.compile(
+            "/forum/t/[1-9][0-9]{0,17}/(?=[a-z0-9-]{1,80}(#|$))[a-z0-9]+(-[a-z0-9]+)*(#reply-[1-9][0-9]{0,8})?");
 
     private final Map<SanitizerPolicy, Safelist> safelists = new EnumMap<>(SanitizerPolicy.class);
 
@@ -107,6 +121,9 @@ public class HtmlSanitizer {
         if (policy.linkRel() != null) {
             safelist.addEnforcedAttribute("a", "rel", policy.linkRel());
         }
+        if (policy == SanitizerPolicy.FORUM) {
+            safelist.addAttributes("blockquote", QUOTE_ATTR, QUOTE_LINK_ATTR);
+        }
         return safelist;
     }
 
@@ -124,6 +141,7 @@ public class HtmlSanitizer {
                 code.removeAttr("class");
             }
         }
+        quotes(body);
         for (var div : body.select("div")) {
             if (div.parent() == null) {
                 continue; // inside a div removed above
@@ -134,6 +152,34 @@ public class HtmlSanitizer {
                 continue;
             } else {
                 div.unwrap();
+            }
+        }
+    }
+
+    /**
+     * Quote blocks (FRM-04): both attributes valid or neither kept; inside a valid one every {@code blockquote} is
+     * unwrapped; its text is at most {@link #QUOTE_MAX} characters. Only the FORUM policy lets the attributes through.
+     */
+    private static void quotes(Element body) {
+        for (var quote : body.select("blockquote[" + QUOTE_ATTR + "], blockquote[" + QUOTE_LINK_ATTR + "]")) {
+            if (quote.parent() == null) {
+                continue; // unwrapped inside an outer Quote block
+            }
+            if (!QUOTE_HANDLE.matcher(quote.attr(QUOTE_ATTR)).matches()
+                    || !QUOTE_LINK.matcher(quote.attr(QUOTE_LINK_ATTR)).matches()) {
+                quote.removeAttr(QUOTE_ATTR);
+                quote.removeAttr(QUOTE_LINK_ATTR);
+                continue;
+            }
+            for (var inner : quote.select("blockquote")) {
+                if (inner != quote) {
+                    inner.unwrap();
+                }
+            }
+            var text = quote.text();
+            if (text.codePointCount(0, text.length()) > QUOTE_MAX) {
+                throw new BusinessException(
+                        CommonErrorCode.VALIDATION_FAILED, "A quote holds at most " + QUOTE_MAX + " characters.");
             }
         }
     }

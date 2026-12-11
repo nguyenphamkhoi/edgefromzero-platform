@@ -11,6 +11,7 @@ import { usePageTitle } from '../../../../shared/hooks/usePageTitle';
 import { LazyRichTextEditor } from '../../../../shared/richtext/LazyRichTextEditor';
 import { RichTextView } from '../../../../shared/richtext/RichTextView';
 import { useCreatePost, useEditPost, usePost } from '../api';
+import { PostRevisionsPanel } from '../components/PostRevisionsPanel';
 import { PostWorkflowActions } from '../components/PostWorkflowActions';
 import {
   EMPTY_POST,
@@ -343,12 +344,22 @@ function EditPost({ id }: { id: string }) {
         /posts/{data.slug}/ · by {data.author?.displayName ?? SITE_AUTHOR}
       </Typography.Paragraph>
       <PostWorkflowActions post={data} />
+      {data.status === 'DRAFT' && data.reviewComment && (
+        <Alert
+          type="warning"
+          showIcon
+          title="Sent back"
+          description={<span style={{ whiteSpace: 'pre-wrap' }}>{data.reviewComment}</span>}
+          style={{ marginBottom: 16 }}
+        />
+      )}
       <PostForm
         key={`${data.id}:${loads}`}
         post={data}
         readOnly={isLocked(data.status)}
         onReload={() => void post.refetch().then(() => setLoads((n) => n + 1))}
       />
+      <PostRevisionsPanel post={data} onRestored={() => setLoads((n) => n + 1)} />
     </>
   );
 }

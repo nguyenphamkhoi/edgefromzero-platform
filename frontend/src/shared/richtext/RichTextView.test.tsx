@@ -59,4 +59,20 @@ describe('RichTextView', () => {
     expect(screen.getByRole('button', { name: 'Copy ts code' })).toBeInTheDocument();
     expect(screen.getByText('const a = 1;')).toHaveClass('language-ts');
   });
+
+  it('shows the author and a link when a blockquote is a valid quote block', () => {
+    const container = view(
+      '<blockquote data-quote="ada" data-quote-link="/forum/t/7/rules#reply-2"><p>Risk 1 %</p></blockquote>',
+    );
+
+    expect(screen.getByRole('link', { name: 'ada wrote:' })).toHaveAttribute('href', '/forum/t/7/rules#reply-2');
+    expect(container.querySelector('blockquote')).toHaveTextContent('Risk 1 %');
+  });
+
+  it('renders a plain blockquote without a link when the quote attributes are not valid', () => {
+    const container = view('<blockquote data-quote="ada" data-quote-link="javascript:alert(1)"><p>q</p></blockquote>');
+
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(container.querySelector('blockquote')?.getAttribute('data-quote')).toBeNull();
+  });
 });

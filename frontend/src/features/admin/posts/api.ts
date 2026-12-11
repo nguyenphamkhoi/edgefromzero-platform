@@ -7,6 +7,10 @@ import type {
   PostPage,
   PostQuery,
   PostView,
+  RestorePostRevisionRequest,
+  RevisionPage,
+  RevisionQuery,
+  RevisionView,
   SendBackPostRequest,
 } from './types';
 
@@ -15,6 +19,9 @@ export const postsKeys = {
   lists: () => [...postsKeys.all, 'list'] as const,
   list: (query: PostQuery) => [...postsKeys.lists(), query] as const,
   detail: (id: string) => [...postsKeys.all, 'detail', id] as const,
+  revisions: (id: string) => [...postsKeys.all, 'revisions', id] as const,
+  revisionList: (id: string, query: RevisionQuery) => [...postsKeys.revisions(id), 'list', query] as const,
+  revision: (id: string, number: number) => [...postsKeys.revisions(id), 'detail', number] as const,
 };
 
 const base = '/api/v1/posts';
@@ -41,7 +48,11 @@ function useSaved() {
   const queryClient = useQueryClient();
   return (saved: PostView) => {
     queryClient.setQueryData(postsKeys.detail(saved.id), saved);
-    return queryClient.invalidateQueries({ queryKey: postsKeys.lists() });
+    // A submit, a live edit, a send back and a restore each change the post's Revisions (CMS-03).
+    return Promise.all([
+      queryClient.invalidateQueries({ queryKey: postsKeys.lists() }),
+      queryClient.invalidateQueries({ queryKey: postsKeys.revisions(saved.id) }),
+    ]);
   };
 }
 
@@ -105,6 +116,39 @@ export function useUnpublishPost(id: string) {
   const saved = useSaved();
   return useMutation({
     mutationFn: async (): Promise<PostView> => (await apiClient.post<PostView>(`${base}/${id}/unpublish`)).data,
+    onSuccess: saved,
+  });
+}
+
+/** `GET /api/v1/posts/{id}/revisions` (`listPostRevisions`): one page of the post's Revisions, newest first. */
+export function usePostRevisions(id: string, query: RevisionQuery) {
+  return useQuery({
+    queryKey: postsKeys.revisionList(id, query),
+    queryFn: async (): Promise<RevisionPage> =>
+      (await apiClient.get<RevisionPage>(`${base}/${id}/revisions`, { params: query })).data,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** `GET /api/v1/posts/{id}/revisions/{number}` (`viewPostRevision`): the Revision's body and Review comment. */
+export function usePostRevision(id: string, number: number | undefined) {
+  return useQuery({
+    queryKey: postsKeys.revision(id, number ?? 0),
+    queryFn: async (): Promise<RevisionView> =>
+      (await apiClient.get<RevisionView>(`${base}/${id}/revisions/${number}`)).data,
+    enabled: number !== undefined,
+  });
+}
+
+/**
+ * `POST /api/v1/posts/{id}/revisions/{number}/restore` (`restorePostRevision`) with the post's loaded `version`: the
+ * Revision becomes a new change of the post. Errors: `409 POST_NOT_EDITABLE`, `409 POST_VERSION_CONFLICT`, `404`.
+ */
+export function useRestorePostRevision(id: string) {
+  const saved = useSaved();
+  return useMutation({
+    mutationFn: async ({ number, ...request }: RestorePostRevisionRequest & { number: number }): Promise<PostView> =>
+      (await apiClient.post<PostView>(`${base}/${id}/revisions/${number}/restore`, request)).data,
     onSuccess: saved,
   });
 }

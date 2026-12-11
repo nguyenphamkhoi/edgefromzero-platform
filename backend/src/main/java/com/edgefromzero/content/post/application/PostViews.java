@@ -1,6 +1,7 @@
 package com.edgefromzero.content.post.application;
 
 import com.edgefromzero.content.post.domain.Post;
+import com.edgefromzero.content.post.domain.PostStatus;
 import com.edgefromzero.content.topic.domain.Topic;
 import com.edgefromzero.identity.facade.MemberDirectory;
 import java.util.List;
@@ -12,7 +13,9 @@ final class PostViews {
 
     private PostViews() {}
 
-    static PostView full(Post post, List<Topic> topics, Map<UUID, MemberDirectory.Member> authors) {
+    /** {@code reviewComment}: the send-back Review comment, passed only while the Post is a Draft. */
+    static PostView full(
+            Post post, List<Topic> topics, Map<UUID, MemberDirectory.Member> authors, String reviewComment) {
         var content = post.content();
         return new PostView(
                 post.id(),
@@ -36,7 +39,8 @@ final class PostViews {
                 post.updatedContentAt(),
                 post.createdAt(),
                 post.updatedAt(),
-                post.version());
+                post.version(),
+                post.status() == PostStatus.DRAFT ? reviewComment : null);
     }
 
     static PostListItem listItem(Post post, List<Topic> topics, Map<UUID, MemberDirectory.Member> authors) {

@@ -7,7 +7,10 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.lang.Nullable;
 
-/** A Post as its editors see it ({@code /api/v1/posts}); {@code author} is null once the Author's account is gone. */
+/**
+ * A Post as its editors see it ({@code /api/v1/posts}); {@code author} is null once the Author's account is gone.
+ * {@code reviewComment} is the send-back Review comment while the Post is a Draft (CMS-03), else null.
+ */
 public record PostView(
         UUID id,
         String slug,
@@ -33,4 +36,5 @@ public record PostView(
         @Nullable Instant updatedContentAt,
         Instant createdAt,
         Instant updatedAt,
-        long version) {}
+        long version,
+        @Nullable String reviewComment) {}

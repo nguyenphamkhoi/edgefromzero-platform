@@ -119,7 +119,7 @@ class PostController {
         return new WorkflowActor(editor.id(), editor.seesAll(), clientIps.resolve(http));
     }
 
-    private static Editor editor(Authentication authentication) {
+    static Editor editor(Authentication authentication) {
         try {
             var seesAll = authentication.getAuthorities().stream()
                     .anyMatch(authority -> SEES_ALL.equals(authority.getAuthority()));

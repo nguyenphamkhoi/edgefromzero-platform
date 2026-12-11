@@ -339,7 +339,8 @@ it is locked while its Post is unpublished.
 _Avoid_: Comments, comment thread
 
 **Quote**:
-A part of another Forum post copied into a Reply, with its author and a link back.
+A part of another Forum post copied into a Reply, with its author and a link back; stored as a Quote block
+(`blockquote[data-quote]`, at most 1 000 characters).
 _Avoid_: Citation, excerpt (an Excerpt is a blog term)
 
 **Mention**:

@@ -13,9 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ForumMemberErasure {
 
-    /** Nothing of the account is stored by FRM-03 that must go; the Threads it wrote are kept. */
+    /** Nothing of the account is stored by FRM-03 or FRM-04 that must go; its Threads and Replies are kept. */
     @Transactional
     public void eraseMember(UUID userId) {
-        // FRM-03 keeps the member's Threads; later features delete their personal rows here.
+        // FRM-03 and FRM-04 keep the member's Threads and Replies; later features delete their personal rows here.
     }
 }

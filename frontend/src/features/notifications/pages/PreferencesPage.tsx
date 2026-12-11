@@ -4,6 +4,7 @@ import { ApiError } from '../../../shared/api/ApiError';
 import { errorMessage } from '../../../shared/api/errorMessages';
 import { PageSpinner } from '../../../shared/components/PageSpinner';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
+import { NewsletterSetting } from '../../newsletter/components/NewsletterSetting';
 import { useMyNotificationPreferences, useSetNotificationPreference } from '../api';
 import { CHANNEL_LABELS, PREFERENCE_TYPE_LABELS } from '../labels';
 import type { NotificationChannel, NotificationPreference } from '../types';
@@ -87,9 +88,9 @@ export function PreferencesPage() {
         </section>
       )}
       {/*
-        Other settings mount here as their own sections (Phase 2 plan decision 58): NTF-05 the digest frequency,
-        NTF-06 the newsletter subscription.
+        Other settings mount here as their own sections (Phase 2 plan decision 58): NTF-05 the digest frequency.
       */}
+      <NewsletterSetting />
     </>
   );
 }
