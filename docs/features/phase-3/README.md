@@ -326,35 +326,18 @@ line here. The §9 report lists the retrospective's proposals.
 - ADR 0032: if Phase 2 adds an ADR numbered 0032 before Phase 3 merges, renumber this one (file, `docs/README.md` row,
   links in this plan, JRN-15 and ARCHITECTURE) at the merge of Phase 2 into the phase branch.
 - The phase merges into `main` only after Phase 2 is `Done` and merged (decision 2).
-- `useActiveSetups` in `features/journal/trades/api.ts` may use JRN-04's setups hook instead (after both merged).
-- JRN-08 adds a `TradesWithNotes` bean (review), so the confirmation of JRN-03's undo counts the created trades with a
-  review too (decision 15); the plan and image beans exist.
+- `useActiveSetups` in `features/journal/trades/api.ts` may use JRN-04's setups hook instead.
 - W16: check the MT5 parser against a real report (the list in JRN-03 §7) once the owner provides one.
-- JRN-12: replace the read-only checklist on the Plan tab (`PlanForm`'s `checklistSlot`) and add one to the new trade's
-  plan section (`NewTradePage`); JRN-13 reads `rule_settings` through `JournalSettingsStore`.
-- JRN-08: move `TradeMistakesField` into the review form and drop the "Mistakes" tab (`TradeMistakesPanel`) from
-  `TradePage`; JRN-09 added `MISTAKE_LIMIT_REACHED` (200 per member), outside its spec's table.
 - JRN-07: run `TesseractChartImageReaderIT` and re-record the OCR fixtures of `ChartTextParserTest` from real MT5 and
   TradingView screenshots on a machine with `tesseract` (the app image, or W3); reading from an image on the new-trade
   form needs an image before the trade exists (not in JRN-06), left out.
-- JRN-05 and JRN-06 each add a `TradesWithNotes` bean (plan, images), so the confirmation of JRN-03's undo counts the
-  created trades with notes (decision 15); JRN-08's (`ReviewedTrades`, reviews) exists.
-- JRN-06: delete the image files of the trades that `ImportTrades.undoImport` removes, after the commit, as for
-  `deleteTrade` (decision 15).
-- W16: check the MT5 parser against a real report (the list in JRN-03 §7) once the owner provides one.
-- JRN-13 reads `rule_settings` through `JournalSettingsStore`.
-- JRN-03's undo of an import must call every `TradeDeletionHook` (JRN-06) with the created trades' ids before it deletes
-  them, so their image bytes leave `storage_usage` and their files are deleted after the commit (merge of JRN-06 and
-  JRN-03).
 - JRN-09 added `MISTAKE_LIMIT_REACHED` (200 per member), outside its spec's table.
 - `PUT /api/v1/journal/trades/{id}/mistakes` and its hook `useReplaceTradeMistakes` are unused by the SPA since JRN-08
   (the Review writes the Mistakes); keep or drop at the close.
-- JRN-13 and JRN-08 both change `TradeListItem` (`toReview`) and the trades list's status column ("To review" tag): merge
-  both columns by hand at JRN-13's merge.
+- JRN-12: "Earlier answers" are kept on every save, so a plan re-opened many times could pass the limit of 40 checklist
+  answers (`400`); trim them at the close if it matters.
 - JRN-10: mount `RuleAlertsPanel` (`features/journal/rules/components`, prop `filter`: the page's `TradeFilter`) on
   `/journal/analytics` and remove it from `JournalHomePage` (hand-over from JRN-13).
-- JRN-08: move `TradeMistakesField` into the review form and drop the "Mistakes" tab (`TradeMistakesPanel`) from
-  `TradePage`; JRN-09 added `MISTAKE_LIMIT_REACHED` (200 per member), outside its spec's table.
 
 ### Log
 
