@@ -30,6 +30,7 @@ describe('JournalLayout', () => {
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/journal');
     expect(screen.getByRole('link', { name: 'Accounts' })).toHaveAttribute('href', '/journal/accounts');
     expect(screen.getByRole('link', { name: 'Instruments' })).toHaveAttribute('href', '/journal/instruments');
+    expect(screen.getByRole('link', { name: 'Setups' })).toHaveAttribute('href', '/journal/setups');
   });
 
   it('asks to verify the email address instead of the page when the member lacks JOURNAL_USE', () => {

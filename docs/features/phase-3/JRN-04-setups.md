@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 3 — Trading journal |
 | Module | journal (+ frontend) |
-| Status | In progress |
+| Status | Done |
 | Depends on | — (its C slice after JRN-01's merge: the `journal` group and `JournalLayout`) |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 3, JRN-04 |
 
@@ -30,12 +30,12 @@ Method names: `listMySetups`, `getMySetup`, `createSetup`, `updateSetup`, `delet
 
 ## 3. Rules and acceptance criteria
 
-- [ ] The owner's playbook: name, description, timeframe(s), rules (an ordered checklist), active or retired; a trade has at most one setup
-- [ ] Name 1–60 after trimming, unique per member (`setups_user_name_uq` → `409 SETUP_NAME_TAKEN`, also under concurrency); description ≤ 2 000 plain text; at least one timeframe, no duplicates; rules 0–20 items of 1–200 characters; confluences 0–20 items of 1–100 characters (decision 18); `400 VALIDATION_FAILED` otherwise (derived)
-- [ ] Rules keep their order exactly as sent; reordering is a PUT of the new list (derived)
-- [ ] Retiring (`active: false`) keeps the setup on its trades and in analytics; a retired setup cannot be chosen for a new trade (`409 SETUP_RETIRED`, built by JRN-02) and is absent from pickers; it can be made active again (derived)
-- [ ] A setup used by a trade cannot be deleted (`409 SETUP_IN_USE` from `trades_setup_fk`, decision 34); (hand-over to JRN-02) "a trade has at most one setup" is `trades.setup_id` with that foreign key, tested there (derived)
-- [ ] Another member's setup answers `404`, also for an Administrator's token; setups are added to the journal data export and the account deletion (derived)
+- [x] The owner's playbook: name, description, timeframe(s), rules (an ordered checklist), active or retired; a trade has at most one setup
+- [x] Name 1–60 after trimming, unique per member (`setups_user_name_uq` → `409 SETUP_NAME_TAKEN`, also under concurrency); description ≤ 2 000 plain text; at least one timeframe, no duplicates; rules 0–20 items of 1–200 characters; confluences 0–20 items of 1–100 characters (decision 18); `400 VALIDATION_FAILED` otherwise (derived)
+- [x] Rules keep their order exactly as sent; reordering is a PUT of the new list (derived)
+- [x] Retiring (`active: false`) keeps the setup on its trades and in analytics; a retired setup cannot be chosen for a new trade (`409 SETUP_RETIRED`, built by JRN-02) and is absent from pickers; it can be made active again (derived)
+- [x] A setup used by a trade cannot be deleted (`409 SETUP_IN_USE` from `trades_setup_fk`, decision 34); (hand-over to JRN-02) "a trade has at most one setup" is `trades.setup_id` with that foreign key, tested there (derived)
+- [x] Another member's setup answers `404`, also for an Administrator's token; setups are added to the journal data export and the account deletion (derived)
 
 ## 4. Data and events
 
@@ -87,16 +87,37 @@ Decisions taken (closest to the documents):
 - `SETUP_RETIRED` is not defined here: JRN-02 adds it where a Trade picks a Setup. JRN-02 reads the Setup through
   `SetupStore.findOwned(userId, id)` (`Setup.active()`), inside the module.
 
-To add after JRN-01's merge (orchestrator; JRN-01 builds both places):
+Hand-over to JRN-02: `trades_setup_fk` on `journal.trades.setup_id` (the real `SETUP_IN_USE` test), `SETUP_RETIRED`
+where a Trade picks a Setup, and the Trades' erasure above the Setups' line in `JournalAccountDeletion`.
 
-- `JournalDataExporter`: a `setups` list in `journal.json`, from `SetupStore.findAllOf(userId)` (the owner's Setups by
-  name) mapped with `SetupView.of(setup)` (id, name, description, timeframes, rules, confluences, active, version).
-- `JournalAccountDeletion` (`journal.account-deletion` on `identity.user.deleted`): `SetupStore.deleteAllOf(userId)`,
-  run after the account's trades are deleted (trades refer to setups through `trades_setup_fk` once JRN-02 adds it);
-  idempotent (a second run deletes 0 rows). Add a case to JRN-01's deletion and export tests.
+### Slice C (frontend) and the export and deletion wiring — built
 
-Commands: `./mvnw -B clean verify -Dmodule=journal` — BUILD SUCCESS (39 unit/boundary tests, 26 `SetupsIT`, JaCoCo
-check passed); `./mvnw spotless:apply && ./mvnw spotless:check` — BUILD SUCCESS; `sh scripts/gen-api.sh` — done;
-`corepack pnpm typecheck` and `format:check` — pass.
+- **Backend wiring.** `SetupExport` (`setupsOf`: `SetupStore.findAllOf` mapped with `SetupView.of`) and `SetupErasure`
+  (`eraseOf`: `SetupStore.deleteAllOf`) in `journal.setup.application`, as JRN-01's `InstrumentExport` and
+  `InstrumentErasure`; one line each in `JournalDataExporter` (`"setups"`, after `"instruments"`) and
+  `JournalAccountDeletion` (after the Instruments, so the Trades' line goes above all three). Tests:
+  `JournalDataExporterTest` (with a new `FakeSetupStore`), `JournalAccountDeletionIT` (Setups deleted once, other
+  members keep theirs, the export holds the owner's Setup with its order), `DataExportIT` (`journal.json` is
+  `{"accounts":[],"instruments":[],"setups":[]}`).
+- **Frontend.** `features/journal/setups/` (`api.ts` with `setupsKeys`, `types.ts`, `schemas.ts`,
+  `components/OrderedListEditor.tsx`, `pages/SetupsPage.tsx`, `pages/SetupEditorPage.tsx`); routes `setups` and
+  `setups/:id` (`new` creates) in `app/groups/journal.tsx`; menu entry "Setups" in `JOURNAL_MENU`. The list shows cards
+  (name linking to the editor, Active or Retired badge, timeframe tags, rule and confluence counts, description) with an
+  Active / Retired / All filter, Retire or Reactivate (a PUT of the loaded Setup with `active` flipped and its `version`)
+  and Delete behind a confirmation that shows `SETUP_IN_USE` inside the dialog. The editor has name, description,
+  timeframes as a checkbox group (a multi-select; sent shortest first), and rules and confluences as ordered lists: add
+  (button or Enter), edit in place, remove, move up and down by buttons or Alt+ArrowUp / Alt+ArrowDown in the item's text
+  box; the focus follows the moved item and a polite live region announces each move. Server field errors land on their
+  field; `SETUP_NAME_TAKEN`, `CONFLICT` and `SETUP_NOT_FOUND` show as an alert.
+- **Checks run.** `./mvnw -B clean verify -Dmodule=journal` (110 unit and boundary, 57 integration tests, JaCoCo check
+  passed), `-Dmodule=identity` (220 tests, `DataExportIT` included), `spotless:apply` and `spotless:check`; frontend
+  `format:check`, `lint`, `typecheck`, `test` (136 files, 760 tests), `build` with `check-bundles.mjs`. All green.
 
-Slice C (frontend) follows after JRN-01's merge.
+Decisions taken in slice C (closest to the documents):
+
+- The editor is a page (`/journal/setups/:id`, `/journal/setups/new`) as §6 names it, not a dialog; an edit keeps the
+  Setup's active flag, which the list's Retire and Reactivate change.
+- Confluences use the same ordered-list editor as rules instead of chips: the order is kept by the API and the slice brief asked
+  for ordered lists; the plan (JRN-05) picks from them in that order.
+- The list asks for 24 cards per page (a grid of 1, 2 or 3 columns), not the API default of 20.
+- `api.ts` is not regenerated in slice C: the API did not change since slice A.

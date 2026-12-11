@@ -12,6 +12,7 @@ export const JOURNAL_MENU: readonly JournalMenuEntry[] = [
   { path: '/journal', label: 'Home' },
   { path: '/journal/accounts', label: 'Accounts' },
   { path: '/journal/instruments', label: 'Instruments' },
+  { path: '/journal/setups', label: 'Setups' },
 ];
 
 /** The entry whose path is the longest prefix of the current path, so a detail page keeps its section selected. */

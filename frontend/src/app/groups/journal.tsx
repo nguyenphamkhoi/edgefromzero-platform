@@ -2,6 +2,8 @@ import { Route, Routes } from 'react-router-dom';
 import { AccountsPage } from '../../features/journal/accounts/pages/AccountsPage';
 import { InstrumentsPage } from '../../features/journal/instruments/pages/InstrumentsPage';
 import { JournalHomePage } from '../../features/journal/pages/JournalHomePage';
+import { SetupEditorPage } from '../../features/journal/setups/pages/SetupEditorPage';
+import { SetupsPage } from '../../features/journal/setups/pages/SetupsPage';
 import { JournalLayout } from '../layouts/JournalLayout';
 
 // Route group `journal` (decision 33): mounted at /journal/* behind RequireAuth. A later journal feature adds its route
@@ -13,6 +15,8 @@ export default function JournalGroup() {
         <Route index element={<JournalHomePage />} />
         <Route path="accounts" element={<AccountsPage />} />
         <Route path="instruments" element={<InstrumentsPage />} />
+        <Route path="setups" element={<SetupsPage />} />
+        <Route path="setups/:id" element={<SetupEditorPage />} />
       </Route>
     </Routes>
   );

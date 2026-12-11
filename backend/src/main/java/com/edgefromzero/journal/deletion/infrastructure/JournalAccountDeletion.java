@@ -4,6 +4,7 @@ import com.edgefromzero.common.event.EventEnvelope;
 import com.edgefromzero.common.event.EventSubscriber;
 import com.edgefromzero.journal.account.application.TradingAccountErasure;
 import com.edgefromzero.journal.instrument.application.InstrumentErasure;
+import com.edgefromzero.journal.setup.application.SetupErasure;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
@@ -20,10 +21,12 @@ public class JournalAccountDeletion {
 
     private final TradingAccountErasure accounts;
     private final InstrumentErasure instruments;
+    private final SetupErasure setups;
 
-    JournalAccountDeletion(TradingAccountErasure accounts, InstrumentErasure instruments) {
+    JournalAccountDeletion(TradingAccountErasure accounts, InstrumentErasure instruments, SetupErasure setups) {
         this.accounts = accounts;
         this.instruments = instruments;
+        this.setups = setups;
     }
 
     @EventSubscriber(name = NAME, patterns = "identity.user.deleted", schema = "journal")
@@ -33,8 +36,10 @@ public class JournalAccountDeletion {
             throw new IllegalArgumentException("Event " + event.eventId() + " carries no userId");
         }
         var member = UUID.fromString(userId);
-        // Children first: later features add the rows that reference accounts and Instruments above these two lines.
+        // Children first: later features add the rows that reference accounts, Instruments and Setups above these
+        // lines.
         accounts.eraseOf(member);
         instruments.eraseOf(member);
+        setups.eraseOf(member);
     }
 }

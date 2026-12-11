@@ -11,7 +11,14 @@ import com.edgefromzero.journal.instrument.FakeInstrumentStore;
 import com.edgefromzero.journal.instrument.application.ExportedInstrument;
 import com.edgefromzero.journal.instrument.application.InstrumentDefaults;
 import com.edgefromzero.journal.instrument.application.InstrumentExport;
+import com.edgefromzero.journal.setup.FakeSetupStore;
+import com.edgefromzero.journal.setup.application.SetupExport;
+import com.edgefromzero.journal.setup.application.SetupView;
+import com.edgefromzero.journal.setup.domain.Setup;
+import com.edgefromzero.journal.setup.domain.SetupDetails;
+import com.edgefromzero.journal.setup.domain.Timeframe;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -21,24 +28,39 @@ class JournalDataExporterTest {
 
     @SuppressWarnings("unchecked")
     @Test
-    void export_member_holdsTheirAccountsAndInstrumentsOnly() {
+    void export_member_holdsTheirAccountsInstrumentsAndSetupsOnly() {
         var accounts = new FakeTradingAccountStore();
         var instruments = new FakeInstrumentStore();
         var manage = new ManageTradingAccounts(accounts, new InstrumentDefaults(instruments), Clock.systemUTC());
         var ada = UUID.randomUUID();
         manage.createTradingAccount(ada, new AccountCommand("Main", null, "MT5", "DEMO", "USD", 0, "100"));
         manage.createTradingAccount(UUID.randomUUID(), new AccountCommand("Other", null, "MT5", "DEMO", "USD", 0, "1"));
-        var exporter = new JournalDataExporter(new TradingAccountExport(accounts), new InstrumentExport(instruments));
+        var setups = new FakeSetupStore();
+        setups.insert(setup(ada, "Breakout"), "test");
+        setups.insert(setup(UUID.randomUUID(), "Other"), "test");
+        var exporter = new JournalDataExporter(
+                new TradingAccountExport(accounts), new InstrumentExport(instruments), new SetupExport(setups));
 
         var part = exporter.export(ada);
 
         assertThat(exporter.section()).isEqualTo("journal");
         var data = (Map<String, Object>) part.data();
-        assertThat(data).containsOnlyKeys("accounts", "instruments");
+        assertThat(data).containsOnlyKeys("accounts", "instruments", "setups");
         assertThat((List<ExportedTradingAccount>) data.get("accounts"))
                 .extracting(ExportedTradingAccount::name)
                 .containsExactly("Main");
         assertThat((List<ExportedInstrument>) data.get("instruments")).hasSize(7);
+        assertThat((List<SetupView>) data.get("setups")).singleElement().satisfies(s -> {
+            assertThat(s.name()).isEqualTo("Breakout");
+            assertThat(s.timeframes()).containsExactly(Timeframe.H1);
+            assertThat(s.rules()).containsExactly("Wait for the close", "Retest holds");
+        });
         assertThat(part.files()).isEmpty();
+    }
+
+    private static Setup setup(UUID owner, String name) {
+        var details =
+                SetupDetails.of(name, null, List.of("H1"), List.of("Wait for the close", "Retest holds"), List.of());
+        return Setup.create(UUID.randomUUID(), owner, details, Instant.parse("2026-12-01T00:00:00Z"));
     }
 }
