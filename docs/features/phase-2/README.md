@@ -57,7 +57,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 28 | FRM-02 Tags | [FRM-02](FRM-02-tags.md) | FRM-03 | `feat/phase-2/build` | Planned |
 | 29 | FRM-15 Read tracking | [FRM-15](FRM-15-read-tracking.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 30 | NTF-05 Digests | [NTF-05](NTF-05-digests.md) | NTF-04, FRM-10 | `feat/phase-2/build` | Planned |
-| 31 | CMS-09 Search | [CMS-09](CMS-09-search.md) | CMS-12, FRM-03 | `feat/phase-2/build` | Planned |
+| 31 | CMS-09 Search | [CMS-09](CMS-09-search.md) | CMS-12, FRM-03 | `feat/phase-2/build` | Done |
 | 32 | CMS-14 Reading progress | [CMS-14](CMS-14-reading-progress.md) | CMS-04 | `feat/phase-2/build` | Planned |
 | 33 | FRM-05 @mentions | [FRM-05](FRM-05-mentions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Planned |
 | 34 | FRM-12 Reports and moderation queue | [FRM-12](FRM-12-reports-and-moderation-queue.md) | FRM-08, NTF-01 | `feat/phase-2/build` | Planned |
@@ -796,3 +796,11 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `@preview` matcher (GET/HEAD, `Accept *text/html*`), `OG_INDEX_HTML_PATH` in both compose files and `.env.example`.
   No migration. Checks: `-Dmodule=app`, `spotless:check`, `check-env-example.sh`, `caddy validate` and a live routing
   check in `caddy:2.8.4-alpine`; no frontend change. Open: `og-default.png` (old site missing on the build machine).
+- CMS-09 Search: `common.search` (`SnippetSegment`, `Snippets`: `ts_headline` with two marker characters split into
+  plain-text segments); A content `content.facade.PostSearch` (`JdbcPostSearch`: Published only, Gotcha Error text
+  `ILIKE` first, then `ts_rank_cd`, `published_at`); B forum `forum.facade.ThreadSearch` + `ThreadSearchRequest(q)`
+  (`JdbcThreadSearch`: visible, not deleted, title and first post); A app `GET /api/v1/public/search` (`searchSite`,
+  `app.search.SiteSearch`, scopes `posts|forum|all`); no migration (CMS-01 and FRM-03 built the vectors); C
+  `/search/` (`SearchPage`, tabs with counts, `<mark>` snippets, `Pager`), "Search" in the public header. Checks:
+  `-Dmodule=common|content|forum|app`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`,
+  `test` (585), `build` with the bundle check green. Hand-over: `ThreadSearch`/`ThreadSearchRequest` to FRM-11.

@@ -14,6 +14,7 @@ import { UnsubscribePage } from '../../features/notifications/pages/UnsubscribeP
 import { SubscribeConfirmPage } from '../../features/newsletter/pages/SubscribeConfirmPage';
 import { SubscribePage } from '../../features/newsletter/pages/SubscribePage';
 import { MemberPage } from '../../features/profile/pages/MemberPage';
+import { SearchPage } from '../../features/search/pages/SearchPage';
 
 type PublicPage =
   | {
@@ -31,6 +32,7 @@ type PublicPage =
         | 'subscribeConfirm'
         | 'topic'
         | 'gotchas'
+        | 'search'
         | 'notFound';
     }
   | { page: 'sitePage'; slug: SitePageSlug };
@@ -66,6 +68,8 @@ export default function PublicGroup(props: PublicPage) {
       return <TopicPage />;
     case 'gotchas':
       return <GotchasPage />;
+    case 'search':
+      return <SearchPage />;
     case 'notFound':
       return <NotFoundPage />;
   }

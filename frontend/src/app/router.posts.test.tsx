@@ -24,6 +24,7 @@ describe('router (CMS-12 addresses)', () => {
     ['/subscribe', '/subscribe/', 'subscribe'],
     ['/topics/risk-management', '/topics/risk-management/', 'topic'],
     ['/gotchas', '/gotchas/', 'gotchas'],
+    ['/search', '/search/', 'search'],
   ])('replaces %s with its slash form when the slash is missing', async (from, to, page) => {
     const router = renderAt(`${from}?ref=x`);
 

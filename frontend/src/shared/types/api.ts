@@ -1028,6 +1028,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["searchSite"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/posts": {
         parameters: {
             query?: never;
@@ -2180,6 +2196,49 @@ export interface components {
             /** @enum {string} */
             status: "ongoing" | "completed";
             lessons: components["schemas"]["PublicLesson"][];
+        };
+        SearchPostHit: {
+            slug: string;
+            displayTitle: string;
+            /** @enum {string} */
+            kind: "article" | "show-notes" | "gotcha";
+            excerpt: string;
+            /** Format: date-time */
+            publishedAt: string;
+            snippet: components["schemas"]["SnippetSegment"][];
+        };
+        SearchPostSection: {
+            items: components["schemas"]["SearchPostHit"][];
+            /** Format: int64 */
+            total: number;
+        };
+        SearchThreadHit: {
+            /** Format: int64 */
+            number: number;
+            slug: string;
+            title: string;
+            categorySlug: string;
+            categoryName: string;
+            /** Format: int32 */
+            replyCount: number;
+            solved: boolean;
+            /** Format: date-time */
+            lastReplyAt: string;
+            snippet: components["schemas"]["SnippetSegment"][];
+        };
+        SearchThreadSection: {
+            items: components["schemas"]["SearchThreadHit"][];
+            /** Format: int64 */
+            total: number;
+        };
+        SiteSearchResult: {
+            q: string;
+            posts?: components["schemas"]["SearchPostSection"] | null;
+            threads?: components["schemas"]["SearchThreadSection"] | null;
+        };
+        SnippetSegment: {
+            text: string;
+            match: boolean;
         };
         PostSummaryPage: {
             items: components["schemas"]["PostSummary"][];
@@ -4758,6 +4817,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicSeries"];
+                };
+            };
+        };
+    };
+    searchSite: {
+        parameters: {
+            query?: {
+                /** @description 2 to 100 characters after trimming */
+                q?: string;
+                scope?: "posts" | "forum" | "all";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SiteSearchResult"];
                 };
             };
         };

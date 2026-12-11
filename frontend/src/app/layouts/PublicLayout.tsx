@@ -28,6 +28,9 @@ export function PublicLayout() {
           <Link to="/forum" style={{ color: '#fff', marginLeft: 16 }}>
             Forum
           </Link>
+          <Link to="/search/" style={{ color: '#fff', marginLeft: 16 }}>
+            Search
+          </Link>
         </Space>
         {user ? (
           <Space size="middle" style={{ color: '#fff' }}>

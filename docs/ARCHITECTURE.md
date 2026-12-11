@@ -92,7 +92,8 @@ Two packages hold no business logic:
 
 - `com.edgefromzero.common`: outbox, inbox and in-process delivery, error handling, security configuration, the
   `FileStorage` port and its local-disk adapter, image re-encoding, the HTML sanitizer, the request rate limiter, the
-  `CaptchaVerifier` port, `Clock` and ids. It depends on no module.
+  `CaptchaVerifier` port, `Clock` and ids, and the search snippet segments (`common.search.Snippets`, CMS-09). It
+  depends on no module.
 - `com.edgefromzero.app`: the application class and the cross-module web concerns that serve the SPA: `sitemap.xml`,
   `robots.txt`, Open Graph injection into `index.html`, and the search endpoint that combines posts and forum threads
   (Phase 2 plan, decision 24). It may use module facades; no module depends on it.
@@ -190,11 +191,11 @@ Methods planned in Phase 2, each built by the feature named (the earliest wave t
 | `identity.facade.MemberContacts` | `emailsOf(Set<UUID>)` → address by id of `ACTIVE` accounts with a verified email and no active Ban (≤ 500 ids), built (NTF-01); `verifiedMembers(afterId, limit)` → id and address pages | NTF-01 (slice B, for NTF-04 and NTF-06 in wave 2); NTF-05 |
 | `identity.facade.MemberStats` | dashboard counts | ADM-03 |
 | `content.facade.PostDirectory` | `findPublishedByIds`, `findPublishedBySlug` → id, slug, title, excerpt, kind, error text, cover key and alt, author id, `publishedAt`, `updatedContentAt`; `resolveRedirect(path)` | CMS-02; CMS-06 |
-| `content.facade.PostSearch` | `search(query, page, size)` | CMS-09 |
+| `content.facade.PostSearch` | `search(query, page, size)` → `PostHits(items, total)`: slug, display title, kind, excerpt, `publishedAt`, snippet segments of Published Posts, a Gotcha whose Error text contains the query first, then `ts_rank_cd`, built (CMS-09) | CMS-09 |
 | `content.facade.ContentSitemap` | pages of `SitemapEntry(path, lastModified)` for posts, Series, Topics, site pages | CMS-11 |
 | `content.facade.PostStats` | `counts()` → `PostCounts` per status, `views(from, to)` → Views of the UTC days, both included; `DASHBOARD_VIEW`; built (CMS-13) | CMS-13 |
 | `forum.facade.ThreadDirectory` | `byNumber(long)`, `byId(UUID)` (visible threads); `discussionOf(postId)` | FRM-03; CMS-08 |
-| `forum.facade.ThreadSearch` | `search(ThreadSearchRequest, page, size)`; filters category, tag, solved | CMS-09; FRM-11 |
+| `forum.facade.ThreadSearch` | `search(ThreadSearchRequest, page, size)` → `ThreadHits(items, total)`: number, slug, title, Category slug and name, reply count, solved, `lastReplyAt`, snippet segments of visible Threads (title and first post), built (CMS-09); filters category, tag, solved | CMS-09; FRM-11 |
 | `forum.facade.ForumSitemap` | pages of `SitemapEntry` for categories and visible threads | CMS-11 |
 | `forum.facade.ForumActivity` | `activityOf(Set<UUID>)` → threads, replies, reactions received, accepted answers, upheld reports, visit data | FRM-13 |
 | `forum.facade.ForumStats`, `notification.facade.EmailStats` | dashboard counts | ADM-03 |

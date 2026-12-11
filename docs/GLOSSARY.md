@@ -213,6 +213,11 @@ _Avoid_: Error string, message
 The 50–160 character summary of a Post, shown in lists, previews and search results.
 _Avoid_: Summary, description, teaser
 
+**Snippet**:
+The passage of a Post's body or a Thread's first post that a search result shows, with the words that matched the query
+highlighted; it is plain text, never markup.
+_Avoid_: Excerpt (the Author's fixed summary), headline, preview
+
 **Cover**:
 The image shown at the head of a Post and in share previews; it always has alt text.
 _Avoid_: Hero image, thumbnail
