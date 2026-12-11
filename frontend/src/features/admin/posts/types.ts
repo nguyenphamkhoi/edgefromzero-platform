@@ -7,6 +7,8 @@ export type PostListItem = components['schemas']['PostListItem'];
 export type PostPage = components['schemas']['PostPage'];
 export type CreatePostRequest = components['schemas']['CreatePostRequest'];
 export type EditPostRequest = components['schemas']['EditPostRequest'];
+export type ApprovePostRequest = components['schemas']['ApprovePostRequest'];
+export type SendBackPostRequest = components['schemas']['SendBackPostRequest'];
 export type PostQuery = NonNullable<operations['searchStaffPosts']['parameters']['query']>;
 export type PostKind = PostView['kind'];
 export type PostStatus = PostView['status'];
@@ -20,6 +22,19 @@ export const POST_STATUSES = [
   'PUBLISHED',
   'UNPUBLISHED',
 ] as const satisfies readonly PostStatus[];
+
+export const STATUS_LABELS: Record<PostStatus, string> = {
+  DRAFT: 'Draft',
+  IN_REVIEW: 'In review',
+  SCHEDULED: 'Scheduled',
+  PUBLISHED: 'Published',
+  UNPUBLISHED: 'Unpublished',
+};
+
+/** CMS-02: an In review or Scheduled post cannot be edited (`409 POST_NOT_EDITABLE`). */
+export function isLocked(status: PostStatus): boolean {
+  return status === 'IN_REVIEW' || status === 'SCHEDULED';
+}
 
 export const KIND_LABELS: Record<PostKind, string> = {
   article: 'Article',

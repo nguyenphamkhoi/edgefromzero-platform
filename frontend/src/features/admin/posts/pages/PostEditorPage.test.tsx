@@ -149,6 +149,18 @@ describe('PostEditorPage', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('shows the post read-only without a save button when it is in review', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { ...post, status: 'IN_REVIEW' } });
+    renderAt('/admin/posts/p1');
+
+    expect(await screen.findByText(/cannot be edited/)).toBeInTheDocument();
+    expect(screen.getByLabelText('Title')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: 'Body' })).toBeNull();
+    expect(screen.getByText('Old body')).toBeInTheDocument();
+    expect(screen.getByText('In review')).toBeInTheDocument();
+  });
+
   it('shows the not-found message when the post belongs to another author', async () => {
     vi.spyOn(apiClient, 'get').mockRejectedValue(new ApiError(404, 'NOT_FOUND', errorMessage('NOT_FOUND')));
 

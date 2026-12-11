@@ -41,6 +41,16 @@ public interface PostStore {
      */
     boolean update(Post post, long expectedVersion, String actor);
 
+    /**
+     * Writes a workflow transition (status, {@code published_at}, {@code scheduled_at}, {@code first_published_at},
+     * {@code slug_frozen}) only when the stored version is {@code expectedVersion}, and raises the version by one; false
+     * when it is not (a concurrent change won).
+     */
+    boolean updateStatus(Post post, long expectedVersion, String actor);
+
+    /** The ids of Scheduled Posts whose time is at or before {@code now}, earliest first, at most {@code limit}. */
+    List<UUID> dueScheduled(Instant now, int limit);
+
     /** One page, newest {@code updated_at} first; the body is not read, so each Post's body is empty. */
     List<Post> search(Filter filter, int page, int size);
 

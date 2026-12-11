@@ -1,4 +1,4 @@
-import { EMPTY_POST, postSchema, toRequest, type PostFormValues } from './schemas';
+import { approveAtSchema, EMPTY_POST, postSchema, sendBackSchema, toRequest, type PostFormValues } from './schemas';
 
 const valid: PostFormValues = {
   ...EMPTY_POST,
@@ -95,5 +95,23 @@ describe('toRequest', () => {
     const request = toRequest(postSchema.parse({ ...valid, kind: 'gotcha', errorText: ' ECONNRESET ' }));
 
     expect(request.errorText).toBe('ECONNRESET');
+  });
+});
+
+describe('sendBackSchema', () => {
+  it('accepts a comment of 1 to 1000 characters and refuses a blank or longer one', () => {
+    expect(sendBackSchema.safeParse({ comment: 'Fix the intro.' }).success).toBe(true);
+    expect(sendBackSchema.safeParse({ comment: '   ' }).success).toBe(false);
+    expect(sendBackSchema.safeParse({ comment: 'x'.repeat(1001) }).success).toBe(false);
+  });
+});
+
+describe('approveAtSchema', () => {
+  it('accepts a future time and refuses none or a past one', () => {
+    expect(approveAtSchema.safeParse({ publishAt: new Date(Date.now() + 60_000) }).success).toBe(true);
+    const none = approveAtSchema.safeParse({ publishAt: null });
+    expect(none.error?.issues[0]?.message).toBe('Choose when the post goes live.');
+    const past = approveAtSchema.safeParse({ publishAt: new Date(Date.now() - 60_000) });
+    expect(past.error?.issues[0]?.message).toBe('The time must be in the future.');
   });
 });

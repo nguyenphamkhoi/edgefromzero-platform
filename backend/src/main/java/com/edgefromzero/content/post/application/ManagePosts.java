@@ -11,6 +11,7 @@ import com.edgefromzero.common.storage.StorageKey;
 import com.edgefromzero.content.post.domain.Post;
 import com.edgefromzero.content.post.domain.PostBody;
 import com.edgefromzero.content.post.domain.PostContent;
+import com.edgefromzero.content.post.domain.PostNotEditableException;
 import com.edgefromzero.content.post.domain.PostRejectedException;
 import com.edgefromzero.content.post.domain.PostStatus;
 import com.edgefromzero.content.post.domain.Slugs;
@@ -47,14 +48,21 @@ public class ManagePosts {
     private final TopicStore topics;
     private final HtmlSanitizer sanitizer;
     private final MemberDirectory members;
+    private final PostRevisionHook revisions;
     private final Clock clock;
 
     public ManagePosts(
-            PostStore posts, TopicStore topics, HtmlSanitizer sanitizer, MemberDirectory members, Clock clock) {
+            PostStore posts,
+            TopicStore topics,
+            HtmlSanitizer sanitizer,
+            MemberDirectory members,
+            PostRevisionHook revisions,
+            Clock clock) {
         this.posts = posts;
         this.topics = topics;
         this.sanitizer = sanitizer;
         this.members = members;
+        this.revisions = revisions;
         this.clock = clock;
     }
 
@@ -78,7 +86,9 @@ public class ManagePosts {
 
     /**
      * Replaces the Post's fields when {@code version} is the stored one; the Slug follows a changed title while it is not
-     * frozen. Two edits with one version: one wins, the other is {@code 409 POST_VERSION_CONFLICT}.
+     * frozen. Two edits with one version: one wins, the other is {@code 409 POST_VERSION_CONFLICT}. An In review or
+     * Scheduled Post is {@code 409 POST_NOT_EDITABLE} (CMS-02); an edit of a Published Post is live at once, sets
+     * {@code updated_content_at} and is handed to the revision hook.
      */
     @PreAuthorize("hasAuthority('POST_WRITE')")
     @Transactional
@@ -90,7 +100,12 @@ public class ManagePosts {
         }
         var now = clock.instant();
         var newSlug = post.slugFollows(input.content().title()) ? freeSlug(input.slugBase(), post.id()) : null;
-        post.edit(input.content(), input.body(), newSlug, now);
+        try {
+            post.edit(input.content(), input.body(), newSlug, now);
+        } catch (PostNotEditableException notEditable) {
+            throw new BusinessException(
+                    PostErrorCode.POST_NOT_EDITABLE, "A post in review or scheduled cannot be edited.");
+        }
         var actor = editor.id().toString();
         boolean written;
         try {
@@ -103,6 +118,9 @@ public class ManagePosts {
         }
         post.stored();
         linkTopics(post, input.topics(), actor);
+        if (post.status() == PostStatus.PUBLISHED) {
+            revisions.onPublishedEdit(post);
+        }
         return view(post);
     }
 

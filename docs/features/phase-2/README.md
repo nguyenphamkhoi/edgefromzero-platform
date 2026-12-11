@@ -32,7 +32,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 3 | NTF-01 In-app notifications | [NTF-01](NTF-01-in-app-notifications.md) | P0 | `feat/phase-2/build` | Done |
 | 4 | ADM-05 Site settings | [ADM-05](ADM-05-site-settings.md) | P0 | `feat/phase-2/build` | Done |
 | 5 | ADM-06 Email and event health | [ADM-06](ADM-06-email-and-event-health.md) | P0 | `feat/phase-2/build` | Done |
-| 6 | CMS-02 Publishing workflow | [CMS-02](CMS-02-publishing-workflow.md) | CMS-01 | `feat/phase-2/build` | Planned |
+| 6 | CMS-02 Publishing workflow | [CMS-02](CMS-02-publishing-workflow.md) | CMS-01 | `feat/phase-2/build` | Done |
 | 7 | CMS-18 Site pages | [CMS-18](CMS-18-site-pages.md) | CMS-01 | `feat/phase-2/build` | Planned |
 | 8 | FRM-03 Threads | [FRM-03](FRM-03-threads.md) | FRM-01, CMS-01 | `feat/phase-2/build` | Planned |
 | 9 | NTF-04 Preferences | [NTF-04](NTF-04-preferences.md) | NTF-01 | `feat/phase-2/build` | Planned |
@@ -581,6 +581,8 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
 - W12 (CI as verification) and W14 (deleting a banned member) are still the owner's questions.
 - Phase 1 worktrees and their 8 `feat/<ID>-*` branches (P0): they exist only on the work machine; remove them there
   (`git worktree list`, `git worktree remove`, `git branch -D`) before wave 1 starts its own worktrees.
+- CMS-02's "Approve at…" picker works in the browser's time zone (the profile's time zone is not in the auth store);
+  ADM-07 decides whether the review queue uses the profile's.
 - The public header has no "Forum" link yet (FRM-01 built `/forum`); add it with FRM-03's pages or CMS-12's header work.
 
 ### Log
@@ -640,3 +642,11 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   addresses), C `/admin/email-health` (`EmailHealthPage`). No migration. Checks: `-Dmodule=common|admin|notification`,
   `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (328), `build` with the bundle
   check green. Hand-over to ADM-03: `DeadLetters.countByModule(status)`.
+- CMS-02 Publishing workflow: A content transitions in the `Post` aggregate (`409 POST_TRANSITION_INVALID`,
+  `409 POST_NOT_EDITABLE` on edits in review or scheduled), `PostWorkflow` with `submitPost`, `approvePost` (now or at a
+  time), `sendBackPost`, `unpublishPost`, audit `post.*`, events `content.post.published`/`unpublished`, job
+  `content.publish-scheduled` (`V202612110600`), `content.facade.PostDirectory`, `PostRevisionHook` (no-op until CMS-03,
+  the comment in the audit entry); C `PostWorkflowActions` on the editor page (read-only in review and scheduled).
+  Checks: `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test`
+  (330), `build` with the bundle check green. Hand-overs: the hook to CMS-03, the events to CMS-08, `PostDirectory` to
+  CMS-08, NTF-05, NTF-07, OPS-12, the frozen slug to CMS-06.

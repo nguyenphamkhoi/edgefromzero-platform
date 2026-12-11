@@ -1,6 +1,14 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../../shared/api/client';
-import type { CreatePostRequest, EditPostRequest, PostPage, PostQuery, PostView } from './types';
+import type {
+  ApprovePostRequest,
+  CreatePostRequest,
+  EditPostRequest,
+  PostPage,
+  PostQuery,
+  PostView,
+  SendBackPostRequest,
+} from './types';
 
 export const postsKeys = {
   all: ['admin', 'posts'] as const,
@@ -47,12 +55,56 @@ export function useCreatePost() {
   });
 }
 
-/** `PUT /api/v1/posts/{id}` (`editPost`) with the loaded `version`. Errors: `409 POST_VERSION_CONFLICT`, `409 SLUG_TAKEN`. */
+/**
+ * `PUT /api/v1/posts/{id}` (`editPost`) with the loaded `version`. Errors: `409 POST_VERSION_CONFLICT`, `409 SLUG_TAKEN`,
+ * `409 POST_NOT_EDITABLE` (In review or Scheduled).
+ */
 export function useEditPost(id: string) {
   const saved = useSaved();
   return useMutation({
     mutationFn: async (request: EditPostRequest): Promise<PostView> =>
       (await apiClient.put<PostView>(`${base}/${id}`, request)).data,
+    onSuccess: saved,
+  });
+}
+
+/** `POST /api/v1/posts/{id}/submit` (`submitPost`, `POST_SUBMIT`). Errors: `400` (no body), `409 POST_TRANSITION_INVALID`. */
+export function useSubmitPost(id: string) {
+  const saved = useSaved();
+  return useMutation({
+    mutationFn: async (): Promise<PostView> => (await apiClient.post<PostView>(`${base}/${id}/submit`)).data,
+    onSuccess: saved,
+  });
+}
+
+/**
+ * `POST /api/v1/posts/{id}/approve` (`approvePost`, `POST_PUBLISH`): now without `publishAt`, else scheduled (UTC).
+ * Errors: `400` (`publishAt` not in the future), `409 POST_TRANSITION_INVALID`, `409 POST_VERSION_CONFLICT`.
+ */
+export function useApprovePost(id: string) {
+  const saved = useSaved();
+  return useMutation({
+    mutationFn: async (request: ApprovePostRequest): Promise<PostView> =>
+      (await apiClient.post<PostView>(`${base}/${id}/approve`, request)).data,
+    onSuccess: saved,
+  });
+}
+
+/** `POST /api/v1/posts/{id}/send-back` (`sendBackPost`, `POST_PUBLISH`) with the Review comment. */
+export function useSendBackPost(id: string) {
+  const saved = useSaved();
+  return useMutation({
+    mutationFn: async (request: SendBackPostRequest): Promise<PostView> =>
+      (await apiClient.post<PostView>(`${base}/${id}/send-back`, request)).data,
+    onSuccess: saved,
+  });
+}
+
+/** `POST /api/v1/posts/{id}/unpublish` (`unpublishPost`, `POST_PUBLISH`). Errors: `409 POST_TRANSITION_INVALID`. */
+export function useUnpublishPost(id: string) {
+  const saved = useSaved();
+  return useMutation({
+    mutationFn: async (): Promise<PostView> => (await apiClient.post<PostView>(`${base}/${id}/unpublish`)).data,
     onSuccess: saved,
   });
 }

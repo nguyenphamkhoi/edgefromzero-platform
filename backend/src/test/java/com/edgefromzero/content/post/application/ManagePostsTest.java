@@ -10,6 +10,7 @@ import com.edgefromzero.common.html.HtmlSanitizer;
 import com.edgefromzero.common.storage.StorageErrorCode;
 import com.edgefromzero.content.post.FakeMemberDirectory;
 import com.edgefromzero.content.post.FakePostStore;
+import com.edgefromzero.content.post.RecordingRevisionHook;
 import com.edgefromzero.content.post.domain.PostStatus;
 import com.edgefromzero.content.topic.FakeTopicStore;
 import java.time.Clock;
@@ -30,6 +31,7 @@ class ManagePostsTest {
     private FakeTopicStore topics;
     private FakeMemberDirectory members;
     private ManagePosts posts;
+    private RecordingRevisionHook revisions;
     private Editor ada;
     private Editor bob;
     private Editor admin;
@@ -39,7 +41,9 @@ class ManagePostsTest {
         store = new FakePostStore();
         topics = new FakeTopicStore();
         members = new FakeMemberDirectory();
-        posts = new ManagePosts(store, topics, new HtmlSanitizer(), members, Clock.fixed(NOW, ZoneOffset.UTC));
+        revisions = new RecordingRevisionHook();
+        posts = new ManagePosts(
+                store, topics, new HtmlSanitizer(), members, revisions, Clock.fixed(NOW, ZoneOffset.UTC));
         ada = new Editor(UUID.randomUUID(), false);
         bob = new Editor(UUID.randomUUID(), false);
         admin = new Editor(UUID.randomUUID(), true);
@@ -227,6 +231,47 @@ class ManagePostsTest {
         store.raceSlug = "other";
 
         assertCode(() -> posts.editPost(ada, created.id(), 0, command("Other")), PostErrorCode.SLUG_TAKEN);
+    }
+
+    @Test
+    void editPost_inReviewOrScheduled_isNotEditable() {
+        var created = posts.createPost(ada, command("Locked"));
+        var post = store.get(created.id());
+        post.submit(NOW);
+        store.put(post);
+
+        assertCode(() -> posts.editPost(ada, created.id(), 0, command("Locked")), PostErrorCode.POST_NOT_EDITABLE);
+        post.schedule(NOW.plusSeconds(60), NOW);
+        store.put(post);
+        assertCode(() -> posts.editPost(admin, created.id(), 0, command("Locked")), PostErrorCode.POST_NOT_EDITABLE);
+        assertThat(revisions.calls).isEmpty();
+    }
+
+    @Test
+    void editPost_published_isLiveKeepsTheFrozenSlugAndCallsTheHook() {
+        var created = posts.createPost(ada, command("Live"));
+        var post = store.get(created.id());
+        post.submit(NOW);
+        post.approveNow(NOW);
+        store.put(post);
+
+        var edited = posts.editPost(ada, created.id(), 0, command("Live renamed"));
+
+        assertThat(edited.status()).isEqualTo(PostStatus.PUBLISHED);
+        assertThat(edited.slug()).isEqualTo("live");
+        assertThat(edited.title()).isEqualTo("Live renamed");
+        assertThat(edited.updatedContentAt()).isEqualTo(NOW);
+        assertThat(revisions.calls).containsExactly("published-edit:" + created.id());
+    }
+
+    @Test
+    void editPost_draft_doesNotCallTheHook() {
+        var created = posts.createPost(ada, command("Quiet"));
+
+        posts.editPost(ada, created.id(), 0, command("Quiet two"));
+
+        assertThat(revisions.calls).isEmpty();
+        assertThat(store.get(created.id()).updatedContentAt()).isNull();
     }
 
     @Test

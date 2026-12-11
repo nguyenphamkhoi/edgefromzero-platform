@@ -11,6 +11,7 @@ import {
   KIND_LABELS,
   POST_STATUSES,
   SITE_AUTHOR,
+  STATUS_LABELS,
   type PostKind,
   type PostListItem,
   type PostQuery,
@@ -31,7 +32,7 @@ const columns: ColumnsType<PostListItem> = [
     dataIndex: 'title',
     render: (title: string, row) => <Link to={`/admin/posts/${row.id}`}>{title}</Link>,
   },
-  { title: 'Status', dataIndex: 'status', render: (status: PostStatus) => <Tag>{status}</Tag> },
+  { title: 'Status', dataIndex: 'status', render: (status: PostStatus) => <Tag>{STATUS_LABELS[status]}</Tag> },
   { title: 'Kind', dataIndex: 'kind', render: (kind: PostKind) => KIND_LABELS[kind] },
   {
     title: 'Topics',
@@ -90,7 +91,11 @@ function PostsContent() {
           <Input allowClear />
         </Form.Item>
         <Form.Item name="status" label="Status">
-          <Select allowClear style={{ width: 160 }} options={POST_STATUSES.map((s) => ({ value: s, label: s }))} />
+          <Select
+            allowClear
+            style={{ width: 160 }}
+            options={POST_STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] }))}
+          />
         </Form.Item>
         <Form.Item>
           <Button htmlType="submit">Filter</Button>

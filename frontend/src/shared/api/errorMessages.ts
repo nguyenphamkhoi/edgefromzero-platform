@@ -53,6 +53,8 @@ const messages: Record<ErrorCodeValue, string> = {
   SLUG_TAKEN: 'Another post took this address at the same moment. Save again to get a new one.',
   POST_VERSION_CONFLICT:
     'Someone saved this post after you opened it. Load the latest version, then make your changes again.',
+  POST_TRANSITION_INVALID: 'This post has moved on since you opened it. Reload the page to see its current status.',
+  POST_NOT_EDITABLE: 'A post in review or scheduled cannot be edited. Ask an administrator to send it back first.',
   CATEGORY_NOT_FOUND: 'That forum category no longer exists.',
   CATEGORY_SLUG_TAKEN: 'Another category already uses this slug. Choose another.',
   CATEGORY_SYSTEM_PROTECTED:

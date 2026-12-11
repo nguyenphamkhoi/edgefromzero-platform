@@ -1,4 +1,4 @@
-import { Alert, Button, Form, Input, Select, Space, Tag, Typography } from 'antd';
+import { Alert, Button, Form, Input, Select, Space, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { Link, useNavigate, useParams } from 'react-router-dom';
@@ -9,7 +9,9 @@ import { PageSpinner } from '../../../../shared/components/PageSpinner';
 import { zodResolver } from '../../../../shared/forms/zodResolver';
 import { usePageTitle } from '../../../../shared/hooks/usePageTitle';
 import { LazyRichTextEditor } from '../../../../shared/richtext/LazyRichTextEditor';
+import { RichTextView } from '../../../../shared/richtext/RichTextView';
 import { useCreatePost, useEditPost, usePost } from '../api';
+import { PostWorkflowActions } from '../components/PostWorkflowActions';
 import {
   EMPTY_POST,
   LIMITS,
@@ -19,7 +21,7 @@ import {
   type PostFormData,
   type PostFormValues,
 } from '../schemas';
-import { KIND_LABELS, POST_KINDS, SITE_AUTHOR, type PostView } from '../types';
+import { isLocked, KIND_LABELS, POST_KINDS, SITE_AUTHOR, type PostView } from '../types';
 
 const FIELDS = [
   'title',
@@ -42,9 +44,11 @@ interface PostFormProps {
   post?: PostView;
   /** Loads the newest version of the post into a fresh form (after `409 POST_VERSION_CONFLICT`). */
   onReload?: () => void;
+  /** In review or Scheduled (CMS-02): every field is shown but cannot be changed. */
+  readOnly?: boolean;
 }
 
-function PostForm({ post, onReload }: PostFormProps) {
+function PostForm({ post, onReload, readOnly = false }: PostFormProps) {
   const navigate = useNavigate();
   const create = useCreatePost();
   const edit = useEditPost(post?.id ?? '');
@@ -93,7 +97,23 @@ function PostForm({ post, onReload }: PostFormProps) {
   const failure = save.error instanceof ApiError ? save.error : undefined;
 
   return (
-    <Form layout="vertical" noValidate onSubmitCapture={(e) => void handleSubmit(submit)(e)}>
+    <Form
+      layout="vertical"
+      noValidate
+      disabled={readOnly}
+      onSubmitCapture={(e) => {
+        if (readOnly) e.preventDefault();
+        else void handleSubmit(submit)(e);
+      }}
+    >
+      {readOnly && (
+        <Alert
+          type="info"
+          showIcon
+          title="This post is in review or scheduled, so it cannot be edited. An administrator can send it back to Draft."
+          style={{ marginBottom: 16 }}
+        />
+      )}
       {save.isError && (
         <Alert
           type="error"
@@ -273,22 +293,28 @@ function PostForm({ post, onReload }: PostFormProps) {
             validateStatus={errors.bodyHtml ? 'error' : ''}
             help={errors.bodyHtml ? <span id="post-body-help">{errors.bodyHtml.message}</span> : undefined}
           >
-            <LazyRichTextEditor
-              value={field.value}
-              onChange={field.onChange}
-              variant="post"
-              label="Body"
-              id="post-body"
-              invalid={!!errors.bodyHtml}
-              describedBy={errors.bodyHtml ? 'post-body-help' : undefined}
-            />
+            {readOnly ? (
+              <RichTextView html={field.value} />
+            ) : (
+              <LazyRichTextEditor
+                value={field.value}
+                onChange={field.onChange}
+                variant="post"
+                label="Body"
+                id="post-body"
+                invalid={!!errors.bodyHtml}
+                describedBy={errors.bodyHtml ? 'post-body-help' : undefined}
+              />
+            )}
           </Form.Item>
         )}
       />
       <Space>
-        <Button type="primary" htmlType="submit" loading={save.isPending}>
-          {post ? 'Save' : 'Create draft'}
-        </Button>
+        {!readOnly && (
+          <Button type="primary" htmlType="submit" loading={save.isPending}>
+            {post ? 'Save' : 'Create draft'}
+          </Button>
+        )}
         <Link to="/admin/posts">Back to posts</Link>
       </Space>
     </Form>
@@ -313,15 +339,14 @@ function EditPost({ id }: { id: string }) {
   const data = post.data;
   return (
     <>
-      <Space wrap style={{ marginBottom: 16 }}>
-        <Tag>{data.status}</Tag>
-        <Typography.Text type="secondary">
-          /posts/{data.slug}/ · by {data.author?.displayName ?? SITE_AUTHOR}
-        </Typography.Text>
-      </Space>
+      <Typography.Paragraph type="secondary">
+        /posts/{data.slug}/ · by {data.author?.displayName ?? SITE_AUTHOR}
+      </Typography.Paragraph>
+      <PostWorkflowActions post={data} />
       <PostForm
         key={`${data.id}:${loads}`}
         post={data}
+        readOnly={isLocked(data.status)}
         onReload={() => void post.refetch().then(() => setLoads((n) => n + 1))}
       />
     </>

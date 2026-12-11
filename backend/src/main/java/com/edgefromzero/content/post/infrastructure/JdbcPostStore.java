@@ -96,8 +96,8 @@ class JdbcPostStore implements PostStore {
             return jdbc.update(
                             "UPDATE content.posts SET slug = ?, title = ?, excerpt = ?, kind = ?, error_text = ?,"
                                     + " body_html = ?, body_text = ?, youtube_id = ?, repo_ref = ?, cover_key = ?,"
-                                    + " cover_alt = ?, updated_at = ?, updated_by = ?, version = version + 1"
-                                    + " WHERE id = ? AND version = ?",
+                                    + " cover_alt = ?, updated_content_at = ?, updated_at = ?, updated_by = ?,"
+                                    + " version = version + 1 WHERE id = ? AND version = ?",
                             post.slug(),
                             content.title(),
                             content.excerpt(),
@@ -109,6 +109,7 @@ class JdbcPostStore implements PostStore {
                             content.repoRef(),
                             content.coverKey(),
                             content.coverAlt(),
+                            timestamp(post.updatedContentAt()),
                             Timestamp.from(post.updatedAt()),
                             actor,
                             post.id(),
@@ -117,6 +118,34 @@ class JdbcPostStore implements PostStore {
         } catch (DuplicateKeyException duplicate) {
             throw slugTakenOr(duplicate);
         }
+    }
+
+    @Override
+    public boolean updateStatus(Post post, long expectedVersion, String actor) {
+        return jdbc.update(
+                        "UPDATE content.posts SET status = ?, published_at = ?, scheduled_at = ?, first_published_at = ?,"
+                                + " slug_frozen = ?, updated_at = ?, updated_by = ?, version = version + 1"
+                                + " WHERE id = ? AND version = ?",
+                        post.status().name(),
+                        timestamp(post.publishedAt()),
+                        timestamp(post.scheduledAt()),
+                        timestamp(post.firstPublishedAt()),
+                        post.slugFrozen(),
+                        Timestamp.from(post.updatedAt()),
+                        actor,
+                        post.id(),
+                        expectedVersion)
+                == 1;
+    }
+
+    @Override
+    public List<UUID> dueScheduled(Instant now, int limit) {
+        return jdbc.queryForList(
+                "SELECT id FROM content.posts WHERE status = 'SCHEDULED' AND scheduled_at <= ?"
+                        + " ORDER BY scheduled_at, id LIMIT ?",
+                UUID.class,
+                Timestamp.from(now),
+                limit);
     }
 
     @Override
@@ -217,6 +246,10 @@ class JdbcPostStore implements PostStore {
                 instant(rs, "created_at"),
                 instant(rs, "updated_at"),
                 rs.getLong("version"));
+    }
+
+    private static Timestamp timestamp(Instant value) {
+        return value == null ? null : Timestamp.from(value);
     }
 
     private static Instant instant(ResultSet rs, String column) throws SQLException {

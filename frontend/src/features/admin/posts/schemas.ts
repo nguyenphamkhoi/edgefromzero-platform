@@ -108,3 +108,25 @@ export function toRequest(values: PostFormData): CreatePostRequest {
     repoRef: orNull(values.repoRef),
   };
 }
+
+/** The Review comment of a send back (CMS-02 §2): 1 to 1000 characters, not blank. */
+export const COMMENT_MAX = 1000;
+
+export const sendBackSchema = z.object({
+  comment: z
+    .string()
+    .trim()
+    .min(1, 'Write what the author should change.')
+    .max(COMMENT_MAX, `Use at most ${COMMENT_MAX} characters.`),
+});
+export type SendBackValues = z.input<typeof sendBackSchema>;
+
+/** Approve at a time: picked in the member's local time, sent as UTC; it must be in the future. */
+export const approveAtSchema = z.object({ publishAt: z.date().nullable() }).superRefine((values, ctx) => {
+  if (!values.publishAt) {
+    ctx.addIssue({ code: 'custom', path: ['publishAt'], message: 'Choose when the post goes live.' });
+  } else if (values.publishAt.getTime() <= Date.now()) {
+    ctx.addIssue({ code: 'custom', path: ['publishAt'], message: 'The time must be in the future.' });
+  }
+});
+export type ApproveAtValues = z.input<typeof approveAtSchema>;

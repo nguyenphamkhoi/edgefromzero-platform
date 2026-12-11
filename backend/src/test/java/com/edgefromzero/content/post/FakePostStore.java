@@ -4,6 +4,8 @@ import com.edgefromzero.content.post.application.PostStore;
 import com.edgefromzero.content.post.application.SlugTakenException;
 import com.edgefromzero.content.post.domain.Post;
 import com.edgefromzero.content.post.domain.PostBody;
+import com.edgefromzero.content.post.domain.PostStatus;
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -54,6 +56,29 @@ public class FakePostStore implements PostStore {
         copy.stored();
         posts.put(post.id(), copy);
         return true;
+    }
+
+    @Override
+    public boolean updateStatus(Post post, long expectedVersion, String actor) {
+        var stored = posts.get(post.id());
+        if (stored == null || stored.version() != expectedVersion) {
+            return false;
+        }
+        var copy = copy(post);
+        copy.stored();
+        posts.put(post.id(), copy);
+        return true;
+    }
+
+    @Override
+    public List<UUID> dueScheduled(Instant now, int limit) {
+        return posts.values().stream()
+                .filter(p ->
+                        p.status() == PostStatus.SCHEDULED && !p.scheduledAt().isAfter(now))
+                .sorted(Comparator.comparing(Post::scheduledAt))
+                .limit(limit)
+                .map(Post::id)
+                .toList();
     }
 
     @Override
