@@ -5,6 +5,7 @@ import com.edgefromzero.common.error.CommonErrorCode;
 import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.application.CategoryStore;
 import com.edgefromzero.forum.category.domain.Category;
+import com.edgefromzero.forum.readtracking.application.ReadTracking;
 import com.edgefromzero.forum.tag.application.ThreadTags;
 import com.edgefromzero.forum.thread.domain.BotAgents;
 import com.edgefromzero.forum.thread.domain.Thread;
@@ -24,7 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
  * FRM-03: every visitor reads visible Threads, lists them (all, or one Category's) and pings a view. Hidden, pending and
  * deleted Threads are unknown here. A list page costs one page query, one count, one Category read, one
  * {@code MemberDirectory} call and one query for the Tags of the page (FRM-02); a Thread page adds the first post's
- * Reactions (FRM-06) and its Tags.
+ * Reactions (FRM-06) and its Tags; for a signed-in viewer a list
+ * page adds one grouped Read-state query and a Thread page one first-Unread query (FRM-15).
  */
 @Service
 public class ReadThreads {
@@ -38,6 +40,7 @@ public class ReadThreads {
     private final AcceptedAnswerViews views;
     private final Clock clock;
     private final ThreadTags tags;
+    private final ReadTracking reads;
 
     public ReadThreads(
             ThreadStore threads,
@@ -45,13 +48,15 @@ public class ReadThreads {
             MemberDirectory members,
             AcceptedAnswerViews views,
             Clock clock,
-            ThreadTags tags) {
+            ThreadTags tags,
+            ReadTracking reads) {
         this.threads = threads;
         this.categories = categories;
         this.members = members;
         this.views = views;
         this.clock = clock;
         this.tags = tags;
+        this.reads = reads;
     }
 
     /**
@@ -60,7 +65,7 @@ public class ReadThreads {
      * {@code all}, measured by the Reaction's time against the {@code Clock}. An unknown sort or period is
      * {@code 400 VALIDATION_FAILED}; an unknown Category Slug is {@code 404 CATEGORY_NOT_FOUND}. {@code tagSlug} keeps
      * the Threads that carry the Tag, with the Category filter and the sort (FRM-02); an unknown Tag Slug is
-     * {@code 404 TAG_NOT_FOUND}.
+     * {@code 404 TAG_NOT_FOUND}. A signed-in {@code viewerId} gets each item's Read state (FRM-15); a guest none.
      */
     @Transactional(readOnly = true)
     public ThreadPage listThreads(
@@ -69,7 +74,8 @@ public class ReadThreads {
             @Nullable String sort,
             @Nullable String period,
             int page,
-            int size) {
+            int size,
+            @Nullable UUID viewerId) {
         if (page < 0 || size < 1 || size > MAX_SIZE) {
             throw invalid("page must be 0 or more and size 1 to 50.");
         }
@@ -94,9 +100,12 @@ public class ReadThreads {
                 categoryId, unanswered, order.equals("top") ? new ThreadStore.TopReactions(since) : null, tagId);
         var found = threads.listVisible(filter, page, size);
         var authors = ThreadViews.authorsOf(members, found);
-        var threadTags = tags.of(found.stream().map(Thread::id).toList());
+        var ids = found.stream().map(Thread::id).toList();
+        var threadTags = tags.of(ids);
+        var readStates = reads.readStatesOf(viewerId, ids);
         var items = found.stream()
-                .map(thread -> ThreadViews.listItem(thread, all.get(thread.categoryId()), authors, threadTags))
+                .map(thread -> ThreadViews.listItem(
+                        thread, all.get(thread.categoryId()), authors, threadTags, readStates.get(thread.id())))
                 .toList();
         return new ThreadPage(items, page, size, threads.countVisible(filter));
     }
@@ -104,7 +113,7 @@ public class ReadThreads {
     /**
      * A visible Thread by its number, with its Accepted answer (FRM-07) and the first post's Reactions (FRM-06); the
      * Slug of the URL plays no part (the number is the key). {@code viewerId} (null for a guest) fills the {@code mine}
-     * of the Reactions.
+     * of the Reactions; a signed-in {@code viewerId} also gets their first Unread Reply (FRM-15).
      */
     @Transactional(readOnly = true)
     public ThreadView getThread(long number, @Nullable UUID viewerId) {
@@ -123,7 +132,7 @@ public class ReadThreads {
                         : threads.findVisibleByNumber(number))
                 .orElseThrow(ReadThreads::notFound);
         var category = categories.findById(thread.categoryId()).orElseThrow();
-        return views.full(thread, category, viewerId);
+        return views.full(thread, category, viewerId, reads.firstUnreadOf(viewerId, thread.id()));
     }
 
     /** The start of the "top" period (FRM-06), null for {@code all}; checked for every sort. */

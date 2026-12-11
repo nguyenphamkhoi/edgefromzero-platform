@@ -804,6 +804,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forum/threads/{number}/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["markThreadSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/forum/threads/{number}/replies": {
         parameters: {
             query?: never;
@@ -2134,6 +2150,12 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        FirstUnread: {
+            /** Format: int32 */
+            number: number;
+            /** Format: int32 */
+            page: number;
+        };
         ReactionCounts: {
             /** Format: int32 */
             thumbs_up: number;
@@ -2197,6 +2219,7 @@ export interface components {
             hidden: boolean;
             reactions: components["schemas"]["ReactionsView"];
             tags: components["schemas"]["ThreadTag"][];
+            firstUnread?: components["schemas"]["FirstUnread"] | null;
         };
         SetSubscriptionRequest: {
             /** @enum {string} */
@@ -2549,6 +2572,10 @@ export interface components {
             /** Format: int64 */
             number: number;
             slug: string;
+        };
+        MarkThreadSeenRequest: {
+            /** Format: int32 */
+            lastReadNumber: number;
         };
         PostReplyRequest: {
             bodyHtml: string;
@@ -2937,6 +2964,12 @@ export interface components {
             /** Format: int64 */
             total: number;
         };
+        ReadState: {
+            /** Format: int32 */
+            lastReadNumber?: number | null;
+            /** Format: int32 */
+            unreadCount: number;
+        };
         ThreadListItem: {
             /** Format: int64 */
             number: number;
@@ -2957,6 +2990,7 @@ export interface components {
             locked: boolean;
             solved: boolean;
             tags: components["schemas"]["ThreadTag"][];
+            readState?: components["schemas"]["ReadState"] | null;
         };
         ThreadPage: {
             items: components["schemas"]["ThreadListItem"][];
@@ -5187,6 +5221,30 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["StartedThread"];
                 };
+            };
+        };
+    };
+    markThreadSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkThreadSeenRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

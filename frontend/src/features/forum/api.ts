@@ -7,6 +7,7 @@ import type {
   ForumCategory,
   ForumSettings,
   ForumTag,
+  MarkThreadSeenRequest,
   PostReplyRequest,
   ReactionKind,
   Reactions,
@@ -401,4 +402,19 @@ export function useToggleReplyReaction(number: number, replyNumber: number) {
   return useToggleReaction(number, `${MEMBER_THREADS}/${number}/replies/${replyNumber}/reactions`, (client, next) =>
     setReplyReactions(client, number, replyNumber, next),
   );
+}
+
+/**
+ * FRM-15: `POST /api/v1/forum/threads/{number}/seen` (`markThreadSeen`), the "seen" ping of a signed-in member. Errors:
+ * `400 VALIDATION_FAILED`, `404 THREAD_NOT_FOUND`; a failed ping shows nothing. The lists' unread counts are stale
+ * afterwards.
+ */
+export function useMarkThreadSeen(number: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (request: MarkThreadSeenRequest): Promise<void> => {
+      await apiClient.post(`${MEMBER_THREADS}/${number}/seen`, request);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...forumKeys.threads(), 'list'] }),
+  });
 }

@@ -16,6 +16,11 @@ import com.edgefromzero.forum.reaction.application.PostReactions;
 import com.edgefromzero.forum.reaction.domain.Reaction;
 import com.edgefromzero.forum.reaction.domain.ReactionKind;
 import com.edgefromzero.forum.reaction.domain.ReactionTarget;
+import com.edgefromzero.forum.readtracking.FakeMemberActivityStore;
+import com.edgefromzero.forum.readtracking.FakeReadStateStore;
+import com.edgefromzero.forum.readtracking.application.FirstUnread;
+import com.edgefromzero.forum.readtracking.application.ReadState;
+import com.edgefromzero.forum.readtracking.application.ReadTracking;
 import com.edgefromzero.forum.tag.FakeTagStore;
 import com.edgefromzero.forum.tag.application.TagErrorCode;
 import com.edgefromzero.forum.tag.application.ThreadTag;
@@ -50,6 +55,7 @@ class ReadThreadsTest {
     private FakeMemberDirectory members;
     private FakeAcceptedAnswerStore answers;
     private FakeReactionStore reactions;
+    private FakeReadStateStore readStates;
     private ReadThreads read;
     private Category strategy;
     private Category questions;
@@ -64,14 +70,17 @@ class ReadThreadsTest {
         members = new FakeMemberDirectory();
         answers = new FakeAcceptedAnswerStore();
         reactions = new FakeReactionStore();
+        readStates = new FakeReadStateStore();
         var threadTags = new ThreadTags(tags);
+        var clock = Clock.fixed(NOW, ZoneOffset.UTC);
         read = new ReadThreads(
                 store,
                 categories,
                 members,
                 new AcceptedAnswerViews(answers, members, new PostReactions(reactions), threadTags),
-                Clock.fixed(NOW, ZoneOffset.UTC),
-                threadTags);
+                clock,
+                threadTags,
+                new ReadTracking(readStates, new FakeMemberActivityStore(), clock));
         strategy = Category.create(
                 UUID.randomUUID(),
                 "strategy",
@@ -115,7 +124,7 @@ class ReadThreadsTest {
         thread(2, strategy, ada, 3, NOW.plusSeconds(60));
         thread(3, questions, null, 0, NOW.plusSeconds(30));
 
-        var page = read.listThreads(null, null, null, null, 0, 20);
+        var page = read.listThreads(null, null, null, null, 0, 20, null);
 
         assertThat(page.items()).extracting(ThreadListItem::number).containsExactly(2L, 3L, 1L);
         assertThat(page.total()).isEqualTo(3);
@@ -131,7 +140,7 @@ class ReadThreadsTest {
         thread(2, strategy, ada, 0, NOW.plusSeconds(1));
         thread(3, questions, ada, 0, NOW.plusSeconds(2));
 
-        var page = read.listThreads("strategy", null, "latest", null, 1, 1);
+        var page = read.listThreads("strategy", null, "latest", null, 1, 1, null);
 
         assertThat(page.items()).extracting(ThreadListItem::number).containsExactly(1L);
         assertThat(page.total()).isEqualTo(2);
@@ -145,7 +154,7 @@ class ReadThreadsTest {
         thread(2, strategy, ada, 2, NOW);
         thread(3, questions, ada, 2, NOW);
 
-        var page = read.listThreads(null, null, "unanswered", null, 0, 20);
+        var page = read.listThreads(null, null, "unanswered", null, 0, 20, null);
 
         assertThat(page.items()).extracting(ThreadListItem::number).containsExactlyInAnyOrder(1L, 3L);
     }
@@ -157,46 +166,48 @@ class ReadThreadsTest {
         store.put(FakeThreadStore.with(
                 hidden, new Thread.Activity(ThreadStatus.HIDDEN, a.pinned(), a.locked(), 0, a.lastReplyAt(), 0, null)));
 
-        assertThat(read.listThreads(null, null, null, null, 0, 20).items()).isEmpty();
+        assertThat(read.listThreads(null, null, null, null, 0, 20, null).items())
+                .isEmpty();
         assertCode(() -> read.getThread(1, null), ThreadErrorCode.THREAD_NOT_FOUND);
     }
 
     @Test
     void listThreads_unknownSortPeriodOrBadPaging_isValidationFailed() {
-        assertCode(() -> read.listThreads(null, null, "oldest", null, 0, 20), CommonErrorCode.VALIDATION_FAILED);
-        assertCode(() -> read.listThreads(null, null, "top", "decade", 0, 20), CommonErrorCode.VALIDATION_FAILED);
-        assertCode(() -> read.listThreads(null, null, "latest", "day", 0, 20), CommonErrorCode.VALIDATION_FAILED);
-        assertCode(() -> read.listThreads(null, null, null, null, -1, 20), CommonErrorCode.VALIDATION_FAILED);
-        assertCode(() -> read.listThreads(null, null, null, null, 0, 51), CommonErrorCode.VALIDATION_FAILED);
-        assertCode(() -> read.listThreads(null, null, null, null, 0, 0), CommonErrorCode.VALIDATION_FAILED);
+        assertCode(() -> read.listThreads(null, null, "oldest", null, 0, 20, null), CommonErrorCode.VALIDATION_FAILED);
+        assertCode(() -> read.listThreads(null, null, "top", "decade", 0, 20, null), CommonErrorCode.VALIDATION_FAILED);
+        assertCode(() -> read.listThreads(null, null, "latest", "day", 0, 20, null), CommonErrorCode.VALIDATION_FAILED);
+        assertCode(() -> read.listThreads(null, null, null, null, -1, 20, null), CommonErrorCode.VALIDATION_FAILED);
+        assertCode(() -> read.listThreads(null, null, null, null, 0, 51, null), CommonErrorCode.VALIDATION_FAILED);
+        assertCode(() -> read.listThreads(null, null, null, null, 0, 0, null), CommonErrorCode.VALIDATION_FAILED);
     }
 
     @Test
     void listThreads_top_periodStartsAtTheClockMinusThePeriod_weekByDefault() {
         thread(1, strategy, ada, 0, NOW);
 
-        read.listThreads(null, null, "top", null, 0, 20);
+        read.listThreads(null, null, "top", null, 0, 20, null);
         assertThat(store.lastFilter.top()).isEqualTo(new ThreadStore.TopReactions(NOW.minus(Duration.ofDays(7))));
-        read.listThreads(null, null, "top", "month", 0, 20);
+        read.listThreads(null, null, "top", "month", 0, 20, null);
         assertThat(store.lastFilter.top().since()).isEqualTo(NOW.minus(Duration.ofDays(30)));
-        read.listThreads(null, null, "top", "year", 0, 20);
+        read.listThreads(null, null, "top", "year", 0, 20, null);
         assertThat(store.lastFilter.top().since()).isEqualTo(NOW.minus(Duration.ofDays(365)));
-        var all = read.listThreads("strategy", null, "top", "all", 0, 20);
+        var all = read.listThreads("strategy", null, "top", "all", 0, 20, null);
         assertThat(store.lastFilter.top().since()).isNull();
         assertThat(store.lastFilter.categoryId()).isEqualTo(strategy.id());
         assertThat(all.items()).extracting(ThreadListItem::number).containsExactly(1L);
-        read.listThreads(null, null, "latest", "month", 0, 20);
+        read.listThreads(null, null, "latest", "month", 0, 20, null);
         assertThat(store.lastFilter.top()).isNull();
     }
 
     @Test
     void listThreads_unknownCategory_isCategoryNotFound() {
-        assertCode(() -> read.listThreads("nope", null, null, null, 0, 20), CategoryErrorCode.CATEGORY_NOT_FOUND);
+        assertCode(() -> read.listThreads("nope", null, null, null, 0, 20, null), CategoryErrorCode.CATEGORY_NOT_FOUND);
     }
 
     @Test
     void listThreads_emptyPage_makesNoDirectoryCall() {
-        assertThat(read.listThreads(null, null, null, null, 0, 20).items()).isEmpty();
+        assertThat(read.listThreads(null, null, null, null, 0, 20, null).items())
+                .isEmpty();
         assertThat(members.calls).isZero();
     }
 
@@ -217,8 +228,8 @@ class ReadThreadsTest {
         tags.threadTags.put(two.id(), new LinkedHashSet<>(List.of(psychology.id())));
         tags.threadTags.put(three.id(), new LinkedHashSet<>(List.of(risk.id())));
 
-        var all = read.listThreads(null, "risk", null, null, 0, 20);
-        var inCategory = read.listThreads("strategy", "risk", "unanswered", null, 0, 20);
+        var all = read.listThreads(null, "risk", null, null, 0, 20, null);
+        var inCategory = read.listThreads("strategy", "risk", "unanswered", null, 0, 20, null);
 
         assertThat(all.items()).extracting(ThreadListItem::number).containsExactly(3L, 1L);
         assertThat(all.total()).isEqualTo(2);
@@ -231,8 +242,8 @@ class ReadThreadsTest {
     void listThreads_unknownTag_isTagNotFound_knownTagWithoutThreads_isAnEmptyPage() {
         tag("Unused");
 
-        assertCode(() -> read.listThreads(null, "nope", null, null, 0, 20), TagErrorCode.TAG_NOT_FOUND);
-        var page = read.listThreads(null, "unused", null, null, 0, 20);
+        assertCode(() -> read.listThreads(null, "nope", null, null, 0, 20, null), TagErrorCode.TAG_NOT_FOUND);
+        var page = read.listThreads(null, "unused", null, null, 0, 20, null);
         assertThat(page.items()).isEmpty();
         assertThat(page.total()).isZero();
     }
@@ -315,6 +326,33 @@ class ReadThreadsTest {
         assertThat(asBob.reactions().mine()).isEqualTo(List.of("thumbs_up", "heart"));
         assertThat(reactions.countQueries).isEqualTo(2);
         assertThat(reactions.kindQueries).isEqualTo(1);
+    }
+
+    @Test
+    void listThreads_signedInViewer_getsReadStatesGuestNone() {
+        var opened = thread(1, strategy, ada, 5, NOW);
+        var never = thread(2, strategy, ada, 2, NOW.plusSeconds(1));
+        var viewer = UUID.randomUUID();
+        readStates.advance(viewer, opened.id(), 3, NOW);
+        readStates.unread.put(opened.id(), 2);
+        readStates.unread.put(never.id(), 2);
+
+        var mine = read.listThreads(null, null, null, null, 0, 20, viewer);
+        var guest = read.listThreads(null, null, null, null, 0, 20, null);
+
+        assertThat(mine.items())
+                .extracting(ThreadListItem::readState)
+                .containsExactly(new ReadState(null, 2), new ReadState(3, 2));
+        assertThat(guest.items()).extracting(ThreadListItem::readState).containsOnlyNulls();
+    }
+
+    @Test
+    void getThread_signedInViewer_getsTheFirstUnreadGuestNone() {
+        var stored = thread(7, questions, ada, 30, NOW);
+        readStates.firstUnread.put(stored.id(), new FirstUnread(23, 1));
+
+        assertThat(read.getThread(7, UUID.randomUUID()).firstUnread()).isEqualTo(new FirstUnread(23, 1));
+        assertThat(read.getThread(7, null).firstUnread()).isNull();
     }
 
     @Test

@@ -28,6 +28,9 @@ import com.edgefromzero.forum.mention.application.Mentions;
 import com.edgefromzero.forum.mention.domain.MentionTarget;
 import com.edgefromzero.forum.reaction.FakeReactionStore;
 import com.edgefromzero.forum.reaction.application.PostReactions;
+import com.edgefromzero.forum.readtracking.FakeMemberActivityStore;
+import com.edgefromzero.forum.readtracking.FakeReadStateStore;
+import com.edgefromzero.forum.readtracking.application.ReadTracking;
 import com.edgefromzero.forum.subscription.FakeSubscriptionStore;
 import com.edgefromzero.forum.subscription.application.RecipientPicker;
 import com.edgefromzero.forum.subscription.application.Subscriptions;
@@ -68,6 +71,7 @@ class ManageThreadsTest {
     private FakeSubscriptionStore subscriptions;
     private FakeMentionStore mentions;
     private OutboxPublisher outbox;
+    private FakeReadStateStore readStates;
     private ManageThreads threads;
     private Category open;
     private Category staffOnly;
@@ -107,6 +111,8 @@ class ManageThreadsTest {
         mentions = new FakeMentionStore();
         outbox = mock(OutboxPublisher.class);
         var threadTags = new ThreadTags(tags);
+        readStates = new FakeReadStateStore();
+        var reads = new ReadTracking(readStates, new FakeMemberActivityStore(), clock);
         threads = new ManageThreads(
                 store,
                 categories,
@@ -118,6 +124,7 @@ class ManageThreadsTest {
                 audit,
                 new Subscriptions(subscriptions, clock),
                 new Mentions(mentions, members, new RecipientPicker(subscriptions), outbox, clock),
+                reads,
                 clock);
         open = Category.create(
                 UUID.randomUUID(),
@@ -182,6 +189,15 @@ class ManageThreadsTest {
                 .contains(WatchLevel.WATCHING);
         assertThat(subscriptions.levelOf(bob.id(), TargetType.THREAD, bobThread.id()))
                 .isEmpty();
+    }
+
+    @Test
+    void startThread_author_startsAtReadPositionZero() {
+        start(ada, "How much do you risk per trade?");
+
+        var id = store.row(1).orElseThrow().id();
+        assertThat(readStates.position(ada.id(), id)).isZero();
+        assertThat(readStates.position(bob.id(), id)).isNull();
     }
 
     @Test

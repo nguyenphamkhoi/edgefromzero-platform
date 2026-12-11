@@ -2,6 +2,8 @@ package com.edgefromzero.forum.thread.application;
 
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.reaction.application.ReactionsView;
+import com.edgefromzero.forum.readtracking.application.FirstUnread;
+import com.edgefromzero.forum.readtracking.application.ReadState;
 import com.edgefromzero.forum.tag.application.ThreadTag;
 import com.edgefromzero.forum.thread.domain.Thread;
 import com.edgefromzero.forum.thread.domain.ThreadStatus;
@@ -35,7 +37,8 @@ public final class ThreadViews {
             Map<UUID, MemberDirectory.Member> authors,
             @Nullable AcceptedAnswerView acceptedAnswer,
             ReactionsView reactions,
-            List<ThreadTag> tags) {
+            List<ThreadTag> tags,
+            @Nullable FirstUnread firstUnread) {
         var activity = thread.activity();
         var content = thread.content();
         return new ThreadView(
@@ -56,14 +59,16 @@ public final class ThreadViews {
                 acceptedAnswer,
                 activity.status() == ThreadStatus.HIDDEN,
                 reactions,
-                tags);
+                tags,
+                firstUnread);
     }
 
     static ThreadListItem listItem(
             Thread thread,
             Category category,
             Map<UUID, MemberDirectory.Member> authors,
-            Map<UUID, List<ThreadTag>> tags) {
+            Map<UUID, List<ThreadTag>> tags,
+            @Nullable ReadState readState) {
         var activity = thread.activity();
         return new ThreadListItem(
                 thread.number(),
@@ -78,7 +83,8 @@ public final class ThreadViews {
                 activity.pinned(),
                 activity.locked(),
                 thread.solved(),
-                tags.getOrDefault(thread.id(), List.of()));
+                tags.getOrDefault(thread.id(), List.of()),
+                readState);
     }
 
     static ThreadCategory category(Category category) {

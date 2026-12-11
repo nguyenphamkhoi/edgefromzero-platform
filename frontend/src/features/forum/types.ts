@@ -28,6 +28,11 @@ export type ReplyPage = components['schemas']['ReplyPage'];
 export type PostReplyRequest = components['schemas']['PostReplyRequest'];
 export type EditReplyRequest = components['schemas']['EditReplyRequest'];
 
+/** FRM-15, for a signed-in caller only: a list row's read position and a thread's first Unread Reply (`page` from 0). */
+export type ReadState = components['schemas']['ReadState'];
+export type FirstUnread = components['schemas']['FirstUnread'];
+export type MarkThreadSeenRequest = components['schemas']['MarkThreadSeenRequest'];
+
 /** The list tabs (`listThreads`); `top` comes with FRM-06. */
 export type ThreadSort = NonNullable<NonNullable<operations['listThreads']['parameters']['query']>['sort']>;
 

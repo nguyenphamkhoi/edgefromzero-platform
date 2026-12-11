@@ -55,7 +55,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 26 | CMS-08 Discussion thread per post | [CMS-08](CMS-08-discussion-thread-per-post.md) | CMS-06, CMS-12, FRM-04, FRM-08, FRM-10 | `feat/phase-2/build` | Planned |
 | 27 | CMS-13 View counts | [CMS-13](CMS-13-view-counts.md) | CMS-12 | `feat/phase-2/build` | Done |
 | 28 | FRM-02 Tags | [FRM-02](FRM-02-tags.md) | FRM-03 | `feat/phase-2/build` | Done |
-| 29 | FRM-15 Read tracking | [FRM-15](FRM-15-read-tracking.md) | FRM-04 | `feat/phase-2/build` | Planned |
+| 29 | FRM-15 Read tracking | [FRM-15](FRM-15-read-tracking.md) | FRM-04 | `feat/phase-2/build` | Done |
 | 30 | NTF-05 Digests | [NTF-05](NTF-05-digests.md) | NTF-04, FRM-10 | `feat/phase-2/build` | Planned |
 | 31 | CMS-09 Search | [CMS-09](CMS-09-search.md) | CMS-12, FRM-03 | `feat/phase-2/build` | Done |
 | 32 | CMS-14 Reading progress | [CMS-14](CMS-14-reading-progress.md) | CMS-04 | `feat/phase-2/build` | Done |
@@ -889,3 +889,11 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `/forum/tag/<slug>` (`TagThreadsPage`), the tag filter on category pages, `/admin/forum/tags` (`TagsAdminPage`).
   Checks: `-Dmodule=forum`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test`,
   `build` with the bundle check green.
+- FRM-15 Read tracking (forum group branch): A forum `V202612120600` (`forum.read_states`, `forum.member_activity`),
+  package `forum.readtracking`: `ReadTracking` (`markThreadSeen` under `POST /api/v1/forum/threads/{number}/seen`,
+  monotonic upsert, the visit day and the 60-second Reading minute), `readState` on list items (one grouped query per
+  page, beside FRM-02's tags) and `firstUnread` on the thread view (also on a Moderator's read of a hidden thread), the
+  author's position on thread start and reply, erasure and data export `activity`/`readThreads` (beside FRM-06's
+  `reactions`); C `UnreadBadge`, `JumpToUnreadLink`, the thread header's "Jump to first unread", `useThreadSeen` in
+  `ReplyList`. No new code. Checks: `-Dmodule=forum` (265 unit, 139 integration tests), `spotless:check`, `gen-api.sh`;
+  frontend `format:check`, `lint`, `typecheck`, `test` (585), `build` with the bundle check green.

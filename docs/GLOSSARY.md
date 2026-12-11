@@ -433,6 +433,21 @@ _Avoid_: Auto-follow, auto-subscribe
 The Replies of a Thread after the last one a Member has read; lists show how many.
 _Avoid_: New posts, unseen
 
+**Read position**:
+The number of the last Reply of a Thread a Member has read (0 = only the first post), sent by the Thread page as the
+Member scrolls; it only moves forward. A Thread's author starts at 0, and their own Reply moves them on only when they had
+read everything before it.
+_Avoid_: Bookmark, last seen, read marker
+
+**Visit data**:
+The part of a Member's Forum activity that reading feeds: days visited, Reading minutes and the last day seen (UTC), from
+the Thread page's "seen" ping; personal data, never shown publicly.
+_Avoid_: Stats, analytics, tracking
+
+**Reading minute**:
+A minute counted in a Member's Visit data, at most one per 60 seconds, however many Thread pages they have open.
+_Avoid_: Time on site, session time
+
 **Report**:
 A Member's request that Moderators look at a Forum post or a Member, with a reason (spam, abuse, off-topic, other); a
 Member has at most one open Report per target.

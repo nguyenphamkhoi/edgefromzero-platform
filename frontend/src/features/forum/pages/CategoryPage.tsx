@@ -12,6 +12,7 @@ import { AuthorName } from '../components/AuthorName';
 import { TagChips } from '../components/TagChips';
 import { WatchControl } from '../components/WatchControl';
 import { THREAD_PERIODS, threadPeriod } from '../reactions';
+import { JumpToUnreadLink, UnreadBadge } from '../components/UnreadBadge';
 import { replies, threadPath, views } from '../threadRules';
 import { THREADS_PAGE_SIZE, type ThreadListItem, type ThreadPeriod, type ThreadSort } from '../types';
 
@@ -39,6 +40,7 @@ export function ThreadRow({ thread }: { thread: ThreadListItem }) {
         title={
           <Space size="small" wrap>
             <Link to={threadPath(thread.number, thread.slug)}>{thread.title}</Link>
+            <UnreadBadge thread={thread} />
             {thread.pinned !== 'NONE' && <Tag color="gold">Pinned</Tag>}
             {thread.locked && <Tag>Locked</Tag>}
             {thread.solved && <Tag color="green">Solved</Tag>}
@@ -47,7 +49,8 @@ export function ThreadRow({ thread }: { thread: ThreadListItem }) {
         }
         description={
           <span>
-            <AuthorName author={thread.author} /> · last activity {new Date(thread.lastReplyAt).toLocaleString()}
+            <AuthorName author={thread.author} /> · last activity {new Date(thread.lastReplyAt).toLocaleString()}{' '}
+            <JumpToUnreadLink thread={thread} />
           </span>
         }
       />

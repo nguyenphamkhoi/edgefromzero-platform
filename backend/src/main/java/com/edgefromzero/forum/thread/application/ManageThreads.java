@@ -14,6 +14,7 @@ import com.edgefromzero.forum.category.domain.WhoCanStart;
 import com.edgefromzero.forum.mention.application.LinkedBody;
 import com.edgefromzero.forum.mention.application.MentionedPost;
 import com.edgefromzero.forum.mention.application.Mentions;
+import com.edgefromzero.forum.readtracking.application.ReadTracking;
 import com.edgefromzero.forum.subscription.application.Subscriptions;
 import com.edgefromzero.forum.tag.application.ThreadTags;
 import com.edgefromzero.forum.thread.domain.EditWindowClosedException;
@@ -51,6 +52,7 @@ public class ManageThreads {
     private final AuditRecorder audit;
     private final Subscriptions subscriptions;
     private final Mentions mentions;
+    private final ReadTracking reads;
     private final Clock clock;
 
     public ManageThreads(
@@ -63,6 +65,7 @@ public class ManageThreads {
             AuditRecorder audit,
             Subscriptions subscriptions,
             Mentions mentions,
+            ReadTracking reads,
             Clock clock) {
         this.threads = threads;
         this.categories = categories;
@@ -73,6 +76,7 @@ public class ManageThreads {
         this.audit = audit;
         this.subscriptions = subscriptions;
         this.mentions = mentions;
+        this.reads = reads;
         this.clock = clock;
     }
 
@@ -80,7 +84,7 @@ public class ManageThreads {
      * A new visible Thread in {@code categoryId}, numbered from {@code forum.thread_number_seq}. A Category that only staff
      * may start in answers {@code 403 CATEGORY_STAFF_ONLY} to a Member without {@code FORUM_MODERATE}. {@code tagIds}
      * (null or empty for none) holding more than 3 ids, a repeated or an unknown one is {@code 400 VALIDATION_FAILED}, and
-     * no Thread is saved.
+     * no Thread is saved. The author's Read position starts at 0 (FRM-15).
      */
     @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
     @Transactional
@@ -106,6 +110,7 @@ public class ManageThreads {
         }
         subscriptions.autoWatch(actor.id(), thread.id());
         mentions.record(MentionedPost.firstPost(thread.id(), category.id(), actor.id()), body.linkedIds());
+        reads.threadStarted(actor.id(), thread.id(), thread.createdAt());
         return new StartedThread(thread.number(), thread.slug());
     }
 

@@ -79,6 +79,7 @@ class ThreadController {
 
     @GetMapping(PUBLIC)
     ThreadPage listThreads(
+            @Nullable Authentication authentication,
             @RequestParam(required = false) @Nullable String category,
             @RequestParam(required = false) @Nullable String tag,
             @Parameter(schema = @Schema(allowableValues = {"latest", "unanswered", "top"}))
@@ -89,7 +90,7 @@ class ThreadController {
                     String period,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return read.listThreads(category, tag, sort, period, page, size);
+        return read.listThreads(category, tag, sort, period, page, size, viewer(authentication));
     }
 
     /** A caller with {@code FORUM_MODERATE} also reads a hidden Thread (FRM-08). */
@@ -112,8 +113,11 @@ class ThreadController {
                         .anyMatch(authority -> MODERATE.equals(authority.getAuthority()));
     }
 
-    /** The signed-in visitor of a public read, null for a guest. */
-    private static UUID viewer(@Nullable Authentication authentication) {
+    /**
+     * The signed-in visitor of a public read, null for a guest; it fills the Reactions' {@code mine} (FRM-06) and the Read
+     * state (FRM-15).
+     */
+    private static @Nullable UUID viewer(@Nullable Authentication authentication) {
         if (authentication == null) {
             return null;
         }

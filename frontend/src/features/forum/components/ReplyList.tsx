@@ -10,6 +10,7 @@ import { RichTextView } from '../../../shared/richtext/RichTextView';
 import { useDeleteReply, useReplies } from '../api';
 import { canAcceptAnswer, canDeleteReply, canEditReply, replyPage, replyPath } from '../threadRules';
 import { REPLIES_PAGE_SIZE, type ReplyView, type ThreadView } from '../types';
+import { useThreadSeen } from '../useThreadSeen';
 import { AcceptAnswerButton } from './AcceptAnswerButton';
 import { AuthorName } from './AuthorName';
 import { QuotablePost } from './QuotablePost';
@@ -168,10 +169,15 @@ function ReplyItem({
  * answer / Unaccept in a Q&A category.
  */
 export function ReplyList({ thread, page, onPage, actions, onEdit, moderation }: ReplyListProps) {
-  const { data, isPending, isError, error } = useReplies(thread.number, page - 1);
+  const { data, isPending, isError, error, isPlaceholderData } = useReplies(thread.number, page - 1);
   // The edit button's window is judged when the list opens; the server checks again on save.
   const [openedAt] = useState(() => Date.now());
   useReplyAnchor(data !== undefined);
+  // FRM-15: a signed-in member's "seen" ping, once the end of the page's last reply is on screen.
+  const user = useAuthStore((s) => s.user);
+  const [pageEnd, setPageEnd] = useState<HTMLDivElement | null>(null);
+  const highest = data && !isPlaceholderData ? (data.items.at(-1)?.number ?? (data.total === 0 ? 0 : null)) : null;
+  useThreadSeen(thread.number, user ? highest : null, pageEnd);
 
   if (isPending) return <PageSpinner />;
   if (isError) {
@@ -184,7 +190,13 @@ export function ReplyList({ thread, page, onPage, actions, onEdit, moderation }:
       />
     );
   }
-  if (data.total === 0) return <Typography.Text type="secondary">No replies yet.</Typography.Text>;
+  if (data.total === 0) {
+    return (
+      <div ref={setPageEnd}>
+        <Typography.Text type="secondary">No replies yet.</Typography.Text>
+      </div>
+    );
+  }
 
   const shown = new Set(data.items.map((reply) => reply.number));
   return (
@@ -201,6 +213,7 @@ export function ReplyList({ thread, page, onPage, actions, onEdit, moderation }:
           moderation={moderation}
         />
       ))}
+      <div ref={setPageEnd} />
       {data.total > REPLIES_PAGE_SIZE && (
         <Pagination
           current={page}
