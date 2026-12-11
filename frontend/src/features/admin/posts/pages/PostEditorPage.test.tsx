@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ApiError } from '../../../../shared/api/ApiError';
@@ -145,7 +145,7 @@ describe('PostEditorPage', () => {
     await user.click(screen.getByRole('button', { name: 'Load the latest version' }));
 
     await waitFor(() => expect(screen.getByLabelText('Title')).toHaveValue('Their title'));
-    expect(get).toHaveBeenCalledTimes(2);
+    expect(get.mock.calls.filter(([url]) => url === '/api/v1/posts/p1')).toHaveLength(2);
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -167,5 +167,55 @@ describe('PostEditorPage', () => {
     renderAt('/admin/posts/p2');
 
     expect(await screen.findByRole('alert')).toHaveTextContent('We could not find what you asked for.');
+  });
+
+  it('shows the sent-back banner and reloads the form after a restore when the draft was sent back', async () => {
+    const sentBack = { ...post, reviewComment: 'Shorten the intro.' };
+    const restored = { ...sentBack, title: 'Socket resets, first', version: 4 };
+    const revisions = {
+      items: [
+        {
+          number: 1,
+          reason: 'SUBMIT',
+          title: 'Socket resets, first',
+          createdAt: '2026-12-10T09:00:00Z',
+          createdBy: null,
+          hasReviewComment: true,
+        },
+      ],
+      page: 0,
+      size: 10,
+      total: 1,
+    };
+    const revision = {
+      number: 1,
+      reason: 'SUBMIT',
+      title: 'Socket resets, first',
+      excerpt: EXCERPT,
+      bodyHtml: '<p>First body</p>',
+      reviewComment: 'Shorten the intro.',
+      createdAt: '2026-12-10T09:00:00Z',
+      createdBy: null,
+    };
+    vi.spyOn(apiClient, 'get').mockImplementation((url: string) =>
+      Promise.resolve({
+        data: url.endsWith('/revisions') ? revisions : url.endsWith('/revisions/1') ? revision : sentBack,
+      }),
+    );
+    vi.spyOn(apiClient, 'post').mockResolvedValue({ data: restored });
+    const user = userEvent.setup();
+    renderAt('/admin/posts/p1');
+
+    expect(await screen.findByText('Sent back')).toBeInTheDocument();
+    expect(screen.getAllByText('Shorten the intro.')[0]).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'View revision 1' }));
+    const viewer = await screen.findByRole('dialog', { name: 'Revision 1' });
+    await within(viewer).findByText('First body');
+    await user.click(within(viewer).getByRole('button', { name: 'Restore' }));
+    // Both dialogs share one test id, so the confirmation is found by its text.
+    const confirm = (await screen.findByText(/replace the post/)).closest('[role="dialog"]') as HTMLElement;
+    await user.click(within(confirm).getByRole('button', { name: 'Restore' }));
+
+    await waitFor(() => expect(screen.getByLabelText('Title')).toHaveValue('Socket resets, first'));
   });
 });

@@ -35,6 +35,12 @@ public class FakePostStore implements PostStore {
     }
 
     @Override
+    public boolean reachableBy(UUID postId, UUID editorId, boolean seesAll) {
+        var post = posts.get(postId);
+        return post != null && post.reachableBy(editorId, seesAll);
+    }
+
+    @Override
     public boolean slugTaken(String slug, UUID exceptPostId) {
         return posts.values().stream().anyMatch(p -> p.slug().equals(slug) && !p.id().equals(exceptPostId));
     }
@@ -119,7 +125,8 @@ public class FakePostStore implements PostStore {
                         p.createdAt(),
                         p.updatedAt(),
                         p.publishedAt(),
-                        p.firstPublishedAt()))
+                        p.firstPublishedAt(),
+                        List.of()))
                 .toList();
     }
 

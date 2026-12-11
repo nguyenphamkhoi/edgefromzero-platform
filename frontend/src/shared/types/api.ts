@@ -308,6 +308,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/posts/{id}/revisions/{number}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restorePostRevision"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/posts/{id}/approve": {
         parameters: {
             query?: never;
@@ -868,6 +884,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/posts/{id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPostRevisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/posts/{id}/revisions/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["viewPostRevision"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/totp": {
         parameters: {
             query?: never;
@@ -1215,6 +1263,7 @@ export interface components {
             updatedAt: string;
             /** Format: int64 */
             version: number;
+            reviewComment?: string | null;
         };
         TopicView: {
             slug: string;
@@ -1401,6 +1450,10 @@ export interface components {
         };
         SendBackPostRequest: {
             comment: string;
+        };
+        RestorePostRevisionRequest: {
+            /** Format: int64 */
+            version: number;
         };
         ApprovePostRequest: {
             /** Format: date-time */
@@ -1713,6 +1766,39 @@ export interface components {
             size: number;
             /** Format: int64 */
             total: number;
+        };
+        RevisionListItem: {
+            /** Format: int32 */
+            number: number;
+            /** @enum {string} */
+            reason: "SUBMIT" | "EDIT_PUBLISHED" | "RESTORE" | "PREVIEW" | "IMPORT";
+            title: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: components["schemas"]["AuthorView"] | null;
+            hasReviewComment: boolean;
+        };
+        RevisionPage: {
+            items: components["schemas"]["RevisionListItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        RevisionView: {
+            /** Format: int32 */
+            number: number;
+            /** @enum {string} */
+            reason: "SUBMIT" | "EDIT_PUBLISHED" | "RESTORE" | "PREVIEW" | "IMPORT";
+            title: string;
+            excerpt: string;
+            bodyHtml: string;
+            reviewComment?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy?: components["schemas"]["AuthorView"] | null;
         };
         TotpStatusResponse: {
             enabled: boolean;
@@ -2552,6 +2638,33 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SendBackPostRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PostView"];
+                };
+            };
+        };
+    };
+    restorePostRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestorePostRevisionRequest"];
             };
         };
         responses: {
@@ -3448,6 +3561,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ProviderResponse"][];
+                };
+            };
+        };
+    };
+    listPostRevisions: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevisionPage"];
+                };
+            };
+        };
+    };
+    viewPostRevision: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RevisionView"];
                 };
             };
         };

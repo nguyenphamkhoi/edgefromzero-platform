@@ -10,6 +10,12 @@ export type EditPostRequest = components['schemas']['EditPostRequest'];
 export type ApprovePostRequest = components['schemas']['ApprovePostRequest'];
 export type SendBackPostRequest = components['schemas']['SendBackPostRequest'];
 export type PostQuery = NonNullable<operations['searchStaffPosts']['parameters']['query']>;
+export type RevisionPage = components['schemas']['RevisionPage'];
+export type RevisionListItem = components['schemas']['RevisionListItem'];
+export type RevisionView = components['schemas']['RevisionView'];
+export type RestorePostRevisionRequest = components['schemas']['RestorePostRevisionRequest'];
+export type RevisionQuery = NonNullable<operations['listPostRevisions']['parameters']['query']>;
+export type RevisionReason = RevisionListItem['reason'];
 export type PostKind = PostView['kind'];
 export type PostStatus = PostView['status'];
 export type PostScope = NonNullable<PostQuery['scope']>;
@@ -40,6 +46,15 @@ export const KIND_LABELS: Record<PostKind, string> = {
   article: 'Article',
   'show-notes': 'Show notes',
   gotcha: 'Gotcha',
+};
+
+/** CMS-03: why a Revision was written. */
+export const REASON_LABELS: Record<RevisionReason, string> = {
+  SUBMIT: 'Submitted',
+  EDIT_PUBLISHED: 'Live edit',
+  RESTORE: 'Restored',
+  PREVIEW: 'Preview',
+  IMPORT: 'Imported',
 };
 
 /** Shown where a post's Author was deleted. */

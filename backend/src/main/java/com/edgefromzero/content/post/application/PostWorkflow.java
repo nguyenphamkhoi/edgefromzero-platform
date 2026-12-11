@@ -51,6 +51,7 @@ public class PostWorkflow {
     private final TopicStore topics;
     private final MemberDirectory members;
     private final PostRevisionHook revisions;
+    private final PostRevisionStore revisionStore;
     private final AuditRecorder audit;
     private final OutboxPublisher outbox;
     private final Clock clock;
@@ -60,6 +61,7 @@ public class PostWorkflow {
             TopicStore topics,
             MemberDirectory members,
             PostRevisionHook revisions,
+            PostRevisionStore revisionStore,
             AuditRecorder audit,
             OutboxPublisher outbox,
             Clock clock) {
@@ -67,6 +69,7 @@ public class PostWorkflow {
         this.topics = topics;
         this.members = members;
         this.revisions = revisions;
+        this.revisionStore = revisionStore;
         this.audit = audit;
         this.outbox = outbox;
         this.clock = clock;
@@ -84,7 +87,7 @@ public class PostWorkflow {
             return null;
         });
         store(post, actor.id().toString());
-        revisions.onSubmitted(post);
+        revisions.onSubmitted(post, actor.id());
         record(actor, SUBMITTED, post, before, Map.of(), now);
         return view(post);
     }
@@ -116,8 +119,8 @@ public class PostWorkflow {
     }
 
     /**
-     * In review or Scheduled back to Draft with a Review comment (1 to 1000 characters), handed to the revision hook
-     * and kept in the audit entry's {@code after.comment}.
+     * In review or Scheduled back to Draft with a Review comment (1 to 1000 characters), stored on the newest
+     * {@code SUBMIT} Revision by the revision hook (CMS-03) and kept in the audit entry's {@code after.comment}.
      */
     @PreAuthorize("hasAuthority('POST_PUBLISH')")
     @Transactional
@@ -134,7 +137,7 @@ public class PostWorkflow {
             return null;
         });
         store(post, actor.id().toString());
-        revisions.onSentBack(post, comment);
+        revisions.onSentBack(post, actor.id(), comment);
         record(actor, SENT_BACK, post, before, Map.of("comment", comment), now);
         return view(post);
     }
@@ -270,6 +273,9 @@ public class PostWorkflow {
         var postTopics = topics.topicsOf(List.of(post.id())).get(post.id());
         Map<UUID, MemberDirectory.Member> authors =
                 post.authorId() == null ? Map.of() : members.find(Set.of(post.authorId()));
-        return PostViews.full(post, postTopics, authors);
+        var comment = post.status() == PostStatus.DRAFT
+                ? revisionStore.newestSubmitComment(post.id()).orElse(null)
+                : null;
+        return PostViews.full(post, postTopics, authors, comment);
     }
 }

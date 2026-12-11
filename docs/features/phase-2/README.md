@@ -38,7 +38,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 9 | NTF-04 Preferences | [NTF-04](NTF-04-preferences.md) | NTF-01 | `feat/phase-2/build` | Done |
 | 10 | NTF-06 Newsletter subscription | [NTF-06](NTF-06-newsletter-subscription.md) | NTF-01 | `feat/phase-2/build` | Done |
 | 11 | CMS-12 Public blog pages | [CMS-12](CMS-12-public-blog-pages.md) | CMS-02, NTF-06 | `feat/phase-2/build` | Planned |
-| 12 | CMS-03 Revisions | [CMS-03](CMS-03-revisions.md) | CMS-02 | `feat/phase-2/build` | Planned |
+| 12 | CMS-03 Revisions | [CMS-03](CMS-03-revisions.md) | CMS-02 | `feat/phase-2/build` | Done |
 | 13 | FRM-04 Replies and quotes | [FRM-04](FRM-04-replies-and-quotes.md) | FRM-03 | `feat/phase-2/build` | Planned |
 | 14 | NTF-07 Newsletter issues | [NTF-07](NTF-07-newsletter-issues.md) | NTF-06, NTF-04, CMS-02 | `feat/phase-2/build` | Planned |
 | 15 | CMS-07 Post images | [CMS-07](CMS-07-post-images.md) | CMS-01 | `feat/phase-2/build` | Planned |
@@ -686,3 +686,11 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `SubscribeForm`, the newsletter checkbox on `/account/preferences` (d58). Checks: `-Dmodule=notification|common`,
   `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (420), `build` with the bundle
   check green. Hand-overs: `SubscribeForm` to CMS-12, `confirmedAfter` to NTF-07.
+- CMS-03 Revisions: A content `post_revisions` (`V202612111200`, the five reasons of d45), `StoredPostRevisionHook`
+  replacing the no-op (`SUBMIT` on submit, `EDIT_PUBLISHED` on a live edit, the Review comment on the newest `SUBMIT`
+  Revision on send back, `RESTORE` on a restore; the hook now takes the acting account), `listPostRevisions`,
+  `viewPostRevision`, `restorePostRevision` (the shared edit of `ManagePosts`), `PostView.reviewComment`, Revisions in the
+  data export; C the "Revisions" panel with viewer and restore on `PostEditorPage`, the "Sent back" banner. Checks:
+  `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (413),
+  `build` with the bundle check green. Hand-overs: `PostRevisions.lastPublished` to ADM-07; `PostRevisions.latestNumber`,
+  `find` and `PostRevisionStore.append(…, PREVIEW, …)` to CMS-15.

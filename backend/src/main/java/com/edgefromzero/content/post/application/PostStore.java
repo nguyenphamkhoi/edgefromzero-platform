@@ -13,7 +13,7 @@ public interface PostStore {
     /** The staff list's filter: {@code authorId} null for every Author, the others null for no filter. */
     record Filter(UUID authorId, PostStatus status, String titleContains) {}
 
-    /** A Post of the owner's data export (decision 33). */
+    /** A Post of the owner's data export (decision 33), with its Revisions oldest first (CMS-03). */
     record ExportedPost(
             UUID id,
             String slug,
@@ -25,9 +25,33 @@ public interface PostStore {
             Instant createdAt,
             Instant updatedAt,
             Instant publishedAt,
-            Instant firstPublishedAt) {}
+            Instant firstPublishedAt,
+            List<PostRevisionStore.ExportedRevision> revisions) {
+
+        public ExportedPost withRevisions(List<PostRevisionStore.ExportedRevision> list) {
+            return new ExportedPost(
+                    id,
+                    slug,
+                    title,
+                    excerpt,
+                    kind,
+                    bodyHtml,
+                    status,
+                    createdAt,
+                    updatedAt,
+                    publishedAt,
+                    firstPublishedAt,
+                    list);
+        }
+    }
 
     Optional<Post> findById(UUID id);
+
+    /**
+     * True when the Post exists and the editor reaches it (its Author, or {@code seesAll}); reads no body (CMS-03's
+     * revision reads).
+     */
+    boolean reachableBy(UUID postId, UUID editorId, boolean seesAll);
 
     /** True when a Post other than {@code exceptPostId} (null for none) holds {@code slug}. */
     boolean slugTaken(String slug, UUID exceptPostId);

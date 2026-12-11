@@ -13,18 +13,23 @@ public class RecordingRevisionHook implements PostRevisionHook {
     public boolean fail;
 
     @Override
-    public void onSubmitted(Post post) {
+    public void onSubmitted(Post post, UUID actorId) {
         call("submitted", post.id(), null);
     }
 
     @Override
-    public void onPublishedEdit(Post post) {
+    public void onPublishedEdit(Post post, UUID actorId) {
         call("published-edit", post.id(), null);
     }
 
     @Override
-    public void onSentBack(Post post, String comment) {
+    public void onSentBack(Post post, UUID actorId, String comment) {
         call("sent-back", post.id(), comment);
+    }
+
+    @Override
+    public void onRestored(Post post, UUID actorId) {
+        call("restored", post.id(), null);
     }
 
     private void call(String method, UUID postId, String comment) {
