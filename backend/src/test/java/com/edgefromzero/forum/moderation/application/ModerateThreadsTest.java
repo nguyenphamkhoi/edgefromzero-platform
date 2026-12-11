@@ -27,6 +27,8 @@ import com.edgefromzero.forum.reply.application.ReplyErrorCode;
 import com.edgefromzero.forum.reply.domain.Reply;
 import com.edgefromzero.forum.reply.domain.ReplyBody;
 import com.edgefromzero.forum.reply.domain.ReplyStatus;
+import com.edgefromzero.forum.tag.FakeTagStore;
+import com.edgefromzero.forum.tag.application.ThreadTags;
 import com.edgefromzero.forum.thread.FakeAcceptedAnswerStore;
 import com.edgefromzero.forum.thread.FakeThreadStore;
 import com.edgefromzero.forum.thread.application.AcceptedAnswerViews;
@@ -83,7 +85,8 @@ class ModerateThreadsTest {
                 moderation,
                 audit,
                 members,
-                new AcceptedAnswerViews(new FakeAcceptedAnswerStore(), members, reactions),
+                new AcceptedAnswerViews(
+                        new FakeAcceptedAnswerStore(), members, reactions, new ThreadTags(new FakeTagStore())),
                 reactions,
                 clock);
         var moderatorId = UUID.randomUUID();

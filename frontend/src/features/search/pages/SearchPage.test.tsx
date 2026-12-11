@@ -24,7 +24,7 @@ function postHit(slug: string, displayTitle: string, kind: SearchPostHit['kind']
   };
 }
 
-function threadHit(number: number, title: string, solved = false): SearchThreadHit {
+function threadHit(number: number, title: string, solved = false, tags: SearchThreadHit['tags'] = []): SearchThreadHit {
   return {
     number,
     slug: 'sizing-question',
@@ -39,6 +39,7 @@ function threadHit(number: number, title: string, solved = false): SearchThreadH
       { text: 'size', match: true },
       { text: ' a position?', match: false },
     ],
+    tags,
   };
 }
 
@@ -108,7 +109,12 @@ describe('SearchPage', () => {
 
   it('shows the thread hits and keeps the tab in the address when the forum tab is chosen', async () => {
     vi.spyOn(apiClient, 'get').mockResolvedValue(
-      result([postHit('reading', 'Reading the manual')], 1, [threadHit(42, 'Sizing a position', true)], 1),
+      result(
+        [postHit('reading', 'Reading the manual')],
+        1,
+        [threadHit(42, 'Sizing a position', true, [{ slug: 'risk', name: 'Risk' }])],
+        1,
+      ),
     );
     const user = userEvent.setup();
     renderAt('/search?q=size');
@@ -121,6 +127,7 @@ describe('SearchPage', () => {
     expect(within(panel).getByText('Trading')).toBeInTheDocument();
     expect(within(panel).getByText('3 replies')).toBeInTheDocument();
     expect(within(panel).getByText('Solved')).toBeInTheDocument();
+    expect(within(panel).getByRole('link', { name: 'Risk' })).toHaveAttribute('href', '/forum/tag/risk');
     expect(within(panel).getByText('size').tagName).toBe('MARK');
     expect(screen.getByTestId('location')).toHaveTextContent('/search?q=size&tab=forum');
   });

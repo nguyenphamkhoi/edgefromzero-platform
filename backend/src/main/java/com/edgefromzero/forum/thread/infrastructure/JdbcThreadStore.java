@@ -231,6 +231,11 @@ class JdbcThreadStore implements ThreadStore {
             where.append(" AND t.category_id = ?");
             args.add(filter.categoryId());
         }
+        if (filter.tagId() != null) {
+            where.append(
+                    " AND EXISTS (SELECT 1 FROM forum.thread_tags tt WHERE tt.thread_id = t.id AND tt.tag_id = ?)");
+            args.add(filter.tagId());
+        }
         if (filter.unanswered()) {
             where.append(" AND (t.reply_count = 0 OR (c.qa_mode AND t.accepted_reply_id IS NULL))");
         }

@@ -3,6 +3,8 @@ import { Controller, type Control, type FieldErrors } from 'react-hook-form';
 import { LazyRichTextEditor } from '../../../shared/richtext/LazyRichTextEditor';
 import { useMemberSuggestions } from '../../profile/api';
 import { LIMITS, type ThreadFormData, type ThreadFormValues } from '../schemas';
+import { tagHint } from '../threadRules';
+import { TagPicker } from './TagPicker';
 
 interface ThreadFieldsProps {
   control: Control<ThreadFormValues, unknown, ThreadFormData>;
@@ -11,10 +13,11 @@ interface ThreadFieldsProps {
   idPrefix: string;
 }
 
-/** FRM-03: the title (plain text) and the first post (the forum editor, no images before FRM-14). */
+/** FRM-03: the title (plain text) and the first post (the forum editor, no images before FRM-14); FRM-02: the Tags. */
 export function ThreadFields({ control, errors, idPrefix }: ThreadFieldsProps) {
   const bodyHelpId = `${idPrefix}-body-help`;
   const suggestMembers = useMemberSuggestions();
+  const tagsHelpId = `${idPrefix}-tags-help`;
   return (
     <>
       <Controller
@@ -57,6 +60,27 @@ export function ThreadFields({ control, errors, idPrefix }: ThreadFieldsProps) {
               invalid={!!errors.bodyHtml}
               describedBy={errors.bodyHtml ? bodyHelpId : undefined}
               suggestMembers={suggestMembers}
+            />
+          </Form.Item>
+        )}
+      />
+      <Controller
+        name="tags"
+        control={control}
+        render={({ field }) => (
+          <Form.Item
+            label="Tags"
+            htmlFor={`${idPrefix}-tags`}
+            validateStatus={errors.tags ? 'error' : ''}
+            help={<span id={tagsHelpId}>{errors.tags?.message ?? tagHint(field.value?.length ?? 0)}</span>}
+          >
+            <TagPicker
+              id={`${idPrefix}-tags`}
+              value={field.value ?? []}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              invalid={!!errors.tags}
+              describedBy={tagsHelpId}
             />
           </Form.Item>
         )}

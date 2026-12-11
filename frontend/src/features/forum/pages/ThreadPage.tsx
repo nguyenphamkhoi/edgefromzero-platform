@@ -18,6 +18,7 @@ import { ReplyList, type ReplyActions } from '../components/ReplyList';
 import { QuotablePost } from '../components/QuotablePost';
 import { WatchControl } from '../components/WatchControl';
 import { ThreadReactionBar } from '../components/ReactionBar';
+import { TagChips } from '../components/TagChips';
 import { canEditThread, replies, replyPage, threadPath, views } from '../threadRules';
 import type { ReplyView, ThreadView } from '../types';
 
@@ -50,6 +51,7 @@ function ThreadHeader({ thread }: { thread: ThreadView }) {
         {thread.pinned !== 'NONE' && <Tag color="gold">Pinned</Tag>}
         {thread.locked && <Tag>Locked</Tag>}
         {thread.solved && <Tag color="green">Solved</Tag>}
+        <TagChips tags={thread.tags} />
       </Space>
       {thread.hidden && (
         <Alert

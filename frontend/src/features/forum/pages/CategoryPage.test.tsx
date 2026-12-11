@@ -25,6 +25,7 @@ function renderAt(path: string) {
 function mockApi() {
   return vi.spyOn(apiClient, 'get').mockImplementation(async (url, config) => {
     if (url === '/api/v1/public/forum/categories') return { data: [strategy, news] };
+    if (url === '/api/v1/public/forum/tags') return { data: [] };
     const sort = (config?.params as { sort?: string } | undefined)?.sort;
     const items = sort === 'unanswered' ? [listItem(2, 'An unanswered question')] : [listItem(1, 'A latest thread')];
     return { data: { items, page: 0, size: 20, total: items.length } };

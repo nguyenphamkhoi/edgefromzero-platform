@@ -34,7 +34,7 @@ public record SiteSearchResult(
             Instant publishedAt,
             List<SnippetSegment> snippet) {}
 
-    /** A Thread at {@code /forum/t/<number>/<slug>}. */
+    /** A Thread at {@code /forum/t/<number>/<slug>}; {@code tags} by name (FRM-02). */
     public record SearchThreadHit(
             long number,
             String slug,
@@ -44,5 +44,9 @@ public record SiteSearchResult(
             int replyCount,
             boolean solved,
             Instant lastReplyAt,
-            List<SnippetSegment> snippet) {}
+            List<SnippetSegment> snippet,
+            List<SearchThreadTag> tags) {}
+
+    /** A Tag of a Thread hit, at {@code /forum/tag/<slug>} (FRM-02). */
+    public record SearchThreadTag(String slug, String name) {}
 }

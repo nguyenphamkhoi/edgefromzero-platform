@@ -6,6 +6,7 @@ import type {
   EditThreadRequest,
   ForumCategory,
   ForumSettings,
+  ForumTag,
   PostReplyRequest,
   ReactionKind,
   Reactions,
@@ -24,7 +25,10 @@ import { toggled } from './reactions';
 import { REPLIES_PAGE_SIZE, THREADS_PAGE_SIZE } from './types';
 
 export interface ThreadListParams {
-  category: string;
+  /** A Category's slug; absent for the threads of every Category (FRM-02 `TagThreadsPage`). */
+  category?: string;
+  /** A Tag's slug (FRM-02); absent for no Tag filter. */
+  tag?: string;
   sort: ThreadSort;
   /** Only with `sort: 'top'` (FRM-06); the server's default is `week`. */
   period?: ThreadPeriod;
@@ -35,6 +39,7 @@ export interface ThreadListParams {
 export const forumKeys = {
   all: ['forum'] as const,
   categories: () => [...forumKeys.all, 'categories'] as const,
+  tags: () => [...forumKeys.all, 'tags'] as const,
   threads: () => [...forumKeys.all, 'threads'] as const,
   threadList: (params: ThreadListParams) => [...forumKeys.threads(), 'list', params] as const,
   thread: (number: number) => [...forumKeys.threads(), 'detail', number] as const,
@@ -54,9 +59,17 @@ export function useForumCategories() {
   });
 }
 
+/** `GET /api/v1/public/forum/tags` (`listTags`): every Tag by name with its count of visible threads (FRM-02). */
+export function useForumTags() {
+  return useQuery({
+    queryKey: forumKeys.tags(),
+    queryFn: async (): Promise<ForumTag[]> => (await apiClient.get<ForumTag[]>('/api/v1/public/forum/tags')).data,
+  });
+}
+
 /**
- * `GET /api/v1/public/forum/threads` (`listThreads`): one Category's visible threads, newest activity first, 20 a page.
- * Errors: `404 CATEGORY_NOT_FOUND`.
+ * `GET /api/v1/public/forum/threads` (`listThreads`): the visible threads of one Category and/or one Tag, newest
+ * activity first, 20 a page. Errors: `404 CATEGORY_NOT_FOUND`, `404 TAG_NOT_FOUND`.
  */
 export function useThreads(params: ThreadListParams) {
   return useQuery({
@@ -65,7 +78,8 @@ export function useThreads(params: ThreadListParams) {
       (
         await apiClient.get<ThreadPage>(PUBLIC_THREADS, {
           params: {
-            category: params.category,
+            ...(params.category ? { category: params.category } : {}),
+            ...(params.tag ? { tag: params.tag } : {}),
             sort: params.sort,
             ...(params.sort === 'top' && params.period ? { period: params.period } : {}),
             page: params.page,
@@ -109,7 +123,8 @@ export function useStartThread() {
 }
 
 /**
- * `PUT /api/v1/forum/threads/{number}` (`editThread`) with the loaded `version`. Errors: `400 VALIDATION_FAILED`,
+ * `PUT /api/v1/forum/threads/{number}` (`editThread`) with the loaded `version`; `tagIds` replaces the Tags, its absence
+ * keeps them (FRM-02). Errors: `400 VALIDATION_FAILED`,
  * `403 MEMBER_MUTED`, `404 THREAD_NOT_FOUND`, `409 EDIT_WINDOW_CLOSED`, `409 CONFLICT` (stale version).
  */
 export function useEditThread(number: number) {
@@ -121,6 +136,7 @@ export function useEditThread(number: number) {
       queryClient.setQueryData(forumKeys.thread(number), thread);
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: forumKeys.categories() }),
+        queryClient.invalidateQueries({ queryKey: forumKeys.tags() }),
         queryClient.invalidateQueries({ queryKey: [...forumKeys.threads(), 'list'] }),
       ]);
     },

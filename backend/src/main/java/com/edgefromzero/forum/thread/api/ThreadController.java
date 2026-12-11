@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * FRM-03: Members start and edit Threads under {@code /api/v1/forum/threads}; every visitor reads them and pings a view
  * under {@code /api/v1/public/forum/threads}. {@code FORUM_PARTICIPATE}, the Mute and the edit rights are checked on the
- * application methods.
+ * application methods. FRM-02 adds the optional {@code tagIds} of a start or an edit and the {@code tag} filter.
  */
 @RestController
 class ThreadController {
@@ -55,7 +55,11 @@ class ThreadController {
     StartedThread startThread(
             Authentication authentication, @Valid @RequestBody StartThreadRequest request, HttpServletRequest http) {
         return manage.startThread(
-                actor(authentication, http), request.categoryId(), request.title(), request.bodyHtml());
+                actor(authentication, http),
+                request.categoryId(),
+                request.title(),
+                request.bodyHtml(),
+                request.tagIds());
     }
 
     @PutMapping(MEMBER + "/{number}")
@@ -65,12 +69,18 @@ class ThreadController {
             @Valid @RequestBody EditThreadRequest request,
             HttpServletRequest http) {
         return manage.editThread(
-                actor(authentication, http), number, request.version(), request.title(), request.bodyHtml());
+                actor(authentication, http),
+                number,
+                request.version(),
+                request.title(),
+                request.bodyHtml(),
+                request.tagIds());
     }
 
     @GetMapping(PUBLIC)
     ThreadPage listThreads(
             @RequestParam(required = false) @Nullable String category,
+            @RequestParam(required = false) @Nullable String tag,
             @Parameter(schema = @Schema(allowableValues = {"latest", "unanswered", "top"}))
                     @RequestParam(defaultValue = "latest")
                     String sort,
@@ -79,7 +89,7 @@ class ThreadController {
                     String period,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return read.listThreads(category, sort, period, page, size);
+        return read.listThreads(category, tag, sort, period, page, size);
     }
 
     /** A caller with {@code FORUM_MODERATE} also reads a hidden Thread (FRM-08). */

@@ -66,15 +66,16 @@ public interface ThreadStore {
     /**
      * A list filter: {@code categoryId} null for every Category; {@code unanswered} keeps Threads without a Reply, and
      * Threads of a Q&amp;A Category without an accepted answer; {@code top} (FRM-06) orders by Reactions, null for the
-     * newest activity.
+     * newest activity; {@code tagId} null for any Tag, else the Threads that carry it (FRM-02).
      */
     record ListFilter(
             @Nullable UUID categoryId,
             boolean unanswered,
-            @Nullable TopReactions top) {
+            @Nullable TopReactions top,
+            @Nullable UUID tagId) {
 
         public ListFilter(@Nullable UUID categoryId, boolean unanswered) {
-            this(categoryId, unanswered, null);
+            this(categoryId, unanswered, null, null);
         }
     }
 

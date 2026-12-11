@@ -3,8 +3,8 @@ import { useForm } from 'react-hook-form';
 import { ApiError } from '../../../shared/api/ApiError';
 import { errorMessage } from '../../../shared/api/errorMessages';
 import { zodResolver } from '../../../shared/forms/zodResolver';
-import { useEditThread } from '../api';
-import { threadSchema, toFormValues, type ThreadFormData, type ThreadFormValues } from '../schemas';
+import { useEditThread, useForumTags } from '../api';
+import { threadSchema, toFormValues, toTagIds, type ThreadFormData, type ThreadFormValues } from '../schemas';
 import type { ThreadView } from '../types';
 import { ThreadFields } from './ThreadFields';
 
@@ -14,9 +14,10 @@ interface ThreadEditDialogProps {
   onClose: (saved?: ThreadView) => void;
 }
 
-/** FRM-03: edit a thread's title and first post (the author within 24 hours, a moderator always). */
+/** FRM-03: edit a thread's title and first post (the author within 24 hours, a moderator always); FRM-02: its Tags. */
 export function ThreadEditDialog({ thread, onClose }: ThreadEditDialogProps) {
   const edit = useEditThread(thread.number);
+  const tags = useForumTags();
   const {
     control,
     handleSubmit,
@@ -29,7 +30,13 @@ export function ThreadEditDialog({ thread, onClose }: ThreadEditDialogProps) {
 
   function submit(values: ThreadFormData) {
     edit.mutate(
-      { title: values.title, bodyHtml: values.bodyHtml, version: thread.version },
+      {
+        title: values.title,
+        bodyHtml: values.bodyHtml,
+        version: thread.version,
+        // FRM-02: `tagIds` replaces the thread's Tags; without the Tag list the edit leaves them as they are.
+        ...(tags.data ? { tagIds: toTagIds(values.tags, tags.data) } : {}),
+      },
       {
         onSuccess: (saved) => onClose(saved),
         onError: (error) => {
@@ -37,6 +44,8 @@ export function ThreadEditDialog({ thread, onClose }: ThreadEditDialogProps) {
           for (const problem of error.fieldErrors) {
             if (problem.field === 'title' || problem.field === 'bodyHtml') {
               setError(problem.field, { message: problem.message });
+            } else if (problem.field.startsWith('tagIds')) {
+              setError('tags', { message: problem.message });
             }
           }
         },

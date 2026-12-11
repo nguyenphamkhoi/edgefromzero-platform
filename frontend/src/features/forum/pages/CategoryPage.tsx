@@ -7,8 +7,9 @@ import { Can } from '../../../shared/auth/Can';
 import { hasPerm, useAuthStore } from '../../../shared/auth/authStore';
 import { PageSpinner } from '../../../shared/components/PageSpinner';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
-import { useForumCategories, useThreads } from '../api';
+import { useForumCategories, useForumTags, useThreads } from '../api';
 import { AuthorName } from '../components/AuthorName';
+import { TagChips } from '../components/TagChips';
 import { WatchControl } from '../components/WatchControl';
 import { THREAD_PERIODS, threadPeriod } from '../reactions';
 import { replies, threadPath, views } from '../threadRules';
@@ -24,7 +25,8 @@ function threadSort(value: string | null): ThreadSort {
   return TABS.find((tab) => tab.key === value)?.key ?? 'latest';
 }
 
-function ThreadRow({ thread }: { thread: ThreadListItem }) {
+/** One thread of a list; FRM-02's `TagThreadsPage` shows the same rows. */
+export function ThreadRow({ thread }: { thread: ThreadListItem }) {
   return (
     <List.Item
       extra={
@@ -40,6 +42,7 @@ function ThreadRow({ thread }: { thread: ThreadListItem }) {
             {thread.pinned !== 'NONE' && <Tag color="gold">Pinned</Tag>}
             {thread.locked && <Tag>Locked</Tag>}
             {thread.solved && <Tag color="green">Solved</Tag>}
+            <TagChips tags={thread.tags} />
           </Space>
         }
         description={
@@ -64,10 +67,13 @@ export function CategoryPage() {
   const sort = threadSort(params.get('sort'));
   const period = threadPeriod(params.get('period'));
   const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
+  // FRM-02: the tag filter lives in the address as `?tag=<slug>`.
+  const tag = params.get('tag') ?? '';
   const user = useAuthStore((s) => s.user);
   const categories = useForumCategories();
   const category = categories.data?.find((c) => c.slug === slug);
-  const threads = useThreads({ category: slug, sort, ...(sort === 'top' ? { period } : {}), page: page - 1 });
+  const tags = useForumTags();
+  const threads = useThreads({ category: slug, tag, sort, ...(sort === 'top' ? { period } : {}), page: page - 1 });
   usePageTitle(category?.name ?? 'Forum');
 
   // Forum addresses have no trailing slash (Phase 2 decision 16).
@@ -77,11 +83,13 @@ export function CategoryPage() {
     }
   }, [location.pathname, location.search, navigate]);
 
-  function show(next: { sort?: ThreadSort; period?: ThreadPeriod; page?: number }) {
+  function show(next: { sort?: ThreadSort; period?: ThreadPeriod; page?: number; tag?: string }) {
     const nextSort = next.sort ?? sort;
     const nextPeriod = next.period ?? period;
     const nextPage = next.page ?? 1;
+    const nextTag = next.tag ?? tag;
     const search = new URLSearchParams();
+    if (nextTag) search.set('tag', nextTag);
     if (nextSort !== 'latest') search.set('sort', nextSort);
     if (nextSort === 'top' && nextPeriod !== 'week') search.set('period', nextPeriod);
     if (nextPage > 1) search.set('page', String(nextPage));
@@ -129,15 +137,27 @@ export function CategoryPage() {
         onChange={(key) => show({ sort: threadSort(key) })}
         items={TABS.map((tab) => ({ key: tab.key, label: tab.label }))}
         tabBarExtraContent={
-          sort === 'top' && (
+          <Space size="small">
             <Select
-              aria-label="Period"
-              value={period}
-              onChange={(value) => show({ period: value })}
-              options={THREAD_PERIODS.map((p) => ({ value: p.value, label: p.label }))}
-              style={{ minWidth: 130 }}
+              aria-label="Filter by tag"
+              placeholder="Filter by tag"
+              allowClear
+              showSearch={{ optionFilterProp: 'label' }}
+              value={tag || undefined}
+              onChange={(value?: string) => show({ tag: value ?? '' })}
+              options={(tags.data ?? []).map((t) => ({ value: t.slug, label: t.name }))}
+              style={{ minWidth: 180 }}
             />
-          )
+            {sort === 'top' && (
+              <Select
+                aria-label="Period"
+                value={period}
+                onChange={(value) => show({ period: value })}
+                options={THREAD_PERIODS.map((p) => ({ value: p.value, label: p.label }))}
+                style={{ minWidth: 130 }}
+              />
+            )}
+          </Space>
         }
       />
       {threads.isPending && <PageSpinner />}
@@ -150,7 +170,11 @@ export function CategoryPage() {
         />
       )}
       {threads.data && threads.data.items.length === 0 && (
-        <Empty description={sort === 'unanswered' ? 'No unanswered threads.' : 'No threads yet.'} />
+        <Empty
+          description={
+            sort === 'unanswered' ? 'No unanswered threads.' : tag ? 'No threads with this tag.' : 'No threads yet.'
+          }
+        />
       )}
       {threads.data && threads.data.items.length > 0 && (
         <>

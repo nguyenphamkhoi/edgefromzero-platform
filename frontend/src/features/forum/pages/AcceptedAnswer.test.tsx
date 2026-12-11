@@ -165,18 +165,18 @@ describe('AcceptedAnswer', () => {
   });
 
   it('shows the Solved badge on a solved thread in the list', async () => {
-    vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) =>
-      url === '/api/v1/public/forum/categories'
-        ? { data: [strategy] }
-        : {
-            data: {
-              items: [{ ...listItem(1, 'A solved question'), solved: true }, listItem(2, 'An open question')],
-              page: 0,
-              size: 20,
-              total: 2,
-            },
-          },
-    );
+    vi.spyOn(apiClient, 'get').mockImplementation(async (url: string) => {
+      if (url === '/api/v1/public/forum/categories') return { data: [strategy] };
+      if (url === '/api/v1/public/forum/tags') return { data: [] };
+      return {
+        data: {
+          items: [{ ...listItem(1, 'A solved question'), solved: true }, listItem(2, 'An open question')],
+          page: 0,
+          size: 20,
+          total: 2,
+        },
+      };
+    });
 
     renderAt('/forum/c/strategy');
 

@@ -54,7 +54,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 25 | OPS-12 Open Graph injection | [OPS-12](OPS-12-open-graph-injection.md) | CMS-06, FRM-03 | `feat/phase-2/build` | Done |
 | 26 | CMS-08 Discussion thread per post | [CMS-08](CMS-08-discussion-thread-per-post.md) | CMS-06, CMS-12, FRM-04, FRM-08, FRM-10 | `feat/phase-2/build` | Planned |
 | 27 | CMS-13 View counts | [CMS-13](CMS-13-view-counts.md) | CMS-12 | `feat/phase-2/build` | Done |
-| 28 | FRM-02 Tags | [FRM-02](FRM-02-tags.md) | FRM-03 | `feat/phase-2/build` | Planned |
+| 28 | FRM-02 Tags | [FRM-02](FRM-02-tags.md) | FRM-03 | `feat/phase-2/build` | Done |
 | 29 | FRM-15 Read tracking | [FRM-15](FRM-15-read-tracking.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 30 | NTF-05 Digests | [NTF-05](NTF-05-digests.md) | NTF-04, FRM-10 | `feat/phase-2/build` | Planned |
 | 31 | CMS-09 Search | [CMS-09](CMS-09-search.md) | CMS-12, FRM-03 | `feat/phase-2/build` | Done |
@@ -881,4 +881,11 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   (`week|month|year|all`, pins left out of `top`), data export `reactions`; C `ReactionBar` (optimistic toggle,
   rollback), Top tab with a period select. New code `OWN_POST_REACTION`. Checks: `-Dmodule=forum` (219 unit, 105
   integration tests), `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (550),
+  `build` with the bundle check green.
+- FRM-02 Tags (forum group branch): A forum `V202612120500` (`forum.tags`, `forum.thread_tags`), package `forum.tag`
+  (`listTags`, `createTag`, `renameTag`, `deleteTag`, `FORUM_MODERATE`, audit `tag.created`/`tag.renamed`/`tag.deleted`,
+  `TAG_NOT_FOUND`, `TAG_SLUG_TAKEN`), `tagIds` (at most 3) on thread start and edit, `tags` on list items and the thread
+  view, the `tag` filter combined with category and sort; C `TagPicker` (`forum-write`), `TagChips`,
+  `/forum/tag/<slug>` (`TagThreadsPage`), the tag filter on category pages, `/admin/forum/tags` (`TagsAdminPage`).
+  Checks: `-Dmodule=forum`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test`,
   `build` with the bundle check green.

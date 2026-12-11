@@ -2,6 +2,7 @@ package com.edgefromzero.forum.thread.application;
 
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.reaction.application.PostReactions;
+import com.edgefromzero.forum.tag.application.ThreadTags;
 import com.edgefromzero.forum.thread.domain.Thread;
 import com.edgefromzero.identity.facade.MemberDirectory;
 import java.util.HashSet;
@@ -14,7 +15,7 @@ import org.springframework.stereotype.Component;
  * The Thread page with its Accepted answer (FRM-07): one read of the accepted Reply and one {@code MemberDirectory} call
  * for the Thread's author and the answer's author together. An accepted Reply that is no longer shown (a hide or a
  * deletion clears it in the same transaction, so only a race leaves one) is left out. The first post's Reactions
- * (FRM-06) come from {@link PostReactions}.
+ * (FRM-06) come from {@link PostReactions}, its Tags (FRM-02) from {@link ThreadTags}.
  */
 @Component
 public class AcceptedAnswerViews {
@@ -22,11 +23,14 @@ public class AcceptedAnswerViews {
     private final AcceptedAnswerStore answers;
     private final MemberDirectory members;
     private final PostReactions reactions;
+    private final ThreadTags tags;
 
-    public AcceptedAnswerViews(AcceptedAnswerStore answers, MemberDirectory members, PostReactions reactions) {
+    public AcceptedAnswerViews(
+            AcceptedAnswerStore answers, MemberDirectory members, PostReactions reactions, ThreadTags tags) {
         this.answers = answers;
         this.members = members;
         this.reactions = reactions;
+        this.tags = tags;
     }
 
     /**
@@ -54,6 +58,7 @@ public class AcceptedAnswerViews {
                         ThreadViews.author(answer.authorId(), authors),
                         answer.bodyHtml(),
                         answer.createdAt());
-        return ThreadViews.full(thread, category, authors, view, reactions.ofThread(thread.id(), viewerId));
+        return ThreadViews.full(
+                thread, category, authors, view, reactions.ofThread(thread.id(), viewerId), tags.of(thread.id()));
     }
 }

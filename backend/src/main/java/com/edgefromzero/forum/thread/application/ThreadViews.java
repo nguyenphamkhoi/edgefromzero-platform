@@ -2,17 +2,22 @@ package com.edgefromzero.forum.thread.application;
 
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.reaction.application.ReactionsView;
+import com.edgefromzero.forum.tag.application.ThreadTag;
 import com.edgefromzero.forum.thread.domain.Thread;
 import com.edgefromzero.forum.thread.domain.ThreadStatus;
 import com.edgefromzero.identity.facade.MemberDirectory;
 import java.util.Collection;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import org.springframework.lang.Nullable;
 
-/** Maps Threads to their responses; Authors come from one batched {@code MemberDirectory} call per page. */
+/**
+ * Maps Threads to their responses; Authors come from one batched {@code MemberDirectory} call per page, Tags from one
+ * query per page.
+ */
 public final class ThreadViews {
 
     private ThreadViews() {}
@@ -29,7 +34,8 @@ public final class ThreadViews {
             Category category,
             Map<UUID, MemberDirectory.Member> authors,
             @Nullable AcceptedAnswerView acceptedAnswer,
-            ReactionsView reactions) {
+            ReactionsView reactions,
+            List<ThreadTag> tags) {
         var activity = thread.activity();
         var content = thread.content();
         return new ThreadView(
@@ -49,10 +55,15 @@ public final class ThreadViews {
                 thread.version(),
                 acceptedAnswer,
                 activity.status() == ThreadStatus.HIDDEN,
-                reactions);
+                reactions,
+                tags);
     }
 
-    static ThreadListItem listItem(Thread thread, Category category, Map<UUID, MemberDirectory.Member> authors) {
+    static ThreadListItem listItem(
+            Thread thread,
+            Category category,
+            Map<UUID, MemberDirectory.Member> authors,
+            Map<UUID, List<ThreadTag>> tags) {
         var activity = thread.activity();
         return new ThreadListItem(
                 thread.number(),
@@ -66,7 +77,8 @@ public final class ThreadViews {
                 activity.viewCount(),
                 activity.pinned(),
                 activity.locked(),
-                thread.solved());
+                thread.solved(),
+                tags.getOrDefault(thread.id(), List.of()));
     }
 
     static ThreadCategory category(Category category) {

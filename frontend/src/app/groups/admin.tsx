@@ -4,6 +4,7 @@ import { EmailHealthPage } from '../../features/admin/emailhealth/pages/EmailHea
 import { EmailTemplateEditorPage } from '../../features/admin/emailtemplates/pages/EmailTemplateEditorPage';
 import { EmailTemplatesPage } from '../../features/admin/emailtemplates/pages/EmailTemplatesPage';
 import { CategoriesAdminPage } from '../../features/admin/categories/pages/CategoriesAdminPage';
+import { TagsAdminPage } from '../../features/admin/tags/pages/TagsAdminPage';
 import { UserDetailPage } from '../../features/admin/users/pages/UserDetailPage';
 import { UsersPage } from '../../features/admin/users/pages/UsersPage';
 import { PostEditorPage } from '../../features/admin/posts/pages/PostEditorPage';
@@ -38,6 +39,7 @@ export default function AdminGroup() {
         <Route path="review" element={<ReviewQueuePage />} />
         <Route path="review/:postId" element={<ReviewItemPage />} />
         <Route path="forum/categories" element={<CategoriesAdminPage />} />
+        <Route path="forum/tags" element={<TagsAdminPage />} />
         <Route path="settings" element={<SettingsPage />} />
         <Route path="pages" element={<SitePagesPage />} />
         <Route path="pages/:slug" element={<SitePageEditorPage />} />

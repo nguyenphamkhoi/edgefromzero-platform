@@ -16,6 +16,12 @@ export type EditThreadRequest = components['schemas']['EditThreadRequest'];
 export type AcceptedAnswerView = components['schemas']['AcceptedAnswerView'];
 export type AcceptAnswerRequest = components['schemas']['AcceptAnswerRequest'];
 
+/** A Tag on the public list (`listTags`), by name; `threadCount` counts visible threads (FRM-02). */
+export type ForumTag = components['schemas']['TagView'];
+/** A Tag as a thread carries it (FRM-02): a chip that links to `/forum/tag/<slug>`. */
+export type ThreadTag = components['schemas']['ThreadTag'];
+export type TagNameRequest = components['schemas']['TagNameRequest'];
+
 /** A reply (`listReplies`, `postReply`, `editReply`); a deleted one has no body, author or edited marker. */
 export type ReplyView = components['schemas']['ReplyView'];
 export type ReplyPage = components['schemas']['ReplyPage'];
@@ -46,3 +52,6 @@ export type SubscriptionView = components['schemas']['SubscriptionView'];
 export type WatchLevel = SubscriptionView['level'];
 /** The account's forum settings (`getMyForumSettings`): Auto-watch, on by default. */
 export type ForumSettings = components['schemas']['ForumSettingsView'];
+
+/** At most this many Tags on a thread (FRM-02 §3). */
+export const MAX_THREAD_TAGS = 3;

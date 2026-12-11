@@ -334,7 +334,8 @@ A Category whose Threads are questions that can get an Accepted answer.
 _Avoid_: Help forum, questions board
 
 **Tag**:
-A label from a list kept by Moderators; a Thread has up to three.
+A label from a list kept by Moderators; a Thread has up to three. Its Slug is made from its first name and stays when
+it is renamed.
 _Avoid_: Topic (a blog term), label, keyword
 
 **Thread**:

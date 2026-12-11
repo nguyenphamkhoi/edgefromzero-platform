@@ -13,6 +13,7 @@ const items = [
     label: <Link to="/admin/forum/categories">Forum categories</Link>,
     perm: 'CATEGORY_MANAGE',
   },
+  { key: 'forum-tags', label: <Link to="/admin/forum/tags">Forum tags</Link>, perm: 'FORUM_MODERATE' },
   { key: 'users', label: <Link to="/admin/users">Users</Link>, perm: 'USER_MANAGE' },
   { key: 'settings', label: <Link to="/admin/settings">Settings</Link>, perm: 'SITE_SETTINGS' },
   { key: 'pages', label: <Link to="/admin/pages">Pages</Link>, perm: 'SITE_SETTINGS' },

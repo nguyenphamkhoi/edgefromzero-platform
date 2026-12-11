@@ -7,15 +7,16 @@ import { hasPerm, useAuthStore } from '../../../shared/auth/authStore';
 import { PageSpinner } from '../../../shared/components/PageSpinner';
 import { zodResolver } from '../../../shared/forms/zodResolver';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
-import { useForumCategories, useStartThread } from '../api';
+import { useForumCategories, useForumTags, useStartThread } from '../api';
 import { ThreadFields } from '../components/ThreadFields';
-import { threadSchema, type ThreadFormData, type ThreadFormValues } from '../schemas';
+import { threadSchema, toTagIds, type ThreadFormData, type ThreadFormValues } from '../schemas';
 import { threadPath } from '../threadRules';
 import type { ForumCategory } from '../types';
 
 function ThreadComposer({ categories, initial }: { categories: ForumCategory[]; initial: ForumCategory | undefined }) {
   const navigate = useNavigate();
   const start = useStartThread();
+  const tags = useForumTags();
   const {
     control,
     handleSubmit,
@@ -23,17 +24,20 @@ function ThreadComposer({ categories, initial }: { categories: ForumCategory[]; 
     formState: { errors },
   } = useForm<ThreadFormValues, unknown, ThreadFormData>({
     resolver: zodResolver(threadSchema),
-    defaultValues: { categoryId: initial?.id ?? '', title: '', bodyHtml: '' },
+    defaultValues: { categoryId: initial?.id ?? '', title: '', bodyHtml: '', tags: [] },
   });
 
-  function submit(values: ThreadFormData) {
-    start.mutate(values, {
+  function submit({ tags: slugs, ...values }: ThreadFormData) {
+    const tagIds = toTagIds(slugs, tags.data ?? []);
+    start.mutate(tagIds.length > 0 ? { ...values, tagIds } : values, {
       onSuccess: (started) => navigate(threadPath(started.number, started.slug)),
       onError: (error) => {
         if (!(error instanceof ApiError)) return;
         for (const problem of error.fieldErrors) {
           if (problem.field === 'title' || problem.field === 'bodyHtml' || problem.field === 'categoryId') {
             setError(problem.field, { message: problem.message });
+          } else if (problem.field.startsWith('tagIds')) {
+            setError('tags', { message: problem.message });
           }
         }
       },

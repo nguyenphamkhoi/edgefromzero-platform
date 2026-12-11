@@ -5,7 +5,9 @@ import com.edgefromzero.common.error.CommonErrorCode;
 import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.application.CategoryStore;
 import com.edgefromzero.forum.category.domain.Category;
+import com.edgefromzero.forum.tag.application.ThreadTags;
 import com.edgefromzero.forum.thread.domain.BotAgents;
+import com.edgefromzero.forum.thread.domain.Thread;
 import com.edgefromzero.forum.thread.domain.ThreadStatus;
 import com.edgefromzero.identity.facade.MemberDirectory;
 import java.time.Clock;
@@ -20,8 +22,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * FRM-03: every visitor reads visible Threads, lists them (all, or one Category's) and pings a view. Hidden, pending and
- * deleted Threads are unknown here. A list page costs one page query, one count, one Category read and one
- * {@code MemberDirectory} call; a Thread page adds the first post's Reactions (FRM-06).
+ * deleted Threads are unknown here. A list page costs one page query, one count, one Category read, one
+ * {@code MemberDirectory} call and one query for the Tags of the page (FRM-02); a Thread page adds the first post's
+ * Reactions (FRM-06) and its Tags.
  */
 @Service
 public class ReadThreads {
@@ -34,29 +37,39 @@ public class ReadThreads {
     private final MemberDirectory members;
     private final AcceptedAnswerViews views;
     private final Clock clock;
+    private final ThreadTags tags;
 
     public ReadThreads(
             ThreadStore threads,
             CategoryStore categories,
             MemberDirectory members,
             AcceptedAnswerViews views,
-            Clock clock) {
+            Clock clock,
+            ThreadTags tags) {
         this.threads = threads;
         this.categories = categories;
         this.members = members;
         this.views = views;
         this.clock = clock;
+        this.tags = tags;
     }
 
     /**
      * {@code sort} {@code latest} (default), {@code unanswered} or {@code top} (FRM-06): most Reactions received in the
      * {@code period} first, {@code week} (default, the last 7 days), {@code month} (30 days), {@code year} (365 days) or
      * {@code all}, measured by the Reaction's time against the {@code Clock}. An unknown sort or period is
-     * {@code 400 VALIDATION_FAILED}; an unknown Category Slug is {@code 404 CATEGORY_NOT_FOUND}.
+     * {@code 400 VALIDATION_FAILED}; an unknown Category Slug is {@code 404 CATEGORY_NOT_FOUND}. {@code tagSlug} keeps
+     * the Threads that carry the Tag, with the Category filter and the sort (FRM-02); an unknown Tag Slug is
+     * {@code 404 TAG_NOT_FOUND}.
      */
     @Transactional(readOnly = true)
     public ThreadPage listThreads(
-            @Nullable String categorySlug, @Nullable String sort, @Nullable String period, int page, int size) {
+            @Nullable String categorySlug,
+            @Nullable String tagSlug,
+            @Nullable String sort,
+            @Nullable String period,
+            int page,
+            int size) {
         if (page < 0 || size < 1 || size > MAX_SIZE) {
             throw invalid("page must be 0 or more and size 1 to 50.");
         }
@@ -76,12 +89,14 @@ public class ReadThreads {
                     .orElseThrow(
                             () -> new BusinessException(CategoryErrorCode.CATEGORY_NOT_FOUND, "Category not found."));
         }
+        var tagId = tagSlug == null || tagSlug.isBlank() ? null : tags.idOfSlug(tagSlug);
         var filter = new ThreadStore.ListFilter(
-                categoryId, unanswered, order.equals("top") ? new ThreadStore.TopReactions(since) : null);
+                categoryId, unanswered, order.equals("top") ? new ThreadStore.TopReactions(since) : null, tagId);
         var found = threads.listVisible(filter, page, size);
         var authors = ThreadViews.authorsOf(members, found);
+        var threadTags = tags.of(found.stream().map(Thread::id).toList());
         var items = found.stream()
-                .map(thread -> ThreadViews.listItem(thread, all.get(thread.categoryId()), authors))
+                .map(thread -> ThreadViews.listItem(thread, all.get(thread.categoryId()), authors, threadTags))
                 .toList();
         return new ThreadPage(items, page, size, threads.countVisible(filter));
     }

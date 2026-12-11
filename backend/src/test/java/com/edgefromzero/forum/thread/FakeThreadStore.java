@@ -1,5 +1,6 @@
 package com.edgefromzero.forum.thread;
 
+import com.edgefromzero.forum.tag.FakeTagStore;
 import com.edgefromzero.forum.thread.application.ThreadStore;
 import com.edgefromzero.forum.thread.domain.Thread;
 import com.edgefromzero.forum.thread.domain.ThreadStatus;
@@ -9,16 +10,22 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
-/** {@code forum.threads} in memory; rows are copied in and out like a database would. Q&amp;A Categories are listed. */
+/**
+ * {@code forum.threads} in memory; rows are copied in and out like a database would. Q&amp;A Categories are listed; the
+ * Tags of the {@code tagId} filter come from {@link #tags}.
+ */
 public class FakeThreadStore implements ThreadStore {
 
     private final Map<Long, Thread> rows = new LinkedHashMap<>();
     private long sequence;
     /** Categories in Q&amp;A mode, for the {@code unanswered} filter. */
     public final List<UUID> qaCategories = new ArrayList<>();
+    /** The Tags of each Thread, for the {@code tagId} filter; null when no test sets them. */
+    public FakeTagStore tags;
     /** When set, the next update loses a concurrent edit. */
     public boolean loseNextUpdate;
 
@@ -165,12 +172,16 @@ public class FakeThreadStore implements ThreadStore {
     private List<Thread> matching(ListFilter filter) {
         Predicate<Thread> inCategory =
                 t -> filter.categoryId() == null || filter.categoryId().equals(t.categoryId());
+        Predicate<Thread> tagged = t -> filter.tagId() == null
+                || (tags != null
+                        && tags.threadTags.getOrDefault(t.id(), Set.of()).contains(filter.tagId()));
         Predicate<Thread> unanswered = t -> !filter.unanswered()
                 || t.activity().replyCount() == 0
                 || (qaCategories.contains(t.categoryId()) && !t.solved());
         return rows.values().stream()
                 .filter(FakeThreadStore::visible)
                 .filter(inCategory)
+                .filter(tagged)
                 .filter(unanswered)
                 .toList();
     }
