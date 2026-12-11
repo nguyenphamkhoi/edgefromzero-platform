@@ -1,0 +1,579 @@
+# Phase 2 — Community
+
+| | |
+|---|---|
+| Status | In progress |
+| Mode | Lite ([features/README.md](../README.md) §7) |
+| Modules | content, forum, notification, admin, identity (trust levels, facades), common (sanitizer, dead letters), app (search, sitemap, Open Graph); frontend; deploy (Caddy routes, status files) |
+| Source | [FEATURES.md](../../FEATURES.md) → Phase 2 |
+| Goal | Blog CMS, forum, notifications, the rest of admin: write, review, schedule and publish a post with a YouTube video and code; it appears in RSS, the sitemap and search, with a Discussion thread; members reply, quote, mention, react, accept answers, report; moderators work the queue; shared links show a preview card |
+
+## 1. Scope
+
+Delivers the whole content module (posts, workflow, revisions, series, topics, slugs and redirects, images, the public
+blog pages, search, RSS, sitemap, views, reading progress, preview, site pages), the whole forum module, in-app
+notifications, preferences, digests and the newsletter (subscription and issues), the template editor, trust levels, and
+the admin dashboard, moderation workspace, site settings, email and event health and review queue; Open Graph injection.
+
+Left to later phases: rule alerts and weekly-review reminders (Phase 3: their notification types are reserved here), the
+"Trade reviews" category content (Phase 3, JRN-15), the post and subscriber import (Phase 4), every Later row (syntax
+highlighting CMS-17, related posts CMS-16, composer drafts FRM-16, Turnstile OPS-15 …). Going live needs the owner's
+items of Phase 1 (W4–W11); the phase is complete without them.
+
+## 2. Order of work
+
+Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID>-<name>`, squash-merged, §10).
+
+| # | Feature | Spec | Depends on | Branch | Status |
+|---|---|---|---|---|---|
+| 0 | P0 Platform groundwork (chore, no spec) | §2 Slices | — | `feat/phase-2/build` | Planned |
+| 1 | CMS-01 Posts | [CMS-01](CMS-01-posts.md) | P0 | `feat/phase-2/build` | Planned |
+| 2 | FRM-01 Categories | [FRM-01](FRM-01-categories.md) | P0 | `feat/phase-2/build` | Planned |
+| 3 | NTF-01 In-app notifications | [NTF-01](NTF-01-in-app-notifications.md) | P0 | `feat/phase-2/build` | Planned |
+| 4 | ADM-05 Site settings | [ADM-05](ADM-05-site-settings.md) | P0 | `feat/phase-2/build` | Planned |
+| 5 | ADM-06 Email and event health | [ADM-06](ADM-06-email-and-event-health.md) | P0 | `feat/phase-2/build` | Planned |
+| 6 | CMS-02 Publishing workflow | [CMS-02](CMS-02-publishing-workflow.md) | CMS-01 | `feat/phase-2/build` | Planned |
+| 7 | CMS-18 Site pages | [CMS-18](CMS-18-site-pages.md) | CMS-01 | `feat/phase-2/build` | Planned |
+| 8 | FRM-03 Threads | [FRM-03](FRM-03-threads.md) | FRM-01, CMS-01 | `feat/phase-2/build` | Planned |
+| 9 | NTF-04 Preferences | [NTF-04](NTF-04-preferences.md) | NTF-01 | `feat/phase-2/build` | Planned |
+| 10 | NTF-06 Newsletter subscription | [NTF-06](NTF-06-newsletter-subscription.md) | NTF-01 | `feat/phase-2/build` | Planned |
+| 11 | CMS-12 Public blog pages | [CMS-12](CMS-12-public-blog-pages.md) | CMS-02, NTF-06 | `feat/phase-2/build` | Planned |
+| 12 | CMS-03 Revisions | [CMS-03](CMS-03-revisions.md) | CMS-02 | `feat/phase-2/build` | Planned |
+| 13 | FRM-04 Replies and quotes | [FRM-04](FRM-04-replies-and-quotes.md) | FRM-03 | `feat/phase-2/build` | Planned |
+| 14 | NTF-07 Newsletter issues | [NTF-07](NTF-07-newsletter-issues.md) | NTF-06, NTF-04, CMS-02 | `feat/phase-2/build` | Planned |
+| 15 | CMS-07 Post images | [CMS-07](CMS-07-post-images.md) | CMS-01 | `feat/phase-2/build` | Planned |
+| 16 | CMS-04 Series and lessons | [CMS-04](CMS-04-series-and-lessons.md) | CMS-12 | `feat/phase-2/build` | Planned |
+| 17 | CMS-06 Slugs and redirects | [CMS-06](CMS-06-slugs-and-redirects.md) | CMS-02, CMS-12 | `feat/phase-2/build` | Planned |
+| 18 | FRM-07 Accepted answer | [FRM-07](FRM-07-accepted-answer.md) | FRM-04, NTF-01 | `feat/phase-2/build` | Planned |
+| 19 | FRM-08 Pin, lock, move, hide | [FRM-08](FRM-08-pin-lock-move-hide.md) | FRM-04 | `feat/phase-2/build` | Planned |
+| 20 | ADM-07 Review queue | [ADM-07](ADM-07-review-queue.md) | CMS-03 | `feat/phase-2/build` | Planned |
+| 21 | CMS-05 Topics and kinds | [CMS-05](CMS-05-topics-and-kinds.md) | CMS-12 | `feat/phase-2/build` | Planned |
+| 22 | CMS-10 RSS | [CMS-10](CMS-10-rss.md) | CMS-02 | `feat/phase-2/build` | Planned |
+| 23 | FRM-06 Reactions | [FRM-06](FRM-06-reactions.md) | FRM-04 | `feat/phase-2/build` | Planned |
+| 24 | FRM-10 Subscriptions | [FRM-10](FRM-10-subscriptions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Planned |
+| 25 | OPS-12 Open Graph injection | [OPS-12](OPS-12-open-graph-injection.md) | CMS-06, FRM-03 | `feat/phase-2/build` | Planned |
+| 26 | CMS-08 Discussion thread per post | [CMS-08](CMS-08-discussion-thread-per-post.md) | CMS-06, CMS-12, FRM-04, FRM-08, FRM-10 | `feat/phase-2/build` | Planned |
+| 27 | CMS-13 View counts | [CMS-13](CMS-13-view-counts.md) | CMS-12 | `feat/phase-2/build` | Planned |
+| 28 | FRM-02 Tags | [FRM-02](FRM-02-tags.md) | FRM-03 | `feat/phase-2/build` | Planned |
+| 29 | FRM-15 Read tracking | [FRM-15](FRM-15-read-tracking.md) | FRM-04 | `feat/phase-2/build` | Planned |
+| 30 | NTF-05 Digests | [NTF-05](NTF-05-digests.md) | NTF-04, FRM-10 | `feat/phase-2/build` | Planned |
+| 31 | CMS-09 Search | [CMS-09](CMS-09-search.md) | CMS-12, FRM-03 | `feat/phase-2/build` | Planned |
+| 32 | CMS-14 Reading progress | [CMS-14](CMS-14-reading-progress.md) | CMS-04 | `feat/phase-2/build` | Planned |
+| 33 | FRM-05 @mentions | [FRM-05](FRM-05-mentions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Planned |
+| 34 | FRM-12 Reports and moderation queue | [FRM-12](FRM-12-reports-and-moderation-queue.md) | FRM-08, NTF-01 | `feat/phase-2/build` | Planned |
+| 35 | NTF-08 Template editor | [NTF-08](NTF-08-template-editor.md) | NTF-04 | `feat/phase-2/build` | Planned |
+| 36 | CMS-11 Sitemap and robots | [CMS-11](CMS-11-sitemap-and-robots.md) | CMS-04, CMS-05, FRM-03 | `feat/phase-2/build` | Planned |
+| 37 | CMS-15 Draft preview | [CMS-15](CMS-15-draft-preview.md) | CMS-03, CMS-12 | `feat/phase-2/build` | Planned |
+| 38 | FRM-09 Edit history | [FRM-09](FRM-09-edit-history.md) | FRM-04 | `feat/phase-2/build` | Planned |
+| 39 | FRM-11 Forum search | [FRM-11](FRM-11-forum-search.md) | CMS-09, FRM-02, FRM-07 | `feat/phase-2/build` | Planned |
+| 40 | FRM-13 Member activity | [FRM-13](FRM-13-member-activity.md) | FRM-06, FRM-07, FRM-12, FRM-15 | `feat/phase-2/build` | Planned |
+| 41 | FRM-14 Anti-spam | [FRM-14](FRM-14-anti-spam.md) | FRM-12, ADM-05 | `feat/phase-2/build` | Planned |
+| 42 | IDN-15 Trust levels | [IDN-15](IDN-15-trust-levels.md) | FRM-13, ADM-05 | `feat/phase-2/build` | Planned |
+| 43 | ADM-03 Dashboard | [ADM-03](ADM-03-dashboard.md) | CMS-13, FRM-12, ADM-06 | `feat/phase-2/build` | Planned |
+| 44 | ADM-04 Moderation workspace | [ADM-04](ADM-04-moderation-workspace.md) | FRM-08, FRM-12 | `feat/phase-2/build` | Planned |
+
+Why this order:
+
+- P0 first: every later `api.ts` and error message depends on the `required` lists and the typed error codes (§8).
+- CMS-01 builds the shared rich-text pieces (sanitizer, editor, viewer) and `MemberDirectory`; FRM-03 needs all three.
+- CMS-12 before CMS-04, CMS-05, CMS-06, CMS-13: they add their parts to the post page and the public API it creates.
+- CMS-08 after CMS-06, FRM-08 and FRM-10: it handles `content.post.slug-changed`, locks the thread with FRM-08's lock
+  and makes the post's author Watching through FRM-10's subscriptions (decision 39: CMS-08 moved to wave 6, CMS-10 to
+  wave 5 in its place).
+- `identity.facade.MemberContacts.emailsOf` comes with NTF-01 (wave 1), because NTF-04 and NTF-06 both need it in wave 2
+  (decision 42).
+- FRM-13 builds `forum.facade.ForumActivity` (counts by query plus FRM-15's visit data, FRM-12's upheld reports);
+  IDN-15 only consumes it. ADM-04 builds on FRM-12's queue, into which FRM-14 (same wave) puts its pending posts.
+- NTF-04 before every feature that emails a notification: it owns `MemberContacts`, unsubscribe tokens and channels.
+
+### Waves
+
+At most 5 features at once (owner's request), each in its own worktree (§10). Every dependency sits in an earlier wave;
+within a wave the features are independent. Merge in the order listed.
+
+| Wave | Features | Shared files the merges will meet |
+|---|---|---|
+| 0 | P0 (alone, main working tree) | — |
+| 1 | CMS-01, FRM-01, NTF-01, ADM-05, ADM-06 | `AdminLayout` menu and `groups/admin.tsx` (all but NTF-01); `PublicLayout` header (NTF-01 bell, ADM-05 banner); `errorMessages.ts`; `application.yml` (`platform.content`, `platform.notification`, `platform.admin`, `platform.site.beta`); `pom.xml` and `package.json` (CMS-01 only); identity `facade/` (CMS-01 B, NTF-01 B, ADM-05 B) |
+| 2 | CMS-02, CMS-18, FRM-03, NTF-04, NTF-06 | `groups/public.tsx` and `router.tsx` (CMS-18, FRM-03, NTF-06); new lazy group `forum-write` (FRM-03); `SeedTemplates.CODES` (NTF-04, NTF-06); `PublicLayout` footer (CMS-18); content `post` package (CMS-02, CMS-18 reuse of the editor only) |
+| 3 | CMS-12, CMS-03, FRM-04, NTF-07, CMS-07 | content `post` package and post controllers (CMS-12, CMS-03, CMS-07); `groups/public.tsx`, `router.tsx`, `deploy/prod/Caddyfile` (CMS-12); `SeedTemplates.CODES` (NTF-07); admin editor page (CMS-03, CMS-07) |
+| 4 | CMS-04, CMS-06, FRM-07, FRM-08, ADM-07 | post page components (CMS-04, CMS-06); content public API (CMS-04, CMS-06, ADM-07); forum thread page and thread aggregate (FRM-07, FRM-08); `AdminLayout` menu (CMS-06, ADM-07) |
+| 5 | CMS-05, CMS-10, FRM-06, FRM-10, OPS-12 | forum thread/reply application services (FRM-06, FRM-10); post page (CMS-05); `vite.config.ts` (CMS-10); `Caddyfile` (OPS-12) |
+| 6 | CMS-08, CMS-13, FRM-02, FRM-15, NTF-05 | forum thread/reply application services (CMS-08 B, FRM-02, FRM-15); post page slots (CMS-08, CMS-13); thread list queries (FRM-02, FRM-15); `SeedTemplates.CODES` (NTF-05); `application.yml` jobs (CMS-13, NTF-05) |
+| 7 | CMS-09, CMS-14, FRM-05, FRM-12, NTF-08 | identity `MemberDirectory` (FRM-05, FRM-12); notification subscribers (FRM-05 B, FRM-12 B); `app` package (CMS-09); `AdminLayout` (FRM-12, NTF-08) |
+| 8 | CMS-11, CMS-15, FRM-09, FRM-11, FRM-13 | `app` package (CMS-11 next to CMS-09's search); forum search facade (FRM-11, built on CMS-09); member page (FRM-13); `Caddyfile` (CMS-11) |
+| 9 | FRM-14, IDN-15, ADM-03, ADM-04 | `admin.facade.SiteSettings` keys (FRM-14, IDN-15); moderation pages (FRM-14 queue items, ADM-04); `AdminLayout` (ADM-03, ADM-04) |
+
+Two front-end seams inside a wave (decision 58): NTF-06 mounts its newsletter setting on NTF-04's `/account/preferences`
+page, and ADM-04's `kind` filter lists FRM-14's pending items. NTF-04 and FRM-14 merge first; NTF-06 and ADM-04 merge the
+phase branch into their worktree before their C slice, and their backend slices do not depend on the other feature.
+
+`api.ts` is never merged by hand: regenerated after each merge (`sh scripts/gen-api.sh`). `errorMessages.ts` is typed by
+P0 (`Record<ErrorCodeValue, string>`), so a lost or doubled line fails `typecheck`. `SecurityConfig` needs no change in
+this phase (every non-`/api` path is already open); a feature that changes it runs `-Dmodule=app` too.
+
+### Slices and hand-overs
+
+Slices: A = backend of the feature's module, B = a second module, C = frontend, D = deploy files. Migration prefix: the
+feature's files are `V<prefix>00__…`, `V<prefix>01__…` in each module folder it touches (unique per feature, increasing by
+wave, so an `ALTER` always follows its `CREATE`). "dn" = decision n of §3. A `(hand-over from X)` line becomes an
+acceptance criterion with a test in the receiving spec (retro R4).
+
+- **P0** (chore, no migration) · A1 common/app: springdoc customiser marking non-null record components `required` (R7),
+  `ErrorCodeValue` enum schema from every `ErrorCode` enum (R6), `OpenApiDocumentIT` fails on an `operationId` ending in
+  `_<n>` (R10) · A2 identity: permissions `DASHBOARD_VIEW`, `CATEGORY_MANAGE` (d13) · C: regenerate `api.ts`, drop the hand
+  narrowing in `types.ts`, `errorMessages.ts` as `Record<ErrorCodeValue, string>`, Vitest `testTimeout: 15000`,
+  `ADMIN_ENTRY_PERMS` + `POST_WRITE`, `MODERATION_QUEUE`, `DASHBOARD_VIEW` · D: CI `docker compose … config -q` and
+  `check-env-example.sh` (R9); `upload-test.sh` wait 30 s · Docs: CODING_RULES R8, R11, R3 rules; LOCAL_DEVELOPMENT
+  "Machines" (R12); build-phase skill §2.4 CI read (R1), §2.6 wave workflow (R2), close in three sub-agents (R5); remove
+  the Phase 1 worktrees and their 8 `feat/<ID>-*` branches.
+- **CMS-01** `V2026121101` · A content: `posts` (all DATABASE columns), `topics`, `post_topics`; `/api/v1/posts` create,
+  edit, list mine/all (`POST_WRITE`); topics find-or-create (d15) · A0 common: `common.html.HtmlSanitizer` with policies
+  POST and FORUM, jsoup added (d4) · B identity: `MemberDirectory.find(Set<UUID>)` (d7) · C: TipTap, `RichTextEditor`
+  (editor chunk), `RichTextView`, `YouTubeLite`, `CodeBlock` (public), admin post list and editor pages (d5).
+  Gives: (hand-over to FRM-03) the FORUM policy and `RichTextEditor variant="forum"`; (to CMS-07) a cover key is accepted
+  only under `public/content/`, the picker comes with CMS-07; `ContentDataExporter` data and the `content.account-deletion`
+  subscriber (`author_id` → NULL, d33).
+- **FRM-01** `V2026121102` · A forum: `categories`, seeded system category "Blog discussions" (`BLOG_DISCUSSIONS`, undeletable),
+  admin CRUD `/api/v1/admin/forum/categories` (`CATEGORY_MANAGE`), public list · C: admin categories page, `/forum` list.
+  Gives: (to FRM-03) category counts and latest activity, which need threads; (to CMS-08) `CategoryStore.systemCategory`.
+- **NTF-01** `V2026121103` · A notification: `notifications` table, application API `Notifications.notify(recipients,
+  type, title, link, sourceEventId)` (unique per source event, type and member), list, unread count, mark one/all read
+  (`/api/v1/me/notifications`, another member's row → 404), clean-up job after 180 days; types of d10 · B identity:
+  `identity.facade.MemberContacts.emailsOf` (ADR 0031, d42) · C: bell in the layouts (polled every 60 s), notifications
+  page in the account group. Extends `notification.account-deletion` (d33). Gives: (to NTF-04) the channel decision
+  point inside `notify`; (to NTF-04, NTF-06) `MemberContacts`; (to FRM-05, FRM-07, FRM-10, FRM-12) the `notify` API.
+- **ADM-05** `V2026121104` · A admin: `site_settings`, keys and validation in code (name, tagline, description, social
+  links, banner, registration open, beta flag display, trust thresholds, per-level forum limits, quotas), cached,
+  audited (`setting.changed`), `/api/v1/admin/settings` (`SITE_SETTINGS`), `GET /api/v1/public/site`, the property
+  `platform.site.beta` bound to `SITE_BETA` (default true, d43) · B identity: register refuses with
+  `403 REGISTRATION_CLOSED` when closed · C: settings page, public banner (d23). Gives: (to FRM-14, IDN-15)
+  `admin.facade.SiteSettings` with the trust-level keys and defaults of ADR 0012 and d44; (to CMS-07, FRM-14) the quota
+  keys; (to CMS-10) the site name and description; (to CMS-11) `platform.site.beta`.
+- **ADM-06** `V2026121105` (no migration expected) · A0 common: `common.event.DeadLetters` list/redrive/discard over the
+  six schemas (d31), each re-drive or discard one transaction on the Dead letter's own schema with its audit entry
+  through that schema's outbox (d49) · A admin: `/api/v1/admin/dead-letters` (`EMAIL_HEALTH`), audit
+  `dead-letter.redriven`/`discarded` recorded in the Dead letter's module, admin writes nothing ·
+  B notification: failed deliveries list, retry (→ `PENDING`), discard (→ `DISCARDED`), `/api/v1/admin/email-deliveries`
+  · C: one "Email and events" page. Gives: (to ADM-03) counts per module from `DeadLetters`.
+- **CMS-02** `V2026121106` · A content: states and transitions in the `Post` aggregate (`409 POST_TRANSITION_INVALID`),
+  submit (`POST_SUBMIT`), approve now/at a time, send back with comment, unpublish (`POST_PUBLISH`), audit `post.*`, job
+  `content.publish-scheduled`, events `content.post.published`/`unpublished` (d17); `content.facade.PostDirectory` (published
+  posts by id and slug, the whole record of d40) · C: workflow buttons on the editor page. Gives: (to CMS-03)
+  `PostRevisionHook` (`onSubmitted`, `onPublishedEdit`, `onSentBack(comment)`), a no-op until CMS-03, the send-back
+  comment kept in the audit entry meanwhile (d45); (to CMS-06) the first publication freezes the slug; (to CMS-08) the
+  events; (to NTF-05, NTF-07, OPS-12, CMS-08) `PostDirectory`.
+- **CMS-18** `V2026121107` · A content: `site_pages` seeded `about`, `privacy`, `terms` with placeholder text (W15),
+  `PUT /api/v1/admin/pages/{slug}` (`SITE_SETTINGS`), `GET /api/v1/public/pages/{slug}` · C: admin page editor, public
+  `/about/`, `/privacy/`, `/terms/`, footer links in `PublicLayout`.
+- **FRM-03** `V2026121108` · A forum: `threads` (all columns, `thread_number_seq`, `search_vector`), create/view/list
+  (latest, unanswered; `sort=top` answers `400` until FRM-06, d46), edit (author 24 h, `FORUM_MODERATE` always, d36), view
+  ping (d37), mute check (d11), `forum.facade.ThreadDirectory` (`byNumber`, `byId`), the aggregate method
+  `Thread.clearAcceptedAnswer(replyId)` (d46), `ForumDataExporter` data and `forum.account-deletion` (d33) · C: new lazy
+  group `forum-write` (composer, lazy-loaded from the public thread page), `/forum/c/<slug>`, `/forum/t/<n>/<slug>` (d16).
+  (hand-over from FRM-01) category counts and latest activity. Gives: (to FRM-04) the thread page's reply list slot; (to
+  FRM-06) the `sort` parameter; (to FRM-07, FRM-08) `clearAcceptedAnswer`.
+- **NTF-04** `V2026121109` · A notification: `preferences`, `unsubscribe_tokens` (ADR 0030), channel decision in `notify`
+  (d10), email notifications as `email_deliveries` with an unsubscribe scope (`unsubscribe_type`, `unsubscribe_subscriber_id`
+  added to the table), the sender issuing a fresh token per email at send time and adding the `List-Unsubscribe`
+  headers (d41), templates `NOTIFY_*` (d30), `POST /api/v1/public/unsubscribe/{token}` (type and digest scopes),
+  subscriber on `identity.user.banned` (d34) · C: `/account/preferences`, `/unsubscribe` page. (hand-over from NTF-01)
+  `notify` gains the channel decision without changing its signature; `MemberContacts.emailsOf`. Gives: (to NTF-05,
+  NTF-07) the scope on a delivery; (to NTF-07) the subscriber scope's effect, since `newsletter_subscribers` comes with
+  NTF-06 in the same wave.
+- **NTF-06** `V2026121110` · A notification: `newsletter_subscribers` (with `confirm_token_hash`, `confirm_expires_at`),
+  `POST /api/v1/public/newsletter/subscriptions` (always `202`, honeypot, 3/hour/IP), confirm by fragment token (7 days),
+  sensitive event `notification.newsletter.confirmation-requested` + own `sendNow` subscriber (d29), member one-click
+  subscribe/unsubscribe `/api/v1/me/newsletter` · C: `/subscribe/` page, reusable `SubscribeForm`, account setting on
+  NTF-04's page (d58). (hand-over from NTF-01) `MemberContacts.emailsOf` for a Member's address. Gives: (to CMS-12) the
+  `SubscribeForm` for the post page; (to NTF-07) `NewsletterSubscribers.confirmedAfter`.
+- **CMS-12** `V2026121111` · A content: public API `/api/v1/public/posts` (paginated) and `/posts/{slug}`, published
+  only, author through `MemberDirectory` · C: `/`, `/posts/`, `/posts/<slug>/` (reading time = words / 220 rounded, at
+  least 1; table of contents from h2/h3; YouTube lite; copy button; callouts; `[t=m:ss]` links; repo tag link; dates),
+  trailing-slash rule in the router; `repoUrl` from `platform.content.trading-repo-url` (`TRADING_REPO_URL`, default the
+  old site's repository) · D: Caddy 301 to the trailing-slash form (d16), the variable in `.env.example`, compose and
+  `check-env-example.sh`. (hand-over from NTF-06) `SubscribeForm`
+  under every post. Gives: slots on the post page for series navigation (CMS-04), discussion (CMS-08), view ping (CMS-13).
+- **CMS-03** `V2026121112` · A content: `post_revisions` (reason check with `SUBMIT`/`EDIT_PUBLISHED`/`RESTORE`/`PREVIEW`/
+  `IMPORT`, d45), list, view, restore as a new draft change; review comment stored on the newest `SUBMIT` revision through
+  `onSentBack` · C: revisions panel in the editor. (hand-over from CMS-02) the revision hook. Gives: (to ADM-07) "last
+  published revision" query (never a `PREVIEW` revision); (to CMS-15) revision numbers and the `PREVIEW` reason.
+- **FRM-04** `V2026121113` · A forum: `replies`, reply to the thread or a reply, quote block (`blockquote[data-quote]`
+  with author and link, added to the FORUM policy), edit window 24 h, soft delete with placeholder, `reply_count`,
+  `last_reply_at`, `forum.reply.created` (`recipientIds` empty until FRM-10) · C: reply list (20 per page), composer reply
+  and quote-selection. (hand-over from FRM-03) the reply slot.
+- **NTF-07** `V2026121114` · A notification: `newsletter_issues`, `newsletter_sends`, compose (editor, or "from post" via
+  `PostDirectory`), preview, test to self (`MemberContacts`), send within the cap by job `notification.newsletter-sender`
+  with progress, archive, audit `newsletter.sent` (`NEWSLETTER_SEND`); `TemplateCheck` allows `th:utext` for `bodyHtml`
+  only (d52) · C: admin issues pages. (hand-over from NTF-06) `confirmedAfter`; (hand-over from NTF-04) each issue
+  delivery carries the subscriber scope, so the sender adds a fresh token (ADR 0030, d41), and this feature adds the
+  subscriber scope's effect to the unsubscribe endpoint (row → `UNSUBSCRIBED`).
+- **CMS-07** `V2026121115` · A content: `post_images`, `POST /api/v1/posts/images` (`POST_IMAGE_UPLOAD`, OPS-06,
+  prefix `public/content/`, quota `quota.contentImageMb`), alt text required before submit, weekly `content.image-sweep`
+  of orphans older than 7 days (d47) · C: paste and
+  upload in the editor, cover picker. (hand-over from CMS-01) cover picker and key check.
+- **CMS-04** `V2026121116` · A content: `series`, `series_lessons` (move, reorder; a post in at most one series),
+  `/api/v1/series` (`POST_WRITE`), public `/api/v1/public/series/{slug}` · C: admin series pages, `/series/<slug>/`,
+  "lesson n of m" with previous/next on the post page. Gives: (to CMS-14) the series page's progress slot.
+- **CMS-06** `V2026121117` · A content: `redirects`, slug change of a published post only with a redirect in the same
+  action (`REDIRECT_MANAGE`), chain collapse and loop refusal (`409 REDIRECT_LOOP`), `/api/v1/admin/redirects`, the
+  public API answers 301 for an old slug, `content.post.slug-changed`, audit `redirect.*` · C: `/admin/redirects`.
+  Gives: (to OPS-12) `PostDirectory.resolveRedirect(path)`; (to CMS-08) the event.
+- **FRM-07** `V2026121118` · A forum: accept/change accepted answer (Q&A categories; thread author or `FORUM_MODERATE`),
+  "solved", `forum.answer.accepted` (with `replyNumber`) · B notification: subscriber → `ANSWER_ACCEPTED` to the reply's
+  author · C: accept button, answer under the first post, solved badge. (hand-over from FRM-03) `clearAcceptedAnswer` when
+  the accepted reply is deleted.
+- **FRM-08** `V2026121119` · A forum: pin (category/global), lock, move, hide and restore thread or reply
+  (`FORUM_MODERATE`), all audited (`thread.*`, `reply.*`), hidden content excluded from every public read · C: moderator
+  menu on the thread page. (hand-over from FRM-03) hiding the accepted reply calls `clearAcceptedAnswer`. Gives: (to
+  CMS-08) the lock operation; (to FRM-12) hide/restore.
+- **ADM-07** `V2026121120` · A content: review queue list (`IN_REVIEW`, `POST_PUBLISH`) and the last published
+  revision · C: `/admin/review` with the word diff (d28) and the CMS-02 actions. (hand-over from CMS-03) the revision query.
+- **CMS-05** `V2026121121` · A content: public topics (`/api/v1/public/topics/{slug}/posts`), gotchas (title = error
+  text) · C: `/topics/<slug>/`, `/gotchas/`, topic links on the post page.
+- **CMS-10** `V2026121122` (no migration) · A content: `/rss.xml` (30 latest, RSS 2.0, cache 600 s; channel title and
+  description from `SiteSettings`) · D: Vite proxy for `/rss.xml` (Caddy already proxies it, OPS-07).
+- **FRM-06** `V2026121123` · A forum: `reactions` (five kinds, toggle, own post refused `409 OWN_POST_REACTION`), counts
+  in thread and reply reads · C: reaction bar. (hand-over from FRM-03) the "top" sort by reactions in a period (d46).
+- **FRM-10** `V2026121201` · A forum: `subscriptions` (thread/category, Watching/Normal/Muted), `member_settings`
+  (auto-watch), `recipientIds` on `forum.reply.created` (d19) · B notification: subscriber → `REPLY_IN_WATCHED` · C: watch
+  control on thread and category pages, auto-watch setting on `/account/preferences`. (hand-over from FRM-04) the event's
+  recipients. Gives: (to CMS-08) `Subscriptions.watch(userId, threadId)`; (to FRM-05) `RecipientPicker` with a
+  mentioned-ids parameter, empty until FRM-05 passes it (d53).
+- **OPS-12** `V2026121202` (no migration) · A app: `app.seo.OpenGraphController` for `/posts/{slug}/` and
+  `/forum/t/{n}/{slug}` (ADR 0013 as amended), escaped values, 404 shell, 301 from the redirect table and to the canonical
+  thread slug · D: Caddy routes (no Vite proxy: the dev server needs no preview tags), `OG_INDEX_HTML_PATH`
+  (`platform.seo.index-html-path`), `og-default.png` (d35). (hand-over from CMS-06) `resolveRedirect`.
+- **CMS-08** `V2026121203` · B forum: subscriber `forum.post-discussion` on `content.post.published`/`unpublished`/
+  `slug-changed` (create once per post, lock, unlock, relink; d18), post author Watching through FRM-10's
+  `Subscriptions.watch` · A content: the post page's discussion endpoint through
+  `forum.facade.ThreadDirectory.discussionOf(postId)` · C: latest replies and link on the post page. (hand-over from
+  CMS-06, FRM-08, FRM-01, FRM-10, CMS-02) the slug event, the lock, the system category, the watch, `PostDirectory`'s
+  `authorId`.
+- **CMS-13** `V2026121204` · A content: `post_views_raw`, `post_views_daily`, `view_salts`, view ping and job
+  `content.view-rollup` (d25), counts on the staff post list · C: ping from the post page, counts column. Gives: (to
+  ADM-03) `PostStats` facade.
+- **FRM-02** `V2026121205` · A forum: `tags`, `thread_tags` (≤ 3), tag CRUD (`FORUM_MODERATE`), filter by tag · C: tag
+  picker in the composer, tag filter, admin tags page.
+- **FRM-15** `V2026121206` · A forum: `read_states`, `member_activity` visit data and the seen ping (d21), unread counts on
+  lists, "jump to first unread" · C: unread badges, jump link.
+- **NTF-05** `V2026121207` · A notification: `digest_runs`, `digest_settings`, job `notification.digests` (daily 07:00
+  UTC, weekly Monday), only when something is new, `DIGEST` priority within the cap, new posts through `PostDirectory`
+  (d10, d17), `TemplateCheck` allows `th:each` over a declared list (d52) · B identity:
+  `MemberContacts.verifiedMembers(afterId, limit)` for the weekly candidates · C: digest frequency setting. (hand-over
+  from NTF-04, FRM-10) digest-channel rows; the `DIGEST` unsubscribe scope on the delivery.
+- **CMS-09** `V2026121208` · A content: `content.facade.PostSearch` (ADR 0015, `error_text ILIKE`) · B forum:
+  `forum.facade.ThreadSearch` (title and first post) · A app: `GET /api/v1/public/search` (d24) · C: `/search/` with
+  tabs. Gives: (to FRM-11) `ThreadSearch` to extend.
+- **CMS-14** `V2026121209` · A content: `reading_progress`, `PUT/DELETE /api/v1/me/reading-progress/{postId}`,
+  `GET /api/v1/me/reading-progress` (d27), exporter and deletion data · C: end-of-post marker, series progress.
+- **FRM-05** `V2026121210` · A forum: `mentions` (≤ 10 per post, existing members only, no self), profile links in the
+  sanitized body, `forum.member.mentioned` (with `replyNumber`) · B identity: `MemberDirectory.findByHandles`,
+  autocomplete `GET /api/v1/public/members?prefix=` · B2 notification: subscriber → `MENTION` · C: `@` autocomplete in
+  the composer. (hand-over from FRM-10) passes the mentioned ids to `RecipientPicker`, so they leave `recipientIds`
+  (d19). Gives: (to FRM-14) the mention step as one call FRM-14 can delay until approval (d53).
+- **FRM-12** `V2026121211` · A forum: `reports` (one open per reporter and target), auto-hide at 3 from trust level ≥ 2,
+  queue (dismiss, hide, delete, mute through the identity endpoint, ban request), `forum.report.created`,
+  `forum.report.decided` (d20) · B identity: `MemberDirectory.staffWith(role)` · B2 notification: subscribers →
+  `MODERATION_QUEUE`, `REPORT_OUTCOME` · C: report dialog, `/admin/moderation` queue. Gives: (to FRM-13) upheld counts.
+- **NTF-08** `V2026121212` (no migration) · A notification: `/api/v1/admin/email-templates` list, edit, preview with
+  sample values (`TEMPLATE_EDIT`, `400 TEMPLATE_INVALID`), audit · C: template editor page with the variable list.
+- **CMS-11** `V2026121213` (no migration) · A app: `/sitemap.xml` from `content.facade.ContentSitemap` and
+  `forum.facade.ForumSitemap` (B slices), `/sitemap-index.xml` 301, `/robots.txt` (beta disallow; `Disallow: /preview`
+  too, d56) · D: Caddy route for `/sitemap-index.xml` (the other two exist, OPS-07), Vite proxy for the three paths.
+  (hand-over from ADM-05) `platform.site.beta`.
+- **CMS-15** `V2026121214` · A content: `preview_tokens`, issue (`POST_WRITE`), a `PREVIEW` revision pins an unsubmitted
+  draft, `POST /api/v1/public/preview` (d26) · C: "Share preview" in the editor, `/preview` page with `noindex`.
+  (hand-over from CMS-03) `latestNumber`, `find` and the `PREVIEW` reason.
+- **FRM-09** `V2026121215` · A forum: `reply_revisions` for thread first posts and replies (edit > 5 minutes after
+  creation), "edited" marker, history for the author and `FORUM_MODERATE` · C: history dialog.
+- **FRM-11** `V2026121216` (no migration expected) · A forum: filters category, tag and `solved=only|first` on
+  `ThreadSearch` (d50) · C: filters in the forum tab of `/search/`. (hand-over from CMS-09) `ThreadSearch`.
+- **FRM-13** `V2026121217` · A forum: `forum.facade.ForumActivity` (d21), public activity lists by handle (threads,
+  replies, reactions received, accepted answers, hidden excluded), the handle resolved with FRM-05's
+  `MemberDirectory.findByHandles` (no identity slice, d54) · C: activity tabs on `/members/<handle>`. (hand-over from
+  FRM-15, FRM-12) visit data, upheld reports. Gives: (to IDN-15) `ForumActivity.activityOf(Set<UUID>)`.
+- **FRM-14** `V2026121218` · A forum: per-level limits from `SiteSettings` (d22), link/image limits, honeypot `website`,
+  `CaptchaVerifier`, trust-level-0 post with a link → `PENDING_APPROVAL` in the queue, forum image upload (prefix
+  `public/forum/`, trust level ≥ 1, 50 MB quota, table `forum.images`), subscriber on `identity.user.banned` (d34) · C:
+  image button by level,
+  pending notice. (hand-over from FRM-12) pending items in the queue; (hand-over from FRM-04, FRM-05, FRM-10) a pending
+  post publishes `forum.reply.created` and `forum.member.mentioned` only on approval, recipients computed then (d53).
+- **IDN-15** `V2026121219` · A identity: job `identity.trust-levels` (nightly 02:30 UTC) from `ForumActivity` and
+  `SiteSettings` thresholds, level 3 and locks (`PUT /api/v1/admin/users/{id}/trust-level`, `USER_MANAGE`), audit
+  `user.trust-level-changed`, `identity.user.changed ["trustLevel"]` · C: level control on the admin user page.
+  (hand-over from FRM-13, ADM-05) the facade and the thresholds.
+- **ADM-03** `V2026121220` (no migration) · A admin: `/api/v1/admin/dashboard` (`DASHBOARD_VIEW`) from facades and
+  `DeadLetters`, backup and restore status files (d32) · B: one read-only facade per module (identity `MemberStats`,
+  forum `ForumStats`, notification `EmailStats`; content `PostStats` from CMS-13) · D: `restore-test.sh` writes
+  `restore-status`, both files mounted read-only into the app · C: dashboard page (the admin home for staff).
+  (hand-over from ADM-06, CMS-13) `DeadLetters.countByModule`, `PostStats`.
+- **ADM-04** `V2026121221` (no migration expected) · A forum: hidden content list, filters, bulk dismiss · B identity:
+  active mutes list for staff (`SANCTION_VIEW`) · C: `/admin/moderation` tabs (queue, hidden, muted). (hand-over from
+  FRM-08, FRM-12) restore, the queue; the `kind` filter shows FRM-14's pending items once FRM-14 is merged (d58).
+
+## 3. Decisions
+
+| # | Question | Options | Decision (taken) and reason | Recorded in |
+|---|---|---|---|---|
+| 1 | Where the retro's OpenAPI items go (R6, R7, R10) | Inside CMS-01; own step | **P0**, its own `chore(platform)` commit before wave 1: every wave-1 feature regenerates `api.ts`; doing it inside one feature would conflict with the other four | §2 |
+| 2 | Parallel work and migration versions | Serial; waves | Waves of ≤ 5 in worktrees, squash-merged in listed order; one prefix per feature (`V20261211HH`, `V20261212HH`) increasing by wave: an `ALTER` always sorts after its `CREATE` | §2 Waves, §10 |
+| 3 | Columns of a table built over several features | Each adds its columns; first creates all | The feature that creates a table creates every column DATABASE lists for it; later features fill them | Specs §4 |
+| 4 | HTML sanitizer | Per module; one in `common` | `common.html.HtmlSanitizer` (ARCHITECTURE §3), built by CMS-01 with jsoup (in §2), policies POST and FORUM with ADR 0009's limits; `*_text` from jsoup's text | CMS-01 |
+| 5 | TipTap packages | ADR 0009's list only; TipTap's own extensions | TipTap's official `@tiptap/*` packages count as TipTap (ARCHITECTURE §2 names TipTap), versions pinned, only in the `editor` chunk | CMS-01, FRM-05 |
+| 6 | MapStruct (retro R8) | Add now; map by hand | By hand into response records: the records are small and a processor added in parallel worktrees conflicts in `pom.xml`; CODING_RULES says so | P0 |
+| 7 | `MemberDirectory` | Built by FRM-03; by CMS-01 | CMS-01 slice B (first caller): `find(Set<UUID>)` → handle, display name, avatar URL, trust level, roles, active Mute; later methods added by their features | CMS-01 |
+| 8 | Who names notification recipients; where addresses come from | Notification reads forum; addresses in events | The producer names recipient ids; notification reads addresses through `identity.facade.MemberContacts` when it queues an email | [ADR 0031](../../adr/0031-notifications-producers-name-recipients-addresses-through-identity.md) |
+| 9 | One-click unsubscribe without login | Fragment token; signed token; stored token in the path | Stored random token per Member and type (or subscriber), in the `List-Unsubscribe` URL path, not consumed; the body link uses the fragment | [ADR 0030](../../adr/0030-one-click-unsubscribe-tokens-in-the-url-path.md) |
+| 10 | Channels and defaults | — | In-app = row; Email = row + email; Digest = row + next digest; Off = nothing. Defaults: `REPLY_IN_WATCHED` digest, `MENTION` email, `ANSWER_ACCEPTED`, `REPORT_OUTCOME`, `MODERATION_QUEUE` in-app, `NEW_POST` digest (digest or off only, read from `PostDirectory`, no rows); `RULE_ALERT`, `WEEKLY_REVIEW_DUE` reserved for Phase 3. Digest frequency per Member, weekly by default. Under a 90-a-day cap email is the exception | NTF-01, NTF-04, NTF-05 |
+| 11 | Mute enforcement in the forum | Local copy fed by `identity.user.changed`; facade read | Every forum write reads `MemberDirectory` (`403 MEMBER_MUTED`); no copy, no forum subscriber to `identity.user.changed` | FRM-03, ARCHITECTURE §6.4 |
+| 12 | Who may write in the forum | — | `FORUM_PARTICIPATE` (verified email) + no active Mute + FRM-14's trust-level limits; guests read every visible thread | FRM-03 |
+| 13 | Permissions Phase 2 needs | Reuse; new | New `DASHBOARD_VIEW` (Author, Moderator, Administrator) and `CATEGORY_MANAGE` (Administrator); site pages `SITE_SETTINGS`, tags `FORUM_MODERATE`, trust-level lock `USER_MANAGE`, series and topics `POST_WRITE`, review `POST_PUBLISH`; Authors enter the admin area with `POST_WRITE` | P0 |
+| 14 | API paths | — | Public reads `/api/v1/public/**`; Member actions `/api/v1/forum/**`, `/api/v1/me/**`; Author editing `/api/v1/posts/**`, `/api/v1/series/**`; staff pages `/api/v1/admin/**` | Specs §2 |
+| 15 | Topics and slugs | Topic CRUD first; inline | Topics found or created by name in CMS-01 (slug: lower-case, runs of characters outside `[a-z0-9]` → `-`, trimmed: the old `topicSlug`); a post slug follows the same rule from the title (≤ 80, `-2` on a clash), frozen at the first publication | CMS-01, CMS-05, CMS-06 |
+| 16 | Trailing slash and forum URLs | — | Old blog paths keep the trailing slash as canonical; Caddy answers 301 from the other form, the SPA router replaces it client-side; forum URLs `/forum`, `/forum/c/<slug>`, `/forum/t/<n>/<slug>` without slash, the number is the key | CMS-12, FRM-03, OPS-12 |
+| 17 | Subscribers of `content.post.published` | Catalog's three purposes; forum only | Forum only (CMS-08): "newsletter draft" and "series followers" have no feature; digests read new posts through `PostDirectory` | ARCHITECTURE §6.4 |
+| 18 | Discussion thread author and life | Post's author; the site | A system thread (`author_id` NULL, shown as the site) in "Blog discussions", the post's author Watching (through FRM-10's subscriptions, d39); unpublish locks, a later publication unlocks; a slug change rewrites the first post's link | CMS-08 |
+| 19 | Reply notifications | — | `forum.reply.created` carries `recipientIds`: watchers (Watching level, or category watchers) minus the author, minus Muted, minus members mentioned in that reply (FRM-10 builds the picker with a mentioned-ids parameter; FRM-05, built later, passes the ids) | FRM-10, FRM-05, ADR 0031 |
+| 20 | Report decisions | Per report; per target | A decision closes every open report of the target; `forum.report.decided` (new) tells the reporters; a ban request is a decision flag notified to Administrators | FRM-12 |
+| 21 | Forum activity for profiles and trust levels | Counter table; queries | Counts by query (author indexes); `forum.member_activity` keeps visit data only (days visited, read minutes, last seen), fed by one "seen" ping per thread page, counted at most once a minute (DATABASE open question 1) | FRM-13, FRM-15 |
+| 22 | Anti-spam counting | Attempt counters; own rows | Forum counts the member's own threads and replies of the last 24 h; limits per level are site settings (ADR 0012 defaults) | FRM-14 |
+| 23 | Site settings | Table read by every module; facade | `admin.site_settings` (key → JSON, validated per key in code) behind `admin.facade.SiteSettings`, cached in memory and evicted on change (one instance); "rate limits" = forum per-level limits, the request limiter stays an environment setting; closed registration `403 REGISTRATION_CLOSED` | ADM-05 |
+| 24 | Where the combined search endpoint lives | content; `app` | `app.search`, composed from `content.facade.PostSearch` and `forum.facade.ThreadSearch`, like the sitemap; ADR 0015's path kept | CMS-09, ARCHITECTURE §3 |
+| 25 | Counting a view | On the API read; a ping | A ping from the post page; visitor hash SHA-256 of a per-day random salt + IP + user agent (salt in `content.view_salts`, deleted after its day); bots by a user-agent list; earlier days rolled into daily totals hourly | CMS-13 |
+| 26 | "Single-use-per-revision" preview token | Consumed at first view; per revision | One token per revision, 7 days, reusable, shows that revision only; a new token replaces the earlier ones of the post; fragment link (ADR 0026), `noindex` | CMS-15 |
+| 27 | Reading progress scope | Lessons only; any post | Any post; marked when the end of the body enters the viewport, or by hand; idempotent | CMS-14 |
+| 28 | Revision diff | A diff library; own code | A small word-level diff written in the project (no library), side by side above a size cap | ADM-07 |
+| 29 | Newsletter confirmation email | Stored delivery; sensitive event | A sensitive event `notification.newsletter.confirmation-requested` handled by notification's own subscriber with `sendNow` (the link never stored); a confirmed address gets nothing; a Member subscribes with the verified address, confirmed at once | NTF-06 |
+| 30 | New email templates | Edit the first seed; a seed per feature | Files under `email-templates/`, codes appended to `SeedTemplates.CODES`, and one Java seed migration per feature (`ON CONFLICT DO NOTHING`) | NTF-04, NTF-05, NTF-06, NTF-07 |
+| 31 | Dead letters across schemas | Admin reads six schemas; `common` service | `common.event.DeadLetters` (infrastructure, no business logic) used by admin; discard deletes the row, audited; no migration | ADM-06 |
+| 32 | Backup state on the dashboard | — | The app reads the status lines the backup job writes (`BACKUP_STATUS_FILE`, and ADM-03 adds `RESTORE_STATUS_FILE`), mounted read-only; "unknown" when absent | ADM-03 |
+| 33 | Export and deletion of Phase 2 data | — | Each feature adds its personal data to its module's exporter and `identity.user.deleted` subscriber: posts of a deleted Author → `author_id` NULL (shown as the site); forum keeps threads, replies, reactions, deletes subscriptions, read states, visit data, open reports filed; notification deletes notifications, preferences, digest settings, unsubscribe tokens and the linked subscriber row | ADR 0027, 0029 |
+| 34 | `identity.user.banned` in Phase 2 | — | Notification discards the member's pending non-account deliveries (NTF-04); forum hides their pending-approval posts (FRM-14) | ARCHITECTURE §6.4 |
+| 35 | Default share image | Owner provides; old site's | The old site's `public/og-default.png` (the owner's own asset) copied into `frontend/public/` by OPS-12 | OPS-12 |
+| 36 | Edit window and history | — | Authors edit within 24 h (`409 EDIT_WINDOW_CLOSED`), `FORUM_MODERATE` always; FRM-09 keeps a revision for an edit more than 5 minutes after creation | FRM-03, FRM-04, FRM-09 |
+| 37 | Thread view count | De-duplicated; simple | One ping per page load, bots excluded, no de-duplication: it sorts lists, it is not a statistic | FRM-03 |
+| 38 | Forum images | FRM-03; FRM-14 | FRM-14 (owns the level rules: images from trust level 1, prefix `public/forum/`, 50 MB per member, ADR 0010); before it the forum composer has no image button | FRM-14 |
+| 39 | Post author Watching on the Discussion thread, while `forum.subscriptions` comes with FRM-10 | FRM-10 adds it to CMS-08's subscriber; CMS-08 after FRM-10 | **CMS-08 moves to wave 6, CMS-10 to wave 5 in its place** (prefixes swapped: CMS-08 `V2026121203`, CMS-10 `V2026121122`): CMS-08 writes the row through FRM-10's `Subscriptions.watch`, as d18 says; neither feature has a dependant that moves | §2, CMS-08, FRM-10 |
+| 40 | `PostDirectory`'s record | Minimal, grown by OPS-12 and CMS-08; complete at once | Complete in CMS-02: id, slug, title, excerpt, kind, error text, cover key and alt, author id, `publishedAt`, `updatedContentAt`; later features add methods only (`resolveRedirect`, CMS-06), so no wave edits another's record | CMS-02, ARCHITECTURE §6.1 |
+| 41 | A stored hash cannot rebuild an unsubscribe link (ADR 0030 point 1 said "reused") | Raw token in the delivery's variables; fresh token per email | The delivery stores only its scope (`unsubscribe_type`, `unsubscribe_subscriber_id`); the email sender issues a fresh token per email at send time, so no raw token is ever stored; ADR 0030 amended | NTF-04, NTF-05, NTF-07, ADR 0030 |
+| 42 | `MemberContacts.emailsOf` is needed by NTF-04 and NTF-06, both in wave 2 | NTF-04 builds it (NTF-06 waits); earlier | NTF-01 slice B (wave 1) builds it; NTF-05 adds `verifiedMembers(afterId, limit)` for the weekly digest candidates | NTF-01, NTF-05, ARCHITECTURE §6.1 |
+| 43 | Who defines the beta flag the app reads | CMS-11; ADM-05 | ADM-05 (wave 1, the first reader) binds `platform.site.beta` to the existing `SITE_BETA` (default true); CMS-11's robots reuse it | ADM-05, CMS-11 |
+| 44 | Defaults the plan and ADR 0012 leave open | — | Forum limits per level (threads/replies a day, links): 0 → 3/20/2 (ADR 0012), 1 → 10/50/5, 2 → 20/100/no limit, 3 → no limit; images from level 1, video from level 2; image quotas per member: content 200 MB, forum 50 MB, journal 500 MB (ADR 0010); every key editable in site settings | ADM-05, FRM-14, CMS-07 |
+| 45 | Revision reasons and the send-back comment before CMS-03 | Widen the check in CMS-15; full list in CMS-03 | CMS-03 creates the reason check with `PREVIEW` (CMS-15 writes it; "last published" skips it); CMS-02's `PostRevisionHook` has `onSubmitted`, `onPublishedEdit`, `onSentBack(comment)`, a no-op until CMS-03, with the comment also in the audit entry | CMS-02, CMS-03, CMS-15, DATABASE §5 |
+| 46 | Forum pieces another wave needs first | — | FRM-03 answers `sort=top` with `400` until FRM-06 adds it; FRM-03's aggregate offers `clearAcceptedAnswer(replyId)` so FRM-07 (reply deletion) and FRM-08 (reply hide), both wave 4, need nothing from each other | FRM-03, FRM-06, FRM-07, FRM-08 |
+| 47 | Age of an orphan post image before the sweep deletes it | A day; 7 days | 7 days: an image pasted into a draft that is saved days later must survive | CMS-07, ARCHITECTURE §11 |
+| 48 | Redirect scope and hit counting | Any path; post paths | Post paths `/posts/<slug>/` only, the only route that consults the table (narrows FEATURES' "old → new", which is all the old site needs for posts); hits counted on the public API's `301`, the facade stays read-only | CMS-06, DATABASE §5 |
+| 49 | Dead-letter re-drive wrote module X's row and an admin audit row in one transaction (breaks B3) | Admin facade per module; `DeadLetters` in X's schema | `DeadLetters` re-drives or discards and records the audit entry through X's own outbox (`AuditRecorder.record(X, …)`) in one transaction on schema X; admin writes nothing; the entry reaches the audit log as `<X>.audit.recorded` | ADM-06, ARCHITECTURE §6.1 |
+| 50 | "Filter by solved" (FEATURES) and "solved first when asked" (ADR 0015) | One mode; two | `solved=only` filters, `solved=first` orders solved threads first | FRM-11 |
+| 51 | `404` or `403` | — | Another Member's own row → `404`; a missing permission on a public target (staff action, accepting in someone else's thread, lock, moderation) → `403` | ARCHITECTURE §7.3 |
+| 52 | Digests and newsletter bodies need constructs `TemplateCheck` refuses | Free Thymeleaf; narrow extensions | Two extensions only: `th:each` over a declared list with `item.title`/`item.link` (NTF-05) and `th:utext` for `bodyHtml` (NTF-07); NTF-08 runs the same check | ARCHITECTURE §7.3 |
+| 53 | Events of a post that waits for approval; mentions in the recipients | — | A pending post publishes `forum.reply.created` and `forum.member.mentioned` only when approved, recipients computed then (FRM-14); FRM-05 passes the mentioned ids to FRM-10's `RecipientPicker` | FRM-05, FRM-10, FRM-14, ARCHITECTURE §6.4 |
+| 54 | Handle lookup for forum profiles | New `findByHandle`; reuse | FRM-13 uses FRM-05's `findByHandles` (live accounts, banned and muted included); no identity slice | FRM-05, FRM-13 |
+| 55 | A Q&A category for the end-to-end check | Seed one; create it | The Administrator creates it at `/admin/forum/categories` in §6 step 9; only "Blog discussions" is seeded | §6 |
+| 56 | `/preview` and crawlers | `noindex` only; also robots | Also `Disallow: /preview` in `robots.txt` outside beta | CMS-11 |
+| 57 | Shape of a paged answer | — | `{items, page, size, total}`, `page` from 0, `size` 1–100 (a smaller cap where a spec says so) | CODING_RULES → Backend |
+| 58 | Front-end seams inside one wave | Move features; merge order | NTF-06's setting on NTF-04's page (wave 2) and ADM-04's `kind` filter over FRM-14's items (wave 9): the giver merges first, the receiver merges the phase branch before its C slice; backends stay independent | §2 Waves |
+
+No `/prototype` is needed; the publishing state machine is fixed by CMS-02's criteria and is unit-tested in the aggregate.
+
+## 4. Gaps and conflicts in the documents
+
+1. **Feature count:** the overview says 40; the list holds 44 (16 CMS, 15 FRM, 6 NTF, IDN-15, 5 ADM, OPS-12). Fixed in
+   FEATURES.md.
+2. **ARCHITECTURE §6.4** promises purposes no feature builds (`content.post.published` → newsletter draft, series
+   followers), a forum subscriber to `identity.user.changed`, and an audit-only `notification.newsletter.unsubscribed`
+   event (audit entries already travel as `<module>.audit.recorded`); it lacks a report-outcome event and the newsletter
+   confirmation. Fixed: the rows rewritten with payloads and builders (decisions 11, 17, 19, 20, 29); the unsubscribe
+   event removed (a subscriber's own unsubscribe is not a staff action; issue sends are audited).
+3. **DATABASE `forum.member_activity`** keeps counters that duplicate the forum's rows. Fixed: visit data only (decision 21).
+4. **DATABASE `content.posts.author_id` and `forum.threads.author_id`** must allow NULL (a deleted Author, a system
+   thread). Fixed in DATABASE §5 and §6.
+5. **Missing tables:** `content.view_salts`, `notification.unsubscribe_tokens`, `notification.digest_settings`. Added to
+   DATABASE as drafts.
+6. **ARCHITECTURE §11** lacks the post-image orphan sweep (ADR 0010) and the notification clean-up (180 days, DATABASE
+   §8). Added, with the builders and times of the Phase 2 jobs.
+7. **Caddyfile** already proxies `/rss.xml`, `/sitemap.xml` and `/robots.txt` (OPS-07) but lacks `/sitemap-index.xml` and
+   the Open Graph routes; Vite proxies none of the four XML and text paths. Fixed by CMS-10 (Vite `/rss.xml`), CMS-11
+   (Caddy `/sitemap-index.xml`, Vite for its three paths) and OPS-12 (Caddy routes only: the dev server needs no preview
+   tags).
+8. **CMS-12 lists pages other features own** (`/series/`, `/topics/`, `/gotchas/`, `/search/`, `/subscribe/`, `/about/`).
+   Fixed: each page is built by the feature that owns its data (§2 slices); CMS-12 builds `/`, `/posts/`, the post page
+   and the URL rules.
+9. **FRM-01's counts and latest activity** need threads. Fixed: hand-over to FRM-03.
+10. **No feature uploads forum images** although ADR 0009, 0010 and 0012 describe them. Fixed: decision 38.
+11. **Two meanings of "post" and "muted"** (a blog Post and a forum message; a Mute Sanction and a Muted watch level).
+    Fixed in GLOSSARY (Forum post, Watch level).
+12. **FRM-12's "3 reports from trust level ≥ 2"** cannot happen before IDN-15 computes levels (every member is 0). Tests
+    set levels directly; the end-to-end check runs it after IDN-15.
+13. **ARCHITECTURE §7.1** lists no preview or unsubscribe token. Added (decisions 9, 26).
+14. **ARCHITECTURE §3** gives `app` only the sitemap, robots and Open Graph. Added: the combined search (decision 24).
+
+Found by the spec writers and reconciled before the planning commit:
+
+15. **CMS-08's Watching row** needed `forum.subscriptions`, which FRM-10 creates in the same wave with a later prefix.
+    Fixed: CMS-08 and CMS-10 swap waves (decision 39); CMS-08 uses FRM-10's `Subscriptions.watch`.
+16. **Post path without the trailing slash** in ADR 0013 and FEATURES OPS-12, against decision 16. Fixed: both write
+    `/posts/<slug>/` (ADR 0013 amended).
+17. **`SITE_BETA` reached the app but no property read it**, and CMS-11 and ADM-05 each meant to define it. Fixed:
+    ADM-05 binds `platform.site.beta` (decision 43).
+18. **Facade records and methods** missing or grown by several features (`PostDirectory` fields, `discussionOf`,
+    `ContentSitemap`, `ForumSitemap`, `PostStats`, `verifiedMembers`). Fixed: decision 40 and the table in ARCHITECTURE
+    §6.1, each method with its builder.
+19. **Paged answer shape** not written down. Fixed: CODING_RULES → Backend (decision 57).
+20. **ARCHITECTURE §6.4** `forum.member.mentioned` and `forum.answer.accepted` lacked the reply number their links need.
+    Fixed: `replyNumber` added.
+21. **DATABASE §5, §6, §8** lacked columns and tables the specs need (`threads.edited_at`, `member_activity.last_counted_at`,
+    `mentions` by target, `reactions` targets and time index, `reply_revisions` keys, `reports.hid_target`,
+    `member_settings`, `images`, the newsletter confirmation columns, the delivery's unsubscribe scope, the `PREVIEW`
+    revision reason). Fixed in DATABASE now, so each creating feature starts from the full row (decision 3).
+22. **Cross-wave hand-overs inside the forum** (`sort=top` before reactions; clearing an accepted answer between FRM-07
+    and FRM-08 in one wave; mentions before FRM-05). Fixed: decisions 46 and 53.
+23. **ADR 0030 point 1** ("reused" token) cannot work with a stored hash, and a raw token in a queued delivery would be a
+    stored secret. Fixed: decision 41, ADR 0030 amended, `newsletter_subscribers.unsubscribe_token_hash` dropped.
+24. **`TemplateCheck`** refuses the loop of a digest and the body of a newsletter issue. Fixed: decision 52, noted in
+    ARCHITECTURE §7.3.
+25. **`MemberContacts`** needed by two wave-2 features. Fixed: NTF-01 builds it (decision 42); NTF-04's subscriber-scope
+    unsubscribe effect moves to NTF-07, because `newsletter_subscribers` comes with NTF-06 in NTF-04's wave.
+26. **ADM-06's re-drive** wrote a module's Dead letter and an admin audit row in one transaction, against B3. Fixed:
+    decision 49.
+27. **Open defaults** (forum limits of levels 1–3, the content image quota), the orphan-image age, the redirect scope, the
+    404/403 rule, robots for `/preview`, the Q&A category of the end-to-end check, FRM-11's `solved` values: decisions 44,
+    47, 48, 51, 56, 55, 50.
+28. **FRM-03's references to decisions 37 and 38** for the edit window and the view ping were off by one. Fixed: 36, 37.
+
+## 5. Money, accounts, secrets and missing tools
+
+| Need | Fake or local adapter used now | Row in WAITING_ON_USER |
+|---|---|---|
+| Real email for notifications, digests and the newsletter | Mailpit locally; the shared daily cap applies the same | W7 (existing), L1 (list size) |
+| Captcha on the subscribe form and the composer | `CaptchaVerifier` no-op, honeypot, rate limits, trust levels | A4 (existing) |
+| Backup and restore status on the dashboard | Status files absent locally → "unknown" | W4, W6 (existing) |
+| Text of the About, Privacy policy and Terms pages | Seeded placeholders, editable in admin | W15 (new) |
+| Docker (Testcontainers, compose) | Present on the work machine; image build needs Docker Hub | — |
+
+## 6. End-to-end check
+
+At the close, on the work machine, local stack (Phase 1 §6 step 1, plus `SITE_BETA=true` and short crons where noted).
+Accounts: the Administrator (TOTP), an Author (role added, TOTP set), Members `amy` and `ben` (verified), `cat` (new).
+
+1. Author: `/admin/posts/new`, kind gotcha without error text → `400`; with title, excerpt 60 characters, two topics, a
+   code block, a pasted YouTube link (stored as `data-youtube-id`), a pasted image with alt text, a callout, `[t=1:05]`.
+   Saved `DRAFT`; `GET /api/v1/public/posts/<slug>` → `404`; the slug is not in `/rss.xml`, `/sitemap.xml` or search.
+2. "Share preview" → `/preview#token=…` in a private window shows the draft with `noindex`.
+3. Submit → `IN_REVIEW`; Administrator `/admin/review` shows it, sends back with a comment → `DRAFT`, comment visible;
+   resubmit, approve for now + 2 minutes → `SCHEDULED`, still `404`; within a minute of the time → `PUBLISHED`; audit log
+   has `post.submitted`, `post.sent-back`, `post.scheduled`, `post.published`.
+4. `/posts/<slug>` → `301` to `/posts/<slug>/` (Caddy; client redirect in Vite); the page shows reading time, a table of
+   contents, the YouTube thumbnail (no `youtube-nocookie.com` request before the click), the copy button, the callout,
+   the timestamp link, the repo tag, published and updated dates, the subscribe form.
+5. `/rss.xml` holds the post and validates; `/sitemap.xml` lists it, `/sitemap-index.xml` → `301`; `/robots.txt`
+   disallows everything with `SITE_BETA=true`; `/search/?q=<word of the body>` finds it with a highlighted snippet; a word
+   only in another draft finds nothing.
+6. Within seconds a thread exists in "Blog discussions" with the excerpt and the link; `amy` replies; the post page shows
+   the reply and the link. Add the post to a series → "lesson 1 of 1", the series page shows `amy`'s progress after she
+   scrolls to the end.
+7. Administrator changes the slug with a redirect → the old path answers `301` (API and the Open Graph route); the
+   thread's link follows; a redirect back to the old slug → `409 REDIRECT_LOOP`. Unpublish → the thread is locked.
+8. `curl -A "facebookexternalhit/1.1" localhost:8180/posts/<slug>/` → `og:title`, `og:image`, `og:url`; a title with
+   `<script>` comes out escaped; a draft slug → `404` with the plain shell; `/forum/t/<n>/<wrong-slug>` → `301`.
+9. The Administrator creates a Q&A category at `/admin/forum/categories` and two tags at `/admin/forum/tags` (only "Blog
+   discussions" is seeded, decision 55). `amy` starts a thread in it with the two tags; `ben` replies quoting her and mentions `@amy` → `amy` gets a
+   mention (bell within 60 s; Mailpit email with `List-Unsubscribe`); `ben` reacts 👍 to the thread; `amy` reacting to
+   her own post → `409`; `amy` accepts `ben`'s reply → `ben` notified, the list shows "solved"; unread counts and "jump to
+   first unread" work for `ben`.
+10. `curl -X POST -d List-Unsubscribe=One-Click <List-Unsubscribe URL>` → `200`; the mention channel is off.
+11. Moderator mutes `ben` → his reply → `403 MEMBER_MUTED`; `cat` (trust level 0) posts a link → pending approval, visible
+    after the Moderator approves it in `/admin/moderation`.
+12. After IDN-15 with lowered thresholds (site settings), the job gives `amy` level 1 and `ben` level 2 (profiles show
+    it). Three level-2 reports on a reply hide it; the Moderator dismisses → visible again, reporters notified.
+13. Newsletter: a guest subscribes at `/subscribe/` → confirmation link (fragment) → confirmed; the Administrator writes
+    an issue from the post, sends a test to self, sends → progress to 100 %; Mailpit has it with the unsubscribe headers.
+14. Digest with a one-minute cron: `amy` (weekly → daily for the test) gets one digest of watched threads and new posts;
+    the next run sends nothing.
+15. Site settings: close registration → `POST /api/v1/auth/register` → `403 REGISTRATION_CLOSED`; the banner shows on
+    every page. Email and events: a failed delivery (SMTP stopped) retried after Mailpit is back; a planted dead letter
+    re-driven. Dashboard shows the numbers of steps 1–14.
+16. `amy` exports her data → `content.json` (reading progress), `forum.json`, `notification.json` filled; `ben` deletes his
+    account (grace `PT2M`) → his replies show "Deleted member", his subscriptions are gone.
+17. `SELECT count(*) FROM <schema>.event_dead_letters` → 0 in every schema (after the planted one of step 15).
+
+## 7. Risks
+
+| Risk | Mitigation |
+|---|---|
+| Five worktrees merging into shared files (§2 Waves) | Merge in listed order, one integration sub-agent per merge; `api.ts` regenerated, never merged; typed error messages; §6.4 and §11 rows written by this plan |
+| Five Testcontainers builds at once exhaust Docker Desktop's memory | Docker Desktop ≥ 8 GB; the orchestrator starts the C slices of a wave while at most three A/B slices run checks |
+| Large features overflow a worker (CMS-01, FRM-03, CMS-12, NTF-04, FRM-12) | Slices pre-cut above; CMS-01's common sanitizer and identity facade are separate slices |
+| Guest JavaScript over 250 kB once TipTap arrives | TipTap only in the `editor` chunk; the composer is lazy from the thread page; `check-bundles.mjs` already fails a static import |
+| Event seams between modules (most Phase 1 review findings sat there) | `(hand-over from …)` criteria with tests; producer and subscriber of an event in the same feature where possible |
+| Mail cap consumed by tests or a large newsletter | Account emails first (ADR 0011); notification defaults favour in-app and digest (decision 10) |
+
+## 8. Carried over from earlier phases
+
+| Item (Phase 1 §9) | Assigned to |
+|---|---|
+| OpenAPI `required` lists (open item; R7) | P0 |
+| R6 `ErrorCode` as an OpenAPI enum, typed `errorMessages.ts` | P0 |
+| R1 read CI after every push; R2 wave workflow; R5 close in three sub-agents | P0 (build-phase skill), §10 |
+| R3 shared catalogs; R4 hand-overs as criteria | §10 Standing constraints; §2 slices |
+| R8 map by hand; R11 tests assert only their own rows | P0 (CODING_RULES), decision 6 |
+| R9 compose `config -q` and env check in CI; R10 operationId check, Vitest `testTimeout` | P0 |
+| R12 "Machines" in LOCAL_DEVELOPMENT; one Log line per feature | P0; §10 |
+| Docker image build and production compose not run at the close | P0 tries `compose --profile app up --build`; else the Phase 2 close |
+| OPS-11 `upload-test.sh` times out starting `fake-s3.mjs` on Windows | P0 (wait 30 s) |
+| Authors hold none of `ADMIN_ENTRY_PERMS` | P0 (decision 13) |
+| `identity.trust-levels` job; mute enforcement; `MemberDirectory` | IDN-15; FRM-03 and every forum write (decision 11); CMS-01 |
+| Content and forum exporters and deletion subscribers | CMS-01, FRM-03 and each later feature (decision 33) |
+| Leftover worktrees and `feat/<ID>-*` branches of Phase 1 | P0 |
+| `IN_PROGRESS` export status | Deferred: a duplicate build only wastes work; revisit if exports grow slow |
+| Two parallel unlinks on an account without a password | Deferred: the member acts on their own account and recovers with "forgot password" |
+| IDN-11 avatar orphaned when the commit fails | Deferred (accepted in Phase 1) |
+| OPS-10 SSH path; W4–W11, W13; questions W12, W14, A-rows | The owner (WAITING_ON_USER) |
+
+## 9. Closing report
+
+## 10. Orchestrator notes
+
+### Standing constraints
+
+**Machine.** The work machine: Windows 11, Docker Desktop (WSL2), Java 21, Node 22, `gh`; Git Bash
+(`MSYS_NO_PATHCONV=1` for container paths); in `frontend/` run `corepack pnpm <x>`. Every check runs here, so features are
+`Done`, not `Done (unverified)`. The Docker VM clock runs 1–2 s ahead: integration tests take times from the application
+`Clock`, never PostgreSQL's `now()`. Tests reading POSIX file modes skip on this file system. Start every session with
+`git fetch origin` and `git pull --ff-only` on `feat/phase-2/build`; push after every merge, then read the CI run of the
+push before the next merge (`gh run list --branch feat/phase-2/build --limit 1`, `gh run view <id> --log-failed`).
+
+**Parallel waves (owner's request).** A wave's features start together, each in `.worktrees/<ID>` (excluded through
+`.git/info/exclude`) on branch `feat/<ID>-<name>` created from the current `feat/phase-2/build`, never from `main`, and
+never pushed. In a worktree, fresh sub-agents build the slices one after another (A, B, C as listed in §2); the worker
+does not commit to the phase branch. The orchestrator merges finished features in the wave's listed order:
+`git merge --squash feat/<ID>-<name>` into `feat/phase-2/build`, conflicts resolved by one integration sub-agent, then
+`sh scripts/gen-api.sh`, the module checks of every module the feature touched (`-Dmodule=<m>`, `-Dmodule=app` when
+`app` or `SecurityConfig` changed), `spotless:check`, the frontend checks; one commit per feature
+(`feat(<scope>): <ID> <summary>`), push. A later worktree of the same wave merges the phase branch into itself before
+its own merge when it touches the files listed for the wave. Remove the worktree and its branch after the merge.
+
+**Shared files (R3).** `api.ts` is never merged by hand. ARCHITECTURE §6.4 and §11 rows for the planned events and jobs
+are written by this plan: a worker adjusts its own row only. DATABASE: a worker edits only the rows of its own tables.
+`errorMessages.ts`: one line per new code (typed, so `typecheck` catches a lost line).
+
+**Rules carried from Phase 1.** `@SpringBootTest` outside `app` names `PlatformApplication` and `@Import`s nested test
+configurations; web-slice tests name their controllers and import `SecurityConfig` with `WebSliceSecurityTestConfig`;
+`PostgresTestBase` with `max_connections=500`; never set a per-class rate-limit budget; controllers avoid generic method
+names; single-use links in the fragment (ADR 0026); one lock order in identity (administrator rows, then the account row);
+a production variable goes into `compose.prod.yml` and `.env.example` and `check-env-example.sh` runs.
+
+**Close (R5).** Three resumable sub-agents: checks (full `clean verify` once), end-to-end and deploy, documents; each
+appends a Log line here. The §9 report lists the retrospective's proposals.
+
+### Open follow-ups
+
+- Docker image build and production compose of Phase 1 not rerun (Docker Hub was unreachable): P0 tries it.
+- W12 (CI as verification) and W14 (deleting a banned member) are still the owner's questions.
+
+### Log
+
+- Plan written (44 features in 9 waves after P0; ADRs 0030, 0031; W15).
+- 44 specs written and reconciled: decisions 39–58, §4 items 15–28; CMS-08 and CMS-10 swapped between waves 5 and 6;
+  ADR 0013 and 0030 amended; DATABASE, ARCHITECTURE §6.1, §6.4, §7.3, §11, CODING_RULES, GLOSSARY updated.

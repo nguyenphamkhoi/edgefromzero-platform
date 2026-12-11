@@ -93,7 +93,8 @@ Two packages hold no business logic:
   `FileStorage` port and its local-disk adapter, image re-encoding, the HTML sanitizer, the request rate limiter, the
   `CaptchaVerifier` port, `Clock` and ids. It depends on no module.
 - `com.edgefromzero.app`: the application class and the cross-module web concerns that serve the SPA: `sitemap.xml`,
-  `robots.txt`, Open Graph injection into `index.html`. It may use module facades; no module depends on it.
+  `robots.txt`, Open Graph injection into `index.html`, and the search endpoint that combines posts and forum threads
+  (Phase 2 plan, decision 24). It may use module facades; no module depends on it.
 
 ### 3.1 Boundary rules
 
@@ -172,10 +173,37 @@ com.edgefromzero.forum
 ### 6.1 Facades (synchronous reads)
 
 A facade is a small published interface: `identity.facade.MemberDirectory` (display name, handle, avatar, trust level,
-roles, mute state of a set of accounts), `content.facade.PostDirectory` (published posts by slug or id, for the forum link
-and the Open Graph page), `forum.facade.ForumActivity` (counts per member for trust levels), `forum.facade.ThreadDirectory`,
-and one `PersonalDataExporter` per module for the data export. A facade call runs in the caller's thread and transaction,
-reads only, and never writes.
+roles, mute state of a set of accounts), `identity.facade.MemberContacts` (email addresses of verified, live, unbanned
+accounts, for notification emails only, [ADR 0031](adr/0031-notifications-producers-name-recipients-addresses-through-identity.md)),
+`content.facade.PostDirectory` (published posts by slug or id, redirects, for the forum link, digests, the newsletter
+and the Open Graph page), `content.facade.PostSearch`, `forum.facade.ForumActivity` (counts per member for trust levels
+and profiles), `forum.facade.ThreadDirectory`, `forum.facade.ThreadSearch`, `admin.facade.SiteSettings` (validated,
+cached settings), one read-only statistics facade per module for the dashboard, and one `PersonalDataExporter` per module
+for the data export. A facade call runs in the caller's thread and transaction, reads only, and never writes.
+
+Methods planned in Phase 2, each built by the feature named (the earliest wave that needs it):
+
+| Facade | Methods | Built by |
+|---|---|---|
+| `identity.facade.MemberDirectory` | `find(Set<UUID>)` → handle, display name, avatar URL, trust level, roles, active Mute; `findByHandles(Set<String>)` (live accounts, also banned or muted); `staffWith(Role)` → ids of live, unbanned holders | CMS-01; FRM-05; FRM-12 |
+| `identity.facade.MemberContacts` | `emailsOf(Set<UUID>)` (≤ 500 ids); `verifiedMembers(afterId, limit)` → id and address pages | NTF-01 (slice B, for NTF-04 and NTF-06 in wave 2); NTF-05 |
+| `identity.facade.MemberStats` | dashboard counts | ADM-03 |
+| `content.facade.PostDirectory` | `findPublishedByIds`, `findPublishedBySlug` → id, slug, title, excerpt, kind, error text, cover key and alt, author id, `publishedAt`, `updatedContentAt`; `resolveRedirect(path)` | CMS-02; CMS-06 |
+| `content.facade.PostSearch` | `search(query, page, size)` | CMS-09 |
+| `content.facade.ContentSitemap` | pages of `SitemapEntry(path, lastModified)` for posts, Series, Topics, site pages | CMS-11 |
+| `content.facade.PostStats` | `counts()` per status, `views(from, to)` | CMS-13 |
+| `forum.facade.ThreadDirectory` | `byNumber(long)`, `byId(UUID)` (visible threads); `discussionOf(postId)` | FRM-03; CMS-08 |
+| `forum.facade.ThreadSearch` | `search(ThreadSearchRequest, page, size)`; filters category, tag, solved | CMS-09; FRM-11 |
+| `forum.facade.ForumSitemap` | pages of `SitemapEntry` for categories and visible threads | CMS-11 |
+| `forum.facade.ForumActivity` | `activityOf(Set<UUID>)` → threads, replies, reactions received, accepted answers, upheld reports, visit data | FRM-13 |
+| `forum.facade.ForumStats`, `notification.facade.EmailStats` | dashboard counts | ADM-03 |
+| `admin.facade.SiteSettings` | `get(SettingKey<T>)` with the defaults of `SiteSettingKeys` | ADM-05 |
+
+`common.event.DeadLetters` (infrastructure in `common`, not a facade) lists, counts, re-drives and discards the Dead
+letters of the six schemas for ADM-06 and ADM-03. A re-drive or a discard is one transaction on the Dead letter's own
+schema: the conditional update (or delete) and its audit entry, published through that schema's outbox as
+`<module>.audit.recorded`; the admin module writes nothing in that transaction, so no transaction spans two modules'
+tables (B3; Phase 2 plan decision 49).
 
 ### 6.2 Events (asynchronous changes)
 
@@ -212,22 +240,24 @@ subscribers raises `version`.
 | `identity.user.email-change-requested` (sensitive, v1) | identity | notification (`notification.email-change-confirm-email`: `sendNow` of `ACCOUNT_EMAIL_CHANGE_CONFIRM` to the new address; `notification.email-change-notice-email`: `sendNow` of `ACCOUNT_EMAIL_CHANGE_NOTICE` to the old address) | Email with the confirm link to the new address and a notice, with the masked new address, to the old one. Payload: `userId`, `oldEmail`, `newEmail`, `displayName`, `link` (`APP_PUBLIC_URL/confirm-email-change#token=<raw>`), `expiresAt` (24 hours); published by IDN-07 only when no other live account holds the new address |
 | `identity.user.password-reset-requested` (sensitive, v1) | identity | notification (`notification.password-reset-email`: `sendNow` of `ACCOUNT_RESET_PASSWORD`) | Email with the reset link. Payload: `userId`, `email`, `displayName`, `link` (`APP_PUBLIC_URL/reset-password#token=<raw>`), `expiresAt` (30 minutes); published by IDN-06 |
 | `identity.user.invited` (sensitive, v1) | identity | notification (`notification.invitation-email`: `sendNow` of `ACCOUNT_INVITATION`) | Email with the set-password link of the bootstrap Administrator. Payload: `userId`, `email`, `link` (`APP_PUBLIC_URL/accept-invitation#token=<raw>`), `expiresAt` (7 days); published by IDN-06 at start-up |
-| `identity.user.changed` (v1) | identity | forum (Phase 2) | Display name, handle, avatar, roles, trust level, mute or ban changed (cache eviction, mute enforcement). Payload: `userId`, `changed` (names of what changed, for example `["roles"]`); published by IDN-10 on a role change (`["roles"]`) by IDN-11 on a profile change (`["displayName","handle","bio","websiteUrl","timeZone","avatar"]`, only the names that changed; one event per request) by IDN-02 when an address is verified and the status becomes `ACTIVE` (`["status"]`) and by IDN-07 when an email change is confirmed (`["email"]`, plus `"status"` when a pending account becomes `ACTIVE`), and by IDN-16 on a mute (`["mute"]`) and when a ban or a mute is lifted (`["ban"]` or `["mute"]`) |
-| `identity.user.banned` (v1) | identity | forum, notification (Phase 2; no subscriber in Phase 1) | Hide the member's pending content from the queue; stop their emails. Payload: `userId`, `until` (null for a permanent ban); published by IDN-16 in the transaction that inserts the ban and revokes the account's sessions |
+| `identity.user.changed` (v1) | identity | none (the forum reads `MemberDirectory` on every page and write, Phase 2 plan decision 11) | Display name, handle, avatar, roles, trust level, mute or ban changed. Payload: `userId`, `changed` (names of what changed, for example `["roles"]`); published by IDN-10 on a role change (`["roles"]`) by IDN-11 on a profile change (`["displayName","handle","bio","websiteUrl","timeZone","avatar"]`, only the names that changed; one event per request) by IDN-02 when an address is verified and the status becomes `ACTIVE` (`["status"]`) and by IDN-07 when an email change is confirmed (`["email"]`, plus `"status"` when a pending account becomes `ACTIVE`), and by IDN-16 on a mute (`["mute"]`) and when a ban or a mute is lifted (`["ban"]` or `["mute"]`), and by IDN-15 when the nightly job or an Administrator changes a trust level (`["trustLevel"]`) |
+| `identity.user.banned` (v1) | identity | notification (`notification.ban-mail-stop`, NTF-04: pending non-account deliveries `DISCARDED`), forum (`forum.ban-pending-posts`, FRM-14: the member's pending-approval posts hidden) | Hide the member's pending content from the queue; stop their emails. Payload: `userId`, `until` (null for a permanent ban); published by IDN-16 in the transaction that inserts the ban and revokes the account's sessions |
 | `identity.user.deletion-scheduled` (sensitive, v1) | identity | notification (`notification.deletion-scheduled-email`: `sendNow` of `ACCOUNT_DELETION_SCHEDULED`) | Email "your account will be deleted on <date>; log in before then to cancel". Payload: `userId`, `email`, `displayName`, `timeZone` (null = UTC), `deletionDueAt`, `loginUrl` (`APP_PUBLIC_URL/login`); published by IDN-13 in the transaction that schedules the deletion. Only notification subscribes: the other modules act on `deleted`, after the grace period |
-| `identity.user.deleted` (v1) | identity | notification (`notification.account-deletion`: deletes the account's `email_deliveries`; Phase 2 adds notifications, preferences and subscriptions), content, forum, journal (their phases) | Delete or anonymise the module's personal data of the account. Payload: `userId`; published by the job `identity.deletions` (IDN-13) in the transaction that anonymises the account row. Each subscriber checks its inbox and is idempotent |
+| `identity.user.deleted` (v1) | identity | notification (`notification.account-deletion`: deletes the account's `email_deliveries`; NTF-01, NTF-04, NTF-05, NTF-06 add notifications, preferences, digest settings, unsubscribe tokens and the linked subscriber), content (`content.account-deletion`, CMS-01: posts' `author_id` → NULL; CMS-14 adds reading progress), forum (`forum.account-deletion`, FRM-03: subscriptions, read states, visit data, open reports filed; threads, replies and reactions kept), journal (Phase 3) | Delete or anonymise the module's personal data of the account. Payload: `userId`; published by the job `identity.deletions` (IDN-13) in the transaction that anonymises the account row. Each subscriber checks its inbox and is idempotent |
 | `identity.export.ready` (sensitive, v1) | identity | notification (`notification.export-ready-email`: `sendNow` of `ACCOUNT_EXPORT_READY`) | Email with the download link of a data export. Payload: `userId`, `email`, `displayName`, `link` (`APP_PUBLIC_URL/account/export#token=<raw>`), `expiresAt` (24 hours); published by the job `identity.exports` (IDN-12) in the transaction that marks the export `READY`. The verb is "ready" by the spec, the one event type that does not end in a past tense |
 | `<module>.audit.recorded` (v1) | every module | admin (`admin.audit-log`: one insert, `event_id` unique) | One audit-log entry. Payload: `actorId` (UUID, null for `system`), `actorLabel` (handle or `system`), `action` (`<aggregate>.<verb>`, e.g. `user.banned`), `targetType`, `targetId`, `ip` (or null), `before`, `after` (JSON objects without secrets, or null), `occurredAt`. Published with `AuditRecorder.record(module, AuditEntry)` in the business transaction. IDN-04 adds the action `session.token-reused` (actor `system`, target `user`/id, `after {sessionId}`); IDN-06 adds `user.password-reset` and `user.invitation-accepted` (actor = the account, `after {status}`) and `user.bootstrapped` (actor `system`, `after {roles, existingAccount}`); IDN-08 adds `user.oauth-linked` (actor and target the member, `after {provider, created}`; `created` is true when the login made the account) and `user.oauth-unlinked` (`before {provider}`); IDN-09 adds `user.totp-enabled` and `user.totp-disabled` (actor and target the member, `before`/`after` `{totp: false|true}`, no secret or code) and `user.recovery-code-used` (actor and target the member, `after {recoveryCodesLeft}`, written by the login that spends a recovery code, in its own transaction after the code is marked used); IDN-07 adds `user.password-changed` (actor = the account, `after {revokedSessions}`) and `user.email-changed` (actor = the account, `after {emailVerified}`, no address); IDN-14 adds `session.revoked` (actor = the member, target `session`/id, `after {device}`); IDN-12 adds `user.data-exported` (actor = the account, `after {exportId}`, written when the ZIP is ready); IDN-16 adds `user.banned`, `user.unbanned`, `user.muted` and `user.unmuted` (actor = the staff member, target `user`/id, `before`/`after` hold the reason and the end of the sanction); ADM-01 adds `user.verification-resent` (actor = the Administrator, target `user`/id), `user.totp-reset` (`before {totp: true}`, `after {totp: false, revokedSessions}`) and writes `session.all-revoked` with the Administrator as actor and `after {revokedSessions}`; IDN-13 adds `user.deletion-requested` (actor = the account, `after {deletionDueAt}`), `user.deletion-cancelled` (actor = the account, written by the login that cancels) and `user.deleted` (actor `system`, `after {status}`, no personal data) |
-| `content.post.published` | content | forum, notification | Create the post's Discussion thread; newsletter draft; notify series followers |
-| `content.post.unpublished`, `content.post.slug-changed` | content | forum | Lock or relink the Discussion thread |
-| `forum.reply.created` | forum | notification | Notify thread subscribers and mentioned members |
-| `forum.member.mentioned` | forum | notification | Mention notification |
-| `forum.report.created` | forum | notification | Notify moderators (digest) |
-| `forum.answer.accepted` | forum | notification | Notify the reply's author |
+| `content.post.published` (v1) | content (CMS-02) | forum (`forum.post-discussion`, CMS-08: create the Discussion thread once per post, or unlock and relink it) | A post became public. Payload: `postId`, `slug`, `firstPublication` (boolean), `publishedAt`; the forum reads the title and excerpt through `PostDirectory`. The catalog's earlier "newsletter draft" and "series followers" purposes have no feature (Phase 2 plan, decision 17) |
+| `content.post.unpublished` (v1) | content (CMS-02) | forum (`forum.post-discussion`, CMS-08: lock the thread) | Payload: `postId` |
+| `content.post.slug-changed` (v1) | content (CMS-06) | forum (`forum.post-discussion`, CMS-08: rewrite the first post's link) | Published in the transaction that changes the slug and writes the redirect. Payload: `postId`, `oldSlug`, `newSlug` |
+| `forum.reply.created` (v1) | forum (FRM-04; FRM-10 fills `recipientIds`; FRM-05 subtracts the mentioned members) | notification (`notification.watched-reply`, FRM-10: `REPLY_IN_WATCHED`) | Payload: `threadId`, `replyId`, `number`, `authorId`, `recipientIds` (watchers minus the author, Muted watch levels and members mentioned in the reply; [ADR 0031](adr/0031-notifications-producers-name-recipients-addresses-through-identity.md)). A pending-approval reply publishes it only when a Moderator approves it, recipients computed then (FRM-14) |
+| `forum.member.mentioned` (v1) | forum (FRM-05) | notification (`notification.mention`, FRM-05: `MENTION`) | One event per forum post. Payload: `threadId`, `replyId` and `replyNumber` (both null for a first post; the number builds the `#reply-<n>` link), `authorId`, `mentionedUserIds` (at most 10, never the author). Held back for a pending-approval post until its approval (FRM-14) |
+| `forum.report.created` (v1) | forum (FRM-12) | notification (`notification.moderation-queue`, FRM-12: `MODERATION_QUEUE` to Moderators and Administrators from `MemberDirectory.staffWith`) | Payload: `reportId`, `targetType`, `targetId`, `hidden` (true when this report hid the target); no report text |
+| `forum.report.decided` (v1) | forum (FRM-12) | notification (`notification.report-outcome`, FRM-12: `REPORT_OUTCOME` to the reporters; a ban request to Administrators) | One decision closes every open report of a target. Payload: `targetType`, `targetId`, `decision` (`DISMISSED`/`HIDDEN`/`DELETED`/`AUTHOR_MUTED`), `banRequested`, `reporterIds`, `decidedBy` |
+| `forum.answer.accepted` (v1) | forum (FRM-07) | notification (`notification.answer-accepted`, FRM-07: `ANSWER_ACCEPTED`) | Payload: `threadId`, `replyId`, `replyNumber` (for the `#reply-<n>` link), `replyAuthorId`, `acceptedBy`; no event when the thread's author accepts their own reply |
 | `journal.rule.breached` | journal | notification | In-app alert (trade within N minutes after a loss, too many trades a day) |
 | `journal.trade.shared` | journal | forum | Create the anonymised thread from `journal.facade.SharedTradeView` |
 | `journal.weekly-review.due` | journal | notification | Monday reminder |
-| `notification.newsletter.unsubscribed` | notification | — | Audit only |
+| `notification.newsletter.confirmation-requested` (sensitive, v1) | notification (NTF-06) | notification (`notification.newsletter-confirmation-email`: `sendNow` of `NEWSLETTER_CONFIRM`) | The double opt-in email; the module's own subscriber sends it so the link is never stored (Phase 2 plan, decision 29). Payload: `subscriberId`, `email`, `link` (`APP_PUBLIC_URL/subscribe/confirm#token=<raw>`), `expiresAt` (7 days) |
 
 ## 7. Security and the auth flow
 
@@ -246,6 +276,9 @@ subscribers raises `version`.
   15 minutes, [ADR 0008](adr/0008-totp-two-factor-for-staff-without-a-library.md)).
 - **Single-use tokens** (email verification 24 h, email change 24 h, password reset 30 min, invitation 7 days, data export download 24 h,
   newsletter confirmation 7 days): 256 random bits, SHA-256 hash stored with an expiry.
+- **Reusable link tokens** (Phase 2), stored the same way: a draft preview link (7 days, shows one revision, CMS-15) and an
+  unsubscribe token (no expiry, can only turn emails off, carried in the URL path of `List-Unsubscribe`, a fresh one
+  issued by the email sender for every email it sends, [ADR 0030](adr/0030-one-click-unsubscribe-tokens-in-the-url-path.md)).
 - **Passwords:** BCrypt; at least 10 characters, checked against a list of 10 000 common passwords shipped as a resource.
 
 ### 7.2 Flows
@@ -294,6 +327,15 @@ sequenceDiagram
   Actuator runs on a separate management port that Caddy does not expose; API docs only locally.
 - Data-level checks on every application method (own journal rows only, `user_id = sub`; own notifications; a reply edit by
   its author within the edit window or by a Moderator). Another person's row answers `404`.
+- `404` or `403` (Phase 2 plan decision 51): acting on another Member's own row (their post, draft, notification,
+  subscription, history) answers `404`, as if it did not exist; a caller who lacks the permission an action needs (a
+  staff action, accepting an answer in someone else's thread without `FORUM_MODERATE`, a lock, a moderation decision)
+  answers `403`, because the target itself is public.
+- Email templates (stored in the database and editable by Administrators) are rendered only after `TemplateCheck`
+  accepts them: `th:text`, `th:href` and `[[${name}]]` over declared variables (NTF-03). Two narrow extensions in Phase 2:
+  `th:each="item : ${items}"` over a variable the template declares as a list, reading `${item.title}` and `${item.link}`
+  only (NTF-05, digests), and `th:utext="${bodyHtml}"` for the variable `bodyHtml` only, whose value the application
+  sanitized (NTF-07, newsletter issues). Nothing else unescaped; NTF-08's editor runs the same check.
 - Sensitive actions write an audit entry: role changes, bans, mutes, publishing, unpublishing, redirect changes, moderation
   decisions, site settings, data exports, account deletion, newsletter sends.
 - Security headers from Caddy: HSTS, `X-Content-Type-Options`, `Referrer-Policy`, a Content-Security-Policy that allows
@@ -373,17 +415,19 @@ All with `@SchedulerLock(name = "<module>.<job>")`, idempotent and batched; a cr
 | `<module>.outbox-relay` | each | every 1 s | In-process event delivery (§6.2) |
 | `<module>.event-cleanup` | each | daily 03:30 UTC | Deletes `PUBLISHED` outbox rows older than 7 days and inbox rows older than 30 days (dead letters stay) |
 | `identity.token-cleanup` | identity | hourly (`platform.identity.token-cleanup-cron`) | Deletes refresh tokens expired over a day ago, single-use tokens past `expires_at` + 1 day, attempt counters started over a day ago, sessions revoked over a day ago or unused for 30 days; batches of 1000 (IDN-04); also (IDN-12) marks `READY` data exports past `expires_at` as `EXPIRED` and deletes the ZIP of every `EXPIRED` export |
-| `identity.trust-levels` (Phase 2) | identity | nightly | Recomputes trust levels from `forum.facade.ForumActivity` |
+| `identity.trust-levels` (IDN-15) | identity | nightly 02:30 UTC | Recomputes trust levels from `forum.facade.ForumActivity` and the thresholds of `admin.facade.SiteSettings`; skips locked levels; publishes `identity.user.changed` per changed account |
 | `identity.exports` | identity | every minute (`platform.identity.exports-cron`) | Builds requested data exports (IDN-12): the oldest `REQUESTED` row (no row lock: ShedLock keeps runs apart, the conditional `markReady` lets one win), at most five per run; one ZIP per request from every module's `PersonalDataExporter`, stored under `private/identity/exports/`; a failure marks the row `FAILED` |
 | `identity.deletions` | identity | hourly (`platform.identity.deletions-cron`) | Executes deletions after the 7-day grace (IDN-13): accounts with `status = 'DELETION_SCHEDULED' AND deletion_due_at <= now`, at most 50 per run, each in its own transaction (`FOR UPDATE SKIP LOCKED`, status checked under the lock; an account under an active ban waits until the ban ends): anonymises the `users` row, deletes the account's other identity rows, writes `identity.user.deleted` and the audit entry; the avatar and export files are deleted after the commit |
 | `identity.signing-key-retire` | identity | hourly | Retires a rotated key after the last token it signed expired |
-| `content.publish-scheduled` (Phase 2) | content | every minute | Publishes posts whose scheduled time passed |
-| `content.view-rollup` (Phase 2) | content | hourly | Folds raw view counts into daily totals |
+| `content.publish-scheduled` (CMS-02) | content | every minute | Publishes posts whose scheduled time passed |
+| `content.view-rollup` (CMS-13) | content | hourly | Folds raw view counts of earlier days into daily totals, deletes those raw rows and past salts |
+| `content.image-sweep` (CMS-07) | content | weekly, Sunday 04:30 UTC | Deletes post images that no post, cover or revision refers to and that are older than 7 days, so an image of a draft still being written survives (ADR 0010; Phase 2 plan decision 47) |
 | `admin.audit-retention` | admin | daily 04:15 UTC | Deletes audit-log rows older than 2 years (`platform.admin.audit-retention`, `P730D`), in batches of 1000 |
-| `notification.email-sender` | notification | every 10 s | Sends due email deliveries (outside any transaction), retries 1/5/30 min, then `FAILED` |
+| `notification.email-sender` | notification | every 10 s | Sends due email deliveries (outside any transaction), retries 1/5/30 min, then `FAILED`; for a delivery with an unsubscribe scope, a short transaction first stores a fresh unsubscribe token's hash, and the raw token goes only into that email's `List-Unsubscribe` header and body link (NTF-04, ADR 0030) |
 | `notification.delivery-cleanup` | notification | daily 03:45 UTC | Deletes `SENT` email deliveries older than 90 days |
-| `notification.digests` (Phase 2) | notification | daily 07:00 UTC, weekly Monday | Builds digest emails |
-| `notification.newsletter-sender` (Phase 2) | notification | every minute | Sends a newsletter issue within the daily mail cap |
+| `notification.notification-cleanup` (NTF-01) | notification | daily 03:50 UTC | Deletes notifications older than 180 days |
+| `notification.digests` (NTF-05) | notification | daily 07:00 UTC, weekly Monday 07:00 UTC | Builds digest emails, once per member and period (`digest_runs`), only when there is something new |
+| `notification.newsletter-sender` (NTF-07) | notification | every minute | Queues the next batch of a sending issue within the daily mail cap |
 | `journal.weekly-review` (Phase 3) | journal | Monday 06:00 UTC | Creates the week's review draft and publishes `journal.weekly-review.due` |
 
 ## 12. Monthly cost

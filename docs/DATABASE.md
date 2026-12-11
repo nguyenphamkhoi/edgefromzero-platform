@@ -15,10 +15,10 @@
 | Schema | Status | Built in | Main tables |
 |---|---|---|---|
 | `identity` | built (Phase 1; trust levels Phase 2) | Phase 1 (trust levels Phase 2) | `users`, `user_roles`, `credentials`, `oauth_links`, `sessions`, `refresh_tokens`, `one_time_tokens`, `totp_factors`, `recovery_codes`, `attempt_counters`, `sanctions`, `signing_keys`, `data_exports` |
-| `content` | draft | Phase 2 | `posts`, `post_revisions`, `series`, `series_lessons`, `topics`, `post_topics`, `redirects`, `post_views_daily`, `reading_progress`, `site_pages` |
-| `forum` | draft | Phase 2 | `categories`, `tags`, `threads`, `thread_tags`, `replies`, `reply_revisions`, `reactions`, `subscriptions`, `read_states`, `reports`, `mentions`, `shared_trade_threads` |
+| `content` | draft | Phase 2 | `posts`, `post_revisions`, `series`, `series_lessons`, `topics`, `post_topics`, `redirects`, `post_views_raw`, `post_views_daily`, `view_salts`, `reading_progress`, `preview_tokens`, `site_pages`, `post_images` |
+| `forum` | draft | Phase 2 | `categories`, `tags`, `threads`, `thread_tags`, `replies`, `reply_revisions`, `reactions`, `subscriptions`, `member_settings`, `read_states`, `reports`, `mentions`, `images`, `member_activity`, `shared_trade_threads` |
 | `journal` | draft | Phase 3 | `trading_accounts`, `instruments`, `setups`, `trades`, `trade_exits`, `trade_plans`, `trade_reviews`, `trade_images`, `mistakes`, `trade_mistakes`, `trade_checklist_answers`, `import_batches`, `weekly_reviews`, `rule_settings`, `rule_alerts`, `shared_trades` |
-| `notification` | built (email part, Phase 1) | Phase 1 (email), Phase 2 (rest) | `email_templates`, `email_deliveries`, `notifications`, `preferences`, `digest_runs`, `newsletter_subscribers`, `newsletter_issues`, `newsletter_sends`, `daily_mail_count` |
+| `notification` | built (email part, Phase 1) | Phase 1 (email), Phase 2 (rest) | `email_templates`, `email_deliveries`, `notifications`, `preferences`, `digest_settings`, `digest_runs`, `unsubscribe_tokens`, `newsletter_subscribers`, `newsletter_issues`, `newsletter_sends`, `daily_mail_count` |
 | `admin` | built (audit log, Phase 1) | Phase 1 (audit), Phase 2 (settings) | `audit_log`, `site_settings` |
 
 `public` holds no table; the connection's `search_path` is `public`, so every statement names its schema.
@@ -110,19 +110,20 @@ changed). Columns are as listed; timestamps are `TIMESTAMPTZ`; constraint names 
 
 | Table | Key columns | Constraints and notes |
 |---|---|---|
-| `posts` (S, V) | `slug`, `title` (≤ 70), `excerpt` (50–160), `kind` (`article`/`show-notes`/`gotcha`), `error_text`, `body_html`, `body_text`, `status` (`DRAFT`/`IN_REVIEW`/`SCHEDULED`/`PUBLISHED`/`UNPUBLISHED`), `author_id`, `published_at`, `scheduled_at`, `updated_content_at`, `youtube_id`, `repo_ref`, `cover_key`, `cover_alt`, `first_published_at`, `slug_frozen`, `source_hash` (import), `search_vector` | `posts_slug_uq`; `posts_kind_chk`; `posts_gotcha_error_chk` (`kind <> 'gotcha' OR error_text IS NOT NULL`); `posts_cover_alt_chk`; GIN on `search_vector`; index (`status`, `published_at DESC`) |
-| `post_revisions` (S) | `post_id`, `number`, `title`, `excerpt`, `body_html`, `reason` (`SUBMIT`/`EDIT_PUBLISHED`/`RESTORE`/`IMPORT`), `review_comment` | Unique (`post_id`, `number`) |
+| `posts` (S, V) | `slug`, `title` (≤ 70), `excerpt` (50–160), `kind` (`article`/`show-notes`/`gotcha`), `error_text`, `body_html`, `body_text`, `status` (`DRAFT`/`IN_REVIEW`/`SCHEDULED`/`PUBLISHED`/`UNPUBLISHED`), `author_id` (NULL after the Author's account is deleted: shown as the site, Phase 2 plan decision 33), `published_at`, `scheduled_at`, `updated_content_at`, `youtube_id`, `repo_ref`, `cover_key`, `cover_alt`, `first_published_at`, `slug_frozen`, `source_hash` (import), `search_vector` | `posts_slug_uq`; `posts_kind_chk`; `posts_gotcha_error_chk` (`kind <> 'gotcha' OR error_text IS NOT NULL`); `posts_cover_alt_chk`; GIN on `search_vector`; index (`status`, `published_at DESC`) |
+| `post_revisions` (S) | `post_id`, `number`, `title`, `excerpt`, `body_html`, `reason` (`SUBMIT`/`EDIT_PUBLISHED`/`RESTORE`/`PREVIEW`/`IMPORT`), `review_comment` | Unique (`post_id`, `number`); `PREVIEW` is written by CMS-15 to pin a never-submitted draft for a Preview link and is never a "last published" revision (Phase 2 plan decision 45); CMS-03 creates the check with every value |
 | `series` (S, V) | `slug`, `title`, `description`, `status` (`ongoing`/`completed`) | `series_slug_uq` |
 | `series_lessons` | (`series_id`, `post_id`), `position` | Unique (`series_id`, `position`) deferrable; a post in at most one series (`series_lessons_post_uq`) |
 | `topics` | `id`, `slug`, `name` | `topics_slug_uq` |
 | `post_topics` | (`post_id`, `topic_id`) | |
-| `redirects` (S) | `from_path`, `to_path`, `status_code` (301), `hits`, `last_hit_at` | `redirects_from_uq`; no chain longer than 1 (code) |
+| `redirects` (S) | `from_path`, `to_path`, `status_code` (301), `hits`, `last_hit_at` | `redirects_from_uq`; no chain longer than 1 (code); both paths are internal post paths `/posts/<slug>/` (≤ 100); `hits` and `last_hit_at` are counted only by the public API's `301`, never by the read-only `PostDirectory.resolveRedirect` of the Open Graph route (Phase 2 plan decision 48) |
 | `post_views_raw` | (`post_id`, `day`, `visitor_hash`) | Primary key dedupes a visitor per day; deleted after the hourly roll-up |
 | `post_views_daily` | (`post_id`, `day`), `views` | |
+| `view_salts` | `day` primary key, `salt` (32 random bytes) | The visitor hash is SHA-256 of the day's salt, the IP and the user agent; a salt is deleted after its day, so old hashes cannot be recomputed (Phase 2 plan decision 25) |
 | `reading_progress` | (`user_id`, `post_id`), `read_at` | |
 | `preview_tokens` | `token_hash` primary key, `post_id`, `revision_number`, `expires_at` | |
 | `site_pages` (S, V) | `slug` (`about`/`privacy`/`terms`), `title`, `body_html` | `site_pages_slug_uq` |
-| `post_images` (S) | `post_id` (null until saved), `file_key`, `alt`, `width`, `height`, `bytes` | Orphans swept weekly |
+| `post_images` (S) | `post_id` (null until saved), `file_key`, `alt`, `width`, `height`, `bytes` | `file_key` unique; index (`created_by`) for the per-uploader quota; orphans older than 7 days swept weekly (Phase 2 plan decision 47) |
 
 ## 6. forum (draft)
 
@@ -130,16 +131,18 @@ changed). Columns are as listed; timestamps are `TIMESTAMPTZ`; constraint names 
 |---|---|---|
 | `categories` (S, V) | `slug`, `name`, `description`, `position`, `colour`, `who_can_start` (`EVERYONE`/`STAFF`), `qa_mode`, `system_key` (`BLOG_DISCUSSIONS`/`TRADE_REVIEWS`/null) | `categories_slug_uq`; system categories cannot be deleted (code + `system_key` unique) |
 | `tags` | `id`, `slug`, `name` | `tags_slug_uq` |
-| `threads` (S, V, D) | `number` (sequence), `slug`, `category_id`, `author_id`, `title`, `first_body_html`, `first_body_text`, `status` (`VISIBLE`/`HIDDEN`/`PENDING_APPROVAL`), `pinned` (`NONE`/`CATEGORY`/`GLOBAL`), `locked`, `accepted_reply_id`, `reply_count`, `last_reply_at`, `view_count`, `post_id` (blog discussion, unique when set), `search_vector` | `threads_number_uq`; `threads_post_uq`; index (`category_id`, `last_reply_at DESC`); GIN on `search_vector` |
+| `threads` (S, V, D) | `number` (sequence), `slug`, `category_id`, `author_id` (NULL for a system thread such as a Discussion thread), `title`, `first_body_html`, `first_body_text`, `status` (`VISIBLE`/`HIDDEN`/`PENDING_APPROVAL`), `pinned` (`NONE`/`CATEGORY`/`GLOBAL`), `locked`, `accepted_reply_id`, `reply_count`, `last_reply_at`, `view_count`, `post_id` (blog discussion, unique when set), `edited_at` (the "edited" marker, FRM-09), `search_vector` | `threads_number_uq`; `threads_post_uq`; index (`category_id`, `last_reply_at DESC`); index (`author_id`, `created_at DESC`) where not deleted; GIN on `search_vector`; foreign key `threads_accepted_reply_fk` added by FRM-07 |
 | `thread_tags` | (`thread_id`, `tag_id`) | At most 3 (code) |
-| `replies` (S, V, D) | `thread_id`, `number` (per thread), `author_id`, `reply_to_id`, `body_html`, `body_text`, `status` (`VISIBLE`/`HIDDEN`/`PENDING_APPROVAL`), `edited_at` | Unique (`thread_id`, `number`); index (`thread_id`, `number`) |
-| `reply_revisions` (S) | `reply_id` (or `thread_id` for the first post), `body_html`, `edited_by` | |
-| `reactions` | (`target_type`, `target_id`, `user_id`, `kind`) | `kind IN ('thumbs_up','heart','target','bulb','laugh')` |
-| `subscriptions` | (`user_id`, `target_type` `THREAD`/`CATEGORY`, `target_id`), `level` (`WATCHING`/`NORMAL`/`MUTED`) | |
-| `read_states` | (`user_id`, `thread_id`), `last_read_number` | |
-| `mentions` | (`reply_id`, `mentioned_user_id`) | At most 10 per post (code) |
-| `reports` (S) | `target_type` (`THREAD`/`REPLY`/`MEMBER`), `target_id`, `reporter_id`, `reason` (`SPAM`/`ABUSE`/`OFF_TOPIC`/`OTHER`), `text`, `status` (`OPEN`/`UPHELD`/`DISMISSED`), `decided_by`, `decided_at`, `decision` | One open report per reporter and target (partial unique index) |
-| `member_activity` | `user_id` primary key, `thread_count`, `reply_count`, `accepted_count`, `reactions_received`, `days_visited`, `read_minutes`, `last_seen_on` | Fed by the forum's own writes; read through `ForumActivity` for trust levels |
+| `replies` (S, V, D) | `thread_id`, `number` (per thread), `author_id`, `reply_to_id`, `body_html`, `body_text`, `status` (`VISIBLE`/`HIDDEN`/`PENDING_APPROVAL`), `edited_at` | Unique (`thread_id`, `number`); index (`thread_id`, `number`); index (`reply_to_id`); index (`author_id`, `created_at DESC`) where not deleted |
+| `reply_revisions` (S) | `thread_id` (not null), `reply_id` (null = the thread's first post), `revision` (1, 2, … per post), `title` (first post only), `body_html`, `edited_by` | `reply_revisions_first_uq` (`thread_id`, `revision`) where `reply_id IS NULL`; `reply_revisions_reply_uq` (`reply_id`, `revision`) where `reply_id IS NOT NULL`; index (`thread_id`) |
+| `reactions` | (`target_type` `THREAD`/`REPLY`, `target_id`, `user_id`, `kind`), `created_at` | `kind IN ('thumbs_up','heart','target','bulb','laugh')`; check on `target_type`; index (`target_type`, `target_id`); index (`created_at`) for the "top in a period" sort (FRM-06); no foreign key to the target (two parents, checked in code) |
+| `subscriptions` | (`user_id`, `target_type` `THREAD`/`CATEGORY`, `target_id`), `level` (`WATCHING`/`NORMAL`/`MUTED`), `created_at`, `updated_at` | Index (`target_type`, `target_id`, `level`) for the watcher lookup |
+| `member_settings` | `user_id` primary key, `auto_watch` (default true), `updated_at` | Auto-watch setting (FRM-10); absent = defaults |
+| `read_states` | (`user_id`, `thread_id`), `last_read_number`, `created_at`, `updated_at` | Index (`thread_id`); the position only moves forward (FRM-15) |
+| `mentions` | (`target_type` `THREAD`/`REPLY`, `target_id`, `mentioned_user_id`), `created_at` | At most 10 per post (code); index (`mentioned_user_id`); a thread's first post is `THREAD`/thread id (FRM-05) |
+| `reports` (S) | `target_type` (`THREAD`/`REPLY`/`MEMBER`), `target_id`, `reporter_id`, `reason` (`SPAM`/`ABUSE`/`OFF_TOPIC`/`OTHER`), `text` (≤ 500), `status` (`OPEN`/`UPHELD`/`DISMISSED`), `decided_by`, `decided_at`, `decision`, `hid_target` (this report's arrival hid the target, so a dismissal restores it) | One open report per reporter and target (partial unique index `reports_open_uq`); index (`status`, `created_at`), (`target_type`, `target_id`) |
+| `images` (S) | `user_id`, `file_key` (unique, `public/forum/…`), `bytes`, `width`, `height` | Forum image uploads from trust level 1 (FRM-14, Phase 2 plan decision 38); index (`user_id`); the 50 MB quota sums `bytes` per member |
+| `member_activity` | `user_id` primary key, `days_visited`, `read_minutes`, `last_seen_on`, `last_counted_at` (the last counted reading minute) | Visit data only, from the "seen" ping of a thread page (at most one counted minute per minute); thread, reply, accepted-answer and reaction counts come from queries over the forum's rows. Read through `ForumActivity` for trust levels and profiles (Phase 2 plan decision 21) |
 | `shared_trade_threads` | `share_id` primary key (journal's id), `thread_id` | Idempotency of `journal.trade.shared` |
 
 ## 7. journal (draft)
@@ -171,12 +174,14 @@ Every table carries `user_id` (the owner) and every query filters on it (ADR 002
 | Table | Key columns | Constraints and notes |
 |---|---|---|
 | `email_templates` (S, V) | `code`, `subject` (≤ 200), `body_html`, `body_text`, `variables JSONB` (the allowed variable names) | `email_templates_code_uq`; seeded from `email-templates/` with `ON CONFLICT (code) DO NOTHING`. Migrations `V202612070120` (table), `V202612070121` (Java seed) |
-| `email_deliveries` (S) | `to_address`, `user_id` (null; the export and the deletion find a member's rows), `template_code`, `variables JSONB` (null when sensitive), `sensitive`, `priority` (`ACCOUNT`/`NOTIFICATION`/`DIGEST`/`NEWSLETTER`), `status` (`PENDING`/`SENT`/`FAILED`/`DISCARDED`), `attempts`, `next_attempt_at`, `last_error`, `sent_at`, `created_at` | `email_deliveries_due_idx` (`status`, `priority`, `next_attempt_at`), `email_deliveries_user_idx` (`user_id`); check: a sensitive row has no variables; `SENT` rows deleted after 90 days (job `notification.delivery-cleanup`). Migration `V202612070110` |
+| `email_deliveries` (S) | `to_address`, `user_id` (null; the export and the deletion find a member's rows), `template_code`, `variables JSONB` (null when sensitive), `sensitive`, `priority` (`ACCOUNT`/`NOTIFICATION`/`DIGEST`/`NEWSLETTER`), `status` (`PENDING`/`SENT`/`FAILED`/`DISCARDED`), `attempts`, `next_attempt_at`, `last_error`, `sent_at`, `created_at` | `email_deliveries_due_idx` (`status`, `priority`, `next_attempt_at`), `email_deliveries_user_idx` (`user_id`); check: a sensitive row has no variables; `SENT` rows deleted after 90 days (job `notification.delivery-cleanup`). Migration `V202612070110`. NTF-04 adds `unsubscribe_type` (a notification type, `DIGEST` or `NEWSLETTER`; null = no unsubscribe headers) and `unsubscribe_subscriber_id` (for `NEWSLETTER`): the scope the sender issues a fresh unsubscribe token for at send time; no raw token is ever stored here (ADR 0030 as amended, Phase 2 plan decision 41) |
 | `daily_mail_count` | `day` primary key, `sent` | One upsert per send (UTC day), checked against `MAIL_DAILY_LIMIT` |
 | `notifications` (S) | `user_id`, `type`, `title`, `link`, `read_at`, `source_event_id` | Unique (`user_id`, `source_event_id`, `type`); index (`user_id`, `read_at`, `created_at DESC`); deleted after 180 days |
-| `preferences` | (`user_id`, `type`), `channel` (`IN_APP`/`EMAIL`/`DIGEST`/`OFF`) | Defaults in code |
+| `preferences` | (`user_id`, `type`), `channel` (`IN_APP`/`EMAIL`/`DIGEST`/`OFF`) | Defaults in code (Phase 2 plan decision 10) |
+| `digest_settings` | `user_id` primary key, `frequency` (`DAILY`/`WEEKLY`) | Absent = weekly |
+| `unsubscribe_tokens` | `token_hash` primary key (`CHAR(64)`), `user_id` and `type` (a notification type or `DIGEST`), or `subscriber_id`, `created_at` | `unsubscribe_tokens_scope_chk` (user and type, or subscriber); indexes on `user_id` and `subscriber_id`. A fresh token per sent email, written by the sender; many per scope, no expiry, never consumed (ADR 0030 as amended); a Member's tokens are deleted with the account |
 | `digest_runs` | (`user_id`, `period` `DAILY`/`WEEKLY`, `period_start`) | Idempotency of digests |
-| `newsletter_subscribers` (S, V) | `email`, `user_id` (when a member), `status` (`PENDING`/`CONFIRMED`/`UNSUBSCRIBED`), `source` (`form`/`member`/`kit`), `confirmed_at`, `unsubscribed_at`, `unsubscribe_token_hash` | `newsletter_subscribers_email_uq` |
+| `newsletter_subscribers` (S, V) | `email`, `user_id` (when a member), `status` (`PENDING`/`CONFIRMED`/`UNSUBSCRIBED`), `source` (`form`/`member`/`kit`), `confirmed_at`, `unsubscribed_at`, `confirm_token_hash` (`CHAR(64)`, the pending double opt-in link; null once confirmed), `confirm_expires_at` | `newsletter_subscribers_email_uq` (lower-cased address); index on `user_id` and on `confirm_token_hash`. Unsubscribe tokens live in `unsubscribe_tokens` (subscriber scope), not here |
 | `newsletter_issues` (S, V) | `subject`, `body_html`, `post_id`, `status` (`DRAFT`/`SENDING`/`SENT`), `recipient_count`, `sent_count`, `started_at`, `finished_at` | |
 | `newsletter_sends` | (`issue_id`, `subscriber_id`), `delivery_id` | Idempotency of a send |
 
@@ -189,8 +194,8 @@ Every table carries `user_id` (the owner) and every query filters on it (ADR 002
 
 ## 10. Open questions
 
-1. `forum.member_activity.read_minutes` and `days_visited` need a "seen" ping from the SPA; Phase 2 decides its rate
-   (proposal: one ping per thread view, counted at most once a minute).
+1. ~~`forum.member_activity.read_minutes` and `days_visited` need a "seen" ping from the SPA~~ Decided by the Phase 2
+   plan (decision 21): one ping per thread page, counted at most once a minute.
 2. Whether `content.posts.body_html` keeps imported Shiki markup for a later highlighter, or plain code only (ADR 0022 says
    plain; revisit with CMS-17).
 3. Journal `figures JSONB` of weekly reviews freezes the numbers of that week; a later edit of a trade does not change a

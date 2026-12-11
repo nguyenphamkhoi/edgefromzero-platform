@@ -70,6 +70,8 @@ cd frontend && corepack pnpm dev | test | lint | typecheck | format:check | buil
 - Time: inject `Clock`, never `Instant.now()`; store `Instant` in UTC; show in the member's time zone.
 - IDs: UUID v7 generated in the application; human-facing numbers from a sequence.
 - Lists are paginated (at most 100 per page) and free of N+1 queries (fetch joins, projections, batched facade calls).
+  A page answers `{items, page, size, total}`: `page` counts from 0, `size` 1–100 (a smaller cap or another default where
+  the spec says so), `total` the number of matching rows; a value out of range is `400 VALIDATION_FAILED`.
 - Flyway only, `ddl-auto: validate`; never edit an applied migration; breaking changes through expand–contract, so the
   previous image still runs on the new schema (rollback).
 - An outside call (SMTP, the OCR process) never runs inside a transaction others wait on: write a row with the business

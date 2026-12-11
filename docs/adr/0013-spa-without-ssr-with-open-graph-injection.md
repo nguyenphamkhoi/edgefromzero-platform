@@ -18,8 +18,9 @@ generic title. A guest reading a post should not download the admin or journal c
 ## Decision
 
 1. Caddy serves `frontend/dist` for every path, with `index.html` as the fallback.
-2. **Open Graph injection:** Caddy sends `GET /posts/{slug}` and `GET /forum/t/{number}/{slug}` (HTML requests) to the
-   app. `app.seo.OpenGraphController` reads the post through `content.facade.PostDirectory` or the thread through
+2. **Open Graph injection:** Caddy sends `GET /posts/{slug}/` and `GET /forum/t/{number}/{slug}` (HTML requests) to the
+   app (amended 2026-12-11, Phase 2 plan decision 16: the trailing-slash post path is canonical; Caddy first answers `301`
+   from the bare `/posts/{slug}` form). `app.seo.OpenGraphController` reads the post through `content.facade.PostDirectory` or the thread through
    `forum.facade.ThreadDirectory`, and returns `index.html` with `<title>`, `<meta name="description">`, `og:title`,
    `og:description`, `og:image` (the cover, or the site default), `og:url`, `og:type`, `twitter:card` replaced, every value
    HTML-escaped. A draft or unknown slug returns `index.html` unchanged with status 404; a slug in the redirect table

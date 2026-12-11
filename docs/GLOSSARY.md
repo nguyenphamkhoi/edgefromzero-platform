@@ -1,8 +1,8 @@
 # Glossary
 
 The ubiquitous language of the EdgeFromZero platform: one section per module (bounded context). A term used in several
-modules is defined in each, and the definitions say how they differ. Phase 1 defines Identity, Notification and Admin;
-Content, Forum and Journal get their sections with their phases.
+modules is defined in each, and the definitions say how they differ. Phase 1 defined Identity, Notification and Admin;
+Phase 2 adds Content and Forum; Journal gets its section with Phase 3.
 
 ## Relationships between modules
 
@@ -11,7 +11,14 @@ Content, Forum and Journal get their sections with their phases.
 - **Every module → Admin**: each sensitive action becomes an Audit entry
 - **Identity → every module**: a Data export collects each module's part; an Account deletion makes each module delete
   or anonymise its part
-- **Identity → Forum** (Phase 2): the forum enforces a Mute; Trust levels are computed from forum activity
+- **Identity → Forum**: the forum enforces a Mute and the limits of a Member's Trust level
+- **Forum → Identity**: Trust levels are computed from a Member's forum activity
+- **Content → Forum**: every published Post has one Discussion thread, locked while the Post is unpublished
+- **Forum → Notification**: the forum names who is told of a Reply, a Mention, an Accepted answer or a Report decision;
+  Notification decides how, by each Member's Preferences
+- **Content → Notification**: new Posts feed Digests and can become a Newsletter issue
+- **Admin → every module**: Site settings (Trust-level thresholds, forum limits, registration open) are read by the
+  modules they govern
 
 ## Identity
 
@@ -101,8 +108,13 @@ An email with a Single-use link (7 days) to set the password of an Account creat
 _Avoid_: Welcome email, sign-up link
 
 **Trust level**:
-A Member's standing in the forum, 0 to 3, computed from their activity; higher levels unlock forum abilities (Phase 2).
+A Member's standing in the forum, 0 (new) to 3 (regular), recomputed every night from their forum activity; higher
+levels unlock links, images and videos and raise posting limits. Level 3 is only given by an Administrator.
 _Avoid_: Rank, karma, reputation
+
+**Locked trust level**:
+A Trust level an Administrator fixed by hand; the nightly recomputation leaves it alone.
+_Avoid_: Manual level, override
 
 **Sanction**:
 A Staff measure against a Member, a Ban or a Mute, active until its end (if any) or until it is lifted.
@@ -179,6 +191,220 @@ _Avoid_: Cooling-off period, retention
 What remains of a deleted Account: its id and the Display name "Deleted member", kept so that forum posts stay readable.
 _Avoid_: Ghost, anonymous
 
+## Content
+
+**Post**:
+One blog article written by an Author and published by an Administrator; it has a Kind, at least one Topic and a Slug.
+_Avoid_: Article (that is one Kind), entry, page, forum post
+
+**Kind**:
+What sort of Post it is: an Article, Show notes (the companion of a video) or a Gotcha.
+_Avoid_: Type, category (a Category is a forum term)
+
+**Gotcha**:
+A Post about one error message; its Error text is quoted verbatim and is its title in the Gotchas list.
+_Avoid_: Bug post, error post
+
+**Error text**:
+The exact error message a Gotcha is about.
+_Avoid_: Error string, message
+
+**Excerpt**:
+The 50–160 character summary of a Post, shown in lists, previews and search results.
+_Avoid_: Summary, description, teaser
+
+**Cover**:
+The image shown at the head of a Post and in share previews; it always has alt text.
+_Avoid_: Hero image, thumbnail
+
+**Repo tag**:
+The git tag of the trading repository that a Post's code belongs to.
+_Avoid_: Commit, version, repoRef (in text for people)
+
+**Topic**:
+A subject a Post is filed under; its address comes from its name. Every Post has at least one.
+_Avoid_: Tag (a Tag is a forum term), category
+
+**Series**:
+An ordered set of Posts, ongoing or completed, read as Lessons in order.
+_Avoid_: Course, playlist, collection
+
+**Lesson**:
+A Post in its place within a Series ("lesson 3 of 8"); a Post is a Lesson of at most one Series.
+_Avoid_: Chapter, part, episode
+
+**Slug**:
+The part of a Post's address made from its title; it follows the title until the first publication and never changes
+by itself after that.
+_Avoid_: URL, permalink, path
+
+**Redirect**:
+A rule that sends an old address to a new one; a published Post's Slug changes only together with a Redirect.
+_Avoid_: Alias, forward
+
+**Publishing workflow**:
+The states a Post moves through: Draft, In review, Scheduled, Published, Unpublished; an Author submits, an
+Administrator approves (now or at a time), sends back with a Review comment, or unpublishes.
+_Avoid_: Approval flow, pipeline
+
+**Draft**:
+A Post not yet public: being written, sent back, or never published. Drafts never appear in any public answer.
+_Avoid_: Unpublished (that is a Post taken down after publication), private post
+
+**Review comment**:
+What an Administrator writes when sending a Post back to its Author.
+_Avoid_: Feedback, rejection note
+
+**Revision**:
+A saved copy of a Post's title, Excerpt and body, taken at each submit and each edit of a published Post; a Revision can
+be restored as a new change.
+_Avoid_: Version, history entry, snapshot
+
+**Preview link**:
+A link that shows one Revision of a Draft to anyone holding it, for 7 days, hidden from search engines.
+_Avoid_: Share link, draft link
+
+**View**:
+One reader reading one Post on one day; a reader is recognised for that day only, never stored as an address.
+_Avoid_: Hit, page view, impression
+
+**Reading progress**:
+Which Posts a Member has read to the end (or marked read), shown against each Series.
+_Avoid_: Completion, history
+
+**Site page**:
+One of the fixed pages an Administrator edits: About, Privacy policy, Terms.
+_Avoid_: Static page, CMS page
+
+**Discussion thread** (Content's view):
+The forum Thread where readers discuss a Post; the Post page shows its latest Replies.
+_Avoid_: Comments, comment section
+
+## Forum
+
+**Category**:
+A section of the forum with its own rules: who may start Threads (everyone or Staff) and whether it is a Q&A category.
+_Avoid_: Board, forum, subforum, topic (a Topic is a blog term)
+
+**System category**:
+A Category the platform itself needs and that cannot be deleted: "Blog discussions" (and "Trade reviews" in Phase 3).
+_Avoid_: Built-in category, default category
+
+**Q&A category**:
+A Category whose Threads are questions that can get an Accepted answer.
+_Avoid_: Help forum, questions board
+
+**Tag**:
+A label from a list kept by Moderators; a Thread has up to three.
+_Avoid_: Topic (a blog term), label, keyword
+
+**Thread**:
+A conversation in one Category: a title, a First post and its Replies, addressed by its number.
+_Avoid_: Topic, post, discussion (except a Discussion thread)
+
+**First post**:
+The opening message of a Thread, written with its title.
+_Avoid_: Original post, OP, question
+
+**Reply**:
+A message in a Thread after the First post, answering the Thread or another Reply.
+_Avoid_: Comment, answer (except an Accepted answer), post
+
+**Forum post**:
+The First post of a Thread or a Reply, when a rule applies to both (edits, Reactions, Reports, Mentions).
+_Avoid_: Post alone (a Post is a blog article), message
+
+**Discussion thread**:
+The Thread created once for each published blog Post, in the "Blog discussions" Category; it belongs to the site, and
+it is locked while its Post is unpublished.
+_Avoid_: Comments, comment thread
+
+**Quote**:
+A part of another Forum post copied into a Reply, with its author and a link back.
+_Avoid_: Citation, excerpt (an Excerpt is a blog term)
+
+**Mention**:
+A Member's Handle written with `@` in a Forum post; it links to their profile and tells them.
+_Avoid_: Tag, ping
+
+**Reaction**:
+One of five fixed signs a Member puts on someone else's Forum post, at most one of each kind.
+_Avoid_: Like, vote, emoji
+
+**Accepted answer**:
+The one Reply that the Thread's author (or a Moderator) marks as solving the question of a Q&A Thread; the Thread is
+then Solved.
+_Avoid_: Best answer, solution
+
+**Solved**:
+A Q&A Thread that has an Accepted answer.
+_Avoid_: Closed, resolved, answered
+
+**Pinned**:
+A Thread kept at the top of its Category, or of every list.
+_Avoid_: Sticky, featured
+
+**Locked**:
+A Thread that takes no new Replies but stays readable.
+_Avoid_: Closed, archived, frozen
+
+**Hidden**:
+A Forum post taken out of public view by a Moderator or by Reports until a Moderator decides; it can be restored.
+_Avoid_: Deleted, removed, censored
+
+**Pending approval**:
+A Forum post that waits for a Moderator before anyone else sees it (a new Member's post with a link).
+_Avoid_: Held, queued, unapproved
+
+**Edit window**:
+The 24 hours after posting during which an author may edit their own Forum post; Moderators may always edit.
+_Avoid_: Grace period (an Identity term), edit time
+
+**Edit history**:
+The earlier versions of a Forum post edited more than five minutes after it was posted, shown to its author and
+Moderators; the post shows "edited".
+_Avoid_: Revisions (a blog term), changelog
+
+**Watch level**:
+How much a Member hears about a Thread or Category: Watching (told of every Reply), Normal (told only of what names
+them, such as a Mention) or Muted (told nothing about it). Not to be confused with a Mute, which is a Sanction.
+_Avoid_: Subscription level, follow, notification setting
+
+**Auto-watch**:
+A Member's setting that sets Watching on every Thread they start or reply to.
+_Avoid_: Auto-follow, auto-subscribe
+
+**Unread**:
+The Replies of a Thread after the last one a Member has read; lists show how many.
+_Avoid_: New posts, unseen
+
+**Report**:
+A Member's request that Moderators look at a Forum post or a Member, with a reason (spam, abuse, off-topic, other); a
+Member has at most one open Report per target.
+_Avoid_: Flag, complaint
+
+**Moderation queue**:
+The list of what waits for a Moderator: open Reports and Forum posts pending approval.
+_Avoid_: Review queue (a blog term), mod list, inbox
+
+**Report decision**:
+A Moderator's outcome for a reported target, which closes all its open Reports: dismiss, hide, delete, mute the author,
+optionally with a Ban request; the reporters are told.
+_Avoid_: Verdict, resolution, ruling
+
+**Ban request**:
+A Moderator's proposal to the Administrators to Ban a Member; only an Administrator can Ban.
+_Avoid_: Ban (by a Moderator), escalation
+
+**Forum activity**:
+What a Member has done in the forum (Threads, Replies, Reactions received, Accepted answers, days visited, reading
+time); shown on their profile and used for Trust levels. Hidden posts do not count.
+_Avoid_: Stats, karma, reputation
+
+**Link limit**:
+The most links a Forum post may hold at the author's Trust level.
+_Avoid_: URL quota, spam filter
+
 ## Notification
 
 **Account email**:
@@ -204,6 +430,57 @@ The most emails the platform sends in one UTC day, just under the email provider
 the other Priorities wait for the next day.
 _Avoid_: Quota, rate limit
 
+**Notification**:
+A short message in a Member's bell about something that concerns them (a Reply in a watched Thread, a Mention, an
+Accepted answer, a Report decision, the Moderation queue); it is read or unread and belongs to that Member only.
+_Avoid_: Alert (a Phase 3 rule alert is one type), event (a technical term), message
+
+**Notification type**:
+What a Notification is about; each type has its own Channel in the Member's Preferences.
+_Avoid_: Category, kind (a blog term)
+
+**Channel**:
+How a Member hears about one Notification type: In-app, Email, Digest or Off.
+_Avoid_: Medium, delivery method
+
+**Preferences**:
+A Member's Channel for every Notification type, and their Digest frequency.
+_Avoid_: Notification settings, subscriptions (a Watch level is a forum term)
+
+**Digest**:
+A daily or weekly email that gathers a Member's Digest-channel Notifications and the new Posts; sent only when there is
+something new.
+_Avoid_: Summary, newsletter (a Newsletter issue is written by an Administrator)
+
+**Unsubscribe link**:
+A link in every non-Account email that turns that kind of email off at once, without logging in.
+_Avoid_: Opt-out link
+
+**Unsubscribe token**:
+The secret inside an Unsubscribe link: a new one for every email sent, naming what it can turn off (one Notification
+type of one Member, their Digest, or one Subscriber); it never expires and can only switch emails off.
+_Avoid_: Opt-out code, unsubscribe key
+
+**Newsletter**:
+The email list of people who asked to receive the site's Newsletter issues; Members and Guests can both subscribe.
+_Avoid_: Mailing list, Kit list, digest
+
+**Subscriber**:
+An email address on the Newsletter: pending until confirmed, confirmed, or unsubscribed; a Member may be one.
+_Avoid_: Member (a Member has an Account), follower, contact
+
+**Double opt-in**:
+Joining the Newsletter takes two steps: the form, then the confirmation link sent to the address (valid 7 days).
+_Avoid_: Confirmation, verification (that is an Identity term)
+
+**Newsletter issue**:
+One email an Administrator writes (or builds from a Post) and sends to every confirmed Subscriber within the Daily cap.
+_Avoid_: Campaign, broadcast, blast
+
+**Test send**:
+A Newsletter issue sent only to the Administrator writing it, to check it before the real send.
+_Avoid_: Preview (a Preview link is a blog term), draft send
+
 ## Admin
 
 **Audit log**:
@@ -223,6 +500,26 @@ _Avoid_: User, author
 What an audited action changed, named by its kind and id (an Account, a Session, a post).
 _Avoid_: Subject, object
 
+**Site settings**:
+The values an Administrator changes without a release: the site's name, tagline, description, social links,
+Announcement banner, whether registration is open, Trust-level thresholds, forum limits and upload quotas. Each change
+is audited.
+_Avoid_: Config, configuration, environment
+
+**Announcement banner**:
+A short message shown at the top of every page until an Administrator clears it.
+_Avoid_: Notice, alert bar
+
+**Dashboard**:
+The Staff's overview page: Members, Posts, forum activity, open Reports, email sent against the Daily cap, Dead letters,
+and the last backup and restore test.
+_Avoid_: Home, stats page, analytics
+
+**Review queue**:
+The Posts in review, each with what changed since its last published Revision, where an Administrator approves,
+schedules or sends back.
+_Avoid_: Moderation queue (a forum term), approvals
+
 ## Platform (operations terms Staff meet)
 
 **Event**:
@@ -241,6 +538,11 @@ _Avoid_: Processed list
 **Dead letter**:
 An Event that one module could not handle after its retries; it waits for an Administrator to send it again.
 _Avoid_: Failed event, poison message
+
+**Re-drive**:
+An Administrator's sending of a Dead letter again to the one subscriber that failed; recorded in the Audit log of the
+module that holds the Dead letter. The other choice is to discard it.
+_Avoid_: Replay, retry (a retry is the automatic attempt before a Dead letter exists)
 
 **Sensitive event**:
 An Event that carries a Single-use link or an email address; it is deleted once handled and its Dead letter keeps no
