@@ -74,7 +74,11 @@ apiClient.interceptors.response.use(
     if (!(error instanceof AxiosError)) throw error;
     const config = error.config as RetryableConfig | undefined;
     const isAuthCall = config?.url?.startsWith('/api/v1/auth/') ?? false;
-    if (error.response?.status === 401 && config && !config._retried && !isAuthCall) {
+    // A public endpoint asked without a token has nothing to refresh: its 401 (a stub, a proxy) must not send a guest
+    // page, the login page included, to the login page again.
+    const isAnonymousPublicCall =
+      (config?.url?.startsWith('/api/v1/public/') ?? false) && !config?.headers.has('Authorization');
+    if (error.response?.status === 401 && config && !config._retried && !isAuthCall && !isAnonymousPublicCall) {
       config._retried = true;
       try {
         await refreshAccessToken();

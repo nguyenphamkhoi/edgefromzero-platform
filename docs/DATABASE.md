@@ -1,8 +1,9 @@
 # EdgeFromZero platform — Database
 
 > One PostgreSQL 16 database `platform`, one schema per module (ADR 0001), one Flyway history per schema
-> (`backend/src/main/resources/db/migration/<module>/`). This is the **first draft**: each phase turns the sections of its
-> modules from "draft" into "built" and corrects them against the migrations it wrote.
+> (`backend/src/main/resources/db/migration/<module>/`). Each phase turns the sections of its
+> modules from "draft" into "built" and corrects them against the migrations it wrote (Phase 1 built the identity,
+> notification and admin audit parts; the other sections are still the first draft).
 
 ## Contents
 
@@ -13,12 +14,12 @@
 
 | Schema | Status | Built in | Main tables |
 |---|---|---|---|
-| `identity` | draft | Phase 1 (trust levels Phase 2) | `users`, `user_roles`, `credentials`, `oauth_links`, `sessions`, `refresh_tokens`, `one_time_tokens`, `totp_factors`, `recovery_codes`, `attempt_counters`, `sanctions`, `signing_keys`, `data_exports` |
+| `identity` | built (Phase 1; trust levels Phase 2) | Phase 1 (trust levels Phase 2) | `users`, `user_roles`, `credentials`, `oauth_links`, `sessions`, `refresh_tokens`, `one_time_tokens`, `totp_factors`, `recovery_codes`, `attempt_counters`, `sanctions`, `signing_keys`, `data_exports` |
 | `content` | draft | Phase 2 | `posts`, `post_revisions`, `series`, `series_lessons`, `topics`, `post_topics`, `redirects`, `post_views_daily`, `reading_progress`, `site_pages` |
 | `forum` | draft | Phase 2 | `categories`, `tags`, `threads`, `thread_tags`, `replies`, `reply_revisions`, `reactions`, `subscriptions`, `read_states`, `reports`, `mentions`, `shared_trade_threads` |
 | `journal` | draft | Phase 3 | `trading_accounts`, `instruments`, `setups`, `trades`, `trade_exits`, `trade_plans`, `trade_reviews`, `trade_images`, `mistakes`, `trade_mistakes`, `trade_checklist_answers`, `import_batches`, `weekly_reviews`, `rule_settings`, `rule_alerts`, `shared_trades` |
-| `notification` | draft | Phase 1 (email), Phase 2 (rest) | `email_templates`, `email_deliveries`, `notifications`, `preferences`, `digest_runs`, `newsletter_subscribers`, `newsletter_issues`, `newsletter_sends`, `daily_mail_count` |
-| `admin` | draft | Phase 1 (audit), Phase 2 (settings) | `audit_log`, `site_settings` |
+| `notification` | built (email part, Phase 1) | Phase 1 (email), Phase 2 (rest) | `email_templates`, `email_deliveries`, `notifications`, `preferences`, `digest_runs`, `newsletter_subscribers`, `newsletter_issues`, `newsletter_sends`, `daily_mail_count` |
+| `admin` | built (audit log, Phase 1) | Phase 1 (audit), Phase 2 (settings) | `audit_log`, `site_settings` |
 
 `public` holds no table; the connection's `search_path` is `public`, so every statement names its schema.
 
@@ -87,7 +88,7 @@ changed). Columns are as listed; timestamps are `TIMESTAMPTZ`; constraint names 
 | `shedlock` | `name`, `lock_until`, `locked_at`, `locked_by` | ShedLock's JDBC table; the lock name's first segment picks the schema |
 | `flyway_schema_history` | Flyway's | One per schema |
 
-## 4. identity (draft)
+## 4. identity (built in Phase 1; `trust_level` columns wait for Phase 2)
 
 | Table | Key columns | Constraints and notes |
 |---|---|---|
@@ -165,7 +166,7 @@ Every table carries `user_id` (the owner) and every query filters on it (ADR 002
 | `rule_alerts` (S) | `user_id`, `trade_id`, `rule` (`AFTER_LOSS`/`MAX_PER_DAY`), `details JSONB` | |
 | `shared_trades` (S) | `user_id`, `trade_id`, `projection JSONB` (the anonymised copy), `image_keys`, `status` (`SHARED`/`UNSHARED`) | |
 
-## 8. notification (draft)
+## 8. notification (email tables built in Phase 1; the rest draft)
 
 | Table | Key columns | Constraints and notes |
 |---|---|---|
@@ -179,11 +180,11 @@ Every table carries `user_id` (the owner) and every query filters on it (ADR 002
 | `newsletter_issues` (S, V) | `subject`, `body_html`, `post_id`, `status` (`DRAFT`/`SENDING`/`SENT`), `recipient_count`, `sent_count`, `started_at`, `finished_at` | |
 | `newsletter_sends` | (`issue_id`, `subscriber_id`), `delivery_id` | Idempotency of a send |
 
-## 9. admin (draft)
+## 9. admin (`audit_log` built in Phase 1; `site_settings` draft)
 
 | Table | Key columns | Constraints and notes |
 |---|---|---|
-| `audit_log` (built, ADM-02) | `id`, `event_id` (unique `audit_log_event_uq`), `occurred_at`, `actor_id`, `actor_label`, `action`, `target_type`, `target_id`, `ip`, `before JSONB`, `after JSONB`, `module` | Indexes `audit_log_occurred_idx` (`occurred_at DESC`), `audit_log_actor_idx`, `audit_log_target_idx` (`target_type`, `target_id`), `audit_log_action_idx`; deleted after 2 years by `admin.audit-retention` |
+| `audit_log` (built, ADM-02: `V202612070210__admin_audit_log.sql`, constraints `audit_log_pk`, `audit_log_event_uq`) | `id`, `event_id` (unique `audit_log_event_uq`), `occurred_at`, `actor_id`, `actor_label`, `action`, `target_type`, `target_id`, `ip`, `before JSONB`, `after JSONB`, `module` | Indexes `audit_log_occurred_idx` (`occurred_at DESC`), `audit_log_actor_idx`, `audit_log_target_idx` (`target_type`, `target_id`), `audit_log_action_idx`; deleted after 2 years by `admin.audit-retention` |
 | `site_settings` (S, V) | `key` (unique), `value JSONB` | Keys and their validation defined in code |
 
 ## 10. Open questions

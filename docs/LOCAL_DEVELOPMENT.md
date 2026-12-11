@@ -38,7 +38,8 @@ secret, never reused outside `deploy/compose.yml`. Mailpit catches every email; 
 | Frontend dev server | `cd frontend && corepack pnpm dev` | `npx --yes pnpm@9 dev` |
 | Frontend checks | `corepack pnpm test`, `lint`, `typecheck`, `format:check`, `build` | `npx --yes pnpm@9 <script>` |
 
-The frontend and `scripts/gen-api.sh` arrive with later Phase 1 features.
+On a slow machine `corepack pnpm test` can fail with 5-second timeouts because Vitest starts one worker per core; run
+`corepack pnpm test -- --maxWorkers=3` (all 213 tests pass that way on the Windows work machine).
 
 ## Ports
 
@@ -56,7 +57,7 @@ The ports avoid EduMng's (5432/5433, 1025/1026, 8025/8026, 8080-8090, 5173), so 
 
 ## Variables
 
-Every value of `application-local.yml` can be overridden by an environment variable. Later features add their rows here.
+Every value of `application-local.yml` can be overridden by an environment variable. Every environment variable of `application*.yml` has a row here (checked at each phase close).
 
 | Name | Default locally | Meaning |
 |---|---|---|
@@ -129,7 +130,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 365 -subj "/CN=localhost" -addex
 
 ```bash
 docker compose -f deploy/compose.yml --profile app up -d --build --wait   # keys-init, web-init, app, caddy
-curl -k https://localhost:8443/api/v1/public/auth/providers                # the API through Caddy (404 ProblemDetail until IDN-08)
+curl -k https://localhost:8443/api/v1/public/auth/providers                # the API through Caddy: the list of configured login providers
 docker compose -f deploy/compose.yml --profile app down                    # -v also deletes the volumes
 ```
 
@@ -181,18 +182,21 @@ kill %1                                       # stop the fake server
 ```
 
 The full run needs Docker: the stack of "Production stack locally" (profile `app`) must be up, then the backup image
-reaches the fake server on the host:
+reaches a fake server that runs in a container on the same network (the script listens on 127.0.0.1 unless given `--host`,
+and a container cannot reach a server bound to the host's loopback; on Windows `host.docker.internal` is blocked as well):
 
 ```bash
 docker build -t efz-backup deploy/backup
-node deploy/backup/test/fake-s3.mjs --port 9090 --root /tmp/fake-s3 &
+docker run -d --name fakes3 --network efz-platform_default -v "$PWD/deploy/backup/test/fake-s3.mjs:/f/fake-s3.mjs:ro" \
+  -v /tmp/fake-s3:/data node:22-alpine node /f/fake-s3.mjs --host 0.0.0.0 --port 9090 --root /data
 B="docker run --rm --network efz-platform_default -e PGPASSWORD=platform -e PGHOST=postgres \
-  -e R2_ENDPOINT=http://host.docker.internal:9090 -e R2_ACCESS_KEY_ID=fake-access-key -e R2_SECRET_ACCESS_KEY=local-only \
+  -e R2_ENDPOINT=http://fakes3:9090 -e R2_ACCESS_KEY_ID=fake-access-key -e R2_SECRET_ACCESS_KEY=local-only \
   -e R2_BUCKET=edgefromzero-backups -e BACKUP_PASSPHRASE=local-only -e BACKUP_REPORT_EMAIL=owner@example.test \
   -e MAIL_HOST=mailpit -e MAIL_PORT=1025 -v efz-keys:/keys:ro -v efz-uploads:/data/uploads:ro -v /tmp/efz-status:/status"
 mkdir -p /tmp/efz-status && chmod 777 /tmp/efz-status
 $B efz-backup backup.sh && cat /tmp/efz-status/backup-status
 $B efz-backup restore-test.sh                  # counts equal; the mail "Restore test passed" is in Mailpit (http://localhost:8035)
+docker rm -f fakes3                             # stop the fake server
 ```
 
 ## Mailpit
@@ -210,3 +214,9 @@ memory and vanish when the container restarts.
 - **No Docker**: integration tests are skipped; run them on a machine with Docker, or rely on CI.
 - **The app cannot connect**: check `docker compose -f deploy/compose.yml ps` shows both services `healthy` and that
   `spring-boot:run` runs with the `local` profile (the log line "The following 1 profile is active: local").
+- **`FATAL: sorry, too many clients already` in a full `clean verify`**: every cached Spring context of the integration
+  tests holds its own pools; `PostgresTestBase` starts its container with `max_connections=500`. A different test database
+  needs the same setting.
+- **Windows (Git Bash)**: put `MSYS_NO_PATHCONV=1` before `docker run`/`exec` commands that pass container paths, and
+  expect the Docker VM's clock to run 1-2 seconds away from the host's: integration tests take times from the application
+  clock, never PostgreSQL's `now()`.

@@ -21,16 +21,16 @@ A member sees the devices where the account is signed in and ends any one of the
 
 ## 3. Rules and acceptance criteria
 
-- [ ] `GET /api/v1/me/sessions` (device, IP, last used, current), `DELETE /api/v1/me/sessions/{id}`
-- [ ] Live = `revoked_at IS NULL` and a refresh token of the session not expired; at most 100 rows (no paging needed:
+- [x] `GET /api/v1/me/sessions` (device, IP, last used, current), `DELETE /api/v1/me/sessions/{id}`
+- [x] Live = `revoked_at IS NULL` and a refresh token of the session not expired; at most 100 rows (no paging needed:
       sessions die after 30 days unused) (derived)
-- [ ] `device`: a label from the stored user agent by a small parser in the domain (browser family: Chrome, Edge, Firefox,
+- [x] `device`: a label from the stored user agent by a small parser in the domain (browser family: Chrome, Edge, Firefox,
       Safari, Opera; OS: Windows, macOS, iOS, Android, Linux), "Unknown device" otherwise (plan decision 28) (derived)
-- [ ] `current` = the session id equals the token's `sid` (derived)
-- [ ] Revoking the current session is allowed and behaves as logout (the response also clears the cookie) (derived)
-- [ ] Data-level check: the session must belong to `sub`, else `404` (derived, CODING_RULES → Security)
-- [ ] Revoking one session is audited: `session.revoked` (derived)
-- [ ] Tests: list with two sessions (current flag, device label), parser unit tests per family, revoke own (a refresh with
+- [x] `current` = the session id equals the token's `sid` (derived)
+- [x] Revoking the current session is allowed and behaves as logout (the response also clears the cookie) (derived)
+- [x] Data-level check: the session must belong to `sub`, else `404` (derived, CODING_RULES → Security)
+- [x] Revoking one session is audited: `session.revoked` (derived)
+- [x] Tests: list with two sessions (current flag, device label), parser unit tests per family, revoke own (a refresh with
       it then fails), revoke another member's session → `404`, unknown id → `404`, unauthenticated
 
 ## 4. Data and events

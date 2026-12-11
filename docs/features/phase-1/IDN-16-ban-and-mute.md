@@ -27,29 +27,29 @@ posts); both are audited and visible to staff on the profile.
 
 ## 3. Rules and acceptance criteria
 
-- [ ] Administrators ban (until a date or forever, with a reason): login refused, sessions revoked, `identity.user.banned`;
+- [x] Administrators ban (until a date or forever, with a reason): login refused, sessions revoked, `identity.user.banned`;
       Moderators mute (until a date): the forum refuses new posts (Phase 2 enforces); both audited and shown on the profile
       to staff only
-- [ ] Active sanction = `lifted_at IS NULL AND (until IS NULL OR until > now)`; it is the only source of the ban state,
+- [x] Active sanction = `lifted_at IS NULL AND (until IS NULL OR until > now)`; it is the only source of the ban state,
       `users.status` has no `BANNED` (plan decision 18): an expired ban needs no job (derived)
-- [ ] Reason 3–500 characters, plain text; `until` in the future; a mute requires `until` (≤ 1 year) (derived)
-- [ ] Ban: one transaction inserts the sanction, revokes every session of the account, publishes `identity.user.banned`
+- [x] Reason 3–500 characters, plain text; `until` in the future; a mute requires `until` (≤ 1 year) (derived)
+- [x] Ban: one transaction inserts the sanction, revokes every session of the account, publishes `identity.user.banned`
       `{userId, until}` and audit `user.banned` (`after {until, reason}`); the existing access tokens die within 15 min
       (derived)
-- [ ] Login (IDN-03), OAuth (IDN-08) and refresh (IDN-04) refuse an actively banned account exactly like a wrong
+- [x] Login (IDN-03), OAuth (IDN-08) and refresh (IDN-04) refuse an actively banned account exactly like a wrong
       password / an invalid refresh token; the tests of those cases are added here (derived)
-- [ ] Mute: inserts the sanction, `identity.user.changed` `{changed: ["mute"]}`, audit `user.muted`; the forum reads the
+- [x] Mute: inserts the sanction, `identity.user.changed` `{changed: ["mute"]}`, audit `user.muted`; the forum reads the
       mute through identity's facade in Phase 2 (`MemberDirectory`, not built now, plan §1) (derived)
-- [ ] `/api/v1/public/**` reads an optional bearer token (a valid one sets the authentication, none stays anonymous), so the
+- [x] `/api/v1/public/**` reads an optional bearer token (a valid one sets the authentication, none stays anonymous), so the
       public profile can add the staff fields (derived)
-- [ ] Lift (unban/unmute): sets `lifted_at`; `identity.user.changed` `{changed: ["ban"|"mute"]}`, audit `user.unbanned` /
+- [x] Lift (unban/unmute): sets `lifted_at`; `identity.user.changed` `{changed: ["ban"|"mute"]}`, audit `user.unbanned` /
       `user.unmuted` (derived)
-- [ ] Protected targets (plan decision 35): yourself; an account holding ADMIN cannot be banned; a Moderator cannot mute
+- [x] Protected targets (plan decision 35): yourself; an account holding ADMIN cannot be banned; a Moderator cannot mute
       an account holding a staff role → `409 SANCTION_TARGET_PROTECTED` (derived)
-- [ ] Concurrency: `sanctions_active_uq` (partial unique on `user_id`, `kind` where `lifted_at IS NULL`) translated to
+- [x] Concurrency: `sanctions_active_uq` (partial unique on `user_id`, `kind` where `lifted_at IS NULL`) translated to
       `ALREADY_BANNED` / `ALREADY_MUTED`; an expired, unlifted sanction is lifted in the same transaction before a new one
       (derived)
-- [ ] Tests: each endpoint's success, validation, forbidden (MODERATOR banning, MEMBER muting), not found, conflict
+- [x] Tests: each endpoint's success, validation, forbidden (MODERATOR banning, MEMBER muting), not found, conflict
       (already, protected); banned login/refresh/OAuth refused; an expired ban lets the login through (clock); the profile
       shows sanctions with `SANCTION_VIEW` only
 

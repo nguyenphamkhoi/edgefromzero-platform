@@ -26,30 +26,30 @@ a verified equal email or creates a new one; staff still pass TOTP.
 
 ## 3. Rules and acceptance criteria
 
-- [ ] ADR 0007: start and callback endpoints; link by verified equal email, otherwise a new account; buttons only for
+- [x] ADR 0007: start and callback endpoints; link by verified equal email, otherwise a new account; buttons only for
       configured providers; the local fake provider completes the flow in tests and in local development; unlink needs a
       password set; staff pass TOTP after OAuth
-- [ ] `spring-boot-starter-oauth2-client`; authorization base URI `/api/v1/auth/oauth/{registrationId}/start`, redirect URI
+- [x] `spring-boot-starter-oauth2-client`; authorization base URI `/api/v1/auth/oauth/{registrationId}/start`, redirect URI
       `APP_PUBLIC_URL/api/v1/auth/oauth/{registrationId}/callback`; the authorization request stored in an `HttpOnly`
       short-lived cookie (stateless app), not a server session (derived)
-- [ ] Providers registered only when their id is set: `OAUTH_GOOGLE_CLIENT_ID`/`_SECRET` (scopes `openid email profile`),
+- [x] Providers registered only when their id is set: `OAUTH_GOOGLE_CLIENT_ID`/`_SECRET` (scopes `openid email profile`),
       `OAUTH_GITHUB_CLIENT_ID`/`_SECRET` (scopes `read:user user:email`; the email from `/user/emails`, primary and
       verified only) (derived)
-- [ ] `OAuthAccountLinker`: known (`provider`, `subject`) → that account; else a provider-verified email equal to a live
+- [x] `OAuthAccountLinker`: known (`provider`, `subject`) → that account; else a provider-verified email equal to a live
       account's email → link (audit `user.oauth-linked`); else a new account (MEMBER, `ACTIVE`, `email_verified_at` now,
       no credential, handle from the email's local part made valid and unique with a number, display name from the
       provider ≤ 50), `identity.user.registered`; an unverified provider email never links (derived)
-- [ ] Refused (banned — via IDN-16 —, `DELETED`) → `302 /auth/complete?error=OAUTH_FAILED`, same as any provider error
+- [x] Refused (banned — via IDN-16 —, `DELETED`) → `302 /auth/complete?error=OAUTH_FAILED`, same as any provider error
       (derived)
-- [ ] Success: account with confirmed TOTP → an MFA ticket in the fragment (IDN-09's `login/totp` finishes); otherwise the
+- [x] Success: account with confirmed TOTP → an MFA ticket in the fragment (IDN-09's `login/totp` finishes); otherwise the
       session starts (`SessionStarter`, IDN-03) and the SPA calls refresh (derived)
-- [ ] Fake provider (ADR 0007 point 3): served by the app under `/api/v1/auth/oauth/fake/*` and registered as provider
+- [x] Fake provider (ADR 0007 point 3): served by the app under `/api/v1/auth/oauth/fake/*` and registered as provider
       `fake` only when `OAUTH_FAKE_ENABLED=true`; the app refuses to start with it when `APP_PUBLIC_URL` is not
       `http://localhost…`; identities: `alice@fake.test` (verified), `bob@fake.test` (verified), `eve@fake.test`
       (unverified) (derived)
-- [ ] Unlink: the account has no credential → `409 PASSWORD_REQUIRED`; audit `user.oauth-unlinked` (derived)
-- [ ] Variables in LOCAL_DEVELOPMENT.md and `.env.example`; W8, W9 exist (derived)
-- [ ] Tests (through the fake provider, the full redirect chain with MockMvc): new account, link by verified email, no link
+- [x] Unlink: the account has no credential → `409 PASSWORD_REQUIRED`; audit `user.oauth-unlinked` (derived)
+- [x] Variables in LOCAL_DEVELOPMENT.md and `.env.example`; W8, W9 exist (derived)
+- [x] Tests (through the fake provider, the full redirect chain with MockMvc): new account, link by verified email, no link
       for the unverified one, known subject, staff with TOTP gets a ticket, banned → error, providers list with and without
       variables, unlink success / `PASSWORD_REQUIRED` / not found; the start-up refusal of the fake provider with a public
       URL

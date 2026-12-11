@@ -61,6 +61,19 @@ describe('apiClient', () => {
     expect(useAuthStore.getState().accessToken).toBeNull();
   });
 
+  it('does not refresh or leave the page when an anonymous public request gets a 401', async () => {
+    useAuthStore.setState({ accessToken: null, user: null, ready: true });
+    apiClient.defaults.adapter = ((config: InternalAxiosRequestConfig) => respond(config, 401, {})) as AxiosAdapter;
+    const refresh = vi.spyOn(axios, 'post');
+    const lost = vi.fn();
+    setSessionLostHandler(lost);
+
+    await expect(apiClient.get('/api/v1/public/auth/providers')).rejects.toBeInstanceOf(ApiError);
+
+    expect(refresh).not.toHaveBeenCalled();
+    expect(lost).not.toHaveBeenCalled();
+  });
+
   it('maps the ProblemDetail code to an ApiError with an English message', async () => {
     apiClient.defaults.adapter = ((config: InternalAxiosRequestConfig) =>
       respond(config, 400, { code: 'VALIDATION_FAILED', trace: 'java.lang.Stack' })) as AxiosAdapter;

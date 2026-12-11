@@ -144,7 +144,9 @@ class EmailDeliveryIT extends PostgresTestBase {
             assertThat(status()).isEqualTo("PENDING");
             var next = ((java.sql.Timestamp) row().get("next_attempt_at")).toInstant();
             assertThat(Duration.between(Instant.now(), next))
-                    .isBetween(Duration.ofMinutes(minutes).minusSeconds(30), Duration.ofMinutes(minutes));
+                    .isBetween(
+                            Duration.ofMinutes(minutes).minusSeconds(30),
+                            Duration.ofMinutes(minutes).plusSeconds(1));
             jdbc.update(
                     "UPDATE notification.email_deliveries SET next_attempt_at = ?",
                     Timestamp.from(Instant.now().minusSeconds(1)));

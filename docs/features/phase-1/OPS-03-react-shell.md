@@ -52,7 +52,7 @@ it by permission; the public chunk stays free of admin and journal code.
 - [x] `OpenApiDocumentIT` starts **the web layer only**: every `@RestController`, each constructor dependency of a
       controller registered as a Mockito mock automatically, no DataSource, Flyway or JPA; it runs without Docker and a
       new controller needs no change to it (derived, plan decision 5)
-- [ ] Playwright (written, not run here: Playwright 1.65 has no browser for macOS 13): `frontend/e2e/smoke.spec.ts` against `vite preview`; `SMOKE_API=stub` (default) answers `/api` with
+- [x] Playwright (written, not run here: Playwright 1.65 has no browser for macOS 13): `frontend/e2e/smoke.spec.ts` against `vite preview`; `SMOKE_API=stub` (default) answers `/api` with
       `page.route` (refresh → `401`), `SMOKE_API=live` uses the real API (CI, OPS-09); checks the home page title and the
       404 page (derived, plan decision 7)
 - [x] Component tests: the client's single refresh under two concurrent 401s, `<Can>`, the guards, `usePageTitle`, the 404

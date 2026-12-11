@@ -6,6 +6,7 @@ import com.edgefromzero.common.event.OutboxPublisher;
 import com.edgefromzero.common.storage.FileStorage;
 import com.edgefromzero.common.storage.StorageKey;
 import com.edgefromzero.identity.IdentityModuleConfig;
+import com.edgefromzero.identity.role.application.RoleStore;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +32,7 @@ public class ExecuteDeletion {
     private record Done(List<String> fileKeys) {}
 
     private final DeletionStore store;
+    private final RoleStore roles;
     private final OutboxPublisher outbox;
     private final AuditRecorder audit;
     private final FileStorage storage;
@@ -39,12 +41,14 @@ public class ExecuteDeletion {
 
     public ExecuteDeletion(
             DeletionStore store,
+            RoleStore roles,
             OutboxPublisher outbox,
             AuditRecorder audit,
             FileStorage storage,
             Clock clock,
             PlatformTransactionManager transactionManager) {
         this.store = store;
+        this.roles = roles;
         this.outbox = outbox;
         this.audit = audit;
         this.storage = storage;
@@ -56,6 +60,9 @@ public class ExecuteDeletion {
     public boolean deleteNext() {
         var done = transactions.execute(status -> {
             var now = clock.instant();
+            // The administrator rows are locked before the account row, the order of a role change (IDN-10) and of
+            // RequestDeletion, so the job and a role change on the same Administrator cannot deadlock.
+            roles.lockAdministratorRows();
             var due = store.claimNextDue(now).orElse(null);
             if (due == null) {
                 return null;

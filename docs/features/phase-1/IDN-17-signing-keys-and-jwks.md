@@ -24,24 +24,24 @@ Java API: `AccessTokenIssuer.issue(AccessTokenClaims)` → signed JWT (used by I
 
 ## 3. Rules and acceptance criteria
 
-- [ ] ADR 0005: active and retiring keys published at `/.well-known/jwks.json`; rotation by configuration and restart; the
+- [x] ADR 0005: active and retiring keys published at `/.well-known/jwks.json`; rotation by configuration and restart; the
       retire job; a missing key file stops the start
-- [ ] Claims `sub`, `sid`, `roles`, `perms`, `mfa`, `iss` (`APP_PUBLIC_URL`), `aud` (`platform`), `iat`, `exp` (15 min,
+- [x] Claims `sub`, `sid`, `roles`, `perms`, `mfa`, `iss` (`APP_PUBLIC_URL`), `aud` (`platform`), `iat`, `exp` (15 min,
       `platform.identity.access-token-ttl`), `jti`; header `kid`; `NimbusJwtEncoder` (derived, ADR 0005)
-- [ ] Keys: `JWT_SIGNING_KEYS_DIR/<kid>.pem` (PKCS#8 RSA 2048+); `JWT_ACTIVE_KID` names the active one. At start: the
+- [x] Keys: `JWT_SIGNING_KEYS_DIR/<kid>.pem` (PKCS#8 RSA 2048+); `JWT_ACTIVE_KID` names the active one. At start: the
       active key file must exist and parse (else the start fails with a clear message, no key material logged); a new kid
       is inserted `ACTIVE`, the previous `ACTIVE` row becomes `RETIRING` with `retire_after = now + access-token TTL`
       (derived)
-- [ ] The decoder accepts tokens signed by `ACTIVE` or `RETIRING` keys, checks `iss`, `aud`, `exp` (30 s clock skew)
+- [x] The decoder accepts tokens signed by `ACTIVE` or `RETIRING` keys, checks `iss`, `aud`, `exp` (30 s clock skew)
       (derived)
-- [ ] Job `identity.signing-key-retire` hourly: `RETIRING` rows past `retire_after` → `RETIRED` (no longer published or
+- [x] Job `identity.signing-key-retire` hourly: `RETIRING` rows past `retire_after` → `RETIRED` (no longer published or
       accepted) (derived)
-- [ ] Development key (OPS-04 criterion, plan decision 14): with the `local` profile and no file for `JWT_ACTIVE_KID`
+- [x] Development key (OPS-04 criterion, plan decision 14): with the `local` profile and no file for `JWT_ACTIVE_KID`
       (default `dev-1`), a 2048-bit key is generated into `backend/.local/keys/`; never outside `local` (derived)
-- [ ] `generate-signing-key <kid>` (DEPLOYMENT §7.3): a plain `main` class in identity's infrastructure
+- [x] `generate-signing-key <kid>` (DEPLOYMENT §7.3): a plain `main` class in identity's infrastructure
       (`GenerateSigningKey`) that writes `<dir>/<kid>.pem` with mode 600 and refuses to overwrite; OPS-07 wires it into the
       image's entrypoint (derived)
-- [ ] Tests: keys generated into a temporary directory; issue → decode round trip; a token of an unknown or `RETIRED` kid
+- [x] Tests: keys generated into a temporary directory; issue → decode round trip; a token of an unknown or `RETIRED` kid
       refused; rotation (two kids published); the missing-file start failure; JWKS content
 
 ## 4. Data and events

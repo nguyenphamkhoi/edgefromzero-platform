@@ -55,7 +55,7 @@ verified" with a login link or "This link is invalid or expired" with the resend
 
 ## 7. Result
 
-Status: `Done (unverified: Testcontainers)`. All criteria are built and tested; the ITs could not run (no Docker). The
+Status: `Done`. All criteria are built and tested; the ITs ran on the work machine (Docker) on 2026-12-10 and in CI. The
 "unverified account lacks `FORUM_PARTICIPATE` and `JOURNAL_USE`" assertion is IDN-03's login test.
 
 - Backend (identity `emailverification`): `POST /auth/verify-email` (`204`, `400 VALIDATION_FAILED`, `400 TOKEN_INVALID`) and

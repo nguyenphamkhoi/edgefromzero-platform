@@ -27,6 +27,7 @@ public class LoginTotp {
     private final Clock clock;
     private final ActiveBans bans;
     private final CancelDeletionOnLogin deletions;
+    private final RecoveryCodeAudit recoveryAudit;
 
     public LoginTotp(
             OneTimeTokenStore tickets,
@@ -35,7 +36,8 @@ public class LoginTotp {
             SessionStarter sessions,
             Clock clock,
             ActiveBans bans,
-            CancelDeletionOnLogin deletions) {
+            CancelDeletionOnLogin deletions,
+            RecoveryCodeAudit recoveryAudit) {
         this.tickets = tickets;
         this.attempts = attempts;
         this.checker = checker;
@@ -43,6 +45,7 @@ public class LoginTotp {
         this.clock = clock;
         this.bans = bans;
         this.deletions = deletions;
+        this.recoveryAudit = recoveryAudit;
     }
 
     public SessionStarter.Started login(String ticket, String code, String userAgent, String ip) {
@@ -52,7 +55,8 @@ public class LoginTotp {
                 .orElseThrow(() ->
                         new BusinessException(IdentityErrorCode.MFA_TICKET_INVALID, "Sign in again to continue."));
         attempts.count(userId, hash, now);
-        if (checker.check(userId, code, now).isEmpty()) {
+        var accepted = checker.check(userId, code, now);
+        if (accepted.isEmpty()) {
             throw new BusinessException(IdentityErrorCode.LOGIN_MFA_CODE_INVALID, "That code is not valid.");
         }
         if (bans.isBanned(userId, now)) {
@@ -62,6 +66,9 @@ public class LoginTotp {
             throw new BusinessException(IdentityErrorCode.MFA_TICKET_INVALID, "Sign in again to continue.");
         }
         attempts.succeeded(userId, hash);
+        if (accepted.get() == CodeChecker.Accepted.RECOVERY) {
+            recoveryAudit.recordUsed(userId, ip, now);
+        }
         deletions.cancelIfScheduled(userId, now); // IDN-13: a completed login cancels a scheduled deletion
         return sessions.start(new SessionStarter.Request(userId, userAgent, ip, true));
     }

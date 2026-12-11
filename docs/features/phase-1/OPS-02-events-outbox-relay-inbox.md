@@ -27,31 +27,31 @@ None over HTTP. Java API in `com.edgefromzero.common.event`:
 
 ## 3. Rules and acceptance criteria
 
-- [ ] ADR 0004 as written; a subscriber's failure leaves the producer's commit intact; a duplicate delivery changes nothing;
+- [x] ADR 0004 as written; a subscriber's failure leaves the producer's commit intact; a duplicate delivery changes nothing;
       3 failed rounds give a dead letter; `REDRIVE` re-delivers; a sensitive event's row is deleted after delivery;
       `InProcessEvents.deliverTo` test helper; `*.audit.recorded` contract defined
-- [ ] Patterns: `*` matches one dot-separated word, `#` zero or more (`*.audit.recorded`, `identity.user.#`) (derived)
-- [ ] The relay of each schema runs every second (`platform.events.relay-interval`, `0` in tests disables it), takes at most
+- [x] Patterns: `*` matches one dot-separated word, `#` zero or more (`*.audit.recorded`, `identity.user.#`) (derived)
+- [x] The relay of each schema runs every second (`platform.events.relay-interval`, `0` in tests disables it), takes at most
       100 due rows `FOR UPDATE SKIP LOCKED` in a short transaction, delivers outside it, then records the outcome in another
       (derived)
-- [ ] Each subscriber call runs in its own transaction: the inbox insert `(event_id, subscriber)` and the subscriber's
+- [x] Each subscriber call runs in its own transaction: the inbox insert `(event_id, subscriber)` and the subscriber's
       writes commit together; a conflict on the inbox key means "already processed" and is skipped (derived)
-- [ ] A subscriber may declare `transactional = false` (for an SMTP send): the inbox row is then written in a short
+- [x] A subscriber may declare `transactional = false` (for an SMTP send): the inbox row is then written in a short
       transaction after a successful call (derived; used by NTF-02)
-- [ ] Outcome: every matching subscriber succeeded or already processed → `PUBLISHED` (sensitive: row deleted);
+- [x] Outcome: every matching subscriber succeeded or already processed → `PUBLISHED` (sensitive: row deleted);
       `IllegalArgumentException` → dead letter at once for that subscriber; another failure → `attempts + 1`,
       `next_attempt_at` = 1 s doubling up to 5 min; at the third failed round a dead letter for each still-failing
       subscriber and the row becomes `PUBLISHED`; no matching subscriber → `PUBLISHED` (derived)
-- [ ] A dead letter set to `REDRIVE` is delivered to its subscriber on the next relay round and becomes `REDRIVEN`
+- [x] A dead letter set to `REDRIVE` is delivered to its subscriber on the next relay round and becomes `REDRIVEN`
       (sensitive dead letters have `envelope = null` and cannot be re-driven: they stay `DEAD`) (derived)
-- [ ] Audit contract, payload of `<module>.audit.recorded` v1: `actorId` (UUID or null for `system`), `actorLabel`
+- [x] Audit contract, payload of `<module>.audit.recorded` v1: `actorId` (UUID or null for `system`), `actorLabel`
       (handle or `system`), `action` (`<aggregate>.<verb>`, e.g. `user.banned`), `targetType`, `targetId`, `ip` (or null),
       `before`, `after` (JSON objects without secrets), `occurredAt`; documented in ARCHITECTURE §6.4 (derived)
-- [ ] Job `<module>.event-cleanup` daily: `PUBLISHED` outbox rows older than 7 days, inbox rows older than 30 days; added
+- [x] Job `<module>.event-cleanup` daily: `PUBLISHED` outbox rows older than 7 days, inbox rows older than 30 days; added
       to ARCHITECTURE §11 (derived, plan §4 gap 9)
-- [ ] Jobs use ShedLock (`@SchedulerLock(name = "<module>.<job>")`), the lock table of the schema named by the lock
+- [x] Jobs use ShedLock (`@SchedulerLock(name = "<module>.<job>")`), the lock table of the schema named by the lock
       name's first segment (derived)
-- [ ] Tests: unit tests for pattern matching and backoff; integration tests against PostgreSQL for the relay (commit kept
+- [x] Tests: unit tests for pattern matching and backoff; integration tests against PostgreSQL for the relay (commit kept
       on failure, duplicate, three rounds → dead letter, `REDRIVE`, sensitive deletion, `SKIP LOCKED` with two relays)
 
 ## 4. Data and events

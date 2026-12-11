@@ -64,6 +64,7 @@ class LoginTotpTest {
     private final FakeDeletionStore deletionStore = new FakeDeletionStore();
     private MfaTickets tickets;
     private LoginTotp loginTotp;
+    private final RecoveryCodeAudit recoveryAudit = org.mockito.Mockito.mock(RecoveryCodeAudit.class);
 
     @BeforeEach
     void setUp() {
@@ -86,7 +87,8 @@ class LoginTotpTest {
                 starter,
                 clock,
                 (id, now) -> banned.contains(id),
-                new CancelDeletionOnLogin(deletionStore, org.mockito.Mockito.mock(AuditRecorder.class)));
+                new CancelDeletionOnLogin(deletionStore, org.mockito.Mockito.mock(AuditRecorder.class)),
+                recoveryAudit);
 
         store.addMember(ann, "ann", false);
         var session = UUID.randomUUID();
@@ -223,6 +225,24 @@ class LoginTotpTest {
                         .errorCode())
                 .isEqualTo(IdentityErrorCode.LOGIN_MFA_CODE_INVALID);
         assertThat(loginTotp.login(second, recoveryCodes.get(1), "UA", "ip")).isNotNull();
+    }
+
+    @Test
+    void login_recoveryCode_isAudited() {
+        var ticket = tickets.issue(ann, clock.instant());
+
+        loginTotp.login(ticket, recoveryCodes.get(0), "UA", "203.0.113.7");
+
+        org.mockito.Mockito.verify(recoveryAudit).recordUsed(ann, "203.0.113.7", clock.instant());
+    }
+
+    @Test
+    void login_totpCode_isNotAuditedAsARecoveryCode() {
+        var ticket = tickets.issue(ann, clock.instant());
+
+        loginTotp.login(ticket, code(), "UA", "203.0.113.7");
+
+        org.mockito.Mockito.verifyNoInteractions(recoveryAudit);
     }
 
     @Test

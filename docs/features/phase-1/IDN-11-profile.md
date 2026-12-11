@@ -24,22 +24,22 @@ A member edits display name, handle, bio, website, time zone and avatar; anyone 
 
 ## 3. Rules and acceptance criteria
 
-- [ ] `GET/PATCH /api/v1/me`: display name, handle (changeable once per 30 days), bio (300 characters, plain text), website
+- [x] `GET/PATCH /api/v1/me`: display name, handle (changeable once per 30 days), bio (300 characters, plain text), website
       link, time zone (IANA), avatar (OPS-06, 256×256 crop); public profile `GET /api/v1/public/members/{handle}` shows
       name, avatar, bio, join date, trust level, roles
-- [ ] Handle rules of IDN-01; a change sets `handle_changed_at`; another change before +30 days →
+- [x] Handle rules of IDN-01; a change sets `handle_changed_at`; another change before +30 days →
       `409 HANDLE_CHANGE_TOO_SOON`; the old handle is free at once, no redirect (derived)
-- [ ] Bio: plain text ≤ 300 characters, trimmed, control characters except newline removed; website: `http`/`https` URL ≤
+- [x] Bio: plain text ≤ 300 characters, trimmed, control characters except newline removed; website: `http`/`https` URL ≤
       200 characters; time zone: `ZoneId.of` of an IANA region id (no raw offsets), default `UTC` (derived)
-- [ ] Avatar: `ImageProcessor` (OPS-06), centre square crop scaled to 256×256 with the JDK (plan decision 27), stored
+- [x] Avatar: `ImageProcessor` (OPS-06), centre square crop scaled to 256×256 with the JDK (plan decision 27), stored
       public under `identity/avatars/<yyyy>/<uuid>.<ext>`, the old file deleted after commit; quota for identity uploads
       5 MB per account (avatars only) (derived)
-- [ ] `avatarUrl` = `/media/<key>` or null (derived)
-- [ ] Every change publishes `identity.user.changed` with the changed field names (`displayName`, `handle`, `avatar`,
+- [x] `avatarUrl` = `/media/<key>` or null (derived)
+- [x] Every change publishes `identity.user.changed` with the changed field names (`displayName`, `handle`, `avatar`,
       `bio`, …) (derived)
-- [ ] Public profile: roles shown are the staff roles plus MEMBER; a `DELETED` account → `404`; staff-only sanction fields
+- [x] Public profile: roles shown are the staff roles plus MEMBER; a `DELETED` account → `404`; staff-only sanction fields
       are IDN-16's (derived)
-- [ ] Tests: GET; PATCH each field, validation, taken handle, handle change too soon (clock), reserved handle; avatar
+- [x] Tests: GET; PATCH each field, validation, taken handle, handle change too soon (clock), reserved handle; avatar
       success (256×256, no EXIF), wrong type, too large; public profile found / unknown / deleted; another member cannot
       change this profile (there is no id in the path: only `sub`)
 

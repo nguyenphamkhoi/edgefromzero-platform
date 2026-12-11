@@ -79,6 +79,16 @@ cd frontend && corepack pnpm dev | test | lint | typecheck | format:check | buil
   environment variables; no URL, secret or credential in code.
 - Scheduled jobs: `@Scheduled` + `@SchedulerLock(name = "<module>.<job>")`, idempotent, batched, cron from a setting that
   tests disable; never called from inside their own class.
+- Controllers avoid generic method names (`list`, `get`, `revoke`): springdoc turns the method name into the operation id
+  and renames a clash (`list_1`), which renames the generated frontend function. Name them for the use case
+  (`listMySessions`).
+- A single-use link in an email puts its token in the URL fragment (`/verify-email#token=…`); the SPA page reads it and
+  POSTs it, so it never reaches a server log or a `Referer`.
+- A step that must be recorded in the audit log but runs outside a transaction (a counter that has to survive a refused
+  login) gets its own small `@Transactional` service, as `RecoveryCodeAudit` does, instead of making the whole method
+  transactional.
+- One lock order inside a module: the administrator rows (`RoleStore.lockAdministratorRows()`), then the account row. A
+  role change, `RequestDeletion`, `ExecuteDeletion` and the bootstrap follow it, so two of them cannot deadlock.
 
 ## Security
 
@@ -111,6 +121,15 @@ cd frontend && corepack pnpm dev | test | lint | typecheck | format:check | buil
 - Test names: backend `methodOrBehaviour_condition_expectedResult`; frontend `describe('<unit>')` with
   `it('<behaviour> when <condition>')`. Arrange / Act / Assert.
 - Run `clean` before reporting a backend result (`./mvnw clean verify …`).
+- `@SpringBootTest` outside `com.edgefromzero.app` names the application: `@SpringBootTest(classes =
+  PlatformApplication.class, …)`; with `classes` given a nested `@TestConfiguration` is no longer picked up, so `@Import` it.
+- A web-slice test (`@WebMvcTest(controllers = …)`) names its controllers and imports `SecurityConfig` together with
+  `common.web.WebSliceSecurityTestConfig`, or every controller of the app joins the slice.
+- Integration tests take every time from the application's `Clock` (or `Instant.now()` of the JVM), never from PostgreSQL's
+  `now()`: the Docker VM's clock runs 1–2 seconds away from the JVM's on Windows. Bounds on a duration leave a second of
+  room. Tests that read POSIX file modes skip where the file system has none.
+- `PostgresTestBase` starts one container per JVM with `max_connections=500`: every cached Spring context holds its own
+  connection pools, and the default 100 run out in a full `clean verify`.
 
 ## Frontend
 
@@ -119,6 +138,8 @@ cd frontend && corepack pnpm dev | test | lint | typecheck | format:check | buil
   related keys after a mutation.
 - Client state in Zustand; the access token in memory only, never in `localStorage` or `sessionStorage`.
 - Forms with react-hook-form + zod (`z.infer` for types); `noValidate` on forms so zod's messages show.
+- Form validation uses `shared/forms/zodResolver.ts`, not `@hookform/resolvers` (not approved, WAITING_ON_USER A7).
+- A Vitest test that fails with a 5 s timeout under parallel load is run again once before it counts as a failure.
 - Generated API types only (`sh scripts/gen-api.sh`); a feature's `types.ts` aliases them.
 - Every route group is a lazy chunk; the public chunk never imports admin, journal or editor code (the bundle check fails
   the build). Each route sets its title with `usePageTitle`.

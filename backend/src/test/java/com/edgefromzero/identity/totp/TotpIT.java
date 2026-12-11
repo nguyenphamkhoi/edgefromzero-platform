@@ -240,6 +240,11 @@ class TotpIT extends PostgresTestBase {
                         "SELECT count(*) FROM identity.recovery_codes WHERE user_id = ? AND used_at IS NOT NULL",
                         a.id()))
                 .isEqualTo(1);
+        assertThat(count(
+                        "SELECT count(*) FROM identity.outbox_events WHERE event_type = 'identity.audit.recorded'"
+                                + " AND payload->>'action' = 'user.recovery-code-used' AND payload->>'targetId' = ?",
+                        a.id().toString()))
+                .isEqualTo(1);
     }
 
     @Test

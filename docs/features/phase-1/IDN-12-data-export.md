@@ -23,28 +23,28 @@ by a single-use emailed link.
 
 ## 3. Rules and acceptance criteria
 
-- [ ] `POST /api/v1/me/exports`: a job builds a ZIP of JSON files from every module's `PersonalDataExporter` (identity,
+- [x] `POST /api/v1/me/exports`: a job builds a ZIP of JSON files from every module's `PersonalDataExporter` (identity,
       content, forum, journal, notification) plus the account's uploads; email with a single-use link valid 24 h; one
       export per 24 h; the journal's part is complete (trades, images)
-- [ ] `common.export.PersonalDataExporter` (plan decision 20): `String section()`, `ExportPart export(UUID userId)` with
+- [x] `common.export.PersonalDataExporter` (plan decision 20): `String section()`, `ExportPart export(UUID userId)` with
       JSON-serialisable data and a list of storage keys to include; each module implements it in its `facade` package;
       identity collects every bean (derived)
-- [ ] Phase 1 parts: identity (account fields, roles, sessions with IP and device, OAuth links, sanctions, TOTP enabled
+- [x] Phase 1 parts: identity (account fields, roles, sessions with IP and device, OAuth links, sanctions, TOTP enabled
       yes/no — never secrets or hashes —, data exports), notification (email deliveries of `user_id`: template, status,
       dates; no variables), content, forum, journal: an empty section `{"items": []}` until their phases fill it (the
       journal criterion is checked in Phase 3) (derived, gap 15)
-- [ ] One request per account per 24 h, counted from the last `REQUESTED`/`READY` row → `409 EXPORT_TOO_SOON` (derived,
+- [x] One request per account per 24 h, counted from the last `REQUESTED`/`READY` row → `409 EXPORT_TOO_SOON` (derived,
       DATABASE §4)
-- [ ] Job `identity.exports` every minute: one `REQUESTED` row at a time (ShedLock keeps runs apart, no row lock); builds the ZIP
+- [x] Job `identity.exports` every minute: one `REQUESTED` row at a time (ShedLock keeps runs apart, no row lock); builds the ZIP
       streaming into `private/identity/exports/<yyyy>/<uuid>.zip` (files `<section>.json`, uploads under `files/`);
       marks `READY` with `expires_at` = +24 h, an `EXPORT_DOWNLOAD` token (24 h, `data {exportId}`) and
       `identity.export.ready`; a failure → `FAILED` (the member may ask again) (derived)
-- [ ] Download consumes the token once and streams the file; afterwards (or at expiry) the file is deleted by the
+- [x] Download consumes the token once and streams the file; afterwards (or at expiry) the file is deleted by the
       `identity.token-cleanup` job and the row becomes `EXPIRED` (derived)
-- [ ] Audit `user.data-exported` when the ZIP is ready (ARCHITECTURE §7.3) (derived)
-- [ ] Slice B1: notification implements its exporter and subscribes `identity.export.ready` → `ACCOUNT_EXPORT_READY`
+- [x] Audit `user.data-exported` when the ZIP is ready (ARCHITECTURE §7.3) (derived)
+- [x] Slice B1: notification implements its exporter and subscribes `identity.export.ready` → `ACCOUNT_EXPORT_READY`
       (link `APP_PUBLIC_URL/account/export#token=<raw>`). Slice B2: empty exporters in content, forum, journal (derived)
-- [ ] Tests: request, too soon (clock), list own only; job builds a ZIP with the five sections and the avatar; download once
+- [x] Tests: request, too soon (clock), list own only; job builds a ZIP with the five sections and the avatar; download once
       (second → `TOKEN_INVALID`), expired; exporter unit tests; the event delivered twice sends one email
 
 ## 4. Data and events

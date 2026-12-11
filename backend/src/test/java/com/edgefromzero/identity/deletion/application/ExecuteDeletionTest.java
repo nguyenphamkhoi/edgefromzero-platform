@@ -14,6 +14,7 @@ import com.edgefromzero.common.storage.LocalDiskFileStorage;
 import com.edgefromzero.common.storage.StorageKey;
 import com.edgefromzero.identity.account.domain.AccountStatus;
 import com.edgefromzero.identity.deletion.FakeDeletionStore;
+import com.edgefromzero.identity.role.application.RoleStore;
 import com.edgefromzero.identity.signingkey.SigningKeyFixtures.MutableClock;
 import java.io.ByteArrayInputStream;
 import java.io.UncheckedIOException;
@@ -59,14 +60,16 @@ class ExecuteDeletionTest {
     private final FakeDeletionStore store = new FakeDeletionStore();
     private final OutboxPublisher outbox = mock(OutboxPublisher.class);
     private final AuditRecorder audit = mock(AuditRecorder.class);
-    private final UUID id = UUID.randomUUID();
+    private final RoleStore roles = mock(RoleStore.class);
+    // Fixed: a random id can contain the handle "ada" and trip the no-personal-data assertion.
+    private final UUID id = UUID.fromString("0192a000-0000-7000-8000-0000000000e1");
     private FileStorage storage;
     private ExecuteDeletion execute;
 
     @BeforeEach
     void setUp() {
         storage = new LocalDiskFileStorage(dir);
-        execute = new ExecuteDeletion(store, outbox, audit, storage, clock, new NoTransactions());
+        execute = new ExecuteDeletion(store, roles, outbox, audit, storage, clock, new NoTransactions());
     }
 
     private void put(String key) {
@@ -114,6 +117,15 @@ class ExecuteDeletionTest {
     }
 
     @Test
+    void deleteNext_dueAccount_locksTheAdministratorRowsBeforeTheAccountRow() {
+        store.add(id, "ada", AccountStatus.DELETION_SCHEDULED, NOW);
+
+        execute.deleteNext();
+
+        verify(roles).lockAdministratorRows();
+    }
+
+    @Test
     void deleteNext_secondCallAfterTheOnlyDueAccount_returnsFalse() {
         store.add(id, "ada", AccountStatus.DELETION_SCHEDULED, NOW);
         execute.deleteNext();
@@ -128,7 +140,7 @@ class ExecuteDeletionTest {
         org.mockito.Mockito.doThrow(new UncheckedIOException(new java.io.IOException("disk")))
                 .when(failing)
                 .delete(new StorageKey(AVATAR));
-        execute = new ExecuteDeletion(store, outbox, audit, failing, clock, new NoTransactions());
+        execute = new ExecuteDeletion(store, roles, outbox, audit, failing, clock, new NoTransactions());
 
         assertThat(execute.deleteNext()).isTrue();
 

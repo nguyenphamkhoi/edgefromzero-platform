@@ -33,7 +33,10 @@ public abstract class PostgresTestBase {
         if (container == null) {
             synchronized (PostgresTestBase.class) {
                 if (container == null) {
-                    var started = new PostgreSQLContainer<>("postgres:16-alpine");
+                    // Every cached Spring context keeps its own connection pools (six Flyway datasources plus the
+                    // application's); the default 100 connections run out in a full build.
+                    var started = new PostgreSQLContainer<>("postgres:16-alpine")
+                            .withCommand("postgres", "-c", "max_connections=500");
                     started.start(); // stopped by Testcontainers' Ryuk when the JVM ends
                     container = started;
                 }

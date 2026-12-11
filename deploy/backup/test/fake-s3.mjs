@@ -3,8 +3,9 @@
 // A request without an "AWS4-HMAC-SHA256" Authorization for the expected access key id, or without x-amz-content-sha256,
 // gets 403; the signature itself is not verified.
 //
-//   node fake-s3.mjs [--port <n>] [--root <dir>] [--access-key <id>]
-//   (defaults: a free port, a new temporary folder, FAKE_S3_ACCESS_KEY or "fake-access-key")
+//   node fake-s3.mjs [--port <n>] [--root <dir>] [--access-key <id>] [--host <address>]
+//   (defaults: a free port, a new temporary folder, FAKE_S3_ACCESS_KEY or "fake-access-key", 127.0.0.1; a container
+//   that must reach it needs --host 0.0.0.0 inside a container on its network)
 // It prints "listening <port> <root>" on stdout once ready. Path style: /<bucket>/<key>.
 import http from 'node:http';
 import fs from 'node:fs';
@@ -128,6 +129,6 @@ function handle(req, res, body) {
   }
 }
 
-server.listen(Number(opt('port', '0')), '127.0.0.1', () => {
+server.listen(Number(opt('port', '0')), opt('host', '127.0.0.1'), () => {
   console.log(`listening ${server.address().port} ${root}`);
 });

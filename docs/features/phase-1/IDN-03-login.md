@@ -21,26 +21,26 @@ and no answer reveals whether an account exists or is banned.
 
 ## 3. Rules and acceptance criteria
 
-- [ ] `POST /api/v1/auth/login` returns the access token and sets the refresh cookie; wrong credentials
+- [x] `POST /api/v1/auth/login` returns the access token and sets the refresh cookie; wrong credentials
       `401 INVALID_CREDENTIALS` for unknown email too, with a dummy BCrypt check; 5 failures / 15 min per account and per
       IP → `429`; banned account → the same `401` plus nothing revealed; staff with TOTP → `mfaRequired` + ticket
-- [ ] Counters (ADR 0006) `login:acct:<sha256(lower(email))>` and `login:ip:<ip>`, both incremented **before** the check;
+- [x] Counters (ADR 0006) `login:acct:<sha256(lower(email))>` and `login:ip:<ip>`, both incremented **before** the check;
       the sixth attempt in the window → `429` with `Retry-After` = seconds to the window's end; a success deletes the
       account key and takes one off the IP key, so only failures remain (derived)
-- [ ] Refused alike with `401 INVALID_CREDENTIALS` and one BCrypt check: unknown email, wrong password, no credential
+- [x] Refused alike with `401 INVALID_CREDENTIALS` and one BCrypt check: unknown email, wrong password, no credential
       (OAuth-only), status `DELETED`, an active ban (the ban check is added and tested by IDN-16) (derived)
-- [ ] An unverified (`PENDING_VERIFICATION`) account logs in; its token lacks `FORUM_PARTICIPATE` and `JOURNAL_USE`
+- [x] An unverified (`PENDING_VERIFICATION`) account logs in; its token lacks `FORUM_PARTICIPATE` and `JOURNAL_USE`
       (IDN-02 criterion, tested here) (derived)
-- [ ] Success: a `sessions` row (user agent ≤ 255 characters, IP from OPS-05, `last_used_at`, `mfa_passed`), a refresh
+- [x] Success: a `sessions` row (user agent ≤ 255 characters, IP from OPS-05, `last_used_at`, `mfa_passed`), a refresh
       token (256 random bits, SHA-256 hash in `refresh_tokens`, `expires_at` now + 30 days), `users.last_login_at`; the
       access token carries `sid` = session id, `roles`, `perms` (IDN-10), `mfa` = `mfa_passed` (derived)
-- [ ] Cookie `efz_refresh`: `HttpOnly; Secure; SameSite=Lax; Path=/api/v1/auth; Max-Age=2592000` (derived, ARCHITECTURE
+- [x] Cookie `efz_refresh`: `HttpOnly; Secure; SameSite=Lax; Path=/api/v1/auth; Max-Age=2592000` (derived, ARCHITECTURE
       §7.1)
-- [ ] An account with confirmed TOTP (any role, ADR 0008; gap 13) gets `mfaRequired` + a ticket instead: the branch and
+- [x] An account with confirmed TOTP (any role, ADR 0008; gap 13) gets `mfaRequired` + a ticket instead: the branch and
       its test are added by IDN-09, which owns the TOTP tables (derived)
-- [ ] A shared `SessionStarter` (start a session, issue the pair, write the cookie) is reused by IDN-04, IDN-06, IDN-08,
+- [x] A shared `SessionStarter` (start a session, issue the pair, write the cookie) is reused by IDN-04, IDN-06, IDN-08,
       IDN-09 (derived)
-- [ ] Endpoint tests: success (token claims, cookie attributes, session row), validation, unknown email and wrong password
+- [x] Endpoint tests: success (token claims, cookie attributes, session row), validation, unknown email and wrong password
       (same body, BCrypt called — a spy on the `PasswordEncoder` boundary), the sixth failure per account and per IP
       (`429`), a success resets the account counter; a multi-thread test: 20 parallel wrong logins → at most 5 reach the
       password check
@@ -65,7 +65,7 @@ password, resend verification. Public header: account menu with the handle when 
 
 ## 7. Result
 
-Status: `Done (unverified: Testcontainers)`. All criteria are built and tested; the ITs could not run (no Docker).
+Status: `Done`. All criteria are built and tested; the ITs ran on the work machine (Docker) on 2026-12-10 and in CI.
 
 - Backend (identity `login`, `session`): `POST /auth/login` (`200` token + cookie, or `mfaRequired` + ticket; `400`, `401
   INVALID_CREDENTIALS`, `429` + `Retry-After`). Migration `V202612071610__identity_sessions.sql`: `sessions` (+ `created_at`)

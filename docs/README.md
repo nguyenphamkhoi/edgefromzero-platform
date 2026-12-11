@@ -14,7 +14,7 @@
 
 | Document | What it holds |
 |---|---|
-| [DATABASE.md](DATABASE.md) | Conventions and the tables of each schema (first draft; each phase brings its schemas up to date) |
+| [DATABASE.md](DATABASE.md) | Conventions and the tables of each schema (identity, notification email and the audit log built in Phase 1; the rest first draft) |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | The VPS and Cloudflare runbook: setup, CI/CD, backups, restores, the cut-over, operations |
 | [adr/](adr/README.md) | Architecture decision records |
 | [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) | Running the platform on a developer machine: compose, commands, ports, variables |
@@ -49,3 +49,7 @@
 | [0023](adr/0023-newsletter-in-the-platform-subscribers-imported-from-kit.md) | The newsletter moves into the platform; subscribers are imported from a Kit export |
 | [0024](adr/0024-mt5-report-import-and-journal-privacy.md) | MT5 report import with jsoup and the JDK; the journal is private and leaves only anonymised |
 | [0025](adr/0025-account-email-events-carry-the-recipient-and-are-sensitive.md) | Account-email events carry the recipient's address and are sensitive |
+| [0026](adr/0026-single-use-link-tokens-travel-in-the-url-fragment.md) | Single-use link tokens travel in the URL fragment and are POSTed, so they never reach a log or a `Referer` |
+| [0027](adr/0027-a-deleted-account-is-anonymised-not-removed.md) | A deleted account is anonymised after a 7-day grace period; its id stays valid in other modules |
+| [0028](adr/0028-a-ban-is-a-sanction-row-never-a-user-status.md) | A ban is a sanction row, never a user status |
+| [0029](adr/0029-personal-data-exporters-in-every-modules-facade.md) | Personal-data exporters: one interface in `common`, implemented in each module's facade |
