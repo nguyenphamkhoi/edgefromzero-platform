@@ -6,7 +6,8 @@ import org.springframework.lang.Nullable;
 
 /**
  * A Thread page: the title (plain text), the first post's sanitized HTML, the counts, and the {@code version} an edit
- * sends back. {@code slug} is the canonical one; {@code editedAt} is null until the first edit.
+ * sends back. {@code slug} is the canonical one; {@code editedAt} is null until the first edit. {@code acceptedAnswer}
+ * (FRM-07) is the Reply shown under the first post, null while none is accepted.
  */
 public record ThreadView(
         long number,
@@ -22,4 +23,5 @@ public record ThreadView(
         int replyCount,
         long viewCount,
         boolean solved,
-        long version) {}
+        long version,
+        @Nullable AcceptedAnswerView acceptedAnswer) {}

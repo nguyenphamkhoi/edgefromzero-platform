@@ -116,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forum/threads/{number}/accepted-answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["acceptAnswer"];
+        post?: never;
+        delete: operations["clearAcceptedAnswer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{id}/roles": {
         parameters: {
             query?: never;
@@ -1349,6 +1365,14 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        AcceptedAnswerView: {
+            /** Format: int32 */
+            number: number;
+            author?: components["schemas"]["ThreadAuthor"] | null;
+            bodyHtml: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
         ThreadAuthor: {
             /** Format: uuid */
             id: string;
@@ -1388,6 +1412,7 @@ export interface components {
             solved: boolean;
             /** Format: int64 */
             version: number;
+            acceptedAnswer?: components["schemas"]["AcceptedAnswerView"] | null;
         };
         EditReplyRequest: {
             bodyHtml: string;
@@ -1408,6 +1433,10 @@ export interface components {
             deleted: boolean;
             /** Format: int64 */
             version: number;
+        };
+        AcceptAnswerRequest: {
+            /** Format: int32 */
+            replyNumber: number;
         };
         RolesRequest: {
             roles: string[];
@@ -2091,7 +2120,7 @@ export interface components {
          * @description Every value of the `code` property of a problem document.
          * @enum {string}
          */
-        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_FOUND" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_NOT_EDITABLE" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "SANCTION_TARGET_PROTECTED" | "SETTING_INVALID" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "TEMPLATE_INVALID" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
+        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "LAST_ADMINISTRATOR" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_A_QA_CATEGORY" | "NOT_FOUND" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_NOT_EDITABLE" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "SANCTION_TARGET_PROTECTED" | "SETTING_INVALID" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "TEMPLATE_INVALID" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
         FieldProblem: {
             field: string;
             message: string;
@@ -2364,6 +2393,52 @@ export interface operations {
             path: {
                 number: number;
                 replyNumber: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    acceptAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptAnswerRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ThreadView"];
+                };
+            };
+        };
+    };
+    clearAcceptedAnswer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
             };
             cookie?: never;
         };

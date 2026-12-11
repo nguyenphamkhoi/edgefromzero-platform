@@ -115,6 +115,32 @@ class ThreadTest {
     }
 
     @Test
+    void acceptAnswer_newSameAndOtherReply_changesOnlyWhenTheReplyDiffers() {
+        var thread = started();
+        var first = UUID.randomUUID();
+        var second = UUID.randomUUID();
+
+        assertThat(thread.acceptAnswer(first)).isTrue();
+        assertThat(thread.solved()).isTrue();
+        assertThat(thread.acceptAnswer(first)).isFalse();
+        assertThat(thread.acceptAnswer(second)).isTrue();
+        assertThat(thread.acceptedReplyId()).isEqualTo(second);
+        assertThat(thread.version()).isZero();
+        assertThatThrownBy(() -> thread.acceptAnswer(null)).isInstanceOf(NullPointerException.class);
+    }
+
+    @Test
+    void clearAcceptedAnswer_withoutReply_clearsWhateverIsSet_onceOnly() {
+        var thread = started();
+
+        assertThat(thread.clearAcceptedAnswer()).isFalse();
+        thread.acceptAnswer(UUID.randomUUID());
+        assertThat(thread.clearAcceptedAnswer()).isTrue();
+        assertThat(thread.solved()).isFalse();
+        assertThat(thread.clearAcceptedAnswer()).isFalse();
+    }
+
+    @Test
     void stored_raisesTheVersion() {
         var thread = started();
 

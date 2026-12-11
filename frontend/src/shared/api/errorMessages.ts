@@ -78,6 +78,7 @@ const messages: Record<ErrorCodeValue, string> = {
   NEWSLETTER_EMAIL_UNVERIFIED: 'Verify your email address before you subscribe to the newsletter.',
   REPLY_NOT_FOUND: 'That reply does not exist or is no longer available.',
   THREAD_LOCKED: 'This thread is locked, so it takes no new replies.',
+  NOT_A_QA_CATEGORY: 'Answers can be accepted in question-and-answer categories only.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

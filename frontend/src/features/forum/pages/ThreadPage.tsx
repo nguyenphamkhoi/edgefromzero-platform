@@ -10,6 +10,7 @@ import { usePageTitle } from '../../../shared/hooks/usePageTitle';
 import { quoteHtml, type QuoteSource } from '../../../shared/richtext/quote';
 import { RichTextView } from '../../../shared/richtext/RichTextView';
 import { useThread, useThreadViewPing } from '../api';
+import { AcceptedAnswer } from '../components/AcceptedAnswer';
 import { AuthorName } from '../components/AuthorName';
 import type { ComposerQuote } from '../components/ReplyComposer';
 import { ReplyList, type ReplyActions } from '../components/ReplyList';
@@ -156,6 +157,7 @@ export function ThreadPage() {
       >
         <RichTextView html={thread.bodyHtml} />
       </QuotablePost>
+      <AcceptedAnswer thread={thread} />
       {editing && (
         <Suspense fallback={<PageSpinner />}>
           <ForumWriteGroup page="edit" thread={thread} onClose={() => setEditing(false)} />

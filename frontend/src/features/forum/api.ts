@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
 import type {
+  AcceptAnswerRequest,
   EditReplyRequest,
   EditThreadRequest,
   ForumCategory,
@@ -171,5 +172,47 @@ export function useDeleteReply(number: number) {
       await apiClient.delete(`${MEMBER_THREADS}/${number}/replies/${replyNumber}`);
     },
     onSuccess: () => invalidateReplies(queryClient, number),
+  });
+}
+
+/** After the Accepted answer changes: the thread page shows it and the lists show "Solved". */
+function invalidateLists(queryClient: ReturnType<typeof useQueryClient>) {
+  return queryClient.invalidateQueries({ queryKey: [...forumKeys.threads(), 'list'] });
+}
+
+/**
+ * `PUT /api/v1/forum/threads/{number}/accepted-answer` (`acceptAnswer`): marks a reply as the Accepted answer, replacing
+ * the one before. Errors: `400 VALIDATION_FAILED`, `403 FORBIDDEN`, `403 MEMBER_MUTED`, `404 THREAD_NOT_FOUND`,
+ * `404 REPLY_NOT_FOUND`, `409 NOT_A_QA_CATEGORY`.
+ */
+export function useAcceptAnswer(number: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (replyNumber: number): Promise<ThreadView> => {
+      const request: AcceptAnswerRequest = { replyNumber };
+      return (await apiClient.put<ThreadView>(`${MEMBER_THREADS}/${number}/accepted-answer`, request)).data;
+    },
+    onSuccess: (thread) => {
+      queryClient.setQueryData(forumKeys.thread(number), thread);
+      return invalidateLists(queryClient);
+    },
+  });
+}
+
+/**
+ * `DELETE /api/v1/forum/threads/{number}/accepted-answer` (`clearAcceptedAnswer`): `204` also when none is set. Errors:
+ * `403 FORBIDDEN`, `403 MEMBER_MUTED`, `404 THREAD_NOT_FOUND`, `409 NOT_A_QA_CATEGORY`.
+ */
+export function useClearAcceptedAnswer(number: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (): Promise<void> => {
+      await apiClient.delete(`${MEMBER_THREADS}/${number}/accepted-answer`);
+    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: forumKeys.thread(number), exact: true }),
+        invalidateLists(queryClient),
+      ]),
   });
 }

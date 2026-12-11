@@ -19,6 +19,7 @@ import com.edgefromzero.forum.category.FakeMemberDirectory;
 import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.category.domain.CategoryDetails;
+import com.edgefromzero.forum.thread.FakeAcceptedAnswerStore;
 import com.edgefromzero.forum.thread.FakeThreadStore;
 import com.edgefromzero.identity.facade.MemberDirectory;
 import java.time.Clock;
@@ -78,7 +79,13 @@ class ManageThreadsTest {
         audit = mock(AuditRecorder.class);
         clock = new MovableClock();
         threads = new ManageThreads(
-                store, categories, new ForumWriters(members), new HtmlSanitizer(), members, audit, clock);
+                store,
+                categories,
+                new ForumWriters(members),
+                new HtmlSanitizer(),
+                new AcceptedAnswerViews(new FakeAcceptedAnswerStore(), members),
+                audit,
+                clock);
         open = Category.create(
                 UUID.randomUUID(),
                 "strategy",

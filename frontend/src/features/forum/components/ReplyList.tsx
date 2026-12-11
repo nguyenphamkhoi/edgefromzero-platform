@@ -1,4 +1,4 @@
-import { Alert, Button, Pagination, Popconfirm, Space, Typography } from 'antd';
+import { Alert, Button, Pagination, Popconfirm, Space, Tag, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/ApiError';
@@ -8,8 +8,9 @@ import { PageSpinner } from '../../../shared/components/PageSpinner';
 import type { QuoteSource } from '../../../shared/richtext/quote';
 import { RichTextView } from '../../../shared/richtext/RichTextView';
 import { useDeleteReply, useReplies } from '../api';
-import { canDeleteReply, canEditReply, replyPage, replyPath } from '../threadRules';
+import { canAcceptAnswer, canDeleteReply, canEditReply, replyPage, replyPath } from '../threadRules';
 import { REPLIES_PAGE_SIZE, type ReplyView, type ThreadView } from '../types';
+import { AcceptAnswerButton } from './AcceptAnswerButton';
 import { AuthorName } from './AuthorName';
 import { QuotablePost } from './QuotablePost';
 
@@ -57,6 +58,7 @@ function ReplyItem({
   const user = useAuthStore((s) => s.user);
   const remove = useDeleteReply(thread.number);
   const target = reply.replyToNumber;
+  const accepted = !reply.deleted && thread.acceptedAnswer?.number === reply.number;
   const source: QuoteSource | null =
     reply.deleted || !reply.author
       ? null
@@ -73,6 +75,9 @@ function ReplyItem({
         <Button size="small" onClick={() => onEdit(reply)}>
           Edit
         </Button>
+      )}
+      {canAcceptAnswer(user, thread, reply) && (
+        <AcceptAnswerButton threadNumber={thread.number} replyNumber={reply.number} accepted={accepted} />
       )}
       {canDeleteReply(user, reply) && (
         <Popconfirm
@@ -99,6 +104,12 @@ function ReplyItem({
         #{reply.number} · {reply.deleted ? 'deleted' : <AuthorName author={reply.author} />} ·{' '}
         {new Date(reply.createdAt).toLocaleString()}
         {reply.editedAt && ' · edited'}
+        {accepted && (
+          <>
+            {' '}
+            <Tag color="green">Accepted answer</Tag>
+          </>
+        )}
         {target != null && (
           <>
             {' · '}
@@ -136,7 +147,8 @@ function ReplyItem({
 
 /**
  * FRM-04: the thread page's replies, 20 a page by number (`?page=`), each at `#reply-<number>`: hidden ones are left out
- * by the server, deleted ones show as a placeholder. Reply, Quote, Edit and Delete show by ownership and permission.
+ * by the server, deleted ones show as a placeholder. Reply, Quote, Edit and Delete show by ownership and permission;
+ * FRM-07 marks the Accepted answer and adds Accept answer / Unaccept in a Q&A category.
  */
 export function ReplyList({ thread, page, onPage, actions, onEdit }: ReplyListProps) {
   const { data, isPending, isError, error } = useReplies(thread.number, page - 1);

@@ -15,9 +15,7 @@ import com.edgefromzero.forum.thread.domain.EditWindowClosedException;
 import com.edgefromzero.forum.thread.domain.Thread;
 import com.edgefromzero.forum.thread.domain.ThreadContent;
 import com.edgefromzero.forum.thread.domain.ThreadRejectedException;
-import com.edgefromzero.identity.facade.MemberDirectory;
 import java.time.Clock;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -39,7 +37,7 @@ public class ManageThreads {
     private final CategoryStore categories;
     private final ForumWriters writers;
     private final HtmlSanitizer sanitizer;
-    private final MemberDirectory members;
+    private final AcceptedAnswerViews views;
     private final AuditRecorder audit;
     private final Clock clock;
 
@@ -48,14 +46,14 @@ public class ManageThreads {
             CategoryStore categories,
             ForumWriters writers,
             HtmlSanitizer sanitizer,
-            MemberDirectory members,
+            AcceptedAnswerViews views,
             AuditRecorder audit,
             Clock clock) {
         this.threads = threads;
         this.categories = categories;
         this.writers = writers;
         this.sanitizer = sanitizer;
-        this.members = members;
+        this.views = views;
         this.audit = audit;
         this.clock = clock;
     }
@@ -123,7 +121,7 @@ public class ManageThreads {
                             now));
         }
         var category = categories.findById(thread.categoryId()).orElseThrow();
-        return ThreadViews.full(thread, category, ThreadViews.authorsOf(members, List.of(thread)));
+        return views.full(thread, category);
     }
 
     private ThreadContent content(String title, String bodyHtml) {

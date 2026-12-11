@@ -21,7 +21,11 @@ final class ThreadViews {
         return ids.isEmpty() ? Map.of() : members.find(ids);
     }
 
-    static ThreadView full(Thread thread, Category category, Map<UUID, MemberDirectory.Member> authors) {
+    static ThreadView full(
+            Thread thread,
+            Category category,
+            Map<UUID, MemberDirectory.Member> authors,
+            AcceptedAnswerView acceptedAnswer) {
         var activity = thread.activity();
         var content = thread.content();
         return new ThreadView(
@@ -38,7 +42,8 @@ final class ThreadViews {
                 activity.replyCount(),
                 activity.viewCount(),
                 thread.solved(),
-                thread.version());
+                thread.version(),
+                acceptedAnswer);
     }
 
     static ThreadListItem listItem(Thread thread, Category category, Map<UUID, MemberDirectory.Member> authors) {
@@ -64,7 +69,12 @@ final class ThreadViews {
     }
 
     private static ThreadAuthor author(Thread thread, Map<UUID, MemberDirectory.Member> authors) {
-        var member = thread.authorId() == null ? null : authors.get(thread.authorId());
+        return author(thread.authorId(), authors);
+    }
+
+    /** The author {@code authorId} as shown; null for a system post (no id) or an account the directory does not know. */
+    static ThreadAuthor author(UUID authorId, Map<UUID, MemberDirectory.Member> authors) {
+        var member = authorId == null ? null : authors.get(authorId);
         if (member == null) {
             return null;
         }
