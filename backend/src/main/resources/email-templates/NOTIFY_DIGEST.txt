@@ -1,0 +1,11 @@
+Hi [[${displayName}]],
+
+Here is what is new since your last [[${periodLabel}]] digest.
+
+[# th:each="item : ${items}"]- [[${item.title}]]
+  [[${item.link}]]
+[/]
+You get this digest because of your notification settings.
+Turn off every digest notification: [[${unsubscribeUrl}]]
+
+-- [[${siteName}]]

@@ -34,6 +34,8 @@ import org.springframework.stereotype.Component;
  *   <li>FORUM only (FRM-05): a Mention link {@code <a data-mention href="/members/<handle>">} is the one relative
  *       {@code href} kept, and only together with {@code data-mention}; {@code data-mention} on any other link is dropped.
  *       {@link MentionMarkup} makes these links; a submitted one is unwrapped and resolved again by the forum.
+ *   <li>FORUM only (CMS-08): a link to a blog Post's address {@code /posts/<slug>/} without {@code data-mention} keeps its
+ *       relative {@code href} (the first post of a Discussion thread links to its Post).
  * </ul>
  *
  * No {@code style}, no event attribute, no iframe, script or SVG survives. Sanitizing a result again changes nothing;
@@ -90,6 +92,9 @@ public class HtmlSanitizer {
     /** A Mention link's address: a Member's profile (GLOSSARY Handle). */
     static final Pattern MENTION_HREF = Pattern.compile("/members/[a-z0-9_]{3,20}");
 
+    /** A blog Post's address (Phase 2 decision 16): its Slug with the trailing slash (CMS-08). */
+    static final Pattern POST_HREF = Pattern.compile("/posts/[a-z0-9]+(-[a-z0-9]+)*/");
+
     private final Map<SanitizerPolicy, Safelist> safelists = new EnumMap<>(SanitizerPolicy.class);
 
     public HtmlSanitizer() {
@@ -138,7 +143,8 @@ public class HtmlSanitizer {
 
     /**
      * The FORUM allowlist: a link's relative {@code href} survives only when it is a Mention link's address and the link
-     * carries {@code data-mention} (FRM-05); every other {@code href} still needs one of the allowed protocols.
+     * carries {@code data-mention} (FRM-05), or when it is a Post's address (CMS-08); every other {@code href} still needs
+     * one of the allowed protocols.
      */
     private static final class ForumSafelist extends Safelist {
 
@@ -148,6 +154,12 @@ public class HtmlSanitizer {
                     && "href".equals(attr.getKey())
                     && el.hasAttr(MENTION_ATTR)
                     && MENTION_HREF.matcher(attr.getValue()).matches()) {
+                return true;
+            }
+            if ("a".equals(tagName)
+                    && "href".equals(attr.getKey())
+                    && !el.hasAttr(MENTION_ATTR)
+                    && POST_HREF.matcher(attr.getValue()).matches()) {
                 return true;
             }
             return super.isSafeAttribute(tagName, el, attr);

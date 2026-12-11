@@ -252,4 +252,25 @@ class HtmlSanitizerTest {
         assertThat(forum("<a href=\"/members/ada\">x</a>")).isEqualTo("<a" + MENTION_REL + ">x</a>");
         assertThat(post("<a data-mention href=\"/members/ada\">x</a>")).isEqualTo("<a>x</a>");
     }
+
+    // --- Post links (CMS-08)
+
+    @Test
+    void sanitize_forumPostLink_keepsItsRelativeHref() {
+        var html = forum("<p><a href=\"/posts/risk-per-trade/\">Read the post</a></p>");
+
+        assertThat(html).isEqualTo("<p><a href=\"/posts/risk-per-trade/\"" + MENTION_REL + ">Read the post</a></p>");
+        assertThat(forum(html)).isEqualTo(html);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/posts/Risk/", "/posts/risk", "/posts/a/b/", "/posts/x/?y=1", "//evil.example/posts/x/"})
+    void sanitize_forumOtherRelativePostHref_isDropped(String href) {
+        assertThat(forum("<a href=\"" + href + "\">x</a>")).isEqualTo("<a" + MENTION_REL + ">x</a>");
+    }
+
+    @Test
+    void sanitize_relativePostHref_postPolicy_isDropped() {
+        assertThat(post("<a href=\"/posts/x/\">x</a>")).isEqualTo("<a>x</a>");
+    }
 }

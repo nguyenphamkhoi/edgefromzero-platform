@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.edgefromzero.common.event.EventEnvelope;
 import com.edgefromzero.forum.facade.ThreadDirectory;
+import com.edgefromzero.notification.FakeMemberContacts;
 import com.edgefromzero.notification.inapp.FakeNotificationStore;
 import com.edgefromzero.notification.inapp.application.Notifications;
 import com.edgefromzero.notification.inapp.domain.NotificationType;
@@ -37,12 +38,17 @@ class AnswerAcceptedSubscriberTest {
         public Optional<ThreadSummary> byId(UUID id) {
             return Optional.ofNullable(visible.get(id));
         }
+
+        @Override
+        public Optional<Discussion> discussionOf(UUID postId) {
+            throw new AssertionError("not used");
+        }
     };
     // No address is asked for: ANSWER_ACCEPTED defaults to in-app (plan decision 10).
     private final Notifications notifications = new Notifications(
             store,
             new ChannelDecision(new FakePreferenceStore()),
-            ids -> Map.of(),
+            FakeMemberContacts.of(ids -> Map.of()),
             null,
             Clock.fixed(NOW, ZoneOffset.UTC),
             "https://beta.example.test");

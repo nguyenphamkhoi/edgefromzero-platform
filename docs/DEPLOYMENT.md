@@ -22,7 +22,8 @@
 ├── systemd/           (cloudflare-ips.service and .timer; backup timers once OPS-11 exists)
 ├── certs/origin.pem  certs/origin.key   (Cloudflare Origin CA, mode 600)
 ├── current-tag  previous-tag   (written by deploy.sh)
-├── backup-status
+├── backup-status  restore-status   (status lines of the last backup and restore test; written by the backup service,
+│                                   read-only in the app for the admin dashboard)
 └── (volumes: pgdata, uploads, keys, web, caddy-data)
 ```
 
@@ -129,11 +130,13 @@ ports; Compose binds them so ufw applies (the compose file publishes `443` and `
 - **Nightly** (systemd timer `platform-backup.timer`, 03:00 UTC): `docker compose run --rm backup backup.sh` → encrypted
   `pg_dump`, uploads and keys to R2 (ADR 0018); `/opt/platform/backup-status` updated. Retention: 14 daily, 6 monthly.
 - **Monthly** (`platform-restore-test.timer`, the 1st at 04:00 UTC): `restore-test.sh` restores the latest dump into a
-  throwaway container, compares row counts, mails the result to `BACKUP_REPORT_EMAIL`.
+  throwaway container, compares row counts, mails the result to `BACKUP_REPORT_EMAIL`; `/opt/platform/restore-status`
+  updated. The admin dashboard (ADM-03) shows both status lines (`<UTC time> backup|restore <ok|failed> <detail>`); the
+  app mounts them read-only (`BACKUP_STATUS_FILE`, `RESTORE_STATUS_FILE`, fixed in `compose.prod.yml`).
 - **Install the timers** (once, as root, after step 7.5; `deploy.sh` has put `backup/` next to `compose.prod.yml`):
 
   ```bash
-  cd /opt/platform && touch backup-status && chmod 666 backup-status
+  cd /opt/platform && touch backup-status restore-status && chmod 666 backup-status restore-status
   docker compose -f compose.prod.yml --profile backup build backup
   cp backup/systemd/platform-*.service backup/systemd/platform-*.timer /etc/systemd/system/
   systemctl daemon-reload && systemctl enable --now platform-backup.timer platform-restore-test.timer

@@ -132,6 +132,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/digest-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyDigestSettings"];
+        put: operations["setMyDigestFrequency"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/avatar": {
         parameters: {
             query?: never;
@@ -1444,6 +1460,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/posts/{slug}/discussion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["viewPostDiscussion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/pages/{slug}": {
         parameters: {
             query?: never;
@@ -1940,6 +1972,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/audit-log": {
         parameters: {
             query?: never;
@@ -2163,6 +2211,14 @@ export interface components {
         };
         ForumSettingsView: {
             autoWatch: boolean;
+        };
+        SetDigestFrequencyRequest: {
+            /** @enum {string} */
+            frequency: "DAILY" | "WEEKLY";
+        };
+        DigestSettingsView: {
+            /** @enum {string} */
+            frequency: "DAILY" | "WEEKLY";
         };
         AvatarResponse: {
             avatarUrl: string;
@@ -2955,6 +3011,27 @@ export interface components {
             author?: components["schemas"]["PublicAuthor"] | null;
             series?: components["schemas"]["PostSeriesNav"] | null;
         };
+        DiscussionReplyView: {
+            /** Format: int32 */
+            number: number;
+            author?: components["schemas"]["PublicAuthor"] | null;
+            excerpt: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        DiscussionThreadView: {
+            /** Format: int64 */
+            number: number;
+            slug: string;
+            url: string;
+            /** Format: int32 */
+            replyCount: number;
+            locked: boolean;
+            latestReplies: components["schemas"]["DiscussionReplyView"][];
+        };
+        PostDiscussionView: {
+            thread?: components["schemas"]["DiscussionThreadView"] | null;
+        };
         PublicSitePageView: {
             slug: string;
             title: string;
@@ -3458,6 +3535,61 @@ export interface components {
                 [key: string]: unknown;
             } | null;
         };
+        DashboardDeadLetterCount: {
+            module: string;
+            /** Format: int64 */
+            count: number;
+        };
+        DashboardEmail: {
+            /** Format: int64 */
+            sentToday: number;
+            /** Format: int32 */
+            dailyLimit: number;
+            /** Format: int64 */
+            failed: number;
+        };
+        DashboardForum: {
+            /** Format: int64 */
+            threadsLast7Days: number;
+            /** Format: int64 */
+            repliesLast7Days: number;
+            /** Format: int64 */
+            openReports?: number | null;
+        };
+        DashboardJobStatus: {
+            /** @enum {string} */
+            status: "ok" | "failed" | "unknown";
+            /** Format: date-time */
+            at?: string | null;
+            detail?: string | null;
+        };
+        DashboardMembers: {
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            newThisWeek: number;
+        };
+        DashboardPosts: {
+            /** Format: int64 */
+            published: number;
+            /** Format: int64 */
+            inReview: number;
+            /** Format: int64 */
+            scheduled: number;
+            /** Format: int64 */
+            viewsLast7Days: number;
+        };
+        DashboardView: {
+            /** Format: date-time */
+            generatedAt: string;
+            members: components["schemas"]["DashboardMembers"];
+            posts: components["schemas"]["DashboardPosts"];
+            forum: components["schemas"]["DashboardForum"];
+            email?: components["schemas"]["DashboardEmail"] | null;
+            deadLetters?: components["schemas"]["DashboardDeadLetterCount"][] | null;
+            backup?: components["schemas"]["DashboardJobStatus"] | null;
+            restoreTest?: components["schemas"]["DashboardJobStatus"] | null;
+        };
         AuditLogItem: {
             /** Format: uuid */
             id: string;
@@ -3855,6 +3987,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ForumSettingsView"];
+                };
+            };
+        };
+    };
+    getMyDigestSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DigestSettingsView"];
+                };
+            };
+        };
+    };
+    setMyDigestFrequency: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetDigestFrequencyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DigestSettingsView"];
                 };
             };
         };
@@ -6334,6 +6510,28 @@ export interface operations {
             };
         };
     };
+    viewPostDiscussion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PostDiscussionView"];
+                };
+            };
+        };
+    };
     readSitePage: {
         parameters: {
             query?: never;
@@ -7092,6 +7290,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    readDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DashboardView"];
+                };
             };
         };
     };

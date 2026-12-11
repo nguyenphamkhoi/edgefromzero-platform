@@ -82,6 +82,9 @@ platform:
     notification-cleanup-cron: 0 50 3 * * *
     # Every-minute job that queues the sending newsletter issue within the daily cap (NTF-07); '-' switches it off (tests).
     newsletter-sender-cron: 0 * * * * *
+    # Digest job (NTF-05): the daily run and the weekly run (Monday), both at 07:00 UTC; '-' switches one off (tests).
+    digests-daily-cron: 0 0 7 * * *
+    digests-weekly-cron: 0 0 7 * * MON
   site:
     # SITE_BETA (decision 43): the site runs as the beta; unset is true, the safe side. Read through
     # admin.facade.SiteProperties (the public site data, robots in CMS-11).
@@ -106,6 +109,10 @@ platform:
     # Audit-log retention (ADM-02): rows older than this are deleted daily; the cron '-' switches the job off (tests).
     audit-retention: ${PLATFORM_ADMIN_AUDIT_RETENTION:P730D}
     audit-retention-cron: ${PLATFORM_ADMIN_AUDIT_RETENTION_CRON:0 15 4 * * *}
+    # The status lines of the last backup and restore test (ADM-03, decision 32), mounted read only and read on every
+    # dashboard request; an absent file shows as "unknown".
+    backup-status-file: ${BACKUP_STATUS_FILE:/status/backup-status}
+    restore-status-file: ${RESTORE_STATUS_FILE:/status/restore-status}
   events:
     # Milliseconds between two relay rounds of one schema (ARCHITECTURE 6.2); 0 switches the relays off (tests).
     relay-interval: ${PLATFORM_EVENTS_RELAY_INTERVAL:1000}

@@ -97,13 +97,13 @@ const messages: Record<ErrorCodeValue, string> = {
   REDIRECT_LOOP: 'This would send the address back to itself. Delete the redirect to this post first.',
   REDIRECT_EXISTS: 'A redirect from this address already exists. Delete it first.',
   REDIRECT_FROM_IN_USE: 'A post uses this address now, so it cannot redirect elsewhere.',
-  OWN_POST_REACTION: 'You cannot react to your own post.',
   POST_NOT_PUBLISHED: 'Only a published post can start a newsletter issue.',
   ISSUE_NOT_EDITABLE: 'Only a draft issue can be edited. Reload the page to see its current status.',
   ISSUE_NOT_SENDABLE: 'Only a draft issue can be sent. Reload the page to see its current status.',
   ISSUE_SEND_IN_PROGRESS: 'Another issue is being sent. Wait until it has finished, then try again.',
   NO_RECIPIENTS: 'No subscriber has confirmed yet, so there is nobody to send the issue to.',
   EMAIL_NOT_AVAILABLE: 'Your account has no verified email address to send the test to.',
+  OWN_POST_REACTION: 'You cannot react to your own post.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

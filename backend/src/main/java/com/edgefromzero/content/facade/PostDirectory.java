@@ -2,6 +2,7 @@ package com.edgefromzero.content.facade;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,6 +27,21 @@ public interface PostDirectory {
      * it counts no hit. Empty for any other path.
      */
     Optional<String> resolveRedirect(String path);
+
+    /**
+     * NTF-05, for the digests: the newest {@code limit} Posts published after {@code from} and at or before {@code to},
+     * newest first, and how many there are in all. A {@code limit} below 1 is a programming error
+     * ({@link IllegalArgumentException}).
+     */
+    PublishedInPeriod findPublishedBetween(Instant from, Instant to, int limit);
+
+    /** The newest Posts of a period and the count of every Post published in it. */
+    record PublishedInPeriod(List<PublishedPost> newest, long total) {
+
+        public PublishedInPeriod {
+            newest = List.copyOf(newest);
+        }
+    }
 
     /**
      * A Published Post.

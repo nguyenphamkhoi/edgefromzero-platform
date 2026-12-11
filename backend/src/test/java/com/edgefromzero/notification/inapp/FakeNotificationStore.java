@@ -116,6 +116,17 @@ public class FakeNotificationStore implements NotificationStore {
     }
 
     @Override
+    public List<DigestLine> unreadBetween(
+            UUID userId, Set<NotificationType> types, Instant from, Instant to, int limit) {
+        return rowsOf(userId, true).stream()
+                .filter(r -> types.contains(r.type) && r.createdAt.isAfter(from) && !r.createdAt.isAfter(to))
+                .sorted(Comparator.comparing((Row r) -> r.createdAt).reversed())
+                .limit(limit)
+                .map(r -> new DigestLine(r.title, r.link))
+                .toList();
+    }
+
+    @Override
     public List<ExportedNotification> allOf(UUID userId) {
         return rowsOf(userId, false).stream()
                 .sorted(Comparator.comparing((Row r) -> r.createdAt))

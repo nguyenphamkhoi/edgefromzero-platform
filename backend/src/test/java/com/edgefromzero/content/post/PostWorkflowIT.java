@@ -583,6 +583,45 @@ class PostWorkflowIT extends PostgresTestBase {
         assertThat(directory.findPublishedByIds(Set.of())).isEmpty();
     }
 
+    @Test
+    void findPublishedBetween_onlyPublishedPostsOfThePeriod_newestFirstAndTheCount() throws Exception {
+        var draft = draft("Period draft");
+        var scheduled = inReview("Period scheduled");
+        send(post(path(scheduled, "approve")), admin(), publishAt(Instant.now().plus(1, ChronoUnit.DAYS)))
+                .andExpect(status().isOk());
+        var older = published("Period older");
+        var newer = published("Period newer");
+        var gone = published("Period gone");
+        send(post(path(gone, "unpublish")), admin(), null).andExpect(status().isOk());
+        var outside = published("Period outside");
+        // A window of this test's own, far in the past, so no other test's Post falls into it.
+        var start = Instant.parse("2001-01-01T00:00:00Z").plusSeconds(Math.abs(tag.hashCode() % 1_000_000) * 60L);
+        for (var id : List.of(draft, scheduled, older, gone)) {
+            jdbc.update(
+                    "UPDATE content.posts SET published_at = ? WHERE id = ?",
+                    Timestamp.from(start.plusSeconds(10)),
+                    id);
+        }
+        jdbc.update(
+                "UPDATE content.posts SET published_at = ? WHERE id = ?", Timestamp.from(start.plusSeconds(20)), newer);
+        jdbc.update(
+                "UPDATE content.posts SET published_at = ? WHERE id = ?",
+                Timestamp.from(start.plusSeconds(30)),
+                outside);
+
+        var period = directory.findPublishedBetween(start, start.plusSeconds(20), 10);
+        var first = directory.findPublishedBetween(start, start.plusSeconds(20), 1);
+
+        assertThat(period.newest()).extracting(PostDirectory.PublishedPost::id).containsExactly(newer, older);
+        assertThat(period.total()).isEqualTo(2);
+        assertThat(first.newest()).extracting(PostDirectory.PublishedPost::id).containsExactly(newer);
+        assertThat(first.total()).isEqualTo(2);
+        assertThat(directory
+                        .findPublishedBetween(start.plusSeconds(20), start.plusSeconds(25), 10)
+                        .newest())
+                .isEmpty();
+    }
+
     // --- PostRevisionHook
 
     @Test
