@@ -7,6 +7,8 @@ import com.edgefromzero.journal.account.application.AccountCommand;
 import com.edgefromzero.journal.account.application.ExportedTradingAccount;
 import com.edgefromzero.journal.account.application.ManageTradingAccounts;
 import com.edgefromzero.journal.account.application.TradingAccountExport;
+import com.edgefromzero.journal.image.FakeTradeImageStore;
+import com.edgefromzero.journal.image.application.TradeImageExport;
 import com.edgefromzero.journal.importing.FakeImportBatchStore;
 import com.edgefromzero.journal.importing.application.ImportBatchExport;
 import com.edgefromzero.journal.instrument.FakeInstrumentStore;
@@ -53,17 +55,21 @@ class JournalDataExporterTest {
                 new TradeExport(new FakeTradeStore()),
                 new ImportBatchExport(new FakeImportBatchStore()),
                 new TradePlanExport(new FakeTradePlanStore(new FakeTradeStore())),
-                new JournalSettingsData(new FakeJournalSettingsStore()));
+                new JournalSettingsData(new FakeJournalSettingsStore()),
+                new TradeImageExport(new FakeTradeImageStore()));
 
         var part = exporter.export(ada);
 
         assertThat(exporter.section()).isEqualTo("journal");
         var data = (Map<String, Object>) part.data();
-        assertThat(data).containsOnlyKeys("accounts", "instruments", "setups", "trades", "imports", "plans", "settings");
+        assertThat(data)
+                .containsOnlyKeys(
+                        "accounts", "instruments", "setups", "trades", "imports", "plans", "settings", "images");
         assertThat((List<?>) data.get("trades")).isEmpty();
         assertThat((List<?>) data.get("imports")).isEmpty();
         assertThat((List<?>) data.get("plans")).isEmpty();
         assertThat(data.get("settings")).isNull();
+        assertThat((List<?>) data.get("images")).isEmpty();
         assertThat((List<ExportedTradingAccount>) data.get("accounts"))
                 .extracting(ExportedTradingAccount::name)
                 .containsExactly("Main");

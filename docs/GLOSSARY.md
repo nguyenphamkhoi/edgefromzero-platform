@@ -578,6 +578,11 @@ An image of a Trade's chart at a Stage (before entry, at entry, at exit, review)
 link stored as a link; private, counted against the Member's quota.
 _Avoid_: Attachment, chart (the market's), picture
 
+**Storage usage**:
+The bytes a Member's Screenshot files take in the journal, shown against the quota (`quota.journalImageMb`, 500 MB by
+default); a TradingView link takes none.
+_Avoid_: Disk space, storage limit
+
 **Chart reading**:
 Values read from a Screenshot by the chart reader that pre-fill empty form fields, each marked until the Member
 confirms it; never saved by itself.

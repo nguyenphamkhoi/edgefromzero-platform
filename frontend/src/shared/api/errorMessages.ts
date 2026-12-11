@@ -127,6 +127,9 @@ const messages: Record<ErrorCodeValue, string> = {
   IMPORT_ALREADY_UNDONE: 'This import was already undone.',
   TRADE_PLAN_REQUIRED:
     'Your settings require a complete plan (thesis, invalidation and confidence) before a trade opens. Write the plan first.',
+  IMAGE_NOT_FOUND: 'That screenshot does not exist or was deleted.',
+  TRADINGVIEW_LINK_INVALID: 'Paste a TradingView snapshot link, such as https://www.tradingview.com/x/AbC123/.',
+  TRADE_IMAGE_LIMIT: 'A trade holds at most 20 screenshots. Delete one to add another.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

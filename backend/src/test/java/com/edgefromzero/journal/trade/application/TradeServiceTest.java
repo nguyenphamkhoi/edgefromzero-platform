@@ -51,6 +51,7 @@ class TradeServiceTest {
     private final FakeTradePlanStore plans = new FakeTradePlanStore(trades);
     private final FakeJournalSettingsStore settings = new FakeJournalSettingsStore();
     private final List<TradeEntered> entered = new ArrayList<>();
+    private final List<List<UUID>> deleting = new ArrayList<>();
     private final UUID ada = UUID.randomUUID();
     private TradeService service;
     private UUID account;
@@ -60,6 +61,8 @@ class TradeServiceTest {
     void setUp() {
         var factory = new DefaultListableBeanFactory();
         factory.registerSingleton("recordingHook", (TradeEntryHook) entered::add);
+        factory.registerSingleton(
+                "recordingDeletionHook", (TradeDeletionHook) (userId, ids) -> deleting.add(List.copyOf(ids)));
         service = new TradeService(
                 trades,
                 accounts,
@@ -68,6 +71,7 @@ class TradeServiceTest {
                 factory.getBeanProvider(TradeEntryHook.class),
                 plans,
                 settings,
+                factory.getBeanProvider(TradeDeletionHook.class),
                 Clock.fixed(NOW, ZoneOffset.UTC));
         account = account(false);
         var xau = Instrument.create(
@@ -353,6 +357,16 @@ class TradeServiceTest {
         var view = service.createTrade(ada, "OPEN", open(null), List.of(), null);
 
         assertCode(() -> service.updateTrade(ada, view.id(), view.version() + 1, open(null)), CommonErrorCode.CONFLICT);
+    }
+
+    @Test
+    void deleteTrade_runsTheDeletionHooksFirst_withTheTradeId() {
+        var view = service.createTrade(ada, "PLANNED", planned(), List.of(), null);
+
+        service.deleteTrade(ada, view.id());
+
+        assertThat(deleting).containsExactly(List.of(view.id()));
+        assertCode(() -> service.getMyTrade(ada, view.id()), TradeErrorCode.TRADE_NOT_FOUND);
     }
 
     @Test

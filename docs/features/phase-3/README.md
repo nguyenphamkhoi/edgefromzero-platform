@@ -34,7 +34,7 @@ Every feature runs on `feat/phase-3/build` (built in a worktree branch `feat/<ID
 | 3 | JRN-02 Trades by hand | [JRN-02](JRN-02-trades-by-hand.md) | JRN-01, JRN-04 | `feat/phase-3/build` | Done |
 | 4 | JRN-03 MT5 report import | [JRN-03](JRN-03-mt5-report-import.md) | JRN-02 | `feat/phase-3/build` | Done |
 | 5 | JRN-05 Reason for the trade | [JRN-05](JRN-05-reason-for-the-trade.md) | JRN-02, JRN-04 | `feat/phase-3/build` | Done |
-| 6 | JRN-06 Screenshots | [JRN-06](JRN-06-screenshots.md) | JRN-02 | `feat/phase-3/build` | Planned |
+| 6 | JRN-06 Screenshots | [JRN-06](JRN-06-screenshots.md) | JRN-02 | `feat/phase-3/build` | Done |
 | 7 | JRN-09 Mistake taxonomy | [JRN-09](JRN-09-mistake-taxonomy.md) | JRN-02 | `feat/phase-3/build` | Planned |
 | 8 | JRN-07 Chart image reading | [JRN-07](JRN-07-chart-image-reading.md) | JRN-06, JRN-05 | `feat/phase-3/build` | Planned |
 | 9 | JRN-08 Review after the trade | [JRN-08](JRN-08-review-after-the-trade.md) | JRN-06, JRN-09 | `feat/phase-3/build` | Planned |
@@ -334,6 +334,9 @@ line here. The §9 report lists the retrospective's proposals.
 - W16: check the MT5 parser against a real report (the list in JRN-03 §7) once the owner provides one.
 - JRN-12: replace the read-only checklist on the Plan tab (`PlanForm`'s `checklistSlot`) and add one to the new trade's
   plan section (`NewTradePage`); JRN-13 reads `rule_settings` through `JournalSettingsStore`.
+- JRN-03's undo of an import must call every `TradeDeletionHook` (JRN-06) with the created trades' ids before it deletes
+  them, so their image bytes leave `storage_usage` and their files are deleted after the commit (merge of JRN-06 and
+  JRN-03).
 
 ### Log
 
@@ -351,3 +354,6 @@ line here. The §9 report lists the retrospective's proposals.
 - JRN-05 built (A journal, C frontend): trade plans, checklist answers and journal settings, the require-plan check on
   opening and on creating as open, the exporter and deletion parts, the Plan tab and `/journal/settings`; journal,
   identity and frontend checks green.
+- JRN-06 built (A journal, C frontend): private trade screenshots (upload, paste, drop) and TradingView links by stage,
+  the quota by one conditional `UPDATE` of `storage_usage`, 20 per trade, `TradeDeletionHook`, the exporter and deletion
+  parts, the "Screenshots" tab with blob loading and the usage meter; journal and frontend checks green.

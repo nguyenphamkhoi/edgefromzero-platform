@@ -7,6 +7,7 @@ import { usePageTitle } from '../../../../shared/hooks/usePageTitle';
 import { formatInZone } from '../../../../shared/time/zonedTime';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PlanForm } from '../../plan/components/PlanForm';
+import { TradeImagesPanel } from '../../images/components/TradeImagesPanel';
 import { useCancelTrade, useDeleteTrade, useTimeZone, useTrade } from '../api';
 import { ExitsDialog } from '../components/ExitsDialog';
 import { OpenTradeDialog } from '../components/OpenTradeDialog';
@@ -170,6 +171,7 @@ export function TradePage() {
         items={[
           { key: 'overview', label: 'Overview', children: <Overview trade={trade} timeZone={timeZone} /> },
           { key: 'plan', label: 'Plan', children: <PlanForm trade={trade} /> },
+          { key: 'images', label: 'Screenshots', children: <TradeImagesPanel tradeId={trade.id} /> },
         ]}
       />
 
@@ -195,7 +197,9 @@ export function TradePage() {
         onConfirm={() => remove.mutate(undefined, { onSuccess: () => navigate('/journal/trades') })}
         onCancel={close}
       >
-        <Typography.Paragraph>Delete this trade with its exits and tags? This cannot be undone.</Typography.Paragraph>
+        <Typography.Paragraph>
+          Delete this trade with its exits, tags and screenshots? This cannot be undone.
+        </Typography.Paragraph>
       </ConfirmDialog>
     </>
   );

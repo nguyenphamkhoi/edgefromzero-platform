@@ -62,6 +62,7 @@ public class TradeService {
     private final ObjectProvider<TradeEntryHook> entryHooks;
     private final TradePlanStore plans;
     private final JournalSettingsStore settings;
+    private final ObjectProvider<TradeDeletionHook> deletionHooks;
     private final Clock clock;
 
     public TradeService(
@@ -72,6 +73,7 @@ public class TradeService {
             ObjectProvider<TradeEntryHook> entryHooks,
             TradePlanStore plans,
             JournalSettingsStore settings,
+            ObjectProvider<TradeDeletionHook> deletionHooks,
             Clock clock) {
         this.trades = trades;
         this.accounts = accounts;
@@ -80,6 +82,7 @@ public class TradeService {
         this.entryHooks = entryHooks;
         this.plans = plans;
         this.settings = settings;
+        this.deletionHooks = deletionHooks;
         this.clock = clock;
     }
 
@@ -239,10 +242,14 @@ public class TradeService {
         return stored(member, trade, version);
     }
 
-    /** Deletes the Trade with its Exits and Tags (later features' child rows cascade with it). */
+    /**
+     * Deletes the Trade with its Exits and Tags (later features' child rows cascade with it); every
+     * {@link TradeDeletionHook} runs first, in the same transaction (JRN-06: image bytes and files).
+     */
     @PreAuthorize("hasAuthority('JOURNAL_USE')")
     @Transactional
     public void deleteTrade(UUID member, UUID id) {
+        deletionHooks.orderedStream().forEach(hook -> hook.deleting(member, List.of(id)));
         if (!trades.delete(member, id)) {
             throw notFound();
         }
