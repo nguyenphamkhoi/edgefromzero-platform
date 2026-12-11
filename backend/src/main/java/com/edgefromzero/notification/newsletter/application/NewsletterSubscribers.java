@@ -1,9 +1,11 @@
 package com.edgefromzero.notification.newsletter.application;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
@@ -17,9 +19,20 @@ public class NewsletterSubscribers {
     public static final int MAX_LIMIT = 1000;
 
     private final NewsletterSubscriberStore store;
+    private final Clock clock;
 
-    NewsletterSubscribers(NewsletterSubscriberStore store) {
+    public NewsletterSubscribers(NewsletterSubscriberStore store, Clock clock) {
         this.store = store;
+        this.clock = clock;
+    }
+
+    /**
+     * One-click unsubscribe from an issue (NTF-07): the row becomes {@code UNSUBSCRIBED}, so the next issue skips it;
+     * repeating it changes nothing. Runs in the caller's transaction.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void unsubscribe(UUID subscriberId) {
+        store.unsubscribeById(subscriberId, clock.instant());
     }
 
     /**

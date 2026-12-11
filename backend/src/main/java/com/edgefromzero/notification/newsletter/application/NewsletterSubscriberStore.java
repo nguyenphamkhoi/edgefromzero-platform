@@ -40,6 +40,9 @@ public interface NewsletterSubscriberStore {
      */
     int unsubscribeMember(UUID userId, @Nullable String email, Instant now);
 
+    /** Sets {@code UNSUBSCRIBED} on the subscriber's row (one-click unsubscribe from an issue, NTF-07); false when not changed. */
+    boolean unsubscribeById(UUID id, Instant now);
+
     /** Whether a row linked to the Member or of their verified address (when given) is {@code CONFIRMED}. */
     boolean isConfirmedFor(UUID userId, @Nullable String email);
 

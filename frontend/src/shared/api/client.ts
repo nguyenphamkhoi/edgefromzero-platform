@@ -56,7 +56,7 @@ apiClient.interceptors.request.use((config) => {
 });
 
 function toApiError(error: AxiosError): ApiError {
-  const data = error.response?.data as { code?: unknown; errors?: unknown } | undefined;
+  const data = error.response?.data as { code?: unknown; errors?: unknown; detail?: unknown } | undefined;
   const code = typeof data?.code === 'string' ? data.code : '';
   const fieldErrors = Array.isArray(data?.errors)
     ? (data.errors as Partial<FieldError>[]).filter(
@@ -65,7 +65,15 @@ function toApiError(error: AxiosError): ApiError {
     : [];
   const header = Number(error.response?.headers?.['retry-after']);
   const retryAfter = Number.isFinite(header) && header > 0 ? header : undefined;
-  return new ApiError(error.response?.status ?? 0, code, errorMessage(code, retryAfter), fieldErrors, retryAfter);
+  const detail = typeof data?.detail === 'string' ? data.detail : undefined;
+  return new ApiError(
+    error.response?.status ?? 0,
+    code,
+    errorMessage(code, retryAfter),
+    fieldErrors,
+    retryAfter,
+    detail,
+  );
 }
 
 apiClient.interceptors.response.use(

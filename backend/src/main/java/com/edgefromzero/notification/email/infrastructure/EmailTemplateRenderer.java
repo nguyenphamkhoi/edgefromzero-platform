@@ -1,6 +1,7 @@
 package com.edgefromzero.notification.email.infrastructure;
 
 import com.edgefromzero.notification.email.application.EmailRenderer;
+import com.edgefromzero.notification.email.application.UnsavedTemplateRenderer;
 import com.edgefromzero.notification.email.domain.EmailTemplate;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -11,9 +12,12 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/** NTF-03: renders the template stored under a code in {@code notification.email_templates}. */
+/**
+ * NTF-03: renders the template stored under a code in {@code notification.email_templates}; NTF-08: renders an unsaved
+ * one for the editor's preview.
+ */
 @Component
-class EmailTemplateRenderer implements EmailRenderer {
+class EmailTemplateRenderer implements EmailRenderer, UnsavedTemplateRenderer {
 
     private static final TypeReference<List<String>> NAMES = new TypeReference<>() {};
 
@@ -34,6 +38,11 @@ class EmailTemplateRenderer implements EmailRenderer {
     @Override
     public RenderedEmail render(String templateCode, Map<String, Object> variables) {
         return rendering.render(find(templateCode), variables);
+    }
+
+    @Override
+    public RenderedEmail renderUnsaved(EmailTemplate template, Map<String, Object> variables) {
+        return rendering.render(template, variables);
     }
 
     private EmailTemplate find(String code) {

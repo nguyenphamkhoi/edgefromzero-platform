@@ -1,14 +1,16 @@
 package com.edgefromzero.notification.email.domain;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The allowlist of an email template (NTF-03). In the HTML body only {@code th:text}, {@code th:href} and
- * {@code [[${name}]]} inlined text are allowed, in the subject and the text body only {@code [[${name}]]}. Every
+ * The allowlist of an email template (NTF-03). In the HTML body only {@code th:text}, {@code th:href},
+ * {@code th:utext="${bodyHtml}"} (NTF-07, for a template that declares {@code bodyHtml}) and {@code [[${name}]]}
+ * inlined text are allowed, in the subject and the text body only {@code [[${name}]]}. Every
  * expression is exactly {@code ${name}} with {@code name} one of the template's variables (or {@code siteName},
  * {@code siteUrl}). Everything else that Thymeleaf could evaluate is refused, so a template can never reach beans,
  * static methods or files.
@@ -23,6 +25,20 @@ public final class TemplateCheck {
     private static final Pattern INLINE = Pattern.compile("\\[\\[(.*?)]]", Pattern.DOTALL);
     private static final Pattern EXACT = Pattern.compile("\\$\\{([A-Za-z][A-Za-z0-9]*)}");
     private static final String[] FORBIDDEN = {"*{", "#{", "@{", "~{", "__", "[(", "[#", "[/"};
+    private static final Pattern DANGEROUS_ELEMENT =
+            Pattern.compile("(?i)<\\s*/?\\s*(script|iframe|object|embed|form)\\b");
+    private static final Pattern EVENT_ATTRIBUTE = Pattern.compile("(?i)<[^>]*\\s(on[a-z]+)\\s*=");
+    private static final Pattern SCRIPT_ADDRESS = Pattern.compile("(?i)javascript\\s*:");
+    /** Variables that carry the email's purpose: a template that declares one must use it in both bodies (NTF-08). */
+    private static final List<String> REQUIRED_WHEN_DECLARED = List.of("link", "unsubscribeUrl");
+
+    /** The one variable a template may output unescaped, with {@code th:utext} (NTF-07). */
+    public static final String UNESCAPED_VARIABLE = "bodyHtml";
+
+    /** The longest subject a template may have. */
+    public static final int MAX_SUBJECT = 200;
+    /** The longest HTML or text body a template may have, in characters (100 kB). */
+    public static final int MAX_BODY = 100 * 1024;
 
     private TemplateCheck() {}
 
@@ -35,12 +51,47 @@ public final class TemplateCheck {
                 throw invalid(template, "variable name " + name + " is not a plain name");
             }
         }
-        if (template.subject().length() > 200) {
-            throw invalid(template, "subject is longer than 200 characters");
+        if (template.subject().length() > MAX_SUBJECT) {
+            throw invalid(template, "subject is longer than " + MAX_SUBJECT + " characters");
+        }
+        if (template.subject().contains("\n") || template.subject().contains("\r")) {
+            throw invalid(template, "subject is more than one line");
+        }
+        if (template.bodyHtml().length() > MAX_BODY || template.bodyText().length() > MAX_BODY) {
+            throw invalid(template, "a body is longer than 100 kB");
         }
         checkPart(template, "subject", template.subject(), false, allowed);
         checkPart(template, "text body", template.bodyText(), false, allowed);
         checkPart(template, "HTML body", template.bodyHtml(), true, allowed);
+        checkActiveContent(template, "subject", template.subject());
+        checkActiveContent(template, "text body", template.bodyText());
+        checkActiveContent(template, "HTML body", template.bodyHtml());
+        for (var name : REQUIRED_WHEN_DECLARED) {
+            if (template.variables().contains(name)) {
+                var expression = "${" + name + "}";
+                if (!template.bodyHtml().contains(expression)
+                        || !template.bodyText().contains(expression)) {
+                    throw invalid(template, "the variable " + name + " must be used in both bodies");
+                }
+            }
+        }
+    }
+
+    /** Scripts, frames, plug-ins, forms, event handlers and {@code javascript:} addresses never reach an email. */
+    private static void checkActiveContent(EmailTemplate template, String part, String source) {
+        var element = DANGEROUS_ELEMENT.matcher(source);
+        if (element.find()) {
+            throw invalid(
+                    template, part + " uses the element <" + element.group(1).toLowerCase(Locale.ROOT) + ">");
+        }
+        var handler = EVENT_ATTRIBUTE.matcher(source);
+        if (handler.find()) {
+            throw invalid(
+                    template, part + " uses the attribute " + handler.group(1).toLowerCase(Locale.ROOT));
+        }
+        if (SCRIPT_ADDRESS.matcher(source).find()) {
+            throw invalid(template, part + " uses a javascript: address");
+        }
     }
 
     private static void checkPart(
@@ -56,11 +107,21 @@ public final class TemplateCheck {
             while (attributes.find()) {
                 places++;
                 var name = attributes.group(1).toLowerCase(Locale.ROOT);
+                var value = attributes.group(2);
+                var exact = EXACT.matcher(value.substring(1, value.length() - 1));
+                if (name.equals("th:utext")) {
+                    // NTF-07 (plan decision 52): unescaped output only for the declared bodyHtml, which the application
+                    // guarantees sanitized.
+                    if (!exact.matches()
+                            || !exact.group(1).equals(UNESCAPED_VARIABLE)
+                            || !template.variables().contains(UNESCAPED_VARIABLE)) {
+                        throw invalid(template, part + " uses th:utext on " + value + "; only ${bodyHtml} may be");
+                    }
+                    continue;
+                }
                 if (!name.equals("th:text") && !name.equals("th:href")) {
                     throw invalid(template, part + " uses the attribute " + name);
                 }
-                var value = attributes.group(2);
-                var exact = EXACT.matcher(value.substring(1, value.length() - 1));
                 if (!exact.matches() || !allowed.contains(exact.group(1))) {
                     throw invalid(template, part + " has the expression " + value + " in " + name);
                 }
