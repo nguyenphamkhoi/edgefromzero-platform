@@ -1,0 +1,52 @@
+package com.edgefromzero.notification.inapp.domain;
+
+/**
+ * The plain-text title of a Notification: one line (control characters and runs of white space become one space), at
+ * most {@link #MAX} characters (code points, as PostgreSQL counts them); a longer title is cut and ends with an
+ * ellipsis. A missing or blank title is a programming error of the caller ({@link IllegalArgumentException}).
+ */
+public record NotificationTitle(String value) {
+
+    public static final int MAX = 200;
+    static final String ELLIPSIS = "…";
+
+    public NotificationTitle {
+        if (value == null || value.isBlank() || value.codePointCount(0, value.length()) > MAX) {
+            throw new IllegalArgumentException("A notification title has 1 to " + MAX + " characters");
+        }
+    }
+
+    public static NotificationTitle of(String raw) {
+        if (raw == null) {
+            throw new IllegalArgumentException("A notification needs a title");
+        }
+        var line = oneLine(raw);
+        if (line.isEmpty()) {
+            throw new IllegalArgumentException("A notification needs a title");
+        }
+        if (line.codePointCount(0, line.length()) <= MAX) {
+            return new NotificationTitle(line);
+        }
+        var end = line.offsetByCodePoints(0, MAX - 1);
+        return new NotificationTitle(line.substring(0, end).stripTrailing() + ELLIPSIS);
+    }
+
+    private static String oneLine(String raw) {
+        var out = new StringBuilder(raw.length());
+        var space = false;
+        for (var i = 0; i < raw.length(); ) {
+            var cp = raw.codePointAt(i);
+            i += Character.charCount(cp);
+            if (Character.isWhitespace(cp) || Character.isISOControl(cp) || Character.isSpaceChar(cp)) {
+                space = true;
+                continue;
+            }
+            if (space && !out.isEmpty()) {
+                out.append(' ');
+            }
+            space = false;
+            out.appendCodePoint(cp);
+        }
+        return out.toString();
+    }
+}

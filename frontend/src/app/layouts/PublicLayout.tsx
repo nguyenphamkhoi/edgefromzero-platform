@@ -2,6 +2,7 @@ import { Dropdown, Layout, Space } from 'antd';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../shared/auth/authStore';
 import { logout } from '../../shared/auth/logout';
+import { NotificationBell } from '../../features/notifications/components/NotificationBell';
 
 export function PublicLayout() {
   const navigate = useNavigate();
@@ -15,20 +16,23 @@ export function PublicLayout() {
           EdgeFromZero
         </Link>
         {user ? (
-          <Dropdown
-            menu={{
-              items: [
-                { key: 'account', label: <Link to="/account">My account</Link> },
-                { key: 'profile', label: <Link to="/account/profile">Profile</Link> },
-                { key: 'security', label: <Link to="/account/security">Security</Link> },
-                { key: 'logout', label: 'Log out', onClick: () => void logout().then(() => navigate('/')) },
-              ],
-            }}
-          >
-            <a style={{ color: '#fff' }} href="/account" onClick={(e) => e.preventDefault()}>
-              {label}
-            </a>
-          </Dropdown>
+          <Space size="middle" style={{ color: '#fff' }}>
+            <NotificationBell />
+            <Dropdown
+              menu={{
+                items: [
+                  { key: 'account', label: <Link to="/account">My account</Link> },
+                  { key: 'profile', label: <Link to="/account/profile">Profile</Link> },
+                  { key: 'security', label: <Link to="/account/security">Security</Link> },
+                  { key: 'logout', label: 'Log out', onClick: () => void logout().then(() => navigate('/')) },
+                ],
+              }}
+            >
+              <a style={{ color: '#fff' }} href="/account" onClick={(e) => e.preventDefault()}>
+                {label}
+              </a>
+            </Dropdown>
+          </Space>
         ) : (
           <Space size="middle">
             <Link to="/login" style={{ color: '#fff' }}>

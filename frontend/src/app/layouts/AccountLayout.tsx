@@ -10,6 +10,7 @@ export function AccountLayout() {
           mode="inline"
           items={[
             { key: 'overview', label: <Link to="/account">Overview</Link> },
+            { key: 'notifications', label: <Link to="/account/notifications">Notifications</Link> },
             { key: 'profile', label: <Link to="/account/profile">Profile</Link> },
             { key: 'security', label: <Link to="/account/security">Security</Link> },
             { key: 'privacy', label: <Link to="/account/privacy">Privacy</Link> },

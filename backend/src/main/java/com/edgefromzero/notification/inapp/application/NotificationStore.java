@@ -1,0 +1,48 @@
+package com.edgefromzero.notification.inapp.application;
+
+import com.edgefromzero.notification.inapp.domain.NotificationLink;
+import com.edgefromzero.notification.inapp.domain.NotificationTitle;
+import com.edgefromzero.notification.inapp.domain.NotificationType;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/** SQL of {@code notification.notifications} (NTF-01); every method runs in the caller's transaction. */
+public interface NotificationStore {
+
+    /**
+     * One row per recipient, {@code ON CONFLICT (user_id, source_event_id, type) DO NOTHING}; returns how many rows were
+     * written (a recipient who already has this event's row of this type is not counted).
+     */
+    int insertAll(
+            Set<UUID> recipients,
+            NotificationType type,
+            NotificationTitle title,
+            NotificationLink link,
+            UUID sourceEventId,
+            Instant now);
+
+    /** The member's rows, newest first; {@code unreadOnly} keeps those with no {@code read_at}. */
+    List<NotificationView> pageOf(UUID userId, boolean unreadOnly, int page, int size);
+
+    long count(UUID userId, boolean unreadOnly);
+
+    /** Sets {@code read_at} once; true when the row exists and belongs to the member (read already or not). */
+    boolean markRead(UUID userId, UUID notificationId, Instant now);
+
+    /** Sets {@code read_at} on the member's unread rows; returns how many. */
+    int markAllRead(UUID userId, Instant now);
+
+    /** Deletes at most {@code batch} rows created before {@code cutoff}; returns how many. */
+    int deleteOlderThan(Instant cutoff, int batch);
+
+    /** Deletes every row of the member (the account was deleted); returns how many. */
+    int deleteOfUser(UUID userId);
+
+    /** Every row of the member for the data export, oldest first. */
+    List<ExportedNotification> allOf(UUID userId);
+
+    /** One row of the data export. */
+    record ExportedNotification(NotificationType type, String title, String link, Instant createdAt, Instant readAt) {}
+}

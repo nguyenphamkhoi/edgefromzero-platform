@@ -78,6 +78,8 @@ platform:
     sender-interval: ${PLATFORM_NOTIFICATION_SENDER_INTERVAL:10000}
     # Daily clean-up of sent deliveries older than 90 days; '-' switches it off (tests).
     delivery-cleanup-cron: ${PLATFORM_NOTIFICATION_DELIVERY_CLEANUP_CRON:0 45 3 * * *}
+    # Daily clean-up of notifications older than 180 days (NTF-01); '-' switches it off (tests).
+    notification-cleanup-cron: 0 50 3 * * *
   admin:
     # Audit-log retention (ADM-02): rows older than this are deleted daily; the cron '-' switches the job off (tests).
     audit-retention: ${PLATFORM_ADMIN_AUDIT_RETENTION:P730D}

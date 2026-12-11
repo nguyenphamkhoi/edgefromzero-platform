@@ -12,6 +12,7 @@ import com.edgefromzero.common.event.EventEnvelope;
 import com.edgefromzero.notification.email.application.EmailDeliveryErasure;
 import com.edgefromzero.notification.email.application.EmailDeliveryService;
 import com.edgefromzero.notification.email.application.EmailSendException;
+import com.edgefromzero.notification.inapp.application.NotificationErasure;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.util.Map;
@@ -26,7 +27,9 @@ class AccountDeletionSubscribersTest {
     private final ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
     private final EmailDeliveryService emails = mock(EmailDeliveryService.class);
     private final EmailDeliveryErasure erasure = mock(EmailDeliveryErasure.class);
-    private final AccountDeletionSubscribers subscribers = new AccountDeletionSubscribers(emails, erasure, mapper);
+    private final NotificationErasure notificationErasure = mock(NotificationErasure.class);
+    private final AccountDeletionSubscribers subscribers =
+            new AccountDeletionSubscribers(emails, erasure, notificationErasure, mapper);
 
     private EventEnvelope scheduled(String timeZone) throws Exception {
         var json = "{\"userId\":\"" + USER + "\",\"email\":\"ada@example.test\",\"displayName\":\"Ada\","
@@ -93,7 +96,7 @@ class AccountDeletionSubscribersTest {
     }
 
     @Test
-    void onDeleted_event_erasesTheDeliveriesOfThatAccount() throws Exception {
+    void onDeleted_event_erasesTheDeliveriesAndNotificationsOfThatAccount() throws Exception {
         var event = new EventEnvelope(
                 UUID.randomUUID(),
                 "identity.user.deleted",
@@ -105,6 +108,7 @@ class AccountDeletionSubscribersTest {
         subscribers.onDeleted(event);
 
         verify(erasure).eraseOf(USER);
+        verify(notificationErasure).eraseOf(USER);
         assertThat(AccountDeletionSubscribers.format(NOW, "UTC")).isEqualTo("10 December 2026, 10:00 UTC");
     }
 }

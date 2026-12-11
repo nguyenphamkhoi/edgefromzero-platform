@@ -29,7 +29,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 0 | P0 Platform groundwork (chore, no spec) | §2 Slices | — | `feat/phase-2/build` | Done |
 | 1 | CMS-01 Posts | [CMS-01](CMS-01-posts.md) | P0 | `feat/phase-2/build` | Done |
 | 2 | FRM-01 Categories | [FRM-01](FRM-01-categories.md) | P0 | `feat/phase-2/build` | Done |
-| 3 | NTF-01 In-app notifications | [NTF-01](NTF-01-in-app-notifications.md) | P0 | `feat/phase-2/build` | Planned |
+| 3 | NTF-01 In-app notifications | [NTF-01](NTF-01-in-app-notifications.md) | P0 | `feat/phase-2/build` | Done |
 | 4 | ADM-05 Site settings | [ADM-05](ADM-05-site-settings.md) | P0 | `feat/phase-2/build` | Planned |
 | 5 | ADM-06 Email and event health | [ADM-06](ADM-06-email-and-event-health.md) | P0 | `feat/phase-2/build` | Planned |
 | 6 | CMS-02 Publishing workflow | [CMS-02](CMS-02-publishing-workflow.md) | CMS-01 | `feat/phase-2/build` | Planned |
@@ -617,3 +617,10 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   lists a `jwt` query parameter or a `Jwt` schema. FRM-01's `latest` is `@Nullable` again (`null` in the JSON);
   `PostAuthor` aliases the generated `AuthorView`. Checks: `-Dmodule=common|app|content|forum`, `spotless:check`,
   `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (297), `build` with the bundle check green.
+- NTF-01 In-app notifications: A notification `notifications` table (`V202612110300`), `Notifications.notify`
+  (`MANDATORY`, `ON CONFLICT DO NOTHING`), `MyNotifications` with the four `/api/v1/me/notifications` endpoints, job
+  `notification.notification-cleanup` (180 days), account deletion and data export extended (d33); B identity
+  `MemberContacts.emailsOf` (d42); C the header bell (entry chunk, 60 s poll, latest 10) and `/account/notifications`.
+  Checks: `-Dmodule=notification|identity`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`,
+  `typecheck`, `test` (321), `build` with the bundle check green. Hand-overs: `notify` to FRM-05, FRM-07, FRM-10, FRM-12
+  and the channel decision to NTF-04; `MemberContacts` to NTF-04, NTF-06.
