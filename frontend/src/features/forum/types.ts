@@ -30,3 +30,9 @@ export const REPLIES_PAGE_SIZE = 20;
 
 /** How long the author may edit a thread after posting it (Phase 2 decision 36). */
 export const EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/** A Member's effective Watch level of a thread or category (FRM-10); `inherited` when no row of their own sets it. */
+export type SubscriptionView = components['schemas']['SubscriptionView'];
+export type WatchLevel = SubscriptionView['level'];
+/** The account's forum settings (`getMyForumSettings`): Auto-watch, on by default. */
+export type ForumSettings = components['schemas']['ForumSettingsView'];

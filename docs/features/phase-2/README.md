@@ -50,7 +50,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 21 | CMS-05 Topics and kinds | [CMS-05](CMS-05-topics-and-kinds.md) | CMS-12 | `feat/phase-2/build` | Done |
 | 22 | CMS-10 RSS | [CMS-10](CMS-10-rss.md) | CMS-02 | `feat/phase-2/build` | Done |
 | 23 | FRM-06 Reactions | [FRM-06](FRM-06-reactions.md) | FRM-04 | `feat/phase-2/build` | Planned |
-| 24 | FRM-10 Subscriptions | [FRM-10](FRM-10-subscriptions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Planned |
+| 24 | FRM-10 Subscriptions | [FRM-10](FRM-10-subscriptions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Done |
 | 25 | OPS-12 Open Graph injection | [OPS-12](OPS-12-open-graph-injection.md) | CMS-06, FRM-03 | `feat/phase-2/build` | Planned |
 | 26 | CMS-08 Discussion thread per post | [CMS-08](CMS-08-discussion-thread-per-post.md) | CMS-06, CMS-12, FRM-04, FRM-08, FRM-10 | `feat/phase-2/build` | Planned |
 | 27 | CMS-13 View counts | [CMS-13](CMS-13-view-counts.md) | CMS-12 | `feat/phase-2/build` | Done |
@@ -593,6 +593,8 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
 - CMS-05: `TopicSlugTest` uses typical names, not the old blog's real Topic list (`../edgefromzero.dev` missing on
   the build machine); check its topics against `TopicSlug.of` with the import. The public header has no "Gotchas"
   link yet (the spec asked for none).
+- FRM-10: a category's subscription rows stay when the (empty) category is deleted; lookups and the export ignore
+  them. `ManageCategories.delete` could delete them in the same transaction.
 
 ### Log
 
@@ -776,3 +778,11 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `views(from, to)`, `DASHBOARD_VIEW`); C `useViewPing` (once per page load and Slug, errors ignored, no retry), Views
   column on `/admin/posts`. Checks: `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`,
   `typecheck`, `test` (523), `build` with the bundle check green. Hand-over: `PostStats` to ADM-03.
+- FRM-10 Subscriptions: A forum `subscriptions`, `member_settings` (`V202612120100`), the thread and category
+  subscription endpoints (get, set with `FORUM_PARTICIPATE`, clear back to inheriting) and `/api/v1/me/forum-settings`,
+  Auto-watch on a new thread and reply, `RecipientPicker` filling `recipientIds` of `forum.reply.created`,
+  `Subscriptions.watch`, erasure and export extended; B notification `notification.watched-reply` → `REPLY_IN_WATCHED`;
+  C `WatchControl` on the thread and category pages, `AutoWatchSetting` on `/account/preferences`. Checks:
+  `-Dmodule=forum|notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test`
+  (528), `build` with the bundle check green. Hand-overs: `Subscriptions.watch` to CMS-08, the mentioned-ids parameter
+  of `RecipientPicker` to FRM-05, the recipients on approval to FRM-14, `REPLY_IN_WATCHED` rows to NTF-05.

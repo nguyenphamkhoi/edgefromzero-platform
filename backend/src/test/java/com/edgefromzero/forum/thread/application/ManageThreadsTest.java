@@ -19,6 +19,10 @@ import com.edgefromzero.forum.category.FakeMemberDirectory;
 import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.category.domain.CategoryDetails;
+import com.edgefromzero.forum.subscription.FakeSubscriptionStore;
+import com.edgefromzero.forum.subscription.application.Subscriptions;
+import com.edgefromzero.forum.subscription.domain.TargetType;
+import com.edgefromzero.forum.subscription.domain.WatchLevel;
 import com.edgefromzero.forum.thread.FakeThreadStore;
 import com.edgefromzero.identity.facade.MemberDirectory;
 import java.time.Clock;
@@ -43,6 +47,7 @@ class ManageThreadsTest {
     private FakeMemberDirectory members;
     private AuditRecorder audit;
     private MovableClock clock;
+    private FakeSubscriptionStore subscriptions;
     private ManageThreads threads;
     private Category open;
     private Category staffOnly;
@@ -77,8 +82,16 @@ class ManageThreadsTest {
         members = new FakeMemberDirectory();
         audit = mock(AuditRecorder.class);
         clock = new MovableClock();
+        subscriptions = new FakeSubscriptionStore();
         threads = new ManageThreads(
-                store, categories, new ForumWriters(members), new HtmlSanitizer(), members, audit, clock);
+                store,
+                categories,
+                new ForumWriters(members),
+                new HtmlSanitizer(),
+                members,
+                audit,
+                new Subscriptions(subscriptions, clock),
+                clock);
         open = Category.create(
                 UUID.randomUUID(),
                 "strategy",
@@ -127,6 +140,21 @@ class ManageThreadsTest {
         assertThat(row.content().bodyText()).isEqualTo("How much do you risk per trade?");
         assertThat(start(bob, "A second thread in here").number()).isEqualTo(2);
         verify(audit, never()).record(any(), any());
+    }
+
+    @Test
+    void startThread_autoWatch_makesTheAuthorWatchingUnlessTurnedOff() {
+        subscriptions.saveAutoWatch(bob.id(), false, NOW);
+
+        start(ada, "How much do you risk per trade?");
+        start(bob, "What is your stop loss rule?");
+
+        var adaThread = store.row(1).orElseThrow();
+        var bobThread = store.row(2).orElseThrow();
+        assertThat(subscriptions.levelOf(ada.id(), TargetType.THREAD, adaThread.id()))
+                .contains(WatchLevel.WATCHING);
+        assertThat(subscriptions.levelOf(bob.id(), TargetType.THREAD, bobThread.id()))
+                .isEmpty();
     }
 
     @Test

@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/forum-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyForumSettings"];
+        put: operations["setMyForumSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/avatar": {
         parameters: {
             query?: never;
@@ -132,6 +148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/forum/threads/{number}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyThreadSubscription"];
+        put: operations["setMyThreadSubscription"];
+        post?: never;
+        delete: operations["clearMyThreadSubscription"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/forum/threads/{number}/replies/{replyNumber}": {
         parameters: {
             query?: never;
@@ -143,6 +175,22 @@ export interface paths {
         put: operations["editReply"];
         post?: never;
         delete: operations["deleteOwnReply"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/forum/categories/{slug}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyCategorySubscription"];
+        put: operations["setMyCategorySubscription"];
+        post?: never;
+        delete: operations["clearMyCategorySubscription"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1614,6 +1662,12 @@ export interface components {
         NewsletterSetting: {
             subscribed: boolean;
         };
+        SetForumSettingsRequest: {
+            autoWatch: boolean;
+        };
+        ForumSettingsView: {
+            autoWatch: boolean;
+        };
         AvatarResponse: {
             avatarUrl: string;
         };
@@ -1662,6 +1716,15 @@ export interface components {
             solved: boolean;
             /** Format: int64 */
             version: number;
+        };
+        SetSubscriptionRequest: {
+            /** @enum {string} */
+            level: "WATCHING" | "NORMAL" | "MUTED";
+        };
+        SubscriptionView: {
+            /** @enum {string} */
+            level: "WATCHING" | "NORMAL" | "MUTED";
+            inherited: boolean;
         };
         EditReplyRequest: {
             bodyHtml: string;
@@ -2900,6 +2963,50 @@ export interface operations {
             };
         };
     };
+    getMyForumSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForumSettingsView"];
+                };
+            };
+        };
+    };
+    setMyForumSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetForumSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ForumSettingsView"];
+                };
+            };
+        };
+    };
     replaceAvatar: {
         parameters: {
             query?: never;
@@ -2971,6 +3078,74 @@ export interface operations {
             };
         };
     };
+    getMyThreadSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubscriptionView"];
+                };
+            };
+        };
+    };
+    setMyThreadSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubscriptionView"];
+                };
+            };
+        };
+    };
+    clearMyThreadSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     editReply: {
         parameters: {
             query?: never;
@@ -3005,6 +3180,74 @@ export interface operations {
             path: {
                 number: number;
                 replyNumber: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMyCategorySubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubscriptionView"];
+                };
+            };
+        };
+    };
+    setMyCategorySubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SubscriptionView"];
+                };
+            };
+        };
+    };
+    clearMyCategorySubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
             };
             cookie?: never;
         };
