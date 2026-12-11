@@ -37,12 +37,7 @@ import org.springframework.web.util.UriUtils;
 @SpringBootTest(
         classes = com.edgefromzero.app.PlatformApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-        properties = {
-            "management.server.port=",
-            "platform.oauth.fake.enabled=true",
-            "platform.ratelimit.per-second=10000",
-            "platform.ratelimit.burst=10000"
-        })
+        properties = {"management.server.port=", "platform.oauth.fake.enabled=true"})
 @AutoConfigureMockMvc
 class OAuthDeletionIT extends PostgresTestBase {
 

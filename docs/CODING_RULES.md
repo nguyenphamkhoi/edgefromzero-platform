@@ -130,6 +130,9 @@ cd frontend && corepack pnpm dev | test | lint | typecheck | format:check | buil
   room. Tests that read POSIX file modes skip where the file system has none.
 - `PostgresTestBase` starts one container per JVM with `max_connections=500`: every cached Spring context holds its own
   connection pools, and the default 100 run out in a full `clean verify`.
+- Integration tests of one cached Spring context share one request rate limiter and one client IP (127.0.0.1), so the
+  test `application.properties` gives it a budget no class reaches (`platform.ratelimit.*`); only `RateLimitIT` sets a
+  small one. Never set a per-class budget in another test: it also splits the context cache.
 
 ## Frontend
 
