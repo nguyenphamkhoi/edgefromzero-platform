@@ -21,6 +21,13 @@ public interface PostDirectory {
     Optional<PublishedPost> findPublishedBySlug(String slug);
 
     /**
+     * CMS-06, for the Open Graph route (OPS-12): the final target path {@code /posts/<slug>/} of the Redirect from
+     * {@code path} (a Post path, with or without its trailing slash), when that target is a Published Post. Read-only:
+     * it counts no hit. Empty for any other path.
+     */
+    Optional<String> resolveRedirect(String path);
+
+    /**
      * A Published Post.
      *
      * @param kind {@code article}, {@code show-notes} or {@code gotcha}

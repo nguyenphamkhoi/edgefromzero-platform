@@ -15,6 +15,7 @@ import { SeriesNav } from '../components/SeriesNav';
 import { TableOfContents } from '../components/TableOfContents';
 import { TopicLinks } from '../components/TopicLinks';
 import { buildToc } from '../headings';
+import { useCanonicalSlug } from '../useCanonicalSlug';
 import { useViewPing } from '../useViewPing';
 import { NotFoundPage } from './NotFoundPage';
 
@@ -28,6 +29,7 @@ export function PostPage() {
   const post = usePublicPost(slug);
   usePageTitle(post.data?.displayTitle ?? 'Post');
   useViewPing(post.data?.slug);
+  useCanonicalSlug(slug, post.data);
   const toc = useMemo(() => (post.data ? buildToc(post.data.bodyHtml) : []), [post.data]);
 
   if (post.isPending) return <PageSpinner />;

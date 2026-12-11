@@ -82,6 +82,10 @@ const messages: Record<ErrorCodeValue, string> = {
   NEWSLETTER_EMAIL_UNVERIFIED: 'Verify your email address before you subscribe to the newsletter.',
   REPLY_NOT_FOUND: 'That reply does not exist or is no longer available.',
   THREAD_LOCKED: 'This thread is locked, so it takes no new replies.',
+  SLUG_NOT_FROZEN: 'This post was never published, so its address still follows its title. Change the title instead.',
+  REDIRECT_LOOP: 'This would send the address back to itself. Delete the redirect to this post first.',
+  REDIRECT_EXISTS: 'A redirect from this address already exists. Delete it first.',
+  REDIRECT_FROM_IN_USE: 'A post uses this address now, so it cannot redirect elsewhere.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

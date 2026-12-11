@@ -43,7 +43,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 14 | NTF-07 Newsletter issues | [NTF-07](NTF-07-newsletter-issues.md) | NTF-06, NTF-04, CMS-02 | `feat/phase-2/build` | Planned |
 | 15 | CMS-07 Post images | [CMS-07](CMS-07-post-images.md) | CMS-01 | `feat/phase-2/build` | Done |
 | 16 | CMS-04 Series and lessons | [CMS-04](CMS-04-series-and-lessons.md) | CMS-12 | `feat/phase-2/build` | Done |
-| 17 | CMS-06 Slugs and redirects | [CMS-06](CMS-06-slugs-and-redirects.md) | CMS-02, CMS-12 | `feat/phase-2/build` | Planned |
+| 17 | CMS-06 Slugs and redirects | [CMS-06](CMS-06-slugs-and-redirects.md) | CMS-02, CMS-12 | `feat/phase-2/build` | Done |
 | 18 | FRM-07 Accepted answer | [FRM-07](FRM-07-accepted-answer.md) | FRM-04, NTF-01 | `feat/phase-2/build` | Planned |
 | 19 | FRM-08 Pin, lock, move, hide | [FRM-08](FRM-08-pin-lock-move-hide.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 20 | ADM-07 Review queue | [ADM-07](ADM-07-review-queue.md) | CMS-03 | `feat/phase-2/build` | Done |
@@ -759,3 +759,12 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   Checks: `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test`
   (533), `build` with the bundle check green. Hand-overs: `LessonProgressSlot` and `SeriesProgressSummarySlot` to
   CMS-14; Series pages to CMS-11's sitemap.
+- CMS-06 Slugs and redirects: A content `redirects` (`V202612111700`), `PUT /api/v1/admin/posts/{id}/slug`
+  (`changePostSlug`, frozen slugs only: post update, collapse to one hop, new Redirect, `content.post.slug-changed` and
+  audit `post.slug-changed`/`redirect.created` in one transaction), `/api/v1/admin/redirects` search, create, retarget,
+  delete (`REDIRECT_MANAGE`, `SLUG_NOT_FROZEN`, `REDIRECT_LOOP`, `REDIRECT_EXISTS`, `REDIRECT_FROM_IN_USE`, audit
+  `redirect.*`), the public API's `301` for an old slug to a Published post with `hits`, a Redirect source taken for a
+  new slug (`-2`), `PostDirectory.resolveRedirect`; C `/admin/redirects` (`RedirectsPage`), "Change address" on the
+  editor, `useCanonicalSlug` on the post page. Checks: `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend
+  `format:check`, `lint`, `typecheck`, `test` (530), `build` with the bundle check green. Hand-overs:
+  `resolveRedirect` to OPS-12, the event to CMS-08; the §6.4 audit row text is in the spec's "Docs to apply".

@@ -12,6 +12,7 @@ import { usePageTitle } from '../../../../shared/hooks/usePageTitle';
 import { LazyRichTextEditor } from '../../../../shared/richtext/LazyRichTextEditor';
 import type { ImageUploader } from '../../../../shared/richtext/editor/RichTextEditor';
 import { RichTextView } from '../../../../shared/richtext/RichTextView';
+import { ChangeAddressButton } from '../../redirects/components/ChangeAddressButton';
 import { useCreatePost, useEditPost, usePost, useUploadPostImage } from '../api';
 import { CoverPicker } from '../components/CoverPicker';
 import { PostRevisionsPanel } from '../components/PostRevisionsPanel';
@@ -357,7 +358,7 @@ function EditPost({ id }: { id: string }) {
   return (
     <>
       <Typography.Paragraph type="secondary">
-        /posts/{data.slug}/ · by {data.author?.displayName ?? SITE_AUTHOR}
+        /posts/{data.slug}/ · by {data.author?.displayName ?? SITE_AUTHOR} <ChangeAddressButton post={data} />
       </Typography.Paragraph>
       <PostWorkflowActions post={data} />
       {data.status === 'DRAFT' && data.reviewComment && (

@@ -264,11 +264,14 @@ public class ManagePosts {
         }
     }
 
-    /** The first free candidate of {@code base}; {@code exceptPostId} keeps a Post's own Slug free for it. */
+    /**
+     * The first free candidate of {@code base}; {@code exceptPostId} keeps a Post's own Slug free for it. A Redirect's
+     * source counts as taken (CMS-06).
+     */
     private String freeSlug(String base, UUID exceptPostId) {
         for (int n = 1; n <= MAX_SLUG_CANDIDATES; n++) {
             var candidate = Slugs.candidate(base, n);
-            if (!posts.slugTaken(candidate, exceptPostId)) {
+            if (!posts.slugUnavailable(candidate, exceptPostId)) {
                 return candidate;
             }
         }

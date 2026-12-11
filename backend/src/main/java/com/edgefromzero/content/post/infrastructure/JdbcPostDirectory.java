@@ -1,6 +1,7 @@
 package com.edgefromzero.content.post.infrastructure;
 
 import com.edgefromzero.content.facade.PostDirectory;
+import com.edgefromzero.content.redirect.domain.RedirectPath;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -57,6 +58,20 @@ class JdbcPostDirectory implements PostDirectory {
                         slug)
                 .stream()
                 .findFirst();
+    }
+
+    @Override
+    public Optional<String> resolveRedirect(String path) {
+        return RedirectPath.tryParse(path)
+                .flatMap(from -> jdbc
+                        .queryForList(
+                                "SELECT r.to_path FROM content.redirects r WHERE r.from_path = ? AND EXISTS (SELECT 1 FROM"
+                                        + " content.posts p WHERE p.slug = split_part(r.to_path, '/', 3)"
+                                        + " AND p.status = 'PUBLISHED')",
+                                String.class,
+                                from.value())
+                        .stream()
+                        .findFirst());
     }
 
     private static PublishedPost post(ResultSet rs) throws SQLException {

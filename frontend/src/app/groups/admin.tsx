@@ -11,6 +11,7 @@ import { ReviewQueuePage } from '../../features/admin/review/pages/ReviewQueuePa
 import { SeriesEditorPage } from '../../features/admin/series/pages/SeriesEditorPage';
 import { SeriesListPage } from '../../features/admin/series/pages/SeriesListPage';
 import { AdminHomePage } from '../../features/admin/pages/AdminHomePage';
+import { RedirectsPage } from '../../features/admin/redirects/pages/RedirectsPage';
 import { SettingsPage } from '../../features/admin/settings/pages/SettingsPage';
 import { SitePageEditorPage } from '../../features/admin/sitepages/pages/SitePageEditorPage';
 import { SitePagesPage } from '../../features/admin/sitepages/pages/SitePagesPage';
@@ -35,6 +36,7 @@ export default function AdminGroup() {
         <Route path="settings" element={<SettingsPage />} />
         <Route path="pages" element={<SitePagesPage />} />
         <Route path="pages/:slug" element={<SitePageEditorPage />} />
+        <Route path="redirects" element={<RedirectsPage />} />
         <Route path="audit-log" element={<AuditLogPage />} />
         <Route path="email-health" element={<EmailHealthPage />} />
       </Route>

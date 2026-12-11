@@ -115,6 +115,13 @@ class ManagePostsTest {
     }
 
     @Test
+    void createPost_titleOfAnOldSlugThatStillRedirects_getsTheNextFreeSuffix() {
+        store.redirectSources.add("/posts/old-name/");
+
+        assertThat(posts.createPost(ada, command("Old name")).slug()).isEqualTo("old-name-2");
+    }
+
+    @Test
     void createPost_lostSlugRace_isSlugTaken() {
         store.raceSlug = "risk";
 

@@ -66,6 +66,17 @@ class JdbcPostStore implements PostStore {
     }
 
     @Override
+    public boolean slugUnavailable(String slug, UUID exceptPostId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM content.posts WHERE slug = ? AND id IS DISTINCT FROM ?)"
+                        + " OR EXISTS (SELECT 1 FROM content.redirects WHERE from_path = '/posts/' || ? || '/')",
+                Boolean.class,
+                slug,
+                exceptPostId,
+                slug));
+    }
+
+    @Override
     public void insert(Post post, String actor) {
         var content = post.content();
         try {
