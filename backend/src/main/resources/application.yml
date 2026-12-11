@@ -91,6 +91,9 @@ platform:
     trading-repo-url: ${TRADING_REPO_URL:https://github.com/nguyenphamkhoi/edgefromzero-trading}
     # Weekly sweep of orphan post images older than 7 days (CMS-07, decision 47); '-' switches it off (tests).
     image-sweep-cron: 0 30 4 * * SUN
+    # Hourly roll-up of raw post views of earlier days into daily totals, then past salts deleted (CMS-13, decision 25);
+    # '-' switches it off (tests).
+    view-rollup-cron: 0 5 * * * *
   admin:
     # Audit-log retention (ADM-02): rows older than this are deleted daily; the cron '-' switches the job off (tests).
     audit-retention: ${PLATFORM_ADMIN_AUDIT_RETENTION:P730D}

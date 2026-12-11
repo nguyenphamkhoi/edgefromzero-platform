@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
 import type {
   GotchaPage,
@@ -91,5 +91,18 @@ export function usePublicSeries(slug: string) {
     queryFn: async (): Promise<PublicSeries> =>
       (await apiClient.get<PublicSeries>(`/api/v1/public/series/${encodeURIComponent(slug)}`)).data,
     staleTime: PUBLIC_STALE_MS,
+  });
+}
+
+/**
+ * `POST /api/v1/public/posts/{slug}/views` (`recordPostView`, CMS-13): `204` for every Published Post, counted or not.
+ * No retry: a lost ping is a lost view, never a second request.
+ */
+export function useRecordPostView() {
+  return useMutation({
+    mutationFn: async (slug: string): Promise<void> => {
+      await apiClient.post(`/api/v1/public/posts/${encodeURIComponent(slug)}/views`);
+    },
+    retry: false,
   });
 }

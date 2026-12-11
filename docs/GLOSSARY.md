@@ -291,6 +291,11 @@ _Avoid_: Share link, draft link
 One reader reading one Post on one day; a reader is recognised for that day only, never stored as an address.
 _Avoid_: Hit, page view, impression
 
+**Visitor hash**:
+How a reader is recognised for one day: a one-way hash of that day's random salt, the day, the reader's address and
+browser, which cannot be recomputed once the day's salt is deleted.
+_Avoid_: Visitor id, fingerprint
+
 **Reading progress**:
 Which Posts a Member has read to the end (or marked read), shown against each Series.
 _Avoid_: Completion, history

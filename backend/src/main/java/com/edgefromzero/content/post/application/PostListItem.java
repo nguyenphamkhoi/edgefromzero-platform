@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.lang.Nullable;
 
-/** A row of the staff Post list: a {@link PostView} without the body. */
+/** A row of the staff Post list: a {@link PostView} without the body, with its Views (CMS-13). */
 public record PostListItem(
         UUID id,
         String slug,
@@ -32,4 +32,5 @@ public record PostListItem(
         @Nullable Instant updatedContentAt,
         Instant createdAt,
         Instant updatedAt,
-        long version) {}
+        long version,
+        long views) {}

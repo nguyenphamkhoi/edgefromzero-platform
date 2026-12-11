@@ -53,7 +53,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 24 | FRM-10 Subscriptions | [FRM-10](FRM-10-subscriptions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Planned |
 | 25 | OPS-12 Open Graph injection | [OPS-12](OPS-12-open-graph-injection.md) | CMS-06, FRM-03 | `feat/phase-2/build` | Planned |
 | 26 | CMS-08 Discussion thread per post | [CMS-08](CMS-08-discussion-thread-per-post.md) | CMS-06, CMS-12, FRM-04, FRM-08, FRM-10 | `feat/phase-2/build` | Planned |
-| 27 | CMS-13 View counts | [CMS-13](CMS-13-view-counts.md) | CMS-12 | `feat/phase-2/build` | Planned |
+| 27 | CMS-13 View counts | [CMS-13](CMS-13-view-counts.md) | CMS-12 | `feat/phase-2/build` | Done |
 | 28 | FRM-02 Tags | [FRM-02](FRM-02-tags.md) | FRM-03 | `feat/phase-2/build` | Planned |
 | 29 | FRM-15 Read tracking | [FRM-15](FRM-15-read-tracking.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 30 | NTF-05 Digests | [NTF-05](NTF-05-digests.md) | NTF-04, FRM-10 | `feat/phase-2/build` | Planned |
@@ -768,3 +768,11 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   editor, `useCanonicalSlug` on the post page. Checks: `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend
   `format:check`, `lint`, `typecheck`, `test` (530), `build` with the bundle check green. Hand-overs:
   `resolveRedirect` to OPS-12, the event to CMS-08; the §6.4 audit row text is in the spec's "Docs to apply".
+- CMS-13 View counts: A content `V202612120400` (`post_views_raw`, `post_views_daily`, `view_salts`), package
+  `content.view`: `VisitorHash`, `KnownBots`, `RecordPostView` with `POST /api/v1/public/posts/{slug}/views`
+  (`recordPostView`, `204` for every Published Post, `404` otherwise), job `content.view-rollup` (hourly at :05,
+  `platform.content.view-rollup-cron`, 10 000 a batch in one statement, then past salts deleted), `views` on the staff
+  list (one grouped query, daily + raw rows of every day), `content.facade.PostStats` (`counts()` → `PostCounts`,
+  `views(from, to)`, `DASHBOARD_VIEW`); C `useViewPing` (once per page load and Slug, errors ignored, no retry), Views
+  column on `/admin/posts`. Checks: `-Dmodule=content`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`,
+  `typecheck`, `test` (523), `build` with the bundle check green. Hand-over: `PostStats` to ADM-03.
