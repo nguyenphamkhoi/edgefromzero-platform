@@ -4,6 +4,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { apiClient } from '../../../shared/api/client';
 import { JournalHomePage } from './JournalHomePage';
 
+const SUMMARY = '/api/v1/journal/rule-alerts/summary';
+
 function renderPage() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -36,7 +38,9 @@ describe('JournalHomePage', () => {
   });
 
   it('counts the accounts and links the sections when the member has some', async () => {
-    vi.spyOn(apiClient, 'get').mockResolvedValue({ data: { items: [], page: 0, size: 1, total: 2 } });
+    vi.spyOn(apiClient, 'get').mockImplementation((url: string) =>
+      Promise.resolve({ data: url === SUMMARY ? [] : { items: [], page: 0, size: 1, total: 2 } }),
+    );
 
     renderPage();
 
@@ -67,6 +71,7 @@ describe('JournalHomePage', () => {
       setupName: null,
       tags: [],
       toReview: false,
+      ruleFlags: [],
     };
     const get = vi.spyOn(apiClient, 'get').mockImplementation((url: string, config?: unknown) =>
       Promise.resolve(
@@ -79,7 +84,9 @@ describe('JournalHomePage', () => {
                 total: toReview(config) ? 0 : 1,
               },
             }
-          : { data: { items: [], page: 0, size: 1, total: 1, timeZone: 'UTC' } },
+          : url === SUMMARY
+            ? { data: [] }
+            : { data: { items: [], page: 0, size: 1, total: 1, timeZone: 'UTC' } },
       ),
     );
 
@@ -110,6 +117,7 @@ describe('JournalHomePage', () => {
       setupName: null,
       tags: [],
       toReview: true,
+      ruleFlags: [],
     };
     const get = vi
       .spyOn(apiClient, 'get')
@@ -119,7 +127,9 @@ describe('JournalHomePage', () => {
             ? toReview(config)
               ? { data: { items: [waiting], page: 0, size: 5, total: 7 } }
               : { data: { items: [], page: 0, size: 5, total: 0 } }
-            : { data: { items: [], page: 0, size: 1, total: 1, timeZone: 'UTC' } },
+            : url === SUMMARY
+              ? { data: [] }
+              : { data: { items: [], page: 0, size: 1, total: 1, timeZone: 'UTC' } },
         ),
       );
 

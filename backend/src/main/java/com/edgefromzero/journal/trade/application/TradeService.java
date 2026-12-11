@@ -154,6 +154,7 @@ public class TradeService {
         }
         if (trade.status().entered()) {
             entered(trade);
+            return view(owned(member, trade.id())); // with the rule flags the entry hooks wrote (JRN-13)
         }
         return view(trade);
     }
@@ -212,9 +213,9 @@ public class TradeService {
                     clock.instant());
             return trade;
         });
-        var view = stored(member, trade, version);
+        stored(member, trade, version);
         entered(trade);
-        return view;
+        return view(owned(member, id)); // with the rule flags the entry hooks wrote (JRN-13)
     }
 
     /** Replaces the Exits of an open or closed Trade; its status follows from their sizes (decision 9). */

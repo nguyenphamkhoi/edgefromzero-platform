@@ -5,6 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../../shared/api/ApiError';
 import { errorMessage } from '../../../../shared/api/errorMessages';
 import { usePageTitle } from '../../../../shared/hooks/usePageTitle';
+import { RuleFlagBadges } from '../../rules/components/RuleFlagBadges';
 import { formatInZone } from '../../../../shared/time/zonedTime';
 import { useTimeZone, useTrades } from '../api';
 import { SignedValue } from '../components/SignedValue';
@@ -75,6 +76,11 @@ export function TradesPage() {
       title: 'R',
       dataIndex: 'rMultiple',
       render: (r: string | null | undefined) => <SignedValue value={r} suffix="R" />,
+    },
+    {
+      title: 'Rule alerts',
+      dataIndex: 'ruleFlags',
+      render: (flags: string[]) => <RuleFlagBadges flags={flags} />,
     },
     {
       title: 'Tags',

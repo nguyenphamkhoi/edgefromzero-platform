@@ -39,7 +39,7 @@ Every feature runs on `feat/phase-3/build` (built in a worktree branch `feat/<ID
 | 8 | JRN-07 Chart image reading | [JRN-07](JRN-07-chart-image-reading.md) | JRN-06, JRN-05 | `feat/phase-3/build` | Done |
 | 9 | JRN-08 Review after the trade | [JRN-08](JRN-08-review-after-the-trade.md) | JRN-06, JRN-09 | `feat/phase-3/build` | Done |
 | 10 | JRN-12 Pre-trade checklist | [JRN-12](JRN-12-pre-trade-checklist.md) | JRN-04, JRN-05, JRN-09 | `feat/phase-3/build` | Done |
-| 11 | JRN-13 Rule alerts | [JRN-13](JRN-13-rule-alerts.md) | JRN-02, JRN-05 | `feat/phase-3/build` | Planned |
+| 11 | JRN-13 Rule alerts | [JRN-13](JRN-13-rule-alerts.md) | JRN-02, JRN-05 | `feat/phase-3/build` | Done |
 | 12 | JRN-10 Analytics | [JRN-10](JRN-10-analytics.md) | JRN-04, JRN-09, JRN-13 | `feat/phase-3/build` | Planned |
 | 13 | JRN-14 CSV export | [JRN-14](JRN-14-csv-export.md) | JRN-05, JRN-08 | `feat/phase-3/build` | Planned |
 | 14 | JRN-15 Share a trade anonymised | [JRN-15](JRN-15-share-a-trade-anonymised.md) | JRN-05, JRN-06, JRN-08 | `feat/phase-3/build` | Planned |
@@ -351,6 +351,10 @@ line here. The §9 report lists the retrospective's proposals.
   (the Review writes the Mistakes); keep or drop at the close.
 - JRN-13 and JRN-08 both change `TradeListItem` (`toReview`) and the trades list's status column ("To review" tag): merge
   both columns by hand at JRN-13's merge.
+- JRN-10: mount `RuleAlertsPanel` (`features/journal/rules/components`, prop `filter`: the page's `TradeFilter`) on
+  `/journal/analytics` and remove it from `JournalHomePage` (hand-over from JRN-13).
+- JRN-08: move `TradeMistakesField` into the review form and drop the "Mistakes" tab (`TradeMistakesPanel`) from
+  `TradePage`; JRN-09 added `MISTAKE_LIMIT_REACHED` (200 per member), outside its spec's table.
 
 ### Log
 
@@ -387,3 +391,8 @@ line here. The §9 report lists the retrospective's proposals.
 - JRN-12 built (A journal, C frontend): `GET /checklist` from the Setup's Rules and the three most frequent Mistakes of
   the latest 30 Closed trades (`ChecklistBuilder`), `PreTradeChecklist` on the Plan tab and in the new trade's plan
   section, answers saved with the plan; journal and frontend checks green.
+- JRN-13 built (A journal, B identity, B2 notification, C frontend): `rule_alerts`, the rule check on every new entry
+  through `TradeEntryHook` (d26), flags in `trades.rule_flags`, `journal.rule.breached` for entries under 24 hours,
+  the alert list and per-rule summary on the Trade filter, `identity.facade.MemberTimeZones` (d12),
+  `notification.rule-alert` → `RULE_ALERT`, flag badges and `RuleAlertsPanel` on `/journal`; journal, identity,
+  notification, app and frontend checks green.

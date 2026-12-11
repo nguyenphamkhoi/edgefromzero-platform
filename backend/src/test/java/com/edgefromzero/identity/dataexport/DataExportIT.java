@@ -335,7 +335,8 @@ class DataExportIT extends PostgresTestBase {
         assertThat(notification).contains("ACCOUNT_VERIFY_EMAIL").doesNotContain("OTHER_MEMBER_TEMPLATE");
         assertThat(new String(entries.get("journal.json"), StandardCharsets.UTF_8).replaceAll("\\s", ""))
                 .isEqualTo(
-                        "{\"accounts\":[],\"instruments\":[],\"setups\":[],\"trades\":[],\"plans\":[],\"settings\":null}");
+                        "{\"accounts\":[],\"instruments\":[],\"setups\":[],\"trades\":[],\"imports\":[],"
+                                + "\"plans\":[],\"settings\":null,\"images\":[],\"mistakes\":[],\"reviews\":[],\"ruleAlerts\":[]}");
         assertThat(entries.values().stream().map(b -> new String(b, StandardCharsets.UTF_8)))
                 .noneMatch(s -> s.contains(HASH_MARKER));
 

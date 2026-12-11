@@ -21,6 +21,8 @@ import com.edgefromzero.journal.plan.FakeTradePlanStore;
 import com.edgefromzero.journal.plan.application.TradePlanExport;
 import com.edgefromzero.journal.review.FakeTradeReviewStore;
 import com.edgefromzero.journal.review.application.TradeReviewExport;
+import com.edgefromzero.journal.rule.FakeRuleAlertStore;
+import com.edgefromzero.journal.rule.application.RuleAlertExport;
 import com.edgefromzero.journal.settings.FakeJournalSettingsStore;
 import com.edgefromzero.journal.settings.application.JournalSettingsData;
 import com.edgefromzero.journal.setup.FakeSetupStore;
@@ -62,7 +64,8 @@ class JournalDataExporterTest {
                 new JournalSettingsData(new FakeJournalSettingsStore()),
                 new TradeImageExport(new FakeTradeImageStore()),
                 new MistakeExport(new FakeMistakeStore()),
-                new TradeReviewExport(new FakeTradeReviewStore()));
+                new TradeReviewExport(new FakeTradeReviewStore()),
+                new RuleAlertExport(new FakeRuleAlertStore()));
 
         var part = exporter.export(ada);
 
@@ -79,13 +82,15 @@ class JournalDataExporterTest {
                         "settings",
                         "images",
                         "mistakes",
-                        "reviews");
+                        "reviews",
+                        "ruleAlerts");
         assertThat((List<?>) data.get("trades")).isEmpty();
         assertThat((List<?>) data.get("reviews")).isEmpty();
         assertThat((List<?>) data.get("imports")).isEmpty();
         assertThat((List<?>) data.get("plans")).isEmpty();
         assertThat(data.get("settings")).isNull();
         assertThat((List<?>) data.get("images")).isEmpty();
+        assertThat((List<?>) data.get("ruleAlerts")).isEmpty();
         assertThat((List<ExportedTradingAccount>) data.get("accounts"))
                 .extracting(ExportedTradingAccount::name)
                 .containsExactly("Main");

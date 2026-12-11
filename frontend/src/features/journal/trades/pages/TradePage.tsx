@@ -7,6 +7,7 @@ import { usePageTitle } from '../../../../shared/hooks/usePageTitle';
 import { formatInZone } from '../../../../shared/time/zonedTime';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PlanForm } from '../../plan/components/PlanForm';
+import { RuleFlagBadges } from '../../rules/components/RuleFlagBadges';
 import { TradeImagesPanel } from '../../images/components/TradeImagesPanel';
 import { TradeReviewPanel } from '../../review/components/TradeReviewPanel';
 import { useCancelTrade, useDeleteTrade, useTimeZone, useTrade } from '../api';
@@ -149,6 +150,7 @@ export function TradePage() {
           {trade.symbol} {DIRECTION_LABELS[trade.direction]}
         </Typography.Title>
         <Tag>{STATUS_LABELS[trade.status]}</Tag>
+        <RuleFlagBadges flags={trade.ruleFlags} />
       </Space>
       <Space wrap style={{ marginBottom: 16 }}>
         <Link to={`/journal/trades/${trade.id}/edit`}>

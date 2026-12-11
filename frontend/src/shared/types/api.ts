@@ -2180,6 +2180,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/journal/rule-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyRuleAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/rule-alerts/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summariseMyRuleAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/journal/imports": {
         parameters: {
             query?: never;
@@ -4311,6 +4343,7 @@ export interface components {
             setupName?: string | null;
             tags: string[];
             toReview: boolean;
+            ruleFlags: string[];
         };
         TradePage: {
             items: components["schemas"]["TradeListItem"][];
@@ -4335,6 +4368,55 @@ export interface components {
             size: number;
             /** Format: int64 */
             total: number;
+        };
+        AlertedTrade: {
+            /** Format: uuid */
+            id: string;
+            symbol: string;
+            /** @enum {string} */
+            direction: "LONG" | "SHORT";
+            /** Format: date-time */
+            openedAt: string;
+            /** @enum {string} */
+            status: "PLANNED" | "OPEN" | "CLOSED" | "CANCELLED";
+            netResult?: string | null;
+            currency: string;
+            rMultiple?: string | null;
+        };
+        RuleAlertPage: {
+            items: components["schemas"]["RuleAlertView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        RuleAlertView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            rule: "AFTER_LOSS" | "MAX_PER_DAY";
+            /** Format: int32 */
+            limit: number;
+            /** Format: date-time */
+            createdAt: string;
+            trade: components["schemas"]["AlertedTrade"];
+        };
+        RuleAlertSummary: {
+            /** @enum {string} */
+            rule: "AFTER_LOSS" | "MAX_PER_DAY";
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            closedCount: number;
+            /** Format: int64 */
+            wins: number;
+            /** Format: int64 */
+            losses: number;
+            totalR?: string | null;
+            netResult?: string | null;
+            currency?: string | null;
         };
         InstrumentPage: {
             items: components["schemas"]["InstrumentView"][];
@@ -9090,6 +9172,65 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["JournalStorageView"];
+                };
+            };
+        };
+    };
+    listMyRuleAlerts: {
+        parameters: {
+            query?: {
+                accountId?: string[] | null;
+                instrumentId?: string | null;
+                setupId?: string | null;
+                status?: "PLANNED" | "OPEN" | "CLOSED" | "CANCELLED";
+                tag?: string | null;
+                from?: string;
+                to?: string;
+                rule?: "AFTER_LOSS" | "MAX_PER_DAY";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RuleAlertPage"];
+                };
+            };
+        };
+    };
+    summariseMyRuleAlerts: {
+        parameters: {
+            query?: {
+                accountId?: string[] | null;
+                instrumentId?: string | null;
+                setupId?: string | null;
+                status?: "PLANNED" | "OPEN" | "CLOSED" | "CANCELLED";
+                tag?: string | null;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RuleAlertSummary"][];
                 };
             };
         };

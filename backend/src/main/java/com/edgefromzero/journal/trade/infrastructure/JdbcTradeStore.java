@@ -99,7 +99,8 @@ class JdbcTradeStore implements TradeStore {
         var rows = jdbc.query(
                 "SELECT t.id, t.account_id, a.name AS account_name, t.instrument_id, i.symbol, t.direction, t.status,"
                         + " t.opened_at, t.closed_at, t.created_at, t.size, t.net_result, a.currency, t.r_multiple,"
-                        + " t.setup_id, s.name AS setup_name, " + TradeFilterSql.toReview("t") + " AS to_review"
+                        + " t.setup_id, s.name AS setup_name, " + TradeFilterSql.toReview("t") + " AS to_review,"
+                        + " t.rule_flags::text AS rule_flags"
                         + " FROM journal.trades t"
                         + " JOIN journal.trading_accounts a ON a.id = t.account_id AND a.user_id = t.user_id"
                         + " JOIN journal.instruments i ON i.id = t.instrument_id AND i.user_id = t.user_id"
@@ -124,7 +125,8 @@ class JdbcTradeStore implements TradeStore {
                         rs.getObject("setup_id", UUID.class),
                         rs.getString("setup_name"),
                         List.of(),
-                        rs.getBoolean("to_review")),
+                        rs.getBoolean("to_review"),
+                        strings(rs.getString("rule_flags"))),
                 args.toArray());
         var tags = tagsOf(userId, rows.stream().map(TradeListItem::id).toList());
         return rows.stream()

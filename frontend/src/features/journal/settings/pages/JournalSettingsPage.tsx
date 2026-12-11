@@ -22,7 +22,8 @@ const NUMBERS: { name: 'minutesAfterLoss' | 'maxTradesPerDay'; label: string; ex
   {
     name: 'maxTradesPerDay',
     label: 'Trades per day',
-    extra: 'A trade entered after this many on the same day gets a rule alert. 0 turns this alert off.',
+    extra:
+      "A trade entered after this many on the same day (in your profile's time zone; planned and cancelled trades do not count) gets a rule alert. 0 turns this alert off.",
   },
 ];
 
@@ -75,7 +76,9 @@ function SettingsForm({ settings }: { settings: JournalSettings }) {
       />
       <Divider titlePlacement="start">Rule alerts</Divider>
       <Typography.Paragraph type="secondary">
-        Limits you set on yourself. A trade that breaks one is flagged and you get an alert.
+        Limits you set on yourself. A trade is checked once, when it gets its entry (opened, entered as open or closed,
+        or imported), against your trades on every account: a trade entered against a limit is flagged, and you get an
+        alert in the bell when its entry is less than a day old. A change applies to trades entered from then on.
       </Typography.Paragraph>
       {NUMBERS.map(({ name, label, extra }) => (
         <Controller
