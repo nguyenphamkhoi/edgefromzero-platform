@@ -34,8 +34,8 @@ public interface ThreadStore {
     Optional<Thread> lockVisibleByNumber(long number);
 
     /**
-     * Writes the reply count, the last activity and the accepted answer (FRM-04); the version and the "edited" marker do
-     * not move, so an open edit of the first post stays valid.
+     * Writes the reply count, the last activity and the accepted answer (FRM-04, FRM-07); the version and the "edited"
+     * marker do not move, so an open edit of the first post stays valid.
      */
     void updateReplies(Thread thread);
 

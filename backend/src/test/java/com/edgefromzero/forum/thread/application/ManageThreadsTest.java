@@ -23,6 +23,7 @@ import com.edgefromzero.forum.subscription.FakeSubscriptionStore;
 import com.edgefromzero.forum.subscription.application.Subscriptions;
 import com.edgefromzero.forum.subscription.domain.TargetType;
 import com.edgefromzero.forum.subscription.domain.WatchLevel;
+import com.edgefromzero.forum.thread.FakeAcceptedAnswerStore;
 import com.edgefromzero.forum.thread.FakeThreadStore;
 import com.edgefromzero.identity.facade.MemberDirectory;
 import java.time.Clock;
@@ -88,7 +89,7 @@ class ManageThreadsTest {
                 categories,
                 new ForumWriters(members),
                 new HtmlSanitizer(),
-                members,
+                new AcceptedAnswerViews(new FakeAcceptedAnswerStore(), members),
                 audit,
                 new Subscriptions(subscriptions, clock),
                 clock);

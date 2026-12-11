@@ -44,7 +44,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 15 | CMS-07 Post images | [CMS-07](CMS-07-post-images.md) | CMS-01 | `feat/phase-2/build` | Done |
 | 16 | CMS-04 Series and lessons | [CMS-04](CMS-04-series-and-lessons.md) | CMS-12 | `feat/phase-2/build` | Done |
 | 17 | CMS-06 Slugs and redirects | [CMS-06](CMS-06-slugs-and-redirects.md) | CMS-02, CMS-12 | `feat/phase-2/build` | Done |
-| 18 | FRM-07 Accepted answer | [FRM-07](FRM-07-accepted-answer.md) | FRM-04, NTF-01 | `feat/phase-2/build` | Planned |
+| 18 | FRM-07 Accepted answer | [FRM-07](FRM-07-accepted-answer.md) | FRM-04, NTF-01 | `feat/phase-2/build` | Done |
 | 19 | FRM-08 Pin, lock, move, hide | [FRM-08](FRM-08-pin-lock-move-hide.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 20 | ADM-07 Review queue | [ADM-07](ADM-07-review-queue.md) | CMS-03 | `feat/phase-2/build` | Done |
 | 21 | CMS-05 Topics and kinds | [CMS-05](CMS-05-topics-and-kinds.md) | CMS-12 | `feat/phase-2/build` | Done |
@@ -835,3 +835,10 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   daily cap, the subscriber scope's unsubscribe effect (hand-over from NTF-04/NTF-06); C `/admin/newsletter`, `/new`,
   `/:id`. Checks: `-Dmodule=notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`,
   `test` (475), `build` with the bundle check green.
+- FRM-07 Accepted answer (built in parallel on `feat/phase-2/forum-group-x988am`, worktree per feature, squash-merged in
+  order): A forum `V202612111800` (`threads_accepted_reply_fk`, `ON DELETE SET NULL`), `AcceptAnswers` (`acceptAnswer`,
+  `clearAcceptedAnswer`, `409 NOT_A_QA_CATEGORY`, row lock instead of `@Version`, audit `thread.answer-changed`),
+  `forum.answer.accepted` v1 with `replyNumber`, `acceptedAnswer` on the thread view; B notification
+  `notification.answer-accepted` → `ANSWER_ACCEPTED`; C accept button, `AcceptedAnswer` block. Checks:
+  `-Dmodule=forum|notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test`
+  (451), `build` with the bundle check green.

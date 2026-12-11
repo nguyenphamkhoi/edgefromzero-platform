@@ -117,6 +117,28 @@ public final class Thread {
     }
 
     /**
+     * Marks {@code replyId} as the Accepted answer, replacing an earlier one (FRM-07); true when the accepted answer
+     * changed, false when it already was this Reply. The caller checks that the Reply is a shown Reply of this Thread.
+     */
+    public boolean acceptAnswer(UUID replyId) {
+        Objects.requireNonNull(replyId, "replyId");
+        if (replyId.equals(acceptedReplyId)) {
+            return false;
+        }
+        acceptedReplyId = replyId;
+        return true;
+    }
+
+    /** Forgets the accepted answer, whichever it is (FRM-07); true when one was set. */
+    public boolean clearAcceptedAnswer() {
+        if (acceptedReplyId == null) {
+            return false;
+        }
+        acceptedReplyId = null;
+        return true;
+    }
+
+    /**
      * Forgets the accepted answer when it is {@code replyId} (the Reply was deleted or hidden: FRM-07, FRM-08, decision
      * 46); true when it was.
      */

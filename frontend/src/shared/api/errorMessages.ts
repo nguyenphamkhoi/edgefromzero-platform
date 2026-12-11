@@ -95,6 +95,7 @@ const messages: Record<ErrorCodeValue, string> = {
   ISSUE_SEND_IN_PROGRESS: 'Another issue is being sent. Wait until it has finished, then try again.',
   NO_RECIPIENTS: 'No subscriber has confirmed yet, so there is nobody to send the issue to.',
   EMAIL_NOT_AVAILABLE: 'Your account has no verified email address to send the test to.',
+  NOT_A_QA_CATEGORY: 'Answers can be accepted in question-and-answer categories only.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */
