@@ -8,6 +8,34 @@ import { SignedValue } from '../trades/components/SignedValue';
 import { DIRECTION_LABELS, STATUS_LABELS, type TradeListItem } from '../trades/types';
 
 const NO_FILTER = {};
+const TO_REVIEW = { toReview: true };
+
+/** JRN-08: how many closed Trades wait for a Review, and the first five (oldest close first). */
+function ToReview() {
+  const { timeZone } = useTimeZone();
+  const { data } = useTrades(TO_REVIEW, 0, 5);
+  if (!data || data.total === 0) return null;
+  return (
+    <List<TradeListItem>
+      header={<Typography.Title level={4}>To review ({data.total})</Typography.Title>}
+      footer={<Link to="/journal/trades?toReview=true">All trades to review</Link>}
+      dataSource={data.items}
+      renderItem={(trade) => (
+        <List.Item>
+          <Space wrap>
+            <Link to={`/journal/trades/${trade.id}?tab=review`}>
+              {trade.symbol} {DIRECTION_LABELS[trade.direction]}
+            </Link>
+            <Typography.Text type="secondary">
+              Closed {trade.closedAt ? formatInZone(trade.closedAt, timeZone) : '—'}
+            </Typography.Text>
+            <SignedValue value={trade.rMultiple} suffix="R" />
+          </Space>
+        </List.Item>
+      )}
+    />
+  );
+}
 
 /** JRN-02: the five latest Trades on the home page, each linking to its page. */
 function LatestTrades() {
@@ -39,7 +67,7 @@ function LatestTrades() {
 
 /**
  * JRN-01: `/journal`, the journal's home. Until the member has an account it offers to add the first one; with one it
- * shows the five latest Trades (JRN-02).
+ * shows the Trades to review (JRN-08) and the five latest Trades (JRN-02).
  */
 export function JournalHomePage() {
   usePageTitle('Journal');
@@ -60,6 +88,7 @@ export function JournalHomePage() {
             <Link to="/journal/accounts">Manage accounts</Link>
             <Link to="/journal/instruments">Check your instruments</Link>
           </Space>
+          <ToReview />
           <LatestTrades />
         </Space>
       ) : (

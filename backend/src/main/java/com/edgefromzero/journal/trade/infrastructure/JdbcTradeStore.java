@@ -44,6 +44,7 @@ class JdbcTradeStore implements TradeStore {
             + " t.swap, t.gross_result, t.net_result, t.initial_risk, t.r_multiple, t.rule_flags::text AS rule_flags,"
             + " t.source, t.import_batch_id, t.external_position_id, t.created_at, t.updated_at, t.version";
     private static final String ORDER = " ORDER BY " + TradeFilterSql.entryTime("t") + " DESC, t.id";
+    private static final String TO_REVIEW_ORDER = " ORDER BY t.closed_at, t.id";
     private static final TypeReference<List<String>> STRINGS = new TypeReference<>() {};
 
     private final JdbcTemplate jdbc;
@@ -98,12 +99,13 @@ class JdbcTradeStore implements TradeStore {
         var rows = jdbc.query(
                 "SELECT t.id, t.account_id, a.name AS account_name, t.instrument_id, i.symbol, t.direction, t.status,"
                         + " t.opened_at, t.closed_at, t.created_at, t.size, t.net_result, a.currency, t.r_multiple,"
-                        + " t.setup_id, s.name AS setup_name"
+                        + " t.setup_id, s.name AS setup_name, " + TradeFilterSql.toReview("t") + " AS to_review"
                         + " FROM journal.trades t"
                         + " JOIN journal.trading_accounts a ON a.id = t.account_id AND a.user_id = t.user_id"
                         + " JOIN journal.instruments i ON i.id = t.instrument_id AND i.user_id = t.user_id"
                         + " LEFT JOIN journal.setups s ON s.id = t.setup_id AND s.user_id = t.user_id"
-                        + " WHERE " + condition.sql() + ORDER + " LIMIT ? OFFSET ?",
+                        + " WHERE " + condition.sql() + (filter.toReview() ? TO_REVIEW_ORDER : ORDER)
+                        + " LIMIT ? OFFSET ?",
                 (rs, row) -> new TradeListItem(
                         rs.getObject("id", UUID.class),
                         rs.getObject("account_id", UUID.class),
@@ -121,7 +123,8 @@ class JdbcTradeStore implements TradeStore {
                         format(rs.getBigDecimal("r_multiple")),
                         rs.getObject("setup_id", UUID.class),
                         rs.getString("setup_name"),
-                        List.of()),
+                        List.of(),
+                        rs.getBoolean("to_review")),
                 args.toArray());
         var tags = tagsOf(userId, rows.stream().map(TradeListItem::id).toList());
         return rows.stream()

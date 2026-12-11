@@ -86,7 +86,7 @@ public class TradeService {
         this.clock = clock;
     }
 
-    /** One page of the caller's Trades of the filter, newest entry first. */
+    /** One page of the caller's Trades of the filter, newest entry first ("to review": oldest close first). */
     @PreAuthorize("hasAuthority('JOURNAL_USE')")
     @Transactional(readOnly = true)
     public TradePage listMyTrades(UUID member, TradeFilter filter, int page, int size) {

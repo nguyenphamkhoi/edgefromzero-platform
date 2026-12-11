@@ -19,6 +19,8 @@ import com.edgefromzero.journal.mistake.FakeMistakeStore;
 import com.edgefromzero.journal.mistake.application.MistakeExport;
 import com.edgefromzero.journal.plan.FakeTradePlanStore;
 import com.edgefromzero.journal.plan.application.TradePlanExport;
+import com.edgefromzero.journal.review.FakeTradeReviewStore;
+import com.edgefromzero.journal.review.application.TradeReviewExport;
 import com.edgefromzero.journal.settings.FakeJournalSettingsStore;
 import com.edgefromzero.journal.settings.application.JournalSettingsData;
 import com.edgefromzero.journal.setup.FakeSetupStore;
@@ -59,7 +61,8 @@ class JournalDataExporterTest {
                 new TradePlanExport(new FakeTradePlanStore(new FakeTradeStore())),
                 new JournalSettingsData(new FakeJournalSettingsStore()),
                 new TradeImageExport(new FakeTradeImageStore()),
-                new MistakeExport(new FakeMistakeStore()));
+                new MistakeExport(new FakeMistakeStore()),
+                new TradeReviewExport(new FakeTradeReviewStore()));
 
         var part = exporter.export(ada);
 
@@ -75,8 +78,10 @@ class JournalDataExporterTest {
                         "plans",
                         "settings",
                         "images",
-                        "mistakes");
+                        "mistakes",
+                        "reviews");
         assertThat((List<?>) data.get("trades")).isEmpty();
+        assertThat((List<?>) data.get("reviews")).isEmpty();
         assertThat((List<?>) data.get("imports")).isEmpty();
         assertThat((List<?>) data.get("plans")).isEmpty();
         assertThat(data.get("settings")).isNull();

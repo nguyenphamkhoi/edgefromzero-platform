@@ -61,7 +61,17 @@ public final class TradeFilterSql {
             sql.append(" AND ").append(entryTime(t)).append(" < ?");
             args.add(Timestamp.from(filter.to()));
         }
+        if (filter.toReview()) {
+            sql.append(" AND ").append(toReview(t));
+        }
         return new Condition(sql.toString(), List.copyOf(args));
+    }
+
+    /** JRN-08, decision 22: the Trade is {@code CLOSED} and has no Review. */
+    public static String toReview(String t) {
+        return "(" + t
+                + ".status = 'CLOSED' AND NOT EXISTS (SELECT 1 FROM journal.trade_reviews tr WHERE tr.trade_id = " + t
+                + ".id AND tr.user_id = " + t + ".user_id))";
     }
 
     /** The entry time of a Trade: {@code opened_at}, a planned or cancelled Trade's {@code created_at}. */

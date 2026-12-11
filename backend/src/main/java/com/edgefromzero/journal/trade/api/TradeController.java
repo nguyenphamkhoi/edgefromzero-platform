@@ -52,7 +52,8 @@ class TradeController {
 
     /**
      * The Trade filter (decision 11): {@code accountId} may repeat; {@code from} (inclusive) and {@code to} (exclusive)
-     * are ISO-8601 instants applied to the entry time.
+     * are ISO-8601 instants applied to the entry time. {@code toReview=true} keeps the closed Trades without a Review,
+     * oldest close first (JRN-08).
      */
     @GetMapping
     TradePage listMyTrades(
@@ -67,12 +68,13 @@ class TradeController {
             @RequestParam(required = false) @Nullable String tag,
             @Parameter(schema = @Schema(format = "date-time")) @RequestParam(required = false) @Nullable String from,
             @Parameter(schema = @Schema(format = "date-time")) @RequestParam(required = false) @Nullable String to,
+            @RequestParam(defaultValue = "false") boolean toReview,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             HttpServletResponse response) {
         response.setHeader(HttpHeaders.CACHE_CONTROL, PRIVATE_NO_STORE);
         var filter = TradeFilter.of(accountId, instrumentId, setupId, status, tag, from, to);
-        return trades.listMyTrades(member(authentication), filter, page, size);
+        return trades.listMyTrades(member(authentication), toReview ? filter.toReviewOnly() : filter, page, size);
     }
 
     @GetMapping("/{id}")

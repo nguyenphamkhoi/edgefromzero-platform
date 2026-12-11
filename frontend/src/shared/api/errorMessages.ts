@@ -139,6 +139,8 @@ const messages: Record<ErrorCodeValue, string> = {
   MISTAKE_MERGE_INVALID: 'Merge needs two different mistakes that are both active.',
   MISTAKE_RETIRED: 'A retired mistake cannot be added to a trade. Make it active again on the Mistakes page.',
   MISTAKE_LIMIT_REACHED: 'You keep the most mistakes allowed (200). Merge or rename one instead.',
+  TRADE_NOT_CLOSED: 'Only a closed trade can be reviewed. Enter its exits first.',
+  LESSON_POST_NOT_FOUND: 'That post is not published. Choose another lesson post or remove the link.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

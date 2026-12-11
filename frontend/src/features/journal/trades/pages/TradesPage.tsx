@@ -1,7 +1,7 @@
 import { Alert, Button, Space, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../../shared/api/ApiError';
 import { errorMessage } from '../../../../shared/api/errorMessages';
 import { usePageTitle } from '../../../../shared/hooks/usePageTitle';
@@ -31,7 +31,11 @@ export function TradesPage() {
   const { timeZone } = useTimeZone();
   const [values, setValues] = useState<TradeFilterValues>({});
   const [page, setPage] = useState(0);
-  const { data, isFetching, isError, error } = useTrades(toFilter(values, timeZone), page, PAGE_SIZE);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const toReview = searchParams.get('toReview') === 'true';
+  const filter = toFilter(values, timeZone);
+  if (toReview) filter.toReview = true;
+  const { data, isFetching, isError, error } = useTrades(filter, page, PAGE_SIZE);
 
   const columns: ColumnsType<TradeListItem> = [
     {
@@ -52,7 +56,12 @@ export function TradesPage() {
     {
       title: 'Status',
       dataIndex: 'status',
-      render: (value: TradeListItem['status']) => <Tag>{STATUS_LABELS[value]}</Tag>,
+      render: (value: TradeListItem['status'], row) => (
+        <Space size={4} wrap>
+          <Tag>{STATUS_LABELS[value]}</Tag>
+          {row.toReview && <Tag color="gold">To review</Tag>}
+        </Space>
+      ),
     },
     { title: 'Account', dataIndex: 'accountName' },
     { title: 'Setup', dataIndex: 'setupName', render: (name: string | null | undefined) => name ?? '—' },
@@ -88,6 +97,25 @@ export function TradesPage() {
           <Button type="primary">New trade</Button>
         </Link>
       </Space>
+      {toReview && (
+        <Alert
+          type="info"
+          showIcon
+          title="Closed trades waiting for a review, oldest close first."
+          action={
+            <Button
+              size="small"
+              onClick={() => {
+                setSearchParams({}, { replace: true });
+                setPage(0);
+              }}
+            >
+              Show all trades
+            </Button>
+          }
+          style={{ marginBottom: 16 }}
+        />
+      )}
       <TradeFilters
         value={values}
         onChange={(next) => {

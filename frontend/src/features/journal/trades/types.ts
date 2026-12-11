@@ -29,6 +29,8 @@ export interface TradeFilter {
   tag?: string;
   from?: string;
   to?: string;
+  /** JRN-08: only the closed Trades without a Review, oldest close first. */
+  toReview?: boolean;
 }
 
 export const STATUS_LABELS: Record<TradeStatus, string> = {

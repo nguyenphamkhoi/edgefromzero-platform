@@ -8,6 +8,7 @@ import com.edgefromzero.journal.importing.application.ImportBatchErasure;
 import com.edgefromzero.journal.instrument.application.InstrumentErasure;
 import com.edgefromzero.journal.mistake.application.MistakeErasure;
 import com.edgefromzero.journal.plan.application.TradePlanErasure;
+import com.edgefromzero.journal.review.application.TradeReviewErasure;
 import com.edgefromzero.journal.settings.application.JournalSettingsData;
 import com.edgefromzero.journal.setup.application.SetupErasure;
 import com.edgefromzero.journal.trade.application.TradeErasure;
@@ -34,6 +35,7 @@ public class JournalAccountDeletion {
     private final JournalSettingsData settings;
     private final TradeImageErasure images;
     private final MistakeErasure mistakes;
+    private final TradeReviewErasure reviews;
 
     JournalAccountDeletion(
             TradingAccountErasure accounts,
@@ -44,7 +46,8 @@ public class JournalAccountDeletion {
             TradePlanErasure plans,
             JournalSettingsData settings,
             TradeImageErasure images,
-            MistakeErasure mistakes) {
+            MistakeErasure mistakes,
+            TradeReviewErasure reviews) {
         this.accounts = accounts;
         this.instruments = instruments;
         this.setups = setups;
@@ -54,6 +57,7 @@ public class JournalAccountDeletion {
         this.settings = settings;
         this.images = images;
         this.mistakes = mistakes;
+        this.reviews = reviews;
     }
 
     @EventSubscriber(name = NAME, patterns = "identity.user.deleted", schema = "journal")
@@ -66,6 +70,7 @@ public class JournalAccountDeletion {
         // Children first: later features add the rows that reference accounts, Instruments and Setups above these
         // lines.
         plans.eraseOf(member); // with their checklist answers; before the Trades
+        reviews.eraseOf(member); // before the Trades
         settings.eraseOf(member);
         images.eraseOf(member); // with the storage usage; the files after the commit
         mistakes.eraseOf(member); // trade_mistakes, then Mistakes; before Trades

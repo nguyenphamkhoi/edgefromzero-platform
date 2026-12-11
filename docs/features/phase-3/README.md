@@ -37,7 +37,7 @@ Every feature runs on `feat/phase-3/build` (built in a worktree branch `feat/<ID
 | 6 | JRN-06 Screenshots | [JRN-06](JRN-06-screenshots.md) | JRN-02 | `feat/phase-3/build` | Done |
 | 7 | JRN-09 Mistake taxonomy | [JRN-09](JRN-09-mistake-taxonomy.md) | JRN-02 | `feat/phase-3/build` | Done |
 | 8 | JRN-07 Chart image reading | [JRN-07](JRN-07-chart-image-reading.md) | JRN-06, JRN-05 | `feat/phase-3/build` | Done |
-| 9 | JRN-08 Review after the trade | [JRN-08](JRN-08-review-after-the-trade.md) | JRN-06, JRN-09 | `feat/phase-3/build` | Planned |
+| 9 | JRN-08 Review after the trade | [JRN-08](JRN-08-review-after-the-trade.md) | JRN-06, JRN-09 | `feat/phase-3/build` | Done |
 | 10 | JRN-12 Pre-trade checklist | [JRN-12](JRN-12-pre-trade-checklist.md) | JRN-04, JRN-05, JRN-09 | `feat/phase-3/build` | Planned |
 | 11 | JRN-13 Rule alerts | [JRN-13](JRN-13-rule-alerts.md) | JRN-02, JRN-05 | `feat/phase-3/build` | Planned |
 | 12 | JRN-10 Analytics | [JRN-10](JRN-10-analytics.md) | JRN-04, JRN-09, JRN-13 | `feat/phase-3/build` | Planned |
@@ -337,6 +337,21 @@ line here. The §9 report lists the retrospective's proposals.
 - JRN-07: run `TesseractChartImageReaderIT` and re-record the OCR fixtures of `ChartTextParserTest` from real MT5 and
   TradingView screenshots on a machine with `tesseract` (the app image, or W3); reading from an image on the new-trade
   form needs an image before the trade exists (not in JRN-06), left out.
+- JRN-05 and JRN-06 each add a `TradesWithNotes` bean (plan, images), so the confirmation of JRN-03's undo counts the
+  created trades with notes (decision 15); JRN-08's (`ReviewedTrades`, reviews) exists.
+- JRN-06: delete the image files of the trades that `ImportTrades.undoImport` removes, after the commit, as for
+  `deleteTrade` (decision 15).
+- W16: check the MT5 parser against a real report (the list in JRN-03 §7) once the owner provides one.
+- JRN-12: replace the read-only checklist on the Plan tab (`PlanForm`'s `checklistSlot`) and add one to the new trade's
+  plan section (`NewTradePage`); JRN-13 reads `rule_settings` through `JournalSettingsStore`.
+- JRN-03's undo of an import must call every `TradeDeletionHook` (JRN-06) with the created trades' ids before it deletes
+  them, so their image bytes leave `storage_usage` and their files are deleted after the commit (merge of JRN-06 and
+  JRN-03).
+- JRN-09 added `MISTAKE_LIMIT_REACHED` (200 per member), outside its spec's table.
+- `PUT /api/v1/journal/trades/{id}/mistakes` and its hook `useReplaceTradeMistakes` are unused by the SPA since JRN-08
+  (the Review writes the Mistakes); keep or drop at the close.
+- JRN-13 and JRN-08 both change `TradeListItem` (`toReview`) and the trades list's status column ("To review" tag): merge
+  both columns by hand at JRN-13's merge.
 
 ### Log
 
@@ -366,3 +381,7 @@ line here. The §9 report lists the retrospective's proposals.
   20 s, `429 CHART_READER_BUSY`) and `NoChartImageReader`, `ChartTextParser` for MT5 and TradingView texts,
   `CHART_READER` in the compose files and `.env.example`, "Read from image" with confirm marks in the edit form and the
   open dialog; journal, common and frontend checks green (`TesseractChartImageReaderIT` skipped without `tesseract`).
+- JRN-08 built (A journal, C frontend): `trade_reviews` with the Mistakes written through `TradeMistakes.replace` in the
+  Review's transaction, the lesson post checked through `PostDirectory`, "to review" as a `TradeFilter` part, the
+  `ReviewedTrades` bean, exporter and deletion parts, the "Review" tab (replacing "Mistakes") with entry and exit images
+  side by side, "To review (n)" on `/journal`; journal and frontend checks green.

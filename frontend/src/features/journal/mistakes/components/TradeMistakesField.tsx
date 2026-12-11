@@ -15,8 +15,8 @@ export interface TradeMistakesFieldProps {
 
 /**
  * JRN-09: the Mistakes made on a Trade, picked by group, each with its estimated cost in R (0–100, at most 4
- * decimals, empty when not estimated). A controlled field for a react-hook-form `Controller`: the trade page uses it
- * now, JRN-08 places it in the review form. A retired Mistake shows only while the Trade has it.
+ * decimals, empty when not estimated). A controlled field for a react-hook-form `Controller`, placed in the Review
+ * form (JRN-08). A retired Mistake shows only while the Trade has it.
  */
 export function TradeMistakesField({ value, onChange, mistakes, costErrors = {}, disabled }: TradeMistakesFieldProps) {
   const chosen = new Map(value.map((choice) => [choice.mistakeId, choice]));

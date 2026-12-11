@@ -162,4 +162,18 @@ describe('TradePage', () => {
       '/journal/trades/t1?tab=plan',
     );
   });
+
+  it('offers the review tab for a closed trade and has no mistakes tab', async () => {
+    renderPage(closed);
+
+    expect(await screen.findByRole('tab', { name: 'Review' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Mistakes' })).not.toBeInTheDocument();
+  });
+
+  it('has no review tab when the trade is open', async () => {
+    renderPage({ ...closed, status: 'OPEN', closedAt: null, exits: [] });
+
+    expect(await screen.findByRole('tab', { name: 'Plan' })).toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Review' })).not.toBeInTheDocument();
+  });
 });

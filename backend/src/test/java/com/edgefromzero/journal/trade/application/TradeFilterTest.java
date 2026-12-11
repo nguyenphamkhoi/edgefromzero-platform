@@ -36,6 +36,18 @@ class TradeFilterTest {
     @Test
     void of_nothing_isEveryTrade() {
         assertThat(TradeFilter.of(null, null, null, null, "", null, " ")).isEqualTo(TradeFilter.ALL);
+        assertThat(TradeFilter.ALL.toReview()).isFalse();
+    }
+
+    @Test
+    void toReviewOnly_keepsEveryOtherPart() {
+        var filter = TradeFilter.of(null, null, null, "CLOSED", "london", null, null);
+
+        var toReview = filter.toReviewOnly();
+
+        assertThat(toReview.toReview()).isTrue();
+        assertThat(toReview.status()).isEqualTo(TradeStatus.CLOSED);
+        assertThat(toReview.tag()).isEqualTo("london");
     }
 
     @Test

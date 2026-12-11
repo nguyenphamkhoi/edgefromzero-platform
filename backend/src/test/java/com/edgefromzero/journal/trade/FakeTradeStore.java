@@ -56,7 +56,8 @@ public class FakeTradeStore implements TradeStore {
                         null,
                         trade.terms().setupId(),
                         null,
-                        trade.terms().tags()))
+                        trade.terms().tags(),
+                        false))
                 .toList();
     }
 

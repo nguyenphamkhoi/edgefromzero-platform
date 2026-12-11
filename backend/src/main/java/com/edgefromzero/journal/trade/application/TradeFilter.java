@@ -18,7 +18,8 @@ import java.util.UUID;
  * Setup, the status, one Tag, and {@code from} (inclusive) / {@code to} (exclusive), instants the SPA computes from
  * calendar days in the profile's time zone, applied to the entry time ({@code opened_at}, a planned Trade's
  * {@code created_at}). An id of another member matches nothing: the owner is always part of the query
- * ({@code TradeFilterSql}).
+ * ({@code TradeFilterSql}). {@code toReview} (JRN-08, decision 22) keeps the {@code CLOSED} Trades without a Review and
+ * orders them oldest close first; only the Trade list sets it.
  */
 public record TradeFilter(
         Set<UUID> accountIds,
@@ -27,7 +28,8 @@ public record TradeFilter(
         TradeStatus status,
         String tag,
         Instant from,
-        Instant to) {
+        Instant to,
+        boolean toReview) {
 
     public static final int MAX_ACCOUNTS = 50;
 
@@ -36,6 +38,23 @@ public record TradeFilter(
 
     public TradeFilter {
         accountIds = accountIds == null ? Set.of() : Set.copyOf(accountIds);
+    }
+
+    /** The filter of decision 11 without {@code toReview}. */
+    public TradeFilter(
+            Set<UUID> accountIds,
+            UUID instrumentId,
+            UUID setupId,
+            TradeStatus status,
+            String tag,
+            Instant from,
+            Instant to) {
+        this(accountIds, instrumentId, setupId, status, tag, from, to, false);
+    }
+
+    /** The same filter keeping only the Trades "to review" (JRN-08). */
+    public TradeFilter toReviewOnly() {
+        return new TradeFilter(accountIds, instrumentId, setupId, status, tag, from, to, true);
     }
 
     /**
