@@ -1940,6 +1940,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/audit-log": {
         parameters: {
             query?: never;
@@ -3468,6 +3484,61 @@ export interface components {
             envelope?: {
                 [key: string]: unknown;
             } | null;
+        };
+        DashboardDeadLetterCount: {
+            module: string;
+            /** Format: int64 */
+            count: number;
+        };
+        DashboardEmail: {
+            /** Format: int64 */
+            sentToday: number;
+            /** Format: int32 */
+            dailyLimit: number;
+            /** Format: int64 */
+            failed: number;
+        };
+        DashboardForum: {
+            /** Format: int64 */
+            threadsLast7Days: number;
+            /** Format: int64 */
+            repliesLast7Days: number;
+            /** Format: int64 */
+            openReports?: number | null;
+        };
+        DashboardJobStatus: {
+            /** @enum {string} */
+            status: "ok" | "failed" | "unknown";
+            /** Format: date-time */
+            at?: string | null;
+            detail?: string | null;
+        };
+        DashboardMembers: {
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            newThisWeek: number;
+        };
+        DashboardPosts: {
+            /** Format: int64 */
+            published: number;
+            /** Format: int64 */
+            inReview: number;
+            /** Format: int64 */
+            scheduled: number;
+            /** Format: int64 */
+            viewsLast7Days: number;
+        };
+        DashboardView: {
+            /** Format: date-time */
+            generatedAt: string;
+            members: components["schemas"]["DashboardMembers"];
+            posts: components["schemas"]["DashboardPosts"];
+            forum: components["schemas"]["DashboardForum"];
+            email?: components["schemas"]["DashboardEmail"] | null;
+            deadLetters?: components["schemas"]["DashboardDeadLetterCount"][] | null;
+            backup?: components["schemas"]["DashboardJobStatus"] | null;
+            restoreTest?: components["schemas"]["DashboardJobStatus"] | null;
         };
         AuditLogItem: {
             /** Format: uuid */
@@ -7118,6 +7189,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    readDashboard: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DashboardView"];
+                };
             };
         };
     };

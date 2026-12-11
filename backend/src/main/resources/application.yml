@@ -109,6 +109,10 @@ platform:
     # Audit-log retention (ADM-02): rows older than this are deleted daily; the cron '-' switches the job off (tests).
     audit-retention: ${PLATFORM_ADMIN_AUDIT_RETENTION:P730D}
     audit-retention-cron: ${PLATFORM_ADMIN_AUDIT_RETENTION_CRON:0 15 4 * * *}
+    # The status lines of the last backup and restore test (ADM-03, decision 32), mounted read only and read on every
+    # dashboard request; an absent file shows as "unknown".
+    backup-status-file: ${BACKUP_STATUS_FILE:/status/backup-status}
+    restore-status-file: ${RESTORE_STATUS_FILE:/status/restore-status}
   events:
     # Milliseconds between two relay rounds of one schema (ARCHITECTURE 6.2); 0 switches the relays off (tests).
     relay-interval: ${PLATFORM_EVENTS_RELAY_INTERVAL:1000}
