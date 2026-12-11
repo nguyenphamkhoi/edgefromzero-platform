@@ -8,6 +8,7 @@ import type {
   ForumSettings,
   ForumTag,
   MarkThreadSeenRequest,
+  ForumRevisionPage,
   PostReplyRequest,
   ReactionKind,
   Reactions,
@@ -23,7 +24,7 @@ import type {
   WatchLevel,
 } from './types';
 import { toggled } from './reactions';
-import { REPLIES_PAGE_SIZE, THREADS_PAGE_SIZE } from './types';
+import { REPLIES_PAGE_SIZE, REVISIONS_PAGE_SIZE, THREADS_PAGE_SIZE } from './types';
 
 export interface ThreadListParams {
   /** A Category's slug; absent for the threads of every Category (FRM-02 `TagThreadsPage`). */
@@ -46,6 +47,10 @@ export const forumKeys = {
   thread: (number: number) => [...forumKeys.threads(), 'detail', number] as const,
   replies: (number: number) => [...forumKeys.thread(number), 'replies'] as const,
   replyPage: (number: number, page: number) => [...forumKeys.replies(number), page] as const,
+  /** The edit histories of a thread's posts (FRM-09); `replyNumber` null is the first post. */
+  revisions: (number: number) => [...forumKeys.thread(number), 'revisions'] as const,
+  revisionPage: (number: number, replyNumber: number | null, page: number) =>
+    [...forumKeys.revisions(number), replyNumber ?? 'first', page] as const,
 };
 
 const PUBLIC_THREADS = '/api/v1/public/forum/threads';
@@ -136,6 +141,7 @@ export function useEditThread(number: number) {
     onSuccess: (thread) => {
       queryClient.setQueryData(forumKeys.thread(number), thread);
       return Promise.all([
+        queryClient.invalidateQueries({ queryKey: forumKeys.revisions(number) }),
         queryClient.invalidateQueries({ queryKey: forumKeys.categories() }),
         queryClient.invalidateQueries({ queryKey: forumKeys.tags() }),
         queryClient.invalidateQueries({ queryKey: [...forumKeys.threads(), 'list'] }),
@@ -192,7 +198,11 @@ export function useEditReply(number: number, replyNumber: number) {
   return useMutation({
     mutationFn: async (request: EditReplyRequest): Promise<ReplyView> =>
       (await apiClient.put<ReplyView>(`${MEMBER_THREADS}/${number}/replies/${replyNumber}`, request)).data,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: forumKeys.replies(number) }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: forumKeys.replies(number) }),
+        queryClient.invalidateQueries({ queryKey: forumKeys.revisions(number) }),
+      ]),
   });
 }
 
@@ -416,5 +426,23 @@ export function useMarkThreadSeen(number: number) {
       await apiClient.post(`${MEMBER_THREADS}/${number}/seen`, request);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: [...forumKeys.threads(), 'list'] }),
+  });
+}
+
+/**
+ * FRM-09: one page (from 0) of a post's edit history, newest first. `replyNumber` null reads the first post
+ * (`listThreadRevisions`), otherwise the reply (`listReplyRevisions`). Only the author and moderators may read it.
+ * Errors: `404 THREAD_NOT_FOUND`, `404 REPLY_NOT_FOUND` (also for anyone else, and for a deleted reply).
+ */
+export function usePostRevisions(number: number, replyNumber: number | null, page: number) {
+  const path =
+    replyNumber === null
+      ? `${MEMBER_THREADS}/${number}/revisions`
+      : `${MEMBER_THREADS}/${number}/replies/${replyNumber}/revisions`;
+  return useQuery({
+    queryKey: forumKeys.revisionPage(number, replyNumber, page),
+    queryFn: async (): Promise<ForumRevisionPage> =>
+      (await apiClient.get<ForumRevisionPage>(path, { params: { page, size: REVISIONS_PAGE_SIZE } })).data,
+    placeholderData: keepPreviousData,
   });
 }

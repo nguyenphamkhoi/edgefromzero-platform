@@ -1,5 +1,6 @@
 package com.edgefromzero.forum.reply.domain;
 
+import com.edgefromzero.forum.history.domain.EditHistoryRule;
 import com.edgefromzero.forum.thread.domain.EditWindowClosedException;
 import com.edgefromzero.forum.thread.domain.Thread;
 import java.time.Instant;
@@ -112,14 +113,24 @@ public final class Reply {
         return Optional.of(EditRight.AUTHOR);
     }
 
-    /** Replaces the body and sets the "edited" marker. */
-    public void edit(ReplyBody next, Instant now) {
+    /**
+     * Replaces the body. An edit later than five minutes after creation also sets the "edited" marker and answers true:
+     * the replaced body must be kept as a revision (FRM-09). An edit that changes nothing moves nothing and answers false.
+     */
+    public boolean edit(ReplyBody next, Instant now) {
         if (deleted()) {
             throw new IllegalStateException("A deleted Reply cannot be edited.");
         }
-        body = Objects.requireNonNull(next, "next");
-        editedAt = now;
+        if (body.equals(Objects.requireNonNull(next, "next"))) {
+            return false;
+        }
+        body = next;
         updatedAt = now;
+        if (!EditHistoryRule.keepsRevision(createdAt, now)) {
+            return false;
+        }
+        editedAt = now;
+        return true;
     }
 
     /** The author deletes their Reply: false for anyone else and for a Reply already deleted. */

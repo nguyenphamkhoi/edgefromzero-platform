@@ -18,6 +18,8 @@ import com.edgefromzero.common.event.AuditRecorder;
 import com.edgefromzero.common.event.OutboxPublisher;
 import com.edgefromzero.common.html.HtmlSanitizer;
 import com.edgefromzero.forum.category.FakeMemberDirectory;
+import com.edgefromzero.forum.history.FakeRevisionStore;
+import com.edgefromzero.forum.history.application.EditHistory;
 import com.edgefromzero.forum.mention.FakeMentionStore;
 import com.edgefromzero.forum.mention.application.MentionEvents;
 import com.edgefromzero.forum.mention.application.Mentions;
@@ -121,6 +123,7 @@ class ManageRepliesTest {
                 new PostReactions(new FakeReactionStore()),
                 new Mentions(mentions, members, new RecipientPicker(subscriptions), outbox, clock),
                 reads,
+                new EditHistory(new FakeRevisionStore()),
                 clock);
         ada = member("ada", false);
         bob = member("bob", false);

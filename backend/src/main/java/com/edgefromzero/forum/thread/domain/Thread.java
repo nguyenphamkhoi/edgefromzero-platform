@@ -1,5 +1,6 @@
 package com.edgefromzero.forum.thread.domain;
 
+import com.edgefromzero.forum.history.domain.EditHistoryRule;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
@@ -108,12 +109,23 @@ public final class Thread {
         return Optional.of(EditRight.AUTHOR);
     }
 
-    /** Replaces the title and first post and sets the "edited" marker; the Slug follows the title. Nothing else moves. */
-    public void edit(ThreadContent next, Instant now) {
+    /**
+     * Replaces the title and first post; the Slug follows the title. An edit later than five minutes after creation also
+     * sets the "edited" marker and answers true: the replaced version must be kept as a revision (FRM-09). An edit that
+     * changes nothing moves nothing and answers false.
+     */
+    public boolean edit(ThreadContent next, Instant now) {
+        if (content.equals(next)) {
+            return false;
+        }
         content = next;
         slug = next.slug();
-        editedAt = now;
         updatedAt = now;
+        if (!EditHistoryRule.keepsRevision(createdAt, now)) {
+            return false;
+        }
+        editedAt = now;
+        return true;
     }
 
     /**

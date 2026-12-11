@@ -1,5 +1,12 @@
 import { hasPerm, type AuthUser } from '../../shared/auth/authStore';
-import { EDIT_WINDOW_MS, MAX_THREAD_TAGS, REPLIES_PAGE_SIZE, type ReplyView, type ThreadView } from './types';
+import {
+  EDIT_WINDOW_MS,
+  MAX_THREAD_TAGS,
+  REPLIES_PAGE_SIZE,
+  type ReplyView,
+  type ThreadAuthor,
+  type ThreadView,
+} from './types';
 
 /** The canonical address of a thread: the number is the key, the slug follows the title (Phase 2 decision 16). */
 export function threadPath(number: number, slug: string): string {
@@ -75,4 +82,13 @@ export function canAcceptAnswer(user: AuthUser | null, thread: ThreadView, reply
   if (!user || reply.deleted || !thread.category.qaMode) return false;
   if (hasPerm(user, 'FORUM_MODERATE')) return true;
   return hasPerm(user, 'FORUM_PARTICIPATE') && thread.author?.id === user.id;
+}
+
+/**
+ * Whether the "edited" marker opens the edit history (FRM-09): for the post's author and holders of `FORUM_MODERATE`; a
+ * system thread's history for moderators only. Guests and other members see the marker alone. The backend checks again.
+ */
+export function canReadHistory(user: AuthUser | null, author: ThreadAuthor | null | undefined): boolean {
+  if (!user) return false;
+  return hasPerm(user, 'FORUM_MODERATE') || (!!author && author.id === user.id);
 }

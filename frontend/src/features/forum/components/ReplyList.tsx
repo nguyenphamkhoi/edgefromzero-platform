@@ -13,6 +13,7 @@ import { REPLIES_PAGE_SIZE, type ReplyView, type ThreadView } from '../types';
 import { useThreadSeen } from '../useThreadSeen';
 import { AcceptAnswerButton } from './AcceptAnswerButton';
 import { AuthorName } from './AuthorName';
+import { EditedMarker } from './EditedMarker';
 import { QuotablePost } from './QuotablePost';
 import { ReplyReactionBar } from './ReactionBar';
 
@@ -111,7 +112,7 @@ function ReplyItem({
       <Typography.Text type="secondary">
         #{reply.number} · {reply.deleted ? 'deleted' : <AuthorName author={reply.author} />} ·{' '}
         {new Date(reply.createdAt).toLocaleString()}
-        {reply.editedAt && ' · edited'}
+        <EditedMarker thread={thread} replyNumber={reply.number} author={reply.author} editedAt={reply.editedAt} />
         {accepted && (
           <>
             {' '}

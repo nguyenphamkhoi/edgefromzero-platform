@@ -9,6 +9,7 @@ import com.edgefromzero.common.html.HtmlSanitizer;
 import com.edgefromzero.common.html.SanitizerPolicy;
 import com.edgefromzero.common.id.Ids;
 import com.edgefromzero.forum.ForumModuleConfig;
+import com.edgefromzero.forum.history.application.EditHistory;
 import com.edgefromzero.forum.mention.application.LinkedBody;
 import com.edgefromzero.forum.mention.application.MentionedPost;
 import com.edgefromzero.forum.mention.application.Mentions;
@@ -62,6 +63,7 @@ public class ManageReplies {
     private final PostReactions reactions;
     private final Mentions mentions;
     private final ReadTracking reads;
+    private final EditHistory history;
     private final Clock clock;
 
     public ManageReplies(
@@ -77,6 +79,7 @@ public class ManageReplies {
             PostReactions reactions,
             Mentions mentions,
             ReadTracking reads,
+            EditHistory history,
             Clock clock) {
         this.replies = replies;
         this.threads = threads;
@@ -90,6 +93,7 @@ public class ManageReplies {
         this.reactions = reactions;
         this.mentions = mentions;
         this.reads = reads;
+        this.history = history;
         this.clock = clock;
     }
 
@@ -137,7 +141,8 @@ public class ManageReplies {
     /**
      * Replaces the body when {@code version} is the stored one ({@code 409 CONFLICT} otherwise). The author edits while
      * the window is open ({@code 409 EDIT_WINDOW_CLOSED} after), a moderator always; anyone else, and every caller for a
-     * deleted Reply, gets {@code 404 REPLY_NOT_FOUND}.
+     * deleted Reply, gets {@code 404 REPLY_NOT_FOUND}. An edit more than five minutes after creation keeps the replaced
+     * body as a revision and sets the "edited" marker (FRM-09).
      */
     @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
     @Transactional
@@ -157,7 +162,8 @@ public class ManageReplies {
         if (reply.version() != version) {
             throw versionConflict();
         }
-        reply.edit(body, now);
+        var replaced = reply.body();
+        var keep = reply.edit(body, now);
         if (!replies.update(reply, version, actor.id().toString())) {
             throw versionConflict();
         }
@@ -166,6 +172,9 @@ public class ManageReplies {
                 MentionedPost.reply(thread.id(), thread.categoryId(), reply.id(), reply.number(), reply.authorId()),
                 linked.linkedIds());
         var reacted = reactions.ofReplies(List.of(reply.id()), actor.id());
+        if (keep) {
+            history.keepReply(thread.id(), reply.id(), replaced.html(), actor.id(), now);
+        }
         if (right == Reply.EditRight.MODERATOR) {
             audit.record(
                     ForumModuleConfig.SCHEMA,
@@ -186,7 +195,8 @@ public class ManageReplies {
 
     /**
      * The author deletes their Reply: soft, the number stays and the body goes; the reply count is taken again and an
-     * accepted answer on it is forgotten (FRM-03's {@code clearAcceptedAnswer}, decision 46). Another member's or an
+     * accepted answer on it is forgotten (FRM-03's {@code clearAcceptedAnswer}, decision 46), and its revisions are
+     * deleted (FRM-09). Another member's or an
      * already deleted Reply is {@code 404 REPLY_NOT_FOUND}. No Mute check and no time limit: deleting is always the
      * author's own (FRM-04 §2 lists no other error).
      */
@@ -200,6 +210,7 @@ public class ManageReplies {
                 || !replies.markDeleted(reply, actor.id().toString())) {
             throw replyNotFound();
         }
+        history.forgetReply(reply.id());
         thread.clearAcceptedAnswer(reply.id());
         recount(thread, thread.activity().lastReplyAt());
     }

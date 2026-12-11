@@ -22,6 +22,8 @@ import com.edgefromzero.forum.category.FakeMemberDirectory;
 import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.category.domain.CategoryDetails;
+import com.edgefromzero.forum.history.FakeRevisionStore;
+import com.edgefromzero.forum.history.application.EditHistory;
 import com.edgefromzero.forum.mention.FakeMentionStore;
 import com.edgefromzero.forum.mention.application.MentionEvents;
 import com.edgefromzero.forum.mention.application.Mentions;
@@ -125,6 +127,7 @@ class ManageThreadsTest {
                 new Subscriptions(subscriptions, clock),
                 new Mentions(mentions, members, new RecipientPicker(subscriptions), outbox, clock),
                 reads,
+                new EditHistory(new FakeRevisionStore()),
                 clock);
         open = Category.create(
                 UUID.randomUUID(),

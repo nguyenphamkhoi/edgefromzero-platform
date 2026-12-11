@@ -13,6 +13,7 @@ import { RichTextView } from '../../../shared/richtext/RichTextView';
 import { useThread, useThreadViewPing } from '../api';
 import { AcceptedAnswer } from '../components/AcceptedAnswer';
 import { AuthorName } from '../components/AuthorName';
+import { EditedMarker } from '../components/EditedMarker';
 import type { ComposerQuote } from '../components/ReplyComposer';
 import { ReplyList, type ReplyActions } from '../components/ReplyList';
 import { QuotablePost } from '../components/QuotablePost';
@@ -47,7 +48,7 @@ function ThreadHeader({ thread }: { thread: ThreadView }) {
       <Space size="small" wrap>
         <Typography.Text type="secondary">
           <AuthorName author={thread.author} /> · {new Date(thread.createdAt).toLocaleString()}
-          {thread.editedAt && ' · edited'}
+          <EditedMarker thread={thread} author={thread.author} editedAt={thread.editedAt} />
         </Typography.Text>
         {thread.pinned !== 'NONE' && <Tag color="gold">Pinned</Tag>}
         {thread.locked && <Tag>Locked</Tag>}

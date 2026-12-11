@@ -11,6 +11,7 @@ import com.edgefromzero.forum.ForumModuleConfig;
 import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.application.CategoryStore;
 import com.edgefromzero.forum.category.domain.WhoCanStart;
+import com.edgefromzero.forum.history.application.EditHistory;
 import com.edgefromzero.forum.mention.application.LinkedBody;
 import com.edgefromzero.forum.mention.application.MentionedPost;
 import com.edgefromzero.forum.mention.application.Mentions;
@@ -53,6 +54,7 @@ public class ManageThreads {
     private final Subscriptions subscriptions;
     private final Mentions mentions;
     private final ReadTracking reads;
+    private final EditHistory history;
     private final Clock clock;
 
     public ManageThreads(
@@ -66,6 +68,7 @@ public class ManageThreads {
             Subscriptions subscriptions,
             Mentions mentions,
             ReadTracking reads,
+            EditHistory history,
             Clock clock) {
         this.threads = threads;
         this.categories = categories;
@@ -77,6 +80,7 @@ public class ManageThreads {
         this.subscriptions = subscriptions;
         this.mentions = mentions;
         this.reads = reads;
+        this.history = history;
         this.clock = clock;
     }
 
@@ -118,7 +122,8 @@ public class ManageThreads {
      * Replaces the title and first post when {@code version} is the stored one ({@code 409 CONFLICT} otherwise). The
      * author edits while the window is open ({@code 409 EDIT_WINDOW_CLOSED} after), a moderator always; anyone else
      * gets {@code 404 THREAD_NOT_FOUND}, as for an unknown Thread. {@code tagIds} replaces the Tags when not null (empty
-     * removes them all) and keeps them when null; its rules are the start's.
+     * removes them all) and keeps them when null; its rules are the start's. An edit more than five minutes after
+     * creation keeps the replaced version as a revision and sets the "edited" marker (FRM-09).
      */
     @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
     @Transactional
@@ -142,7 +147,8 @@ public class ManageThreads {
         if (selection != null) {
             tags.requireKnown(selection);
         }
-        thread.edit(content, now);
+        var replaced = thread.content();
+        var keep = thread.edit(content, now);
         if (!threads.update(thread, version, actor.id().toString())) {
             throw versionConflict();
         }
@@ -151,6 +157,9 @@ public class ManageThreads {
             tags.attach(thread.id(), selection, now);
         }
         mentions.record(MentionedPost.firstPost(thread.id(), thread.categoryId(), thread.authorId()), body.linkedIds());
+        if (keep) {
+            history.keepFirstPost(thread.id(), replaced.title(), replaced.bodyHtml(), actor.id(), now);
+        }
         if (right == Thread.EditRight.MODERATOR) {
             audit.record(
                     ForumModuleConfig.SCHEMA,
