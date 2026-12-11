@@ -9,7 +9,9 @@ public enum CategoryErrorCode implements ErrorCode {
     /** Another Category holds the Slug (also a clash lost under concurrency, through {@code categories_slug_uq}). */
     CATEGORY_SLUG_TAKEN(HttpStatus.CONFLICT),
     /** A System category is never deleted and keeps its Slug, who may start Threads and its Q&A mode. */
-    CATEGORY_SYSTEM_PROTECTED(HttpStatus.CONFLICT);
+    CATEGORY_SYSTEM_PROTECTED(HttpStatus.CONFLICT),
+    /** A Category that holds Threads (of any status) is not deleted (FRM-03). */
+    CATEGORY_NOT_EMPTY(HttpStatus.CONFLICT);
 
     private final HttpStatus status;
 

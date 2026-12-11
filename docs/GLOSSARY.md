@@ -324,6 +324,15 @@ _Avoid_: Comment, answer (except an Accepted answer), post
 The First post of a Thread or a Reply, when a rule applies to both (edits, Reactions, Reports, Mentions).
 _Avoid_: Post alone (a Post is a blog article), message
 
+**Thread view count**:
+How many times a Thread's page was opened, bots left out and nothing de-duplicated; it sorts lists and is not a
+statistic.
+_Avoid_: View (a blog term), hits, impressions
+
+**Unanswered**:
+A Thread with no Reply yet, or a Thread in a Q&A category without an Accepted answer; one of the Thread list's tabs.
+_Avoid_: Open, unsolved (except for Q&A), new
+
 **Discussion thread**:
 The Thread created once for each published blog Post, in the "Blog discussions" Category; it belongs to the site, and
 it is locked while its Post is unpublished.

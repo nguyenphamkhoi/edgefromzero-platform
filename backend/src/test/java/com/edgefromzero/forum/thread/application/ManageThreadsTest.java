@@ -1,0 +1,269 @@
+package com.edgefromzero.forum.thread.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+
+import com.edgefromzero.common.error.BusinessException;
+import com.edgefromzero.common.error.CommonErrorCode;
+import com.edgefromzero.common.error.ErrorCode;
+import com.edgefromzero.common.event.AuditEntry;
+import com.edgefromzero.common.event.AuditRecorder;
+import com.edgefromzero.common.html.HtmlSanitizer;
+import com.edgefromzero.forum.category.FakeCategoryStore;
+import com.edgefromzero.forum.category.FakeMemberDirectory;
+import com.edgefromzero.forum.category.application.CategoryErrorCode;
+import com.edgefromzero.forum.category.domain.Category;
+import com.edgefromzero.forum.category.domain.CategoryDetails;
+import com.edgefromzero.forum.thread.FakeThreadStore;
+import com.edgefromzero.identity.facade.MemberDirectory;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.Set;
+import java.util.UUID;
+import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+
+class ManageThreadsTest {
+
+    private static final Instant NOW = Instant.parse("2026-12-11T10:00:00Z");
+    private static final String BODY = "<p>How much do you <b>risk</b> per trade?</p>";
+
+    private FakeThreadStore store;
+    private FakeCategoryStore categories;
+    private FakeMemberDirectory members;
+    private AuditRecorder audit;
+    private MovableClock clock;
+    private ManageThreads threads;
+    private Category open;
+    private Category staffOnly;
+    private ForumActor ada;
+    private ForumActor bob;
+    private ForumActor moderator;
+
+    /** A clock the test moves forward, as {@code Clock.fixed} cannot. */
+    private static final class MovableClock extends Clock {
+        private Instant now = NOW;
+
+        @Override
+        public ZoneId getZone() {
+            return ZoneOffset.UTC;
+        }
+
+        @Override
+        public Clock withZone(ZoneId zone) {
+            return this;
+        }
+
+        @Override
+        public Instant instant() {
+            return now;
+        }
+    }
+
+    @BeforeEach
+    void setUp() {
+        store = new FakeThreadStore();
+        categories = new FakeCategoryStore();
+        members = new FakeMemberDirectory();
+        audit = mock(AuditRecorder.class);
+        clock = new MovableClock();
+        threads = new ManageThreads(
+                store, categories, new ForumWriters(members), new HtmlSanitizer(), members, audit, clock);
+        open = Category.create(
+                UUID.randomUUID(),
+                "strategy",
+                CategoryDetails.of("Strategy", null, 0, "#aabbcc", "EVERYONE", false),
+                NOW);
+        staffOnly = Category.create(
+                UUID.randomUUID(), "news", CategoryDetails.of("News", null, 1, "#aabbcc", "STAFF", false), NOW);
+        categories.put(open);
+        categories.put(staffOnly);
+        ada = member("ada", false);
+        bob = member("bob", false);
+        moderator = member("mod", true);
+    }
+
+    private ForumActor member(String handle, boolean moderates) {
+        var id = UUID.randomUUID();
+        members.add(id, handle);
+        return new ForumActor(id, moderates, "203.0.113.9");
+    }
+
+    private void mute(ForumActor actor) {
+        members.put(new MemberDirectory.Member(
+                actor.id(), "muted", "Muted", null, 0, Set.of("MEMBER"), NOW.plus(Duration.ofDays(1))));
+    }
+
+    private static void assertCode(ThrowingCallable call, ErrorCode code) {
+        assertThatThrownBy(call)
+                .isInstanceOfSatisfying(
+                        BusinessException.class, e -> assertThat(e.errorCode()).isEqualTo(code));
+    }
+
+    private StartedThread start(ForumActor actor, String title) {
+        return threads.startThread(actor, open.id(), title, BODY);
+    }
+
+    @Test
+    void startThread_valid_isStoredVisibleNumberedWithSanitizedBody() {
+        var started = start(ada, "  How much do you risk per trade?  ");
+
+        assertThat(started.number()).isEqualTo(1);
+        assertThat(started.slug()).isEqualTo("how-much-do-you-risk-per-trade");
+        var row = store.row(1).orElseThrow();
+        assertThat(row.authorId()).isEqualTo(ada.id());
+        assertThat(row.categoryId()).isEqualTo(open.id());
+        assertThat(row.content().title()).isEqualTo("How much do you risk per trade?");
+        assertThat(row.content().bodyText()).isEqualTo("How much do you risk per trade?");
+        assertThat(start(bob, "A second thread in here").number()).isEqualTo(2);
+        verify(audit, never()).record(any(), any());
+    }
+
+    @Test
+    void startThread_scriptInBodyAndTitle_bodyCleanedTitleKeptAsPlainText() {
+        threads.startThread(
+                ada,
+                open.id(),
+                "<script>alert(1)</script> title",
+                "<p>Hi</p><script>alert(1)</script><img src=x onerror=alert(1)>");
+
+        var row = store.row(1).orElseThrow();
+        assertThat(row.content().bodyHtml()).doesNotContain("script").doesNotContain("onerror");
+        assertThat(row.content().title()).isEqualTo("<script>alert(1)</script> title");
+        assertThat(row.slug()).isEqualTo("script-alert-1-script-title");
+    }
+
+    @Test
+    void startThread_invalidTitleOrEmptyBody_isValidationFailedAndWritesNothing() {
+        assertCode(() -> start(ada, "too short"), CommonErrorCode.VALIDATION_FAILED);
+        assertCode(
+                () -> threads.startThread(ada, open.id(), "A long enough title", "<script>x</script>"),
+                CommonErrorCode.VALIDATION_FAILED);
+        assertCode(
+                () -> threads.startThread(ada, open.id(), "A long enough title", "x".repeat(50_001)),
+                CommonErrorCode.VALIDATION_FAILED);
+        assertThat(store.writes).isZero();
+    }
+
+    @Test
+    void startThread_mutedMember_isMemberMuted() {
+        mute(ada);
+
+        assertCode(() -> start(ada, "A thread while muted"), ThreadErrorCode.MEMBER_MUTED);
+        assertThat(store.writes).isZero();
+    }
+
+    @Test
+    void startThread_accountUnknownToTheDirectory_isForbidden() {
+        var ghost = new ForumActor(UUID.randomUUID(), false, null);
+
+        assertCode(() -> start(ghost, "A thread by nobody here"), CommonErrorCode.FORBIDDEN);
+    }
+
+    @Test
+    void startThread_unknownCategory_isCategoryNotFound() {
+        assertCode(
+                () -> threads.startThread(ada, UUID.randomUUID(), "A long enough title", BODY),
+                CategoryErrorCode.CATEGORY_NOT_FOUND);
+    }
+
+    @Test
+    void startThread_staffOnlyCategory_refusesMembersAndAcceptsModerators() {
+        assertCode(
+                () -> threads.startThread(ada, staffOnly.id(), "An announcement here", BODY),
+                ThreadErrorCode.CATEGORY_STAFF_ONLY);
+
+        var started = threads.startThread(moderator, staffOnly.id(), "An announcement here", BODY);
+
+        assertThat(store.row(started.number()).orElseThrow().categoryId()).isEqualTo(staffOnly.id());
+    }
+
+    @Test
+    void editThread_authorWithinTheWindow_editsFollowsTheSlugAndRecordsNoAudit() {
+        var started = start(ada, "The original title here");
+        clock.now = NOW.plus(Duration.ofHours(24));
+
+        var view = threads.editThread(ada, started.number(), 0, "The edited title here", "<p>New body</p>");
+
+        assertThat(view.title()).isEqualTo("The edited title here");
+        assertThat(view.slug()).isEqualTo("the-edited-title-here");
+        assertThat(view.bodyHtml()).isEqualTo("<p>New body</p>");
+        assertThat(view.editedAt()).isEqualTo(clock.now);
+        assertThat(view.version()).isEqualTo(1);
+        assertThat(view.author()).isNotNull();
+        assertThat(view.category().slug()).isEqualTo("strategy");
+        assertThat(store.row(started.number()).orElseThrow().activity().lastReplyAt())
+                .isEqualTo(NOW);
+        verify(audit, never()).record(any(), any());
+    }
+
+    @Test
+    void editThread_authorAfterTheWindow_isEditWindowClosed() {
+        var started = start(ada, "The original title here");
+        clock.now = NOW.plus(Duration.ofHours(24)).plusSeconds(1);
+
+        assertCode(
+                () -> threads.editThread(ada, started.number(), 0, "The edited title here", BODY),
+                ThreadErrorCode.EDIT_WINDOW_CLOSED);
+    }
+
+    @Test
+    void editThread_moderatorOnAnotherMembersThreadLater_editsAndRecordsTheAudit() {
+        var started = start(ada, "The original title here");
+        clock.now = NOW.plus(Duration.ofDays(30));
+
+        threads.editThread(moderator, started.number(), 0, "Edited by a moderator", BODY);
+
+        var entry = ArgumentCaptor.forClass(AuditEntry.class);
+        verify(audit).record(eq("forum"), entry.capture());
+        assertThat(entry.getValue().action()).isEqualTo("thread.edited");
+        assertThat(entry.getValue().actorLabel()).isEqualTo("mod");
+        assertThat(entry.getValue().targetType()).isEqualTo("thread");
+        assertThat(entry.getValue().after()).containsEntry("number", started.number());
+        assertThat(entry.getValue().before()).isNull();
+    }
+
+    @Test
+    void editThread_anotherMemberOrUnknownNumber_isThreadNotFound() {
+        var started = start(ada, "The original title here");
+
+        assertCode(
+                () -> threads.editThread(bob, started.number(), 0, "The edited title here", BODY),
+                ThreadErrorCode.THREAD_NOT_FOUND);
+        assertCode(
+                () -> threads.editThread(ada, 999, 0, "The edited title here", BODY), ThreadErrorCode.THREAD_NOT_FOUND);
+    }
+
+    @Test
+    void editThread_staleVersionOrLostRace_isConflict() {
+        var started = start(ada, "The original title here");
+
+        assertCode(
+                () -> threads.editThread(ada, started.number(), 5, "The edited title here", BODY),
+                CommonErrorCode.CONFLICT);
+        store.loseNextUpdate = true;
+        assertCode(
+                () -> threads.editThread(ada, started.number(), 0, "The edited title here", BODY),
+                CommonErrorCode.CONFLICT);
+    }
+
+    @Test
+    void editThread_mutedAuthor_isMemberMuted() {
+        var started = start(ada, "The original title here");
+        mute(ada);
+
+        assertCode(
+                () -> threads.editThread(ada, started.number(), 0, "The edited title here", BODY),
+                ThreadErrorCode.MEMBER_MUTED);
+    }
+}

@@ -15,8 +15,16 @@ public class FakeMemberDirectory implements MemberDirectory {
         members.put(id, new Member(id, handle, "Name " + handle, null, 0, Set.of("MEMBER", "ADMIN"), null));
     }
 
+    public void put(Member member) {
+        members.put(member.id(), member);
+    }
+
+    /** How many times {@link #find} was called. */
+    public int calls;
+
     @Override
     public Map<UUID, Member> find(Set<UUID> ids) {
+        calls++;
         var result = new HashMap<UUID, Member>();
         ids.stream().filter(members::containsKey).forEach(id -> result.put(id, members.get(id)));
         return result;

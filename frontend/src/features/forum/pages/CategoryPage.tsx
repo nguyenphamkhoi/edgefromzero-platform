@@ -1,0 +1,151 @@
+import { Alert, Button, Empty, List, Pagination, Space, Tabs, Tag, Typography } from 'antd';
+import { useEffect } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { ApiError } from '../../../shared/api/ApiError';
+import { errorMessage } from '../../../shared/api/errorMessages';
+import { Can } from '../../../shared/auth/Can';
+import { hasPerm, useAuthStore } from '../../../shared/auth/authStore';
+import { PageSpinner } from '../../../shared/components/PageSpinner';
+import { usePageTitle } from '../../../shared/hooks/usePageTitle';
+import { useForumCategories, useThreads } from '../api';
+import { AuthorName } from '../components/AuthorName';
+import { replies, threadPath, views } from '../threadRules';
+import { THREADS_PAGE_SIZE, type ThreadListItem, type ThreadSort } from '../types';
+
+const TABS: { key: ThreadSort; label: string }[] = [
+  { key: 'latest', label: 'Latest' },
+  { key: 'unanswered', label: 'Unanswered' },
+];
+
+function ThreadRow({ thread }: { thread: ThreadListItem }) {
+  return (
+    <List.Item
+      extra={
+        <Typography.Text type="secondary">
+          {replies(thread.replyCount)} · {views(thread.viewCount)}
+        </Typography.Text>
+      }
+    >
+      <List.Item.Meta
+        title={
+          <Space size="small" wrap>
+            <Link to={threadPath(thread.number, thread.slug)}>{thread.title}</Link>
+            {thread.pinned !== 'NONE' && <Tag color="gold">Pinned</Tag>}
+            {thread.locked && <Tag>Locked</Tag>}
+            {thread.solved && <Tag color="green">Solved</Tag>}
+          </Space>
+        }
+        description={
+          <span>
+            <AuthorName author={thread.author} /> · last activity {new Date(thread.lastReplyAt).toLocaleString()}
+          </span>
+        }
+      />
+    </List.Item>
+  );
+}
+
+/** FRM-03: `/forum/c/<slug>`, a Category's threads in two tabs, 20 a page; "New thread" for members who may write. */
+export function CategoryPage() {
+  const { slug = '' } = useParams();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const [params, setParams] = useSearchParams();
+  const sort: ThreadSort = params.get('sort') === 'unanswered' ? 'unanswered' : 'latest';
+  const page = Math.max(1, Number.parseInt(params.get('page') ?? '1', 10) || 1);
+  const user = useAuthStore((s) => s.user);
+  const categories = useForumCategories();
+  const category = categories.data?.find((c) => c.slug === slug);
+  const threads = useThreads({ category: slug, sort, page: page - 1 });
+  usePageTitle(category?.name ?? 'Forum');
+
+  // Forum addresses have no trailing slash (Phase 2 decision 16).
+  useEffect(() => {
+    if (location.pathname.endsWith('/')) {
+      navigate({ pathname: location.pathname.replace(/\/+$/, ''), search: location.search }, { replace: true });
+    }
+  }, [location.pathname, location.search, navigate]);
+
+  function show(next: { sort?: ThreadSort; page?: number }) {
+    const nextSort = next.sort ?? sort;
+    const nextPage = next.page ?? 1;
+    const search = new URLSearchParams();
+    if (nextSort !== 'latest') search.set('sort', nextSort);
+    if (nextPage > 1) search.set('page', String(nextPage));
+    setParams(search);
+  }
+
+  const staffOnly = category?.whoCanStart === 'STAFF';
+  const mayStart = !staffOnly || hasPerm(user, 'FORUM_MODERATE');
+  const notFound = threads.error instanceof ApiError && threads.error.code === 'CATEGORY_NOT_FOUND';
+
+  if (notFound) {
+    return (
+      <>
+        <Typography.Title level={2}>Category not found</Typography.Title>
+        <Typography.Paragraph>
+          {errorMessage('CATEGORY_NOT_FOUND')} <Link to="/forum">Back to the forum</Link>
+        </Typography.Paragraph>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <Space style={{ width: '100%', justifyContent: 'space-between' }} align="start">
+        <div>
+          <Typography.Text type="secondary">
+            <Link to="/forum">Forum</Link>
+          </Typography.Text>
+          <Typography.Title level={2} style={{ marginTop: 4 }}>
+            {category?.name ?? slug}
+          </Typography.Title>
+          {category?.description && <Typography.Paragraph>{category.description}</Typography.Paragraph>}
+        </div>
+        {category && mayStart && (
+          <Can perm="FORUM_PARTICIPATE">
+            <Button type="primary" onClick={() => navigate(`/forum/new?category=${encodeURIComponent(category.slug)}`)}>
+              New thread
+            </Button>
+          </Can>
+        )}
+      </Space>
+      <Tabs
+        activeKey={sort}
+        onChange={(key) => show({ sort: key === 'unanswered' ? 'unanswered' : 'latest' })}
+        items={TABS.map((tab) => ({ key: tab.key, label: tab.label }))}
+      />
+      {threads.isPending && <PageSpinner />}
+      {threads.isError && (
+        <Alert
+          type="error"
+          role="alert"
+          showIcon
+          title={threads.error instanceof ApiError ? threads.error.message : errorMessage(undefined)}
+        />
+      )}
+      {threads.data && threads.data.items.length === 0 && (
+        <Empty description={sort === 'unanswered' ? 'No unanswered threads.' : 'No threads yet.'} />
+      )}
+      {threads.data && threads.data.items.length > 0 && (
+        <>
+          <List
+            itemLayout="vertical"
+            dataSource={threads.data.items}
+            rowKey={(thread) => thread.number}
+            renderItem={(thread) => <ThreadRow thread={thread} />}
+          />
+          <Pagination
+            current={page}
+            pageSize={THREADS_PAGE_SIZE}
+            total={threads.data.total}
+            hideOnSinglePage
+            showSizeChanger={false}
+            onChange={(next) => show({ page: next })}
+            style={{ marginTop: 16 }}
+          />
+        </>
+      )}
+    </>
+  );
+}

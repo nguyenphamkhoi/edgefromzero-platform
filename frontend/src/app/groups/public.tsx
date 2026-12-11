@@ -2,10 +2,14 @@ import { HomePage } from '../../features/blog/pages/HomePage';
 import { NotFoundPage } from '../../features/blog/pages/NotFoundPage';
 import { SitePage } from '../../features/blog/pages/SitePage';
 import type { SitePageSlug } from '../../features/blog/types';
+import { CategoryPage } from '../../features/forum/pages/CategoryPage';
 import { ForumHomePage } from '../../features/forum/pages/ForumHomePage';
+import { ThreadPage } from '../../features/forum/pages/ThreadPage';
 import { MemberPage } from '../../features/profile/pages/MemberPage';
 
-type PublicPage = { page: 'home' | 'member' | 'forum' | 'notFound' } | { page: 'sitePage'; slug: SitePageSlug };
+type PublicPage =
+  | { page: 'home' | 'member' | 'forum' | 'forumCategory' | 'forumThread' | 'notFound' }
+  | { page: 'sitePage'; slug: SitePageSlug };
 
 // Route group `public`: blog, series and forum reading pages join here. Never import admin or journal code.
 export default function PublicGroup(props: PublicPage) {
@@ -18,6 +22,10 @@ export default function PublicGroup(props: PublicPage) {
       return <ForumHomePage />;
     case 'sitePage':
       return <SitePage slug={props.slug} />;
+    case 'forumCategory':
+      return <CategoryPage />;
+    case 'forumThread':
+      return <ThreadPage />;
     case 'notFound':
       return <NotFoundPage />;
   }

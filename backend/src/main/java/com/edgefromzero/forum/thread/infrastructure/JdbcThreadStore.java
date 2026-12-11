@@ -1,0 +1,208 @@
+package com.edgefromzero.forum.thread.infrastructure;
+
+import com.edgefromzero.forum.thread.application.ThreadStore;
+import com.edgefromzero.forum.thread.domain.Pinned;
+import com.edgefromzero.forum.thread.domain.Thread;
+import com.edgefromzero.forum.thread.domain.ThreadContent;
+import com.edgefromzero.forum.thread.domain.ThreadStatus;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Repository;
+
+@Repository
+class JdbcThreadStore implements ThreadStore {
+
+    static final String COLUMNS = "t.id, t.number, t.slug, t.category_id, t.author_id, t.title, t.first_body_html,"
+            + " t.first_body_text, t.status, t.pinned, t.locked, t.accepted_reply_id, t.reply_count, t.last_reply_at,"
+            + " t.view_count, t.post_id, t.created_at, t.updated_at, t.edited_at, t.version";
+    static final String VISIBLE = "t.status = 'VISIBLE' AND t.deleted_at IS NULL";
+
+    private final JdbcTemplate jdbc;
+
+    JdbcThreadStore(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    @Override
+    public long nextNumber() {
+        var number = jdbc.queryForObject("SELECT nextval('forum.thread_number_seq')", Long.class);
+        if (number == null) {
+            throw new IllegalStateException("forum.thread_number_seq answered no value");
+        }
+        return number;
+    }
+
+    @Override
+    public void insert(Thread thread, String actor) {
+        var content = thread.content();
+        var activity = thread.activity();
+        jdbc.update(
+                "INSERT INTO forum.threads (id, created_at, updated_at, created_by, updated_by, version, number, slug,"
+                        + " category_id, author_id, title, first_body_html, first_body_text, status, pinned, locked,"
+                        + " accepted_reply_id, reply_count, last_reply_at, view_count, post_id, edited_at)"
+                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                thread.id(),
+                Timestamp.from(thread.createdAt()),
+                Timestamp.from(thread.updatedAt()),
+                actor,
+                actor,
+                thread.version(),
+                thread.number(),
+                thread.slug(),
+                thread.categoryId(),
+                thread.authorId(),
+                content.title(),
+                content.bodyHtml(),
+                content.bodyText(),
+                activity.status().name(),
+                activity.pinned().name(),
+                activity.locked(),
+                thread.acceptedReplyId(),
+                activity.replyCount(),
+                Timestamp.from(activity.lastReplyAt()),
+                activity.viewCount(),
+                activity.postId(),
+                timestamp(thread.editedAt()));
+    }
+
+    @Override
+    public boolean update(Thread thread, long expectedVersion, String actor) {
+        var content = thread.content();
+        return jdbc.update(
+                        "UPDATE forum.threads SET title = ?, slug = ?, first_body_html = ?, first_body_text = ?,"
+                                + " edited_at = ?, updated_at = ?, updated_by = ?, version = version + 1"
+                                + " WHERE id = ? AND version = ? AND deleted_at IS NULL",
+                        content.title(),
+                        thread.slug(),
+                        content.bodyHtml(),
+                        content.bodyText(),
+                        timestamp(thread.editedAt()),
+                        Timestamp.from(thread.updatedAt()),
+                        actor,
+                        thread.id(),
+                        expectedVersion)
+                == 1;
+    }
+
+    @Override
+    public Optional<Thread> findByNumber(long number) {
+        return jdbc
+                .query(
+                        "SELECT " + COLUMNS + " FROM forum.threads t WHERE t.number = ? AND t.deleted_at IS NULL",
+                        (rs, row) -> thread(rs),
+                        number)
+                .stream()
+                .findFirst();
+    }
+
+    @Override
+    public Optional<Thread> findVisibleByNumber(long number) {
+        return jdbc
+                .query(
+                        "SELECT " + COLUMNS + " FROM forum.threads t WHERE t.number = ? AND " + VISIBLE,
+                        (rs, row) -> thread(rs),
+                        number)
+                .stream()
+                .findFirst();
+    }
+
+    @Override
+    public List<Thread> listVisible(ListFilter filter, int page, int size) {
+        var args = new ArrayList<Object>();
+        var where = where(filter, args);
+        args.add(size);
+        args.add((long) page * size);
+        return jdbc.query(
+                "SELECT " + COLUMNS + " FROM forum.threads t JOIN forum.categories c ON c.id = t.category_id" + where
+                        + " ORDER BY t.last_reply_at DESC, t.number DESC LIMIT ? OFFSET ?",
+                (rs, row) -> thread(rs),
+                args.toArray());
+    }
+
+    @Override
+    public long countVisible(ListFilter filter) {
+        var args = new ArrayList<Object>();
+        var where = where(filter, args);
+        var count = jdbc.queryForObject(
+                "SELECT count(*) FROM forum.threads t JOIN forum.categories c ON c.id = t.category_id" + where,
+                Long.class,
+                args.toArray());
+        return count == null ? 0 : count;
+    }
+
+    private static String where(ListFilter filter, List<Object> args) {
+        var where = new StringBuilder(" WHERE ").append(VISIBLE);
+        if (filter.categoryId() != null) {
+            where.append(" AND t.category_id = ?");
+            args.add(filter.categoryId());
+        }
+        if (filter.unanswered()) {
+            where.append(" AND (t.reply_count = 0 OR (c.qa_mode AND t.accepted_reply_id IS NULL))");
+        }
+        return where.toString();
+    }
+
+    @Override
+    public boolean addView(long number) {
+        return jdbc.update(
+                        "UPDATE forum.threads t SET view_count = view_count + 1 WHERE t.number = ? AND " + VISIBLE,
+                        number)
+                == 1;
+    }
+
+    @Override
+    public List<ExportedThread> authoredBy(UUID authorId) {
+        return jdbc.query(
+                "SELECT t.number, t.title, c.slug AS category, t.first_body_text, t.created_at FROM forum.threads t"
+                        + " JOIN forum.categories c ON c.id = t.category_id WHERE t.author_id = ?"
+                        + " ORDER BY t.created_at, t.number",
+                (rs, row) -> new ExportedThread(
+                        rs.getLong("number"),
+                        rs.getString("title"),
+                        rs.getString("category"),
+                        rs.getString("first_body_text"),
+                        rs.getTimestamp("created_at").toInstant()),
+                authorId);
+    }
+
+    static Thread thread(ResultSet rs) throws SQLException {
+        var content = new ThreadContent(
+                rs.getString("title"), rs.getString("first_body_html"), rs.getString("first_body_text"));
+        var activity = new Thread.Activity(
+                ThreadStatus.valueOf(rs.getString("status")),
+                Pinned.valueOf(rs.getString("pinned")),
+                rs.getBoolean("locked"),
+                rs.getInt("reply_count"),
+                rs.getTimestamp("last_reply_at").toInstant(),
+                rs.getLong("view_count"),
+                rs.getObject("post_id", UUID.class));
+        return new Thread(
+                rs.getObject("id", UUID.class),
+                rs.getLong("number"),
+                rs.getString("slug"),
+                rs.getObject("category_id", UUID.class),
+                rs.getObject("author_id", UUID.class),
+                content,
+                activity,
+                rs.getObject("accepted_reply_id", UUID.class),
+                rs.getTimestamp("created_at").toInstant(),
+                rs.getTimestamp("updated_at").toInstant(),
+                instant(rs.getTimestamp("edited_at")),
+                rs.getLong("version"));
+    }
+
+    private static Timestamp timestamp(Instant instant) {
+        return instant == null ? null : Timestamp.from(instant);
+    }
+
+    private static Instant instant(Timestamp timestamp) {
+        return timestamp == null ? null : timestamp.toInstant();
+    }
+}

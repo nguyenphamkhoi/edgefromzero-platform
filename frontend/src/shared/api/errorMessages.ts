@@ -67,6 +67,11 @@ const messages: Record<ErrorCodeValue, string> = {
   DEAD_LETTER_NOT_REDRIVABLE:
     'This dead letter belongs to a sensitive event and cannot be re-driven. You can discard it.',
   DELIVERY_STATE_INVALID: 'Only a failed email can be retried or discarded. Reload the list and try again.',
+  CATEGORY_NOT_EMPTY: 'This category still holds threads, so it cannot be deleted.',
+  CATEGORY_STAFF_ONLY: 'Only staff can start threads in this category.',
+  THREAD_NOT_FOUND: 'That thread does not exist or is no longer available.',
+  MEMBER_MUTED: 'You are muted for now, so you cannot write in the forum.',
+  EDIT_WINDOW_CLOSED: 'A thread can be edited only within 24 hours of posting it.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

@@ -1,0 +1,191 @@
+package com.edgefromzero.forum.thread.domain;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+
+/**
+ * A forum Thread: its title and first post, written by a Member (or by the system, {@code authorId} null). The number is
+ * the key of its URL; the Slug follows the title. The author edits within 24 hours of creation (inclusive), a holder of
+ * {@code FORUM_MODERATE} always (Phase 2 decision 36). Replies (FRM-04), pins and locks (FRM-08) and the accepted answer
+ * (FRM-07) change the other fields through their own methods.
+ */
+public final class Thread {
+
+    /** How long the author may edit after creation. */
+    public static final Duration EDIT_WINDOW = Duration.ofHours(24);
+
+    /** Who edits: the author, or a moderator editing another member's (or a system) Thread. */
+    public enum EditRight {
+        AUTHOR,
+        MODERATOR
+    }
+
+    /**
+     * The fields later features own, as stored: status, pin, lock, reply count, last activity, views and the blog post
+     * of a Discussion thread ({@code postId}, null otherwise).
+     */
+    public record Activity(
+            ThreadStatus status,
+            Pinned pinned,
+            boolean locked,
+            int replyCount,
+            Instant lastReplyAt,
+            long viewCount,
+            UUID postId) {
+
+        public Activity {
+            Objects.requireNonNull(status, "status");
+            Objects.requireNonNull(pinned, "pinned");
+            Objects.requireNonNull(lastReplyAt, "lastReplyAt");
+        }
+    }
+
+    private final UUID id;
+    private final long number;
+    private final UUID categoryId;
+    private final UUID authorId;
+    private final Instant createdAt;
+    private final Activity activity;
+    private String slug;
+    private ThreadContent content;
+    private UUID acceptedReplyId;
+    private Instant updatedAt;
+    private Instant editedAt;
+    private long version;
+
+    public Thread(
+            UUID id,
+            long number,
+            String slug,
+            UUID categoryId,
+            UUID authorId,
+            ThreadContent content,
+            Activity activity,
+            UUID acceptedReplyId,
+            Instant createdAt,
+            Instant updatedAt,
+            Instant editedAt,
+            long version) {
+        this.id = id;
+        this.number = number;
+        this.slug = slug;
+        this.categoryId = categoryId;
+        this.authorId = authorId;
+        this.content = content;
+        this.activity = activity;
+        this.acceptedReplyId = acceptedReplyId;
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
+        this.editedAt = editedAt;
+        this.version = version;
+    }
+
+    /** A new visible Thread by a Member; its last activity is its creation until the first Reply. */
+    public static Thread start(
+            UUID id, long number, UUID categoryId, UUID authorId, ThreadContent content, Instant now) {
+        var activity = new Activity(ThreadStatus.VISIBLE, Pinned.NONE, false, 0, now, 0, null);
+        return new Thread(id, number, content.slug(), categoryId, authorId, content, activity, null, now, now, null, 0);
+    }
+
+    /**
+     * Who {@code memberId} edits as: a moderator always, the author while {@code now <= createdAt + 24 h}
+     * ({@link EditWindowClosedException} after); empty for anyone else, who must not learn the Thread is theirs to see.
+     */
+    public Optional<EditRight> editRight(UUID memberId, boolean moderator, Instant now) {
+        var author = memberId.equals(authorId);
+        if (moderator) {
+            return Optional.of(author ? EditRight.AUTHOR : EditRight.MODERATOR);
+        }
+        if (!author) {
+            return Optional.empty();
+        }
+        if (now.isAfter(createdAt.plus(EDIT_WINDOW))) {
+            throw new EditWindowClosedException();
+        }
+        return Optional.of(EditRight.AUTHOR);
+    }
+
+    /** Replaces the title and first post and sets the "edited" marker; the Slug follows the title. Nothing else moves. */
+    public void edit(ThreadContent next, Instant now) {
+        content = next;
+        slug = next.slug();
+        editedAt = now;
+        updatedAt = now;
+    }
+
+    /**
+     * Forgets the accepted answer when it is {@code replyId} (the Reply was deleted or hidden: FRM-07, FRM-08, decision
+     * 46); true when it was.
+     */
+    public boolean clearAcceptedAnswer(UUID replyId) {
+        if (acceptedReplyId == null || !acceptedReplyId.equals(replyId)) {
+            return false;
+        }
+        acceptedReplyId = null;
+        return true;
+    }
+
+    /** The stored version after a successful update. */
+    public void stored() {
+        version++;
+    }
+
+    public UUID id() {
+        return id;
+    }
+
+    public long number() {
+        return number;
+    }
+
+    public String slug() {
+        return slug;
+    }
+
+    public UUID categoryId() {
+        return categoryId;
+    }
+
+    /** Null for a system Thread (a Discussion thread). */
+    public UUID authorId() {
+        return authorId;
+    }
+
+    public ThreadContent content() {
+        return content;
+    }
+
+    public Activity activity() {
+        return activity;
+    }
+
+    /** Null while no Reply is accepted. */
+    public UUID acceptedReplyId() {
+        return acceptedReplyId;
+    }
+
+    /** Solved: an accepted answer is set. */
+    public boolean solved() {
+        return acceptedReplyId != null;
+    }
+
+    public Instant createdAt() {
+        return createdAt;
+    }
+
+    public Instant updatedAt() {
+        return updatedAt;
+    }
+
+    /** Null until the first edit. */
+    public Instant editedAt() {
+        return editedAt;
+    }
+
+    public long version() {
+        return version;
+    }
+}

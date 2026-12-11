@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, type RouteObject } from 'react-router-dom';
 import { RequireAuth, RequirePerm, StaffMfaGate } from '../shared/auth/guards';
 import { PageSpinner } from '../shared/components/PageSpinner';
-import { AccountGroup, AdminGroup, AuthGroup, PublicGroup } from './groups/lazyGroups';
+import { AccountGroup, AdminGroup, AuthGroup, ForumWriteGroup, PublicGroup } from './groups/lazyGroups';
 import { SITE_PAGES } from '../features/blog/types';
 import { PublicLayout } from './layouts/PublicLayout';
 import { TrailingSlashRoute } from './TrailingSlashRoute';
@@ -42,6 +42,9 @@ export const routes: RouteObject[] = [
             path: slug,
             element: <TrailingSlashRoute>{lazyGroup(<PublicGroup page="sitePage" slug={slug} />)}</TrailingSlashRoute>,
           })),
+          // Forum addresses have no trailing slash and the thread number is the key (Phase 2 decision 16).
+          { path: 'forum/c/:slug', element: lazyGroup(<PublicGroup page="forumCategory" />) },
+          { path: 'forum/t/:number/:slug?', element: lazyGroup(<PublicGroup page="forumThread" />) },
           { path: 'login', element: lazyGroup(<AuthGroup page="login" />) },
           { path: 'login/totp', element: lazyGroup(<AuthGroup page="login-totp" />) },
           { path: 'register', element: lazyGroup(<AuthGroup page="register" />) },
@@ -55,7 +58,13 @@ export const routes: RouteObject[] = [
           // The emailed export link: the token authorises it, so it sits outside RequireAuth (IDN-12).
           { path: 'account/export', element: lazyGroup(<AccountGroup page="export" />) },
           // The guards live in the entry chunk; the groups they protect stay lazy.
-          { element: <RequireAuth />, children: [{ path: 'account/*', element: lazyGroup(<AccountGroup />) }] },
+          {
+            element: <RequireAuth />,
+            children: [
+              { path: 'account/*', element: lazyGroup(<AccountGroup />) },
+              { path: 'forum/new', element: lazyGroup(<ForumWriteGroup page="new" />) },
+            ],
+          },
           {
             element: <RequirePerm perm={ADMIN_ENTRY_PERMS} />,
             children: [{ path: 'admin/*', element: lazyGroup(<AdminGroup />) }],

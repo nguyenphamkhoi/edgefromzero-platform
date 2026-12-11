@@ -1,0 +1,25 @@
+package com.edgefromzero.forum.thread.application;
+
+import com.edgefromzero.forum.thread.domain.Pinned;
+import java.time.Instant;
+import org.springframework.lang.Nullable;
+
+/**
+ * A Thread page: the title (plain text), the first post's sanitized HTML, the counts, and the {@code version} an edit
+ * sends back. {@code slug} is the canonical one; {@code editedAt} is null until the first edit.
+ */
+public record ThreadView(
+        long number,
+        String slug,
+        String title,
+        String bodyHtml,
+        ThreadCategory category,
+        @Nullable ThreadAuthor author,
+        Instant createdAt,
+        @Nullable Instant editedAt,
+        Pinned pinned,
+        boolean locked,
+        int replyCount,
+        long viewCount,
+        boolean solved,
+        long version) {}

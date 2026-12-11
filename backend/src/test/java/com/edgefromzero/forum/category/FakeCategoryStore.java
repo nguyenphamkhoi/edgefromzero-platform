@@ -1,14 +1,17 @@
 package com.edgefromzero.forum.category;
 
+import com.edgefromzero.forum.category.application.CategoryNotEmptyException;
 import com.edgefromzero.forum.category.application.CategorySlugTakenException;
 import com.edgefromzero.forum.category.application.CategoryStore;
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.category.domain.SystemKey;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /** {@code forum.categories} in memory; rows are copied in and out like a database would. */
@@ -21,6 +24,12 @@ public class FakeCategoryStore implements CategoryStore {
     public boolean loseNextUpdate;
 
     public int writes;
+    /** The visible-Thread activity per Category, as {@code forum.threads} would answer it. */
+    public final Map<UUID, Activity> activity = new LinkedHashMap<>();
+    /** Categories that hold a Thread of any status. */
+    public final Set<UUID> withThreads = new HashSet<>();
+    /** When set, the next delete finds a Thread started after the check. */
+    public boolean threadStartedBeforeDelete;
 
     public void put(Category category) {
         rows.put(category.id(), copy(category));
@@ -91,8 +100,22 @@ public class FakeCategoryStore implements CategoryStore {
 
     @Override
     public boolean delete(UUID id) {
+        if (threadStartedBeforeDelete) {
+            threadStartedBeforeDelete = false;
+            throw new CategoryNotEmptyException(new IllegalStateException("threads_category_fk"));
+        }
         writes++;
         return rows.remove(id) != null;
+    }
+
+    @Override
+    public boolean hasThreads(UUID id) {
+        return withThreads.contains(id);
+    }
+
+    @Override
+    public Map<UUID, Activity> activity() {
+        return Map.copyOf(activity);
     }
 
     private static Category copy(Category c) {

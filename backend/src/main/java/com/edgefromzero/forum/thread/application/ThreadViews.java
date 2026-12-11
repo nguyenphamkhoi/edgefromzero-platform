@@ -1,0 +1,74 @@
+package com.edgefromzero.forum.thread.application;
+
+import com.edgefromzero.forum.category.domain.Category;
+import com.edgefromzero.forum.thread.domain.Thread;
+import com.edgefromzero.identity.facade.MemberDirectory;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+
+/** Maps Threads to their responses; Authors come from one batched {@code MemberDirectory} call per page. */
+final class ThreadViews {
+
+    private ThreadViews() {}
+
+    /** One directory call for the authors of {@code threads}; none when every Thread is a system Thread. */
+    static Map<UUID, MemberDirectory.Member> authorsOf(MemberDirectory members, Collection<Thread> threads) {
+        var ids = new HashSet<UUID>();
+        threads.stream().map(Thread::authorId).filter(Objects::nonNull).forEach(ids::add);
+        return ids.isEmpty() ? Map.of() : members.find(ids);
+    }
+
+    static ThreadView full(Thread thread, Category category, Map<UUID, MemberDirectory.Member> authors) {
+        var activity = thread.activity();
+        var content = thread.content();
+        return new ThreadView(
+                thread.number(),
+                thread.slug(),
+                content.title(),
+                content.bodyHtml(),
+                category(category),
+                author(thread, authors),
+                thread.createdAt(),
+                thread.editedAt(),
+                activity.pinned(),
+                activity.locked(),
+                activity.replyCount(),
+                activity.viewCount(),
+                thread.solved(),
+                thread.version());
+    }
+
+    static ThreadListItem listItem(Thread thread, Category category, Map<UUID, MemberDirectory.Member> authors) {
+        var activity = thread.activity();
+        return new ThreadListItem(
+                thread.number(),
+                thread.slug(),
+                thread.content().title(),
+                category(category),
+                author(thread, authors),
+                thread.createdAt(),
+                activity.lastReplyAt(),
+                activity.replyCount(),
+                activity.viewCount(),
+                activity.pinned(),
+                activity.locked(),
+                thread.solved());
+    }
+
+    static ThreadCategory category(Category category) {
+        var details = category.details();
+        return new ThreadCategory(category.id(), category.slug(), details.name(), details.colour(), details.qaMode());
+    }
+
+    private static ThreadAuthor author(Thread thread, Map<UUID, MemberDirectory.Member> authors) {
+        var member = thread.authorId() == null ? null : authors.get(thread.authorId());
+        if (member == null) {
+            return null;
+        }
+        return new ThreadAuthor(
+                member.id(), member.handle(), member.displayName(), member.avatarUrl(), member.trustLevel());
+    }
+}

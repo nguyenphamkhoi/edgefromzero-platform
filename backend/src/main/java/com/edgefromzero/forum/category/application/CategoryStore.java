@@ -3,6 +3,7 @@ package com.edgefromzero.forum.category.application;
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.category.domain.SystemKey;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -33,6 +34,21 @@ public interface CategoryStore {
      */
     boolean update(Category category, long expectedVersion, String actor);
 
-    /** Deletes a Category; false when it was already gone. */
+    /**
+     * Deletes a Category; false when it was already gone. Throws {@link CategoryNotEmptyException} when a Thread still
+     * points at it (a Thread started meanwhile).
+     */
     boolean delete(UUID id);
+
+    /** True when any Thread, whatever its status, belongs to the Category. */
+    boolean hasThreads(UUID id);
+
+    /**
+     * The visible Threads of every Category that has one, in one query: their count and the most recently active one
+     * (FRM-03). A Category without a visible Thread is absent.
+     */
+    Map<UUID, Activity> activity();
+
+    /** The visible Threads of a Category: how many, and the most recently active one. */
+    record Activity(long threadCount, LatestThread latest) {}
 }

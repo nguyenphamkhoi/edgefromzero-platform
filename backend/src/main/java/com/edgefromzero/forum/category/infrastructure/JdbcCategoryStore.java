@@ -1,7 +1,9 @@
 package com.edgefromzero.forum.category.infrastructure;
 
+import com.edgefromzero.forum.category.application.CategoryNotEmptyException;
 import com.edgefromzero.forum.category.application.CategorySlugTakenException;
 import com.edgefromzero.forum.category.application.CategoryStore;
+import com.edgefromzero.forum.category.application.LatestThread;
 import com.edgefromzero.forum.category.domain.Category;
 import com.edgefromzero.forum.category.domain.CategoryDetails;
 import com.edgefromzero.forum.category.domain.SystemKey;
@@ -9,10 +11,13 @@ import com.edgefromzero.forum.category.domain.WhoCanStart;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.core.NestedExceptionUtils;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -21,6 +26,8 @@ import org.springframework.stereotype.Repository;
 class JdbcCategoryStore implements CategoryStore {
 
     static final String SLUG_CONSTRAINT = "categories_slug_uq";
+    /** The foreign key of {@code forum.threads} that refuses the deletion of a Category holding Threads. */
+    static final String THREADS_CONSTRAINT = "threads_category_fk";
 
     private static final String COLUMNS = "id, slug, name, description, position, colour, who_can_start, qa_mode,"
             + " system_key, created_at, updated_at, version";
@@ -117,7 +124,42 @@ class JdbcCategoryStore implements CategoryStore {
 
     @Override
     public boolean delete(UUID id) {
-        return jdbc.update("DELETE FROM forum.categories WHERE id = ?", id) == 1;
+        try {
+            return jdbc.update("DELETE FROM forum.categories WHERE id = ?", id) == 1;
+        } catch (DataIntegrityViolationException violation) {
+            var message = String.valueOf(
+                    NestedExceptionUtils.getMostSpecificCause(violation).getMessage());
+            if (message.contains(THREADS_CONSTRAINT)) {
+                throw new CategoryNotEmptyException(violation);
+            }
+            throw violation;
+        }
+    }
+
+    @Override
+    public boolean hasThreads(UUID id) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM forum.threads WHERE category_id = ?)", Boolean.class, id));
+    }
+
+    @Override
+    public Map<UUID, Activity> activity() {
+        var found = new HashMap<UUID, Activity>();
+        jdbc.query(
+                "SELECT DISTINCT ON (category_id) category_id, number, slug, title, last_reply_at,"
+                        + " count(*) OVER (PARTITION BY category_id) AS thread_count FROM forum.threads"
+                        + " WHERE status = 'VISIBLE' AND deleted_at IS NULL"
+                        + " ORDER BY category_id, last_reply_at DESC, number DESC",
+                rs -> {
+                    var latest = new LatestThread(
+                            rs.getLong("number"),
+                            rs.getString("slug"),
+                            rs.getString("title"),
+                            rs.getTimestamp("last_reply_at").toInstant());
+                    found.put(
+                            rs.getObject("category_id", UUID.class), new Activity(rs.getLong("thread_count"), latest));
+                });
+        return found;
     }
 
     private static Category category(ResultSet rs) throws SQLException {

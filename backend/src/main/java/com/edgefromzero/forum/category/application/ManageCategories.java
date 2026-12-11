@@ -48,18 +48,24 @@ public class ManageCategories {
     }
 
     /**
-     * The public list by position, then name. Thread counts and the latest Thread need {@code forum.threads}: until
-     * FRM-03 builds it, every Category answers {@code threadCount 0} and no {@code latest}.
+     * The public list by position, then name, each Category with the count of its visible Threads and the most recently
+     * active one (FRM-03): two queries for the whole list.
      */
     @Transactional(readOnly = true)
     public List<CategoryView> listPublicCategories() {
-        return categories.findAll().stream().map(ManageCategories::publicView).toList();
+        var activity = categories.activity();
+        return categories.findAll().stream()
+                .map(category -> publicView(category, activity.get(category.id())))
+                .toList();
     }
 
     @PreAuthorize("hasAuthority('CATEGORY_MANAGE')")
     @Transactional(readOnly = true)
     public List<AdminCategoryView> listAdminCategories() {
-        return categories.findAll().stream().map(ManageCategories::adminView).toList();
+        var activity = categories.activity();
+        return categories.findAll().stream()
+                .map(category -> adminView(category, activity.get(category.id())))
+                .toList();
     }
 
     /** A new Category; its Slug is fixed from now on. A taken Slug is {@code 409 CATEGORY_SLUG_TAKEN}. */
@@ -111,17 +117,20 @@ public class ManageCategories {
             throw systemProtected(protectedCategory);
         }
         if (changes.none()) {
-            return adminView(category);
+            return adminView(category, categories.activity().get(id));
         }
         if (!categories.update(category, version, actor.id().toString())) {
             throw versionConflict();
         }
         category.stored();
         record(actor, UPDATED, id, changes.before(), changes.after(), now);
-        return adminView(category);
+        return adminView(category, categories.activity().get(id));
     }
 
-    /** Deletes a Category; a System category is {@code 409 CATEGORY_SYSTEM_PROTECTED}. */
+    /**
+     * Deletes a Category; a System category is {@code 409 CATEGORY_SYSTEM_PROTECTED}, one that holds Threads (of any
+     * status) {@code 409 CATEGORY_NOT_EMPTY}.
+     */
     @PreAuthorize("hasAuthority('CATEGORY_MANAGE')")
     @Transactional
     public void deleteCategory(StaffActor actor, UUID id) {
@@ -131,8 +140,15 @@ public class ManageCategories {
         } catch (SystemCategoryProtectedException protectedCategory) {
             throw systemProtected(protectedCategory);
         }
-        if (!categories.delete(id)) {
-            throw notFound();
+        if (categories.hasThreads(id)) {
+            throw notEmpty();
+        }
+        try {
+            if (!categories.delete(id)) {
+                throw notFound();
+            }
+        } catch (CategoryNotEmptyException threadStarted) {
+            throw notEmpty();
         }
         record(actor, DELETED, id, category.auditFields(), null, clock.instant());
     }
@@ -170,7 +186,7 @@ public class ManageCategories {
                 command.qaMode());
     }
 
-    static CategoryView publicView(Category category) {
+    static CategoryView publicView(Category category, CategoryStore.Activity activity) {
         var details = category.details();
         return new CategoryView(
                 category.id(),
@@ -181,11 +197,15 @@ public class ManageCategories {
                 details.whoCanStart(),
                 details.qaMode(),
                 category.system(),
-                0,
-                null);
+                activity == null ? 0 : activity.threadCount(),
+                activity == null ? null : activity.latest());
     }
 
     static AdminCategoryView adminView(Category category) {
+        return adminView(category, null);
+    }
+
+    static AdminCategoryView adminView(Category category, CategoryStore.Activity activity) {
         var details = category.details();
         return new AdminCategoryView(
                 category.id(),
@@ -196,8 +216,8 @@ public class ManageCategories {
                 details.whoCanStart(),
                 details.qaMode(),
                 category.system(),
-                0,
-                null,
+                activity == null ? 0 : activity.threadCount(),
+                activity == null ? null : activity.latest(),
                 details.position(),
                 category.version());
     }
@@ -208,6 +228,11 @@ public class ManageCategories {
 
     private static BusinessException notFound() {
         return new BusinessException(CategoryErrorCode.CATEGORY_NOT_FOUND, "Category not found.");
+    }
+
+    private static BusinessException notEmpty() {
+        return new BusinessException(
+                CategoryErrorCode.CATEGORY_NOT_EMPTY, "The category holds threads; move or delete them first.");
     }
 
     private static BusinessException slugTaken() {

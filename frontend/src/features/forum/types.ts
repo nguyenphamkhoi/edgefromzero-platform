@@ -1,5 +1,23 @@
-import type { components } from '../../shared/types/api';
+import type { components, operations } from '../../shared/types/api';
 
 /** A Category on the public `/forum` list (`listPublicCategories`); `latest` is null while it has no visible thread. */
 export type ForumCategory = components['schemas']['CategoryView'];
 export type LatestThread = components['schemas']['LatestThread'];
+
+/** A thread page (`getThread`); `slug` is the canonical one, `version` goes back with an edit. */
+export type ThreadView = components['schemas']['ThreadView'];
+export type ThreadListItem = components['schemas']['ThreadListItem'];
+export type ThreadPage = components['schemas']['ThreadPage'];
+export type ThreadAuthor = components['schemas']['ThreadAuthor'];
+export type StartedThread = components['schemas']['StartedThread'];
+export type StartThreadRequest = components['schemas']['StartThreadRequest'];
+export type EditThreadRequest = components['schemas']['EditThreadRequest'];
+
+/** The list tabs (`listThreads`); `top` comes with FRM-06. */
+export type ThreadSort = NonNullable<NonNullable<operations['listThreads']['parameters']['query']>['sort']>;
+
+/** Threads per page of a Category (FRM-03 §6). */
+export const THREADS_PAGE_SIZE = 20;
+
+/** How long the author may edit a thread after posting it (Phase 2 decision 36). */
+export const EDIT_WINDOW_MS = 24 * 60 * 60 * 1000;

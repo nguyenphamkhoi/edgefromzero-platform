@@ -25,6 +25,9 @@ export function PublicLayout() {
             {site?.name ?? FALLBACK_SITE_NAME}
           </Link>
           {site?.beta && site.betaBadge && <Tag color="gold">Beta</Tag>}
+          <Link to="/forum" style={{ color: '#fff', marginLeft: 16 }}>
+            Forum
+          </Link>
         </Space>
         {user ? (
           <Space size="middle" style={{ color: '#fff' }}>

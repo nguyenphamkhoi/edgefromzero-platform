@@ -280,4 +280,46 @@ class ManageCategoriesTest {
     void deleteCategory_unknownId_isNotFound() {
         assertCode(() -> categories.deleteCategory(admin, UUID.randomUUID()), CategoryErrorCode.CATEGORY_NOT_FOUND);
     }
+
+    @Test
+    void listCategories_withThreads_carriesTheCountAndLatestThread() {
+        var created = categories.createCategory(admin, "strategy", command("Strategy", 5));
+        var latest = new LatestThread(7, "my-thread", "My thread title", NOW);
+        store.activity.put(created.id(), new CategoryStore.Activity(3, latest));
+
+        var listed = categories.listPublicCategories();
+
+        var strategy = listed.stream()
+                .filter(c -> c.slug().equals("strategy"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(strategy.threadCount()).isEqualTo(3);
+        assertThat(strategy.latest()).isEqualTo(latest);
+        assertThat(categories.listAdminCategories())
+                .filteredOn(c -> c.slug().equals("strategy"))
+                .singleElement()
+                .satisfies(c -> assertThat(c.threadCount()).isEqualTo(3));
+    }
+
+    @Test
+    void deleteCategory_withThreads_isNotEmptyAndKeepsIt() {
+        var created = categories.createCategory(admin, "strategy", command("Strategy", 5));
+        org.mockito.Mockito.clearInvocations(audit);
+        store.withThreads.add(created.id());
+
+        assertCode(() -> categories.deleteCategory(admin, created.id()), CategoryErrorCode.CATEGORY_NOT_EMPTY);
+
+        assertThat(store.row(created.id())).isPresent();
+        verify(audit, never()).record(any(), any());
+    }
+
+    @Test
+    void deleteCategory_threadStartedAfterTheCheck_isNotEmpty() {
+        var created = categories.createCategory(admin, "strategy", command("Strategy", 5));
+        store.threadStartedBeforeDelete = true;
+
+        assertCode(() -> categories.deleteCategory(admin, created.id()), CategoryErrorCode.CATEGORY_NOT_EMPTY);
+
+        assertThat(store.row(created.id())).isPresent();
+    }
 }

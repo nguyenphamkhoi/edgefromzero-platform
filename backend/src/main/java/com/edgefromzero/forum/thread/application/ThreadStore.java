@@ -1,0 +1,49 @@
+package com.edgefromzero.forum.thread.application;
+
+import com.edgefromzero.forum.thread.domain.Thread;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.lang.Nullable;
+
+/** Persistence of {@code forum.threads}. */
+public interface ThreadStore {
+
+    /** The next number of {@code forum.thread_number_seq}. */
+    long nextNumber();
+
+    void insert(Thread thread, String actor);
+
+    /**
+     * Writes the title, first post, Slug and "edited" marker only when the stored version is {@code expectedVersion},
+     * and raises the version by one; false when it is not.
+     */
+    boolean update(Thread thread, long expectedVersion, String actor);
+
+    /** A Thread that is not deleted, whatever its status. */
+    Optional<Thread> findByNumber(long number);
+
+    /** A {@code VISIBLE} Thread that is not deleted. */
+    Optional<Thread> findVisibleByNumber(long number);
+
+    /** One page of visible Threads, newest activity first. */
+    List<Thread> listVisible(ListFilter filter, int page, int size);
+
+    long countVisible(ListFilter filter);
+
+    /** Adds one view to a visible Thread with one atomic {@code UPDATE}; false when there is none with that number. */
+    boolean addView(long number);
+
+    /** Every Thread the member wrote, oldest first, for their data export. */
+    List<ExportedThread> authoredBy(UUID authorId);
+
+    /**
+     * A list filter: {@code categoryId} null for every Category; {@code unanswered} keeps Threads without a Reply, and
+     * Threads of a Q&amp;A Category without an accepted answer.
+     */
+    record ListFilter(@Nullable UUID categoryId, boolean unanswered) {}
+
+    /** A Thread in the member's data export. */
+    record ExportedThread(long number, String title, String category, String bodyText, Instant createdAt) {}
+}

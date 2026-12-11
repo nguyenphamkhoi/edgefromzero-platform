@@ -34,7 +34,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 5 | ADM-06 Email and event health | [ADM-06](ADM-06-email-and-event-health.md) | P0 | `feat/phase-2/build` | Done |
 | 6 | CMS-02 Publishing workflow | [CMS-02](CMS-02-publishing-workflow.md) | CMS-01 | `feat/phase-2/build` | Done |
 | 7 | CMS-18 Site pages | [CMS-18](CMS-18-site-pages.md) | CMS-01 | `feat/phase-2/build` | Done |
-| 8 | FRM-03 Threads | [FRM-03](FRM-03-threads.md) | FRM-01, CMS-01 | `feat/phase-2/build` | Planned |
+| 8 | FRM-03 Threads | [FRM-03](FRM-03-threads.md) | FRM-01, CMS-01 | `feat/phase-2/build` | Done |
 | 9 | NTF-04 Preferences | [NTF-04](NTF-04-preferences.md) | NTF-01 | `feat/phase-2/build` | Planned |
 | 10 | NTF-06 Newsletter subscription | [NTF-06](NTF-06-newsletter-subscription.md) | NTF-01 | `feat/phase-2/build` | Planned |
 | 11 | CMS-12 Public blog pages | [CMS-12](CMS-12-public-blog-pages.md) | CMS-02, NTF-06 | `feat/phase-2/build` | Planned |
@@ -657,3 +657,12 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `/terms/` behind `TrailingSlashRoute`, footer links in `PublicLayout`. Checks: `-Dmodule=content`, `spotless:check`,
   `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (378), `build` with the bundle check green.
   Hand-over: `TrailingSlashRoute` to CMS-12.
+- FRM-03 Threads: A forum `threads` (`V202612110800`, `thread_number_seq`, `search_vector`), `startThread`,
+  `editThread` (24-hour window, `FORUM_MODERATE` always, audit `thread.edited`), `listThreads` (latest, unanswered;
+  `top` → `400` until FRM-06), `getThread`, `pingThreadView` (bots excluded), the Mute read through `MemberDirectory`
+  (`ForumWriters`), `ThreadDirectory`, `Thread.clearAcceptedAnswer`, the exporter and `forum.account-deletion`; FRM-01
+  hand-over (counts, latest, `CATEGORY_NOT_EMPTY`); C `/forum/c/<slug>`, `/forum/t/<n>/<slug>`, lazy group `forum-write`
+  (composer at `/forum/new`, edit dialog), "Forum" in the public header. Checks: `-Dmodule=forum`, `spotless:check`,
+  `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (387), `build` with the bundle check green.
+  Hand-overs: the reply slot and `ForumWriters` to FRM-04, `sort` to FRM-06, `clearAcceptedAnswer` to FRM-07, FRM-08,
+  pinned ordering to FRM-08, `ForumMemberErasure` to FRM-10–13, the `301` to OPS-12.
