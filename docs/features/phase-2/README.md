@@ -52,7 +52,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 23 | FRM-06 Reactions | [FRM-06](FRM-06-reactions.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 24 | FRM-10 Subscriptions | [FRM-10](FRM-10-subscriptions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Done |
 | 25 | OPS-12 Open Graph injection | [OPS-12](OPS-12-open-graph-injection.md) | CMS-06, FRM-03 | `feat/phase-2/build` | Done |
-| 26 | CMS-08 Discussion thread per post | [CMS-08](CMS-08-discussion-thread-per-post.md) | CMS-06, CMS-12, FRM-04, FRM-08, FRM-10 | `feat/phase-2/build` | Planned |
+| 26 | CMS-08 Discussion thread per post | [CMS-08](CMS-08-discussion-thread-per-post.md) | CMS-06, CMS-12, FRM-04, FRM-08, FRM-10 | `feat/phase-2/build` | Done |
 | 27 | CMS-13 View counts | [CMS-13](CMS-13-view-counts.md) | CMS-12 | `feat/phase-2/build` | Done |
 | 28 | FRM-02 Tags | [FRM-02](FRM-02-tags.md) | FRM-03 | `feat/phase-2/build` | Planned |
 | 29 | FRM-15 Read tracking | [FRM-15](FRM-15-read-tracking.md) | FRM-04 | `feat/phase-2/build` | Planned |
@@ -608,6 +608,10 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
 - FRM-05: the forum data export has no `mentions` section (a member's mentions of others are in their exported posts);
   add one if mentions of the member should be exported too.
 
+- CMS-08: a Discussion thread keeps the title its post had at the first publication; a later title change of the post
+  does not rename it (the spec names none). `PostDiscussions.postPublished` could take the current title on a
+  republication, or CMS-02 could publish an event for a title change.
+
 ### Log
 
 - Plan written (44 features in 9 waves after P0; ADRs 0030, 0031; W15).
@@ -881,3 +885,13 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `ModeratorMenu` toolbar, move and hide dialogs, "Hidden" banners (`forum-write` chunk). New codes `ALREADY_HIDDEN`,
   `NOT_HIDDEN`, `SAME_CATEGORY`, `SYSTEM_CATEGORY_PROTECTED`. Checks: `-Dmodule=forum`, `spotless:check`, `gen-api.sh`;
   frontend `format:check`, `lint`, `typecheck`, `test`, `build` with the bundle check green.
+- CMS-08 Discussion thread per post: B forum `forum.discussion` (`PostDiscussions`, subscriber `forum.post-discussion` on
+  `content.post.published`/`unpublished`/`slug-changed`: one system thread per post in "Blog discussions" through
+  `ThreadStore.insertDiscussion` with `ON CONFLICT (post_id) DO NOTHING`, the author Watching through
+  `Subscriptions.watch`, lock/unlock through `ForumModeration.lock` as `system`, relink without "edited" marker),
+  `ThreadContent.discussion`, `Thread.startDiscussion`/`rewriteFirstPost`, `V202612120300` (title check 1–120 for a
+  Discussion thread), `ThreadDirectory.discussionOf`; common FORUM policy keeps `/posts/<slug>/` links; A content
+  `GET /api/v1/public/posts/{slug}/discussion` (`viewPostDiscussion`, `{thread: null}` until created or while hidden,
+  `404` for any slug but a Published Post's current one); C `DiscussionPanel` and `relativeTime` in `features/blog`.
+  Checks: `-Dmodule=forum|content|common|notification`, `spotless:check`, `gen-api.sh`; frontend `format:check`,
+  `lint`, `typecheck`, `test` (671), `build` with the bundle check green.

@@ -66,3 +66,12 @@ export type ReadingProgressItem = components['schemas']['ReadingProgressItem'];
 
 /** One page of the signed-in Member's Reading progress, newest first. */
 export type ReadingProgressPage = components['schemas']['ReadingProgressPage'];
+
+/** The Discussion thread under a Published Post (`viewPostDiscussion`, CMS-08); `thread` is null until it exists. */
+export type PostDiscussion = components['schemas']['PostDiscussionView'];
+
+/** A Post's Discussion thread: its address, Reply count, lock and the three newest visible Replies, oldest first. */
+export type DiscussionThread = components['schemas']['DiscussionThreadView'];
+
+/** A Reply under a Post: plain-text excerpt; `author` is null for a deleted account. */
+export type DiscussionReply = components['schemas']['DiscussionReplyView'];

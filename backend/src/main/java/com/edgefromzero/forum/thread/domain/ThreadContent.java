@@ -25,13 +25,31 @@ public record ThreadContent(String title, String bodyHtml, String bodyText) {
         return new ThreadContent(title(title), bodyHtml, bodyText(bodyText));
     }
 
+    /**
+     * CMS-08: the content of a Discussion thread, a system Thread that takes its blog post's title. The member limits do
+     * not apply: the title is normalised the same way but needs 1–120 characters, not 10 (a post titled "Q3 review" still
+     * gets its thread).
+     */
+    public static ThreadContent discussion(String title, String bodyHtml, String bodyText) {
+        var normalised = normalised(title);
+        var length = normalised.codePointCount(0, normalised.length());
+        if (length < 1 || length > TITLE_MAX) {
+            throw new ThreadRejectedException("title must be 1 to 120 characters.");
+        }
+        return new ThreadContent(normalised, bodyHtml, bodyText(bodyText));
+    }
+
     static String title(String raw) {
-        var title = raw == null ? "" : WHITE_SPACE.matcher(raw.strip()).replaceAll(" ");
+        var title = normalised(raw);
         var length = title.codePointCount(0, title.length());
         if (length < TITLE_MIN || length > TITLE_MAX) {
             throw new ThreadRejectedException("title must be 10 to 120 characters.");
         }
         return title;
+    }
+
+    private static String normalised(String raw) {
+        return raw == null ? "" : WHITE_SPACE.matcher(raw.strip()).replaceAll(" ");
     }
 
     private static String bodyText(String text) {

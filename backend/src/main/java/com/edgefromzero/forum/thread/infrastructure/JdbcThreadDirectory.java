@@ -3,6 +3,7 @@ package com.edgefromzero.forum.thread.infrastructure;
 import com.edgefromzero.forum.facade.ThreadDirectory;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -36,6 +37,50 @@ class JdbcThreadDirectory implements ThreadDirectory {
         }
         return jdbc.query(SELECT + " AND t.id = ?", (rs, row) -> summary(rs), id).stream()
                 .findFirst();
+    }
+
+    @Override
+    public Optional<Discussion> discussionOf(UUID postId) {
+        if (postId == null) {
+            return Optional.empty();
+        }
+        return jdbc
+                .query(
+                        "SELECT t.id, t.number, t.slug, t.reply_count, t.locked FROM forum.threads t"
+                                + " WHERE t.post_id = ? AND " + JdbcThreadStore.VISIBLE,
+                        (rs, row) -> new Discussion(
+                                rs.getObject("id", UUID.class),
+                                rs.getLong("number"),
+                                rs.getString("slug"),
+                                rs.getInt("reply_count"),
+                                rs.getBoolean("locked"),
+                                List.of()),
+                        postId)
+                .stream()
+                .findFirst()
+                .map(thread -> new Discussion(
+                        thread.id(),
+                        thread.number(),
+                        thread.slug(),
+                        thread.replyCount(),
+                        thread.locked(),
+                        latestReplies(thread.id())));
+    }
+
+    /** The newest visible, not deleted Replies, oldest of them first (served by {@code replies_thread_number_uq}). */
+    private List<DiscussionReply> latestReplies(UUID threadId) {
+        return jdbc.query(
+                "SELECT number, author_id, excerpt, created_at FROM (SELECT r.number, r.author_id, left(r.body_text, "
+                        + EXCERPT_MAX + ") AS excerpt, r.created_at FROM forum.replies r WHERE r.thread_id = ?"
+                        + " AND r.status = 'VISIBLE' AND r.deleted_at IS NULL ORDER BY r.number DESC LIMIT ?) latest"
+                        + " ORDER BY number",
+                (rs, row) -> new DiscussionReply(
+                        rs.getInt("number"),
+                        rs.getObject("author_id", UUID.class),
+                        rs.getString("excerpt").strip(),
+                        rs.getTimestamp("created_at").toInstant()),
+                threadId,
+                DISCUSSION_REPLIES);
     }
 
     private static ThreadSummary summary(ResultSet rs) throws SQLException {

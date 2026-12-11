@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../shared/api/client';
 import type {
   GotchaPage,
+  PostDiscussion,
   PostSummaryPage,
   PublicPost,
   PublicSeries,
@@ -23,6 +24,7 @@ export const blogKeys = {
   posts: () => [...blogKeys.all, 'posts'] as const,
   postPage: (page: number, size: number) => [...blogKeys.posts(), 'page', page, size] as const,
   post: (slug: string) => [...blogKeys.posts(), 'post', slug] as const,
+  discussion: (slug: string) => [...blogKeys.posts(), 'discussion', slug] as const,
   topicPosts: (slug: string, page: number, size: number) => [...blogKeys.posts(), 'topic', slug, page, size] as const,
   gotchas: (page: number, size: number) => [...blogKeys.posts(), 'gotchas', page, size] as const,
   series: (slug: string) => [...blogKeys.all, 'series', slug] as const,
@@ -58,6 +60,20 @@ export function usePublicPost(slug: string) {
     queryFn: async (): Promise<PublicPost> =>
       (await apiClient.get<PublicPost>(`/api/v1/public/posts/${encodeURIComponent(slug)}`)).data,
     staleTime: PUBLIC_STALE_MS,
+  });
+}
+
+/**
+ * `GET /api/v1/public/posts/{slug}/discussion` (`viewPostDiscussion`, CMS-08): the Post's Discussion thread, `thread`
+ * null until the forum created it; `404` for an unknown, unpublished or old Slug. No retry: the panel is optional.
+ */
+export function usePostDiscussion(slug: string) {
+  return useQuery({
+    queryKey: blogKeys.discussion(slug),
+    queryFn: async (): Promise<PostDiscussion> =>
+      (await apiClient.get<PostDiscussion>(`/api/v1/public/posts/${encodeURIComponent(slug)}/discussion`)).data,
+    staleTime: PUBLIC_STALE_MS,
+    retry: false,
   });
 }
 

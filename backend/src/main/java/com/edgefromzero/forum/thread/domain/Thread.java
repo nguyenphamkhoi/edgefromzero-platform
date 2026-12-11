@@ -91,6 +91,17 @@ public final class Thread {
     }
 
     /**
+     * CMS-08: the Discussion thread of blog post {@code postId}, a visible system Thread ({@code authorId} null) in the
+     * "Blog discussions" Category.
+     */
+    public static Thread startDiscussion(
+            UUID id, long number, UUID categoryId, UUID postId, ThreadContent content, Instant now) {
+        Objects.requireNonNull(postId, "postId");
+        var activity = new Activity(ThreadStatus.VISIBLE, Pinned.NONE, false, 0, now, 0, postId);
+        return new Thread(id, number, content.slug(), categoryId, null, content, activity, null, now, now, null, 0);
+    }
+
+    /**
      * Who {@code memberId} edits as: a moderator always, the author while {@code now <= createdAt + 24 h}
      * ({@link EditWindowClosedException} after); empty for anyone else, who must not learn the Thread is theirs to see.
      */
@@ -113,6 +124,16 @@ public final class Thread {
         content = next;
         slug = next.slug();
         editedAt = now;
+        updatedAt = now;
+    }
+
+    /**
+     * CMS-08: the system rewrites the first post (a Discussion thread's link to its post after a slug change). Unlike
+     * {@link #edit}, the title, the Slug and the "edited" marker stay; the stored version still moves, so an open edit
+     * of the old text is refused.
+     */
+    public void rewriteFirstPost(String bodyHtml, String bodyText, Instant now) {
+        content = new ThreadContent(content.title(), bodyHtml, bodyText);
         updatedAt = now;
     }
 

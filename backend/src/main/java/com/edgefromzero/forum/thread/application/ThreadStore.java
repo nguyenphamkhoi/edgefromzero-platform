@@ -59,6 +59,16 @@ public interface ThreadStore {
     /** Adds one view to a visible Thread with one atomic {@code UPDATE}; false when there is none with that number. */
     boolean addView(long number);
 
+    /**
+     * CMS-08: inserts a Discussion thread unless its post already has one ({@code threads_post_uq}); false when another
+     * delivery created it first. A concurrent insert for the same post waits for the other transaction and then answers
+     * false, so the caller reads the winner's row.
+     */
+    boolean insertDiscussion(Thread thread, String actor);
+
+    /** CMS-08: the Discussion thread of a blog post, of any status and not deleted, its row locked until commit. */
+    Optional<Thread> lockByPostId(UUID postId);
+
     /** Every Thread the member wrote, oldest first, for their data export. */
     List<ExportedThread> authoredBy(UUID authorId);
 

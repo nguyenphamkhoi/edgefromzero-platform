@@ -45,6 +45,24 @@ public class FakeThreadStore implements ThreadStore {
     }
 
     @Override
+    public boolean insertDiscussion(Thread thread, String actor) {
+        var postId = thread.activity().postId();
+        if (rows.values().stream().anyMatch(t -> postId.equals(t.activity().postId()))) {
+            return false;
+        }
+        insert(thread, actor);
+        return true;
+    }
+
+    @Override
+    public Optional<Thread> lockByPostId(UUID postId) {
+        return rows.values().stream()
+                .filter(t -> postId.equals(t.activity().postId()))
+                .findFirst()
+                .map(FakeThreadStore::copy);
+    }
+
+    @Override
     public boolean update(Thread thread, long expectedVersion, String actor) {
         var stored = rows.get(thread.number());
         if (loseNextUpdate || stored == null || stored.version() != expectedVersion) {
