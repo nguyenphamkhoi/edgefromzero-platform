@@ -1380,6 +1380,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/posts/{slug}/discussion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["viewPostDiscussion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/pages/{slug}": {
         parameters: {
             query?: never;
@@ -2794,6 +2810,27 @@ export interface components {
             updatedAt?: string | null;
             author?: components["schemas"]["PublicAuthor"] | null;
             series?: components["schemas"]["PostSeriesNav"] | null;
+        };
+        DiscussionReplyView: {
+            /** Format: int32 */
+            number: number;
+            author?: components["schemas"]["PublicAuthor"] | null;
+            excerpt: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        DiscussionThreadView: {
+            /** Format: int64 */
+            number: number;
+            slug: string;
+            url: string;
+            /** Format: int32 */
+            replyCount: number;
+            locked: boolean;
+            latestReplies: components["schemas"]["DiscussionReplyView"][];
+        };
+        PostDiscussionView: {
+            thread?: components["schemas"]["DiscussionThreadView"] | null;
         };
         PublicSitePageView: {
             slug: string;
@@ -6041,6 +6078,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PublicPost"];
+                };
+            };
+        };
+    };
+    viewPostDiscussion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PostDiscussionView"];
                 };
             };
         };

@@ -41,13 +41,22 @@ class JdbcThreadStore implements ThreadStore {
 
     @Override
     public void insert(Thread thread, String actor) {
+        insert(thread, actor, "");
+    }
+
+    @Override
+    public boolean insertDiscussion(Thread thread, String actor) {
+        return insert(thread, actor, " ON CONFLICT (post_id) WHERE post_id IS NOT NULL DO NOTHING") == 1;
+    }
+
+    private int insert(Thread thread, String actor, String onConflict) {
         var content = thread.content();
         var activity = thread.activity();
-        jdbc.update(
+        return jdbc.update(
                 "INSERT INTO forum.threads (id, created_at, updated_at, created_by, updated_by, version, number, slug,"
                         + " category_id, author_id, title, first_body_html, first_body_text, status, pinned, locked,"
                         + " accepted_reply_id, reply_count, last_reply_at, view_count, post_id, edited_at)"
-                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)" + onConflict,
                 thread.id(),
                 Timestamp.from(thread.createdAt()),
                 Timestamp.from(thread.updatedAt()),
@@ -132,6 +141,18 @@ class JdbcThreadStore implements ThreadStore {
                                 + " FROM forum.threads t WHERE t.id = ? AND t.deleted_at IS NULL FOR UPDATE",
                         (rs, row) -> thread(rs),
                         id)
+                .stream()
+                .findFirst();
+    }
+
+    @Override
+    public Optional<Thread> lockByPostId(UUID postId) {
+        return jdbc
+                .query(
+                        "SELECT " + COLUMNS
+                                + " FROM forum.threads t WHERE t.post_id = ? AND t.deleted_at IS NULL FOR UPDATE",
+                        (rs, row) -> thread(rs),
+                        postId)
                 .stream()
                 .findFirst();
     }

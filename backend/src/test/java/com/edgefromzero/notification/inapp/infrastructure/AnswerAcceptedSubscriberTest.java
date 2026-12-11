@@ -38,6 +38,11 @@ class AnswerAcceptedSubscriberTest {
         public Optional<ThreadSummary> byId(UUID id) {
             return Optional.ofNullable(visible.get(id));
         }
+
+        @Override
+        public Optional<Discussion> discussionOf(UUID postId) {
+            throw new AssertionError("not used");
+        }
     };
     // No address is asked for: ANSWER_ACCEPTED defaults to in-app (plan decision 10).
     private final Notifications notifications = new Notifications(

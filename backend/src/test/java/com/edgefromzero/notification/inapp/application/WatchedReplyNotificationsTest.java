@@ -41,6 +41,11 @@ class WatchedReplyNotificationsTest {
             threadCalls.add(id);
             return Optional.ofNullable(visible.get(id));
         }
+
+        @Override
+        public Optional<Discussion> discussionOf(UUID postId) {
+            throw new AssertionError("not used");
+        }
     };
     private final MemberDirectory members = new MemberDirectory() {
         @Override
