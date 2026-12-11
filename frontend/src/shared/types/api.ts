@@ -1140,6 +1140,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listReviewQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/review-queue/{postId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["viewReviewItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/pages": {
         parameters: {
             query?: never;
@@ -2128,6 +2160,64 @@ export interface components {
             oauthLinks: components["schemas"]["OauthLinkInfo"][];
             totpEnabled: boolean;
             sanctions: components["schemas"]["SanctionEntry"][];
+        };
+        ReviewQueueItem: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            /** @enum {string} */
+            kind: "article" | "show-notes" | "gotcha";
+            excerpt: string;
+            author?: components["schemas"]["AuthorView"] | null;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: int32 */
+            revisionNumber?: number | null;
+            republication: boolean;
+        };
+        ReviewQueuePage: {
+            items: components["schemas"]["ReviewQueueItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        ReviewBase: {
+            /** Format: int32 */
+            revisionNumber: number;
+            title: string;
+            excerpt: string;
+            bodyHtml: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ReviewItemView: {
+            post: components["schemas"]["ReviewPost"];
+            base?: components["schemas"]["ReviewBase"] | null;
+        };
+        ReviewPost: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            excerpt: string;
+            /** @enum {string} */
+            kind: "article" | "show-notes" | "gotcha";
+            errorText?: string | null;
+            topics: components["schemas"]["TopicView"][];
+            bodyHtml: string;
+            coverKey?: string | null;
+            coverAlt?: string | null;
+            youtubeId?: string | null;
+            repoRef?: string | null;
+            author?: components["schemas"]["AuthorView"] | null;
+            /** Format: int32 */
+            revisionNumber?: number | null;
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: int64 */
+            version: number;
         };
         SitePageListItem: {
             slug: string;
@@ -4215,6 +4305,51 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["UserDetail"];
+                };
+            };
+        };
+    };
+    listReviewQueue: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewQueuePage"];
+                };
+            };
+        };
+    };
+    viewReviewItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReviewItemView"];
                 };
             };
         };

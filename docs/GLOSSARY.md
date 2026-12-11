@@ -557,6 +557,11 @@ The Posts in review, each with what changed since its last published Revision, w
 schedules or sends back.
 _Avoid_: Moderation queue (a forum term), approvals
 
+**Republication**:
+A Post in review that was published before (it has a first publication time); the Review queue compares it with its
+last published Revision instead of showing it all as new.
+_Avoid_: re-release, update post
+
 ## Platform (operations terms Staff meet)
 
 **Event**:

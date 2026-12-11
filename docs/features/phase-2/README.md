@@ -46,7 +46,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 17 | CMS-06 Slugs and redirects | [CMS-06](CMS-06-slugs-and-redirects.md) | CMS-02, CMS-12 | `feat/phase-2/build` | Planned |
 | 18 | FRM-07 Accepted answer | [FRM-07](FRM-07-accepted-answer.md) | FRM-04, NTF-01 | `feat/phase-2/build` | Planned |
 | 19 | FRM-08 Pin, lock, move, hide | [FRM-08](FRM-08-pin-lock-move-hide.md) | FRM-04 | `feat/phase-2/build` | Planned |
-| 20 | ADM-07 Review queue | [ADM-07](ADM-07-review-queue.md) | CMS-03 | `feat/phase-2/build` | Planned |
+| 20 | ADM-07 Review queue | [ADM-07](ADM-07-review-queue.md) | CMS-03 | `feat/phase-2/build` | Done |
 | 21 | CMS-05 Topics and kinds | [CMS-05](CMS-05-topics-and-kinds.md) | CMS-12 | `feat/phase-2/build` | Planned |
 | 22 | CMS-10 RSS | [CMS-10](CMS-10-rss.md) | CMS-02 | `feat/phase-2/build` | Planned |
 | 23 | FRM-06 Reactions | [FRM-06](FRM-06-reactions.md) | FRM-04 | `feat/phase-2/build` | Planned |
@@ -581,8 +581,8 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
 - W12 (CI as verification) and W14 (deleting a banned member) are still the owner's questions.
 - Phase 1 worktrees and their 8 `feat/<ID>-*` branches (P0): they exist only on the work machine; remove them there
   (`git worktree list`, `git worktree remove`, `git branch -D`) before wave 1 starts its own worktrees.
-- CMS-02's "Approve at…" picker works in the browser's time zone (the profile's time zone is not in the auth store);
-  ADM-07 decides whether the review queue uses the profile's.
+- The post editor's "Approve at…" (CMS-02) still picks in the browser's time zone; the review page uses the profile's
+  (ADM-07). `PostWorkflowActions` takes `timeZone`, so the editor can pass the profile's when its tests mock `/api/v1/me`.
 - The public header has no "Forum" link yet (FRM-01 built `/forum`); add it with FRM-03's pages or CMS-12's header work.
 - CMS-12's `TRADING_REPO_URL` default (`https://github.com/nguyenphamkhoi/edgefromzero-trading`) was not checked
   against the old site (`../edgefromzero.dev` missing on the build machine); confirm it there.
@@ -727,3 +727,10 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   editor's Image tool, paste and drop with progress and the alt dialog, the red outline, `CoverPicker` on
   `PostEditorPage`, Submit blocked while an image lacks alt. Checks: `-Dmodule=content`, `spotless:check`, `gen-api.sh`;
   frontend `format:check`, `lint`, `typecheck`, `test` (460), `build` with the bundle check green.
+- ADM-07 Review queue: A content `content.review` (no migration): `listReviewQueue` (`IN_REVIEW`, oldest submission
+  first, the newest `SUBMIT` Revision joined laterally in the page query, Authors in one `MemberDirectory.find`) and
+  `viewReviewItem` (`404` unless in review, `base` = `PostRevisions.lastPublished`), both `POST_PUBLISH`; C
+  `/admin/review` and `/admin/review/:postId` with `shared/diff/wordDiff` (own Myers word diff, side by side above 20
+  000 words, d28) and `WordDiffView`, the CMS-02 actions with `onDone`/`onError`, "Approve at…" in the profile's time
+  zone (`shared/time/zonedTime`, CMS-02 follow-up decided), menu "Review". Checks: `-Dmodule=content`, `spotless:check`,
+  `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (467), `build` with the bundle check green.

@@ -8,6 +8,7 @@ import { Can } from '../../../../shared/auth/Can';
 import { zodResolver } from '../../../../shared/forms/zodResolver';
 import { imagesWithoutAlt } from '../../../../shared/richtext/images';
 import { useApprovePost, useSendBackPost, useSubmitPost, useUnpublishPost } from '../api';
+import { formatInZone, fromWallTime, toWallTime } from '../../../../shared/time/zonedTime';
 import { approveAtSchema, COMMENT_MAX, sendBackSchema, type ApproveAtValues, type SendBackValues } from '../schemas';
 import { STATUS_LABELS, type PostStatus, type PostView } from '../types';
 
@@ -18,11 +19,6 @@ const STATUS_COLORS: Record<PostStatus, string | undefined> = {
   PUBLISHED: 'green',
   UNPUBLISHED: 'red',
 };
-
-/** A time shown in the member's local time zone. */
-function localTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-}
 
 function ErrorAlert({ error }: { error: unknown }) {
   if (error === null || error === undefined) return null;
@@ -37,7 +33,13 @@ function ErrorAlert({ error }: { error: unknown }) {
   );
 }
 
-interface DialogProps {
+/** Called after an action: `onDone` with the saved post, `onError` with the error (also shown here). */
+interface Outcome {
+  onDone?: (saved: PostView) => void;
+  onError?: (error: unknown) => void;
+}
+
+interface DialogProps extends Outcome {
   postId: string;
   open: boolean;
   onClose: () => void;
@@ -45,7 +47,7 @@ interface DialogProps {
 
 const NO_TIME: ApproveAtValues = { publishAt: null };
 
-function ApproveAtDialog({ postId, open, onClose }: DialogProps) {
+function ApproveAtDialog({ postId, open, onClose, onDone, onError, timeZone }: DialogProps & { timeZone?: string }) {
   const approve = useApprovePost(postId);
   const {
     control,
@@ -61,7 +63,16 @@ function ApproveAtDialog({ postId, open, onClose }: DialogProps) {
   }
 
   function submit(values: ApproveAtValues) {
-    approve.mutate({ publishAt: values.publishAt?.toISOString() }, { onSuccess: close });
+    approve.mutate(
+      { publishAt: values.publishAt?.toISOString() },
+      {
+        onSuccess: (saved) => {
+          close();
+          onDone?.(saved);
+        },
+        onError,
+      },
+    );
   }
 
   return (
@@ -84,15 +95,22 @@ function ApproveAtDialog({ postId, open, onClose }: DialogProps) {
               label="Publish at"
               htmlFor="post-publish-at"
               validateStatus={errors.publishAt ? 'error' : ''}
-              help={errors.publishAt?.message ?? 'In your local time.'}
+              help={
+                errors.publishAt?.message ??
+                (timeZone ? `In your profile's time zone (${timeZone}).` : 'In your local time.')
+              }
             >
               <DatePicker
                 id="post-publish-at"
                 showTime={{ format: 'HH:mm' }}
                 format="YYYY-MM-DD HH:mm"
-                value={field.value ? dayjs(field.value) : null}
-                onChange={(value) => field.onChange(value ? value.toDate() : null)}
-                disabledDate={(date) => date.isBefore(dayjs().startOf('day'))}
+                value={field.value ? dayjs(timeZone ? toWallTime(field.value, timeZone) : field.value) : null}
+                onChange={(value) =>
+                  field.onChange(value ? (timeZone ? fromWallTime(value.toDate(), timeZone) : value.toDate()) : null)
+                }
+                disabledDate={(date) =>
+                  date.isBefore(dayjs(timeZone ? toWallTime(new Date(), timeZone) : new Date()).startOf('day'))
+                }
                 aria-invalid={!!errors.publishAt}
               />
             </Form.Item>
@@ -106,7 +124,7 @@ function ApproveAtDialog({ postId, open, onClose }: DialogProps) {
 
 const NO_COMMENT: SendBackValues = { comment: '' };
 
-function SendBackDialog({ postId, open, onClose }: DialogProps) {
+function SendBackDialog({ postId, open, onClose, onDone, onError }: DialogProps) {
   const sendBack = useSendBackPost(postId);
   const {
     control,
@@ -122,7 +140,16 @@ function SendBackDialog({ postId, open, onClose }: DialogProps) {
   }
 
   function submit(values: SendBackValues) {
-    sendBack.mutate({ comment: values.comment.trim() }, { onSuccess: close });
+    sendBack.mutate(
+      { comment: values.comment.trim() },
+      {
+        onSuccess: (saved) => {
+          close();
+          onDone?.(saved);
+        },
+        onError,
+      },
+    );
   }
 
   return (
@@ -192,11 +219,17 @@ function UnpublishDialog({ postId, open, onClose }: DialogProps) {
 
 type Dialog = 'approve-at' | 'send-back' | 'unpublish' | null;
 
+interface PostWorkflowActionsProps extends Outcome {
+  post: Pick<PostView, 'id' | 'status' | 'scheduledAt'>;
+  /** The IANA zone "Approve at…" picks in and times show in (ADM-07: the profile's); the browser's when absent. */
+  timeZone?: string;
+}
+
 /**
  * CMS-02: the post's status and the Publishing workflow's buttons, each behind its permission. Used on the post editor
- * page and, later, on the review queue (ADM-07).
+ * page and on the review queue (ADM-07), which passes the profile's time zone and follows each outcome.
  */
-export function PostWorkflowActions({ post }: { post: PostView }) {
+export function PostWorkflowActions({ post, timeZone, onDone, onError }: PostWorkflowActionsProps) {
   const submit = useSubmitPost(post.id);
   const approve = useApprovePost(post.id);
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -211,7 +244,7 @@ export function PostWorkflowActions({ post }: { post: PostView }) {
       <Space wrap>
         <Tag color={STATUS_COLORS[status]}>{STATUS_LABELS[status]}</Tag>
         {status === 'SCHEDULED' && post.scheduledAt && (
-          <Typography.Text type="secondary">Scheduled for {localTime(post.scheduledAt)}</Typography.Text>
+          <Typography.Text type="secondary">Scheduled for {formatInZone(post.scheduledAt, timeZone)}</Typography.Text>
         )}
         {(status === 'DRAFT' || status === 'UNPUBLISHED') && (
           <Can perm="POST_SUBMIT">
@@ -228,7 +261,11 @@ export function PostWorkflowActions({ post }: { post: PostView }) {
         )}
         {status === 'IN_REVIEW' && (
           <Can perm="POST_PUBLISH">
-            <Button type="primary" loading={approve.isPending} onClick={() => approve.mutate({})}>
+            <Button
+              type="primary"
+              loading={approve.isPending}
+              onClick={() => approve.mutate({}, { onSuccess: onDone, onError })}
+            >
               Approve now
             </Button>
             <Button onClick={() => setDialog('approve-at')}>Approve at…</Button>
@@ -248,8 +285,21 @@ export function PostWorkflowActions({ post }: { post: PostView }) {
         )}
       </Space>
       <ErrorAlert error={inlineError} />
-      <ApproveAtDialog postId={post.id} open={dialog === 'approve-at'} onClose={close} />
-      <SendBackDialog postId={post.id} open={dialog === 'send-back'} onClose={close} />
+      <ApproveAtDialog
+        postId={post.id}
+        open={dialog === 'approve-at'}
+        onClose={close}
+        onDone={onDone}
+        onError={onError}
+        timeZone={timeZone}
+      />
+      <SendBackDialog
+        postId={post.id}
+        open={dialog === 'send-back'}
+        onClose={close}
+        onDone={onDone}
+        onError={onError}
+      />
       <UnpublishDialog postId={post.id} open={dialog === 'unpublish'} onClose={close} />
     </div>
   );
