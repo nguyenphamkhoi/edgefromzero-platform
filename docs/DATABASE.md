@@ -185,12 +185,12 @@ Every table carries `user_id` (the owner) and every query filters on it (ADR 002
 | `newsletter_issues` (S, V) | `subject`, `body_html`, `post_id`, `status` (`DRAFT`/`SENDING`/`SENT`), `recipient_count`, `sent_count`, `started_at`, `finished_at` | |
 | `newsletter_sends` | (`issue_id`, `subscriber_id`), `delivery_id` | Idempotency of a send |
 
-## 9. admin (`audit_log` built in Phase 1; `site_settings` draft)
+## 9. admin (`audit_log` built in Phase 1; `site_settings` built in Phase 2)
 
 | Table | Key columns | Constraints and notes |
 |---|---|---|
 | `audit_log` (built, ADM-02: `V202612070210__admin_audit_log.sql`, constraints `audit_log_pk`, `audit_log_event_uq`) | `id`, `event_id` (unique `audit_log_event_uq`), `occurred_at`, `actor_id`, `actor_label`, `action`, `target_type`, `target_id`, `ip`, `before JSONB`, `after JSONB`, `module` | Indexes `audit_log_occurred_idx` (`occurred_at DESC`), `audit_log_actor_idx`, `audit_log_target_idx` (`target_type`, `target_id`), `audit_log_action_idx`; deleted after 2 years by `admin.audit-retention` |
-| `site_settings` (S, V) | `key` (unique), `value JSONB` | Keys and their validation defined in code |
+| `site_settings` (S, V; built, ADM-05: `V202612110400__admin_site_settings.sql`, constraints `site_settings_pkey`, `site_settings_key_uq`) | `key VARCHAR(100)` (unique `site_settings_key_uq`), `value JSONB` | One row only for a key whose value differs from its default; an empty table is every default. Keys, types, limits and defaults are code (`admin.facade.SiteSettingKeys`), validated on every save and every read (a stored value that no longer validates reads as the default). A save takes `LOCK TABLE ... IN SHARE ROW EXCLUSIVE MODE`, so two saves never mix their cross-key checks; reads are not blocked. Cached in memory by `admin.facade.SiteSettings` |
 
 ## 10. Open questions
 

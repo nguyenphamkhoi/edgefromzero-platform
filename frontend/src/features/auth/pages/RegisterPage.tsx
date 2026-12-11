@@ -6,6 +6,7 @@ import { ApiError } from '../../../shared/api/ApiError';
 import { errorMessage } from '../../../shared/api/errorMessages';
 import { zodResolver } from '../../../shared/forms/zodResolver';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
+import { useSiteInfo } from '../../site/api';
 import { useRegister } from '../api';
 import { OAuthButtons } from '../components/OAuthButtons';
 import { registerSchema, type RegisterFormData, type RegisterFormValues } from '../schemas';
@@ -25,6 +26,7 @@ const FIELD_BY_CODE: Record<string, Field> = {
 export function RegisterPage() {
   usePageTitle('Register');
   const register = useRegister();
+  const { data: site } = useSiteInfo();
   // `website` is the honeypot: a hidden field a person leaves empty. It stays outside the form state; a bot that fills
   // it is sent as it is and the server drops the request.
   const honeypot = useRef<HTMLInputElement>(null);
@@ -75,6 +77,26 @@ export function RegisterPage() {
   }
 
   const error = register.error instanceof ApiError ? register.error : undefined;
+
+  // ADM-05: closed by the site settings, or refused by the server (the settings changed after the page loaded). While the
+  // site data loads, or when it cannot be read, the form shows; the server is the real check.
+  if (site?.registrationOpen === false || error?.code === 'REGISTRATION_CLOSED') {
+    return (
+      <div style={{ maxWidth: 420, margin: '0 auto' }}>
+        <Typography.Title level={2}>Register</Typography.Title>
+        <Alert
+          type="info"
+          role="status"
+          showIcon
+          title="Registration is closed"
+          description={errorMessage('REGISTRATION_CLOSED')}
+          style={{ marginBottom: 16 }}
+        />
+        <Link to="/login">Go to log in</Link>
+      </div>
+    );
+  }
+
   const onField = error !== undefined && (FIELD_BY_CODE[error.code] !== undefined || error.fieldErrors.length > 0);
   const banner = register.isError && !onField ? (error ? error.message : errorMessage(undefined)) : undefined;
 

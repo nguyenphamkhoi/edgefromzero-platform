@@ -6,6 +6,7 @@ import { UsersPage } from '../../features/admin/users/pages/UsersPage';
 import { PostEditorPage } from '../../features/admin/posts/pages/PostEditorPage';
 import { PostsPage } from '../../features/admin/posts/pages/PostsPage';
 import { AdminHomePage } from '../../features/admin/pages/AdminHomePage';
+import { SettingsPage } from '../../features/admin/settings/pages/SettingsPage';
 import { AdminLayout } from '../layouts/AdminLayout';
 
 // Route group `admin`: mounted at /admin/*.
@@ -20,6 +21,7 @@ export default function AdminGroup() {
         <Route path="posts/new" element={<PostEditorPage />} />
         <Route path="posts/:id" element={<PostEditorPage />} />
         <Route path="forum/categories" element={<CategoriesAdminPage />} />
+        <Route path="settings" element={<SettingsPage />} />
         <Route path="audit-log" element={<AuditLogPage />} />
       </Route>
     </Routes>

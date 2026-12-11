@@ -520,6 +520,10 @@ _Avoid_: Config, configuration, environment
 A short message shown at the top of every page until an Administrator clears it.
 _Avoid_: Notice, alert bar
 
+**Beta badge**:
+The mark beside the site name while the site runs as the beta (`SITE_BETA`) and the Site setting `site.betaBadge` is on.
+_Avoid_: Beta label, preview tag
+
 **Dashboard**:
 The Staff's overview page: Members, Posts, forum activity, open Reports, email sent against the Daily cap, Dead letters,
 and the last backup and restore test.

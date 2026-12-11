@@ -56,7 +56,8 @@ public class OpenApiSchemaConfig {
                             "errors",
                             new ArraySchema()
                                     .items(new Schema<>().$ref(REF + FIELD_PROBLEM_SCHEMA))
-                                    .description("The rejected fields, only with VALIDATION_FAILED."))
+                                    .description(
+                                            "The rejected fields with VALIDATION_FAILED; the rejected setting key with SETTING_INVALID."))
                     .required(List.of("title", "status", "code"));
 
             if (openApi.getComponents() == null) {

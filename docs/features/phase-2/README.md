@@ -30,7 +30,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 1 | CMS-01 Posts | [CMS-01](CMS-01-posts.md) | P0 | `feat/phase-2/build` | Done |
 | 2 | FRM-01 Categories | [FRM-01](FRM-01-categories.md) | P0 | `feat/phase-2/build` | Done |
 | 3 | NTF-01 In-app notifications | [NTF-01](NTF-01-in-app-notifications.md) | P0 | `feat/phase-2/build` | Done |
-| 4 | ADM-05 Site settings | [ADM-05](ADM-05-site-settings.md) | P0 | `feat/phase-2/build` | Planned |
+| 4 | ADM-05 Site settings | [ADM-05](ADM-05-site-settings.md) | P0 | `feat/phase-2/build` | Done |
 | 5 | ADM-06 Email and event health | [ADM-06](ADM-06-email-and-event-health.md) | P0 | `feat/phase-2/build` | Planned |
 | 6 | CMS-02 Publishing workflow | [CMS-02](CMS-02-publishing-workflow.md) | CMS-01 | `feat/phase-2/build` | Planned |
 | 7 | CMS-18 Site pages | [CMS-18](CMS-18-site-pages.md) | CMS-01 | `feat/phase-2/build` | Planned |
@@ -624,3 +624,12 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   Checks: `-Dmodule=notification|identity`, `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`,
   `typecheck`, `test` (321), `build` with the bundle check green. Hand-overs: `notify` to FRM-05, FRM-07, FRM-10, FRM-12
   and the channel decision to NTF-04; `MemberContacts` to NTF-04, NTF-06.
+- ADM-05 Site settings: A admin `site_settings` (`V202612110400`), 30 keys with types, limits and defaults in
+  `admin.facade.SiteSettingKeys`, cached `SiteSettings` facade, `/api/v1/admin/settings` read and save (`SITE_SETTINGS`,
+  `SETTING_INVALID`, audit `setting.changed`), `/api/v1/public/site`, `platform.site.beta` bound to `SITE_BETA` (d43);
+  B identity `403 REGISTRATION_CLOSED` on register and `?error=REGISTRATION_CLOSED` for an OAuth login that would create
+  an account; C `/admin/settings` (five tabs, only changed keys sent, reset to default per field), the Announcement
+  banner, site name and Beta badge in `PublicLayout`, the closed register page. Checks: `-Dmodule=admin|identity|app|common`,
+  `spotless:check`, `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (350), `build` with the bundle
+  check green. Hand-overs: the trust and limit keys to FRM-14, IDN-15; the quota keys to CMS-07, FRM-14; the site name
+  and description to CMS-10, OPS-12; `platform.site.beta` to CMS-11.

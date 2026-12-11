@@ -80,6 +80,10 @@ platform:
     delivery-cleanup-cron: ${PLATFORM_NOTIFICATION_DELIVERY_CLEANUP_CRON:0 45 3 * * *}
     # Daily clean-up of notifications older than 180 days (NTF-01); '-' switches it off (tests).
     notification-cleanup-cron: 0 50 3 * * *
+  site:
+    # SITE_BETA (decision 43): the site runs as the beta; unset is true, the safe side. Read through
+    # admin.facade.SiteProperties (the public site data, robots in CMS-11).
+    beta: ${SITE_BETA:true}
   admin:
     # Audit-log retention (ADM-02): rows older than this are deleted daily; the cron '-' switches the job off (tests).
     audit-retention: ${PLATFORM_ADMIN_AUDIT_RETENTION:P730D}

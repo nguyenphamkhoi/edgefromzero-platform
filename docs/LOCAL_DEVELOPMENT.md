@@ -99,6 +99,7 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `PLATFORM_ADMIN_AUDIT_RETENTION` | `P730D` | How long audit-log rows are kept (ISO-8601 duration) |
 | `PLATFORM_NOTIFICATION_DELIVERY_CLEANUP_CRON` | `0 45 3 * * *` | Daily clean-up of sent deliveries older than 90 days; `-` switches it off |
 | `APP_PUBLIC_URL` | `http://localhost:5183` | Public base URL used in links and emails |
+| `SITE_BETA` | `true` | The site runs as the beta (`platform.site.beta`, `admin.facade.SiteProperties`, Phase 2 plan decision 43): `GET /api/v1/public/site` answers `beta` (the Beta badge), robots disallows everything (CMS-11) and Caddy sends `X-Robots-Tag: noindex`. Unset is `true`, the safe side |
 | `BOOTSTRAP_ADMIN_EMAIL` | empty | Address of the first Administrator (`platform.identity.bootstrap-admin-email`, IDN-06). Used only while no live account holds ADMIN; creates the account `efz_admin` and an invitation link valid 7 days (`/accept-invitation`), sent by email. Empty switches it off |
 | `CAPTCHA_PROVIDER` | `none` | Bot check of anonymous forms (`platform.captcha.provider`): `none` accepts every request; a provider needs an adapter and its keys (ADR 0012, not built yet) |
 | `FILE_STORAGE_ROOT` | `./.local/uploads` | Root of uploaded files (`platform.storage.root`), relative to `backend/`; `public/` is served at `/media`, `private/` never (ignored by git) |

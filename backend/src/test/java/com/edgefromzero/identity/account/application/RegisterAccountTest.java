@@ -9,6 +9,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
+import com.edgefromzero.admin.facade.SiteSettingKeys;
 import com.edgefromzero.common.captcha.CaptchaVerifier;
 import com.edgefromzero.common.error.BusinessException;
 import com.edgefromzero.common.error.CommonErrorCode;
@@ -29,6 +30,7 @@ import com.edgefromzero.identity.onetimetoken.FakeOneTimeTokens;
 import com.edgefromzero.identity.onetimetoken.application.OneTimeTokenStore;
 import com.edgefromzero.identity.onetimetoken.domain.OneTimeToken;
 import com.edgefromzero.identity.onetimetoken.domain.TokenPurpose;
+import com.edgefromzero.testsupport.FakeSiteSettings;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -56,6 +58,7 @@ class RegisterAccountTest {
     private final OutboxPublisher outbox = mock(OutboxPublisher.class);
     private final CaptchaVerifier captcha = mock(CaptchaVerifier.class);
     private final List<String> hashed = new ArrayList<>();
+    private final FakeSiteSettings siteSettings = new FakeSiteSettings();
     private RegisterAccount service;
 
     @BeforeEach
@@ -71,7 +74,7 @@ class RegisterAccountTest {
         };
         org.mockito.Mockito.when(captcha.verify(any(), any())).thenReturn(true);
         service = new RegisterAccount(
-                counters, captcha, new PasswordPolicy(CommonPasswords.load()), hasher, registrar, clock);
+                counters, captcha, new PasswordPolicy(CommonPasswords.load()), hasher, registrar, siteSettings, clock);
     }
 
     private static RegisterCommand command(String email, String handle) {
@@ -130,6 +133,20 @@ class RegisterAccountTest {
                 .publishSensitive(eq("identity"), eq("identity.user.registration-repeated"), eq(1), repeated.capture());
         assertThat(repeated.getValue()).isEqualTo(new RegistrationRepeated(existingId, "bob@example.com", "Old Bob"));
         verify(outbox, never()).publish(any(), any(), org.mockito.ArgumentMatchers.anyInt(), any());
+    }
+
+    @Test
+    void register_registrationClosed_isRefusedBeforeTheCounterAndStoresNothing() {
+        siteSettings.set(SiteSettingKeys.REGISTRATION_OPEN, false);
+
+        assertThatThrownBy(() -> service.register(command("new@example.com", "bob_9"), IP))
+                .isInstanceOfSatisfying(
+                        BusinessException.class,
+                        e -> assertThat(e.errorCode()).isEqualTo(IdentityErrorCode.REGISTRATION_CLOSED));
+        assertThat(attempts).isEmpty();
+        assertThat(hashed).isEmpty();
+        assertThat(accounts.inserted).isEmpty();
+        verifyNoInteractions(captcha, outbox);
     }
 
     @Test

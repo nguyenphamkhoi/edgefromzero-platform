@@ -57,6 +57,8 @@ const messages: Record<ErrorCodeValue, string> = {
   CATEGORY_SLUG_TAKEN: 'Another category already uses this slug. Choose another.',
   CATEGORY_SYSTEM_PROTECTED:
     'This is a system category: it cannot be deleted, and who may start threads and its Q&A mode stay as they are.',
+  REGISTRATION_CLOSED: 'Registration is closed at the moment. Members who already have an account can still log in.',
+  SETTING_INVALID: 'One of the settings is not valid. Check the highlighted field.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

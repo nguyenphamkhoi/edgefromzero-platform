@@ -27,7 +27,9 @@ public enum IdentityErrorCode implements ErrorCode {
     PASSWORD_NOT_SET(HttpStatus.CONFLICT),
     EMAIL_UNCHANGED(HttpStatus.BAD_REQUEST),
     EMAIL_TAKEN(HttpStatus.CONFLICT),
-    RECENT_LOGIN_REQUIRED(HttpStatus.FORBIDDEN);
+    RECENT_LOGIN_REQUIRED(HttpStatus.FORBIDDEN),
+    /** ADM-05: the setting {@code registration.open} is off; no new account by registration or OAuth login. */
+    REGISTRATION_CLOSED(HttpStatus.FORBIDDEN);
 
     private final HttpStatus status;
     private final String code;
