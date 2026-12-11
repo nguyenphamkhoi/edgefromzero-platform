@@ -48,7 +48,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 19 | FRM-08 Pin, lock, move, hide | [FRM-08](FRM-08-pin-lock-move-hide.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 20 | ADM-07 Review queue | [ADM-07](ADM-07-review-queue.md) | CMS-03 | `feat/phase-2/build` | Done |
 | 21 | CMS-05 Topics and kinds | [CMS-05](CMS-05-topics-and-kinds.md) | CMS-12 | `feat/phase-2/build` | Planned |
-| 22 | CMS-10 RSS | [CMS-10](CMS-10-rss.md) | CMS-02 | `feat/phase-2/build` | Planned |
+| 22 | CMS-10 RSS | [CMS-10](CMS-10-rss.md) | CMS-02 | `feat/phase-2/build` | Done |
 | 23 | FRM-06 Reactions | [FRM-06](FRM-06-reactions.md) | FRM-04 | `feat/phase-2/build` | Planned |
 | 24 | FRM-10 Subscriptions | [FRM-10](FRM-10-subscriptions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Planned |
 | 25 | OPS-12 Open Graph injection | [OPS-12](OPS-12-open-graph-injection.md) | CMS-06, FRM-03 | `feat/phase-2/build` | Planned |
@@ -734,3 +734,11 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   000 words, d28) and `WordDiffView`, the CMS-02 actions with `onDone`/`onError`, "Approve at…" in the profile's time
   zone (`shared/time/zonedTime`, CMS-02 follow-up decided), menu "Review". Checks: `-Dmodule=content`, `spotless:check`,
   `gen-api.sh`; frontend `format:check`, `lint`, `typecheck`, `test` (467), `build` with the bundle check green.
+- CMS-10 RSS: A content `GET /rss.xml` (`viewRssFeed`, `@Hidden`, outside the OpenAPI document): `ReadRssFeed` reads the
+  30 newest Published Posts and their Topics in one query each, the channel title and description from `SiteSettings`
+  (a blank description falls back to the site name), `feed.domain.RssDocument` writes RSS 2.0 with the JDK
+  `XMLStreamWriter` (XML 1.0 illegal characters removed, RFC 822 dates in GMT, `atom:link rel="self"`,
+  `lastBuildDate` = newest item, left out for an empty blog), `application/rss+xml; charset=UTF-8`,
+  `Cache-Control: public, max-age=600`; D Vite proxies `/rss.xml`. No migration. Checks: `-Dmodule=content`,
+  `spotless:check`, `gen-api.sh` (no change); frontend `format:check`, `lint`, `typecheck`, `test` (510), `build` with
+  the bundle check green.

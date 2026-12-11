@@ -72,7 +72,7 @@ On a slow machine `corepack pnpm test` can fail with 5-second timeouts because V
 | Mailpit UI | 8035 | 8025 | http://localhost:8035 |
 | App | 8180 | | API, `/livez`, `/readyz` |
 | Management | 8181 | | actuator, management port only |
-| Vite dev server | 5183 | | proxies `/api` and `/media` to 8180 |
+| Vite dev server | 5183 | | proxies `/api`, `/media`, `/.well-known` and `/rss.xml` to 8180 |
 | Caddy (profile `app`) | 8443 | 443 | https://localhost:8443, self-signed certificate |
 
 The ports avoid EduMng's (5432/5433, 1025/1026, 8025/8026, 8080-8090, 5173), so both projects run side by side.
