@@ -49,6 +49,8 @@ describe('JournalHomePage', () => {
       'href',
       '/journal/instruments',
     );
+    expect(screen.getByRole('link', { name: 'See your analytics' })).toHaveAttribute('href', '/journal/analytics');
+    expect(screen.queryByRole('heading', { name: 'Rule alerts' })).toBeNull();
   });
 
   it('lists the five latest trades when the member has some', async () => {

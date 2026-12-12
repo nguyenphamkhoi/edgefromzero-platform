@@ -22,7 +22,8 @@ export type SetupPage = components['schemas']['SetupPage'];
 
 /** The Trade filter (decision 11) as the list sends it; `from` and `to` are ISO instants. */
 export interface TradeFilter {
-  accountId?: string;
+  /** One account, or several (JRN-10's analytics): the parameter repeats. */
+  accountId?: string | string[];
   instrumentId?: string;
   setupId?: string;
   status?: TradeStatus;

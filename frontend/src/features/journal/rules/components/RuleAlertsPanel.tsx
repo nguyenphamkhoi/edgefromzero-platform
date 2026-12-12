@@ -49,8 +49,8 @@ interface RuleAlertsPanelProps {
 
 /**
  * JRN-13: the Rule alerts of the Trades of the filter, with a summary per Discipline rule (how many, how those Trades
- * turned out) and the list of alerts with each Trade's current outcome. Mounted on `/journal` until JRN-10 mounts it
- * on `/journal/analytics` with its own filter.
+ * turned out) and the list of alerts with each Trade's current outcome. Mounted on `/journal/analytics` with that page's
+ * filter (JRN-10).
  */
 export function RuleAlertsPanel({ filter = NO_FILTER, pageSize = 10 }: RuleAlertsPanelProps) {
   const { timeZone } = useTimeZone();

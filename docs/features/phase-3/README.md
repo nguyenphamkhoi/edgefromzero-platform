@@ -40,7 +40,7 @@ Every feature runs on `feat/phase-3/build` (built in a worktree branch `feat/<ID
 | 9 | JRN-08 Review after the trade | [JRN-08](JRN-08-review-after-the-trade.md) | JRN-06, JRN-09 | `feat/phase-3/build` | Done |
 | 10 | JRN-12 Pre-trade checklist | [JRN-12](JRN-12-pre-trade-checklist.md) | JRN-04, JRN-05, JRN-09 | `feat/phase-3/build` | Done |
 | 11 | JRN-13 Rule alerts | [JRN-13](JRN-13-rule-alerts.md) | JRN-02, JRN-05 | `feat/phase-3/build` | Done |
-| 12 | JRN-10 Analytics | [JRN-10](JRN-10-analytics.md) | JRN-04, JRN-09, JRN-13 | `feat/phase-3/build` | Planned |
+| 12 | JRN-10 Analytics | [JRN-10](JRN-10-analytics.md) | JRN-04, JRN-09, JRN-13 | `feat/phase-3/build` | Done |
 | 13 | JRN-14 CSV export | [JRN-14](JRN-14-csv-export.md) | JRN-05, JRN-08 | `feat/phase-3/build` | Planned |
 | 14 | JRN-15 Share a trade anonymised | [JRN-15](JRN-15-share-a-trade-anonymised.md) | JRN-05, JRN-06, JRN-08 | `feat/phase-3/build` | Planned |
 | 15 | JRN-11 Weekly review | [JRN-11](JRN-11-weekly-review.md) | JRN-10 | `feat/phase-3/build` | Planned |
@@ -336,8 +336,8 @@ line here. The §9 report lists the retrospective's proposals.
   (the Review writes the Mistakes); keep or drop at the close.
 - JRN-12: "Earlier answers" are kept on every save, so a plan re-opened many times could pass the limit of 40 checklist
   answers (`400`); trim them at the close if it matters.
-- JRN-10: mount `RuleAlertsPanel` (`features/journal/rules/components`, prop `filter`: the page's `TradeFilter`) on
-  `/journal/analytics` and remove it from `JournalHomePage` (hand-over from JRN-13).
+- JRN-11: compute the week's figures with `TradeAnalytics.statisticsOf(owner, filter, zone)` (JRN-10; no authority
+  check, for the job), the filter's `from`/`to` being the ISO week's bounds in the member's zone.
 
 ### Log
 
@@ -379,3 +379,7 @@ line here. The §9 report lists the retrospective's proposals.
   the alert list and per-rule summary on the Trade filter, `identity.facade.MemberTimeZones` (d12),
   `notification.rule-alert` → `RULE_ALERT`, flag badges and `RuleAlertsPanel` on `/journal`; journal, identity,
   notification, app and frontend checks green.
+- JRN-10 built (A journal, C frontend): `GET /analytics` from the pure `TradeStatistics` over one projection of the
+  filter's closed trades (d23, at most 20 000), `TradeAnalytics.statisticsOf` for JRN-11, `shared/components/SvgChart`
+  (d24), `/journal/analytics` with several accounts, tiles, charts, breakdowns and `RuleAlertsPanel` moved from
+  `/journal`; journal and frontend checks green.

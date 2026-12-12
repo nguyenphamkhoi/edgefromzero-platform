@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
 import { formatInZone } from '../../../shared/time/zonedTime';
 import { useTradingAccounts } from '../accounts/api';
-import { RuleAlertsPanel } from '../rules/components/RuleAlertsPanel';
 import { useTimeZone, useTrades } from '../trades/api';
 import { SignedValue } from '../trades/components/SignedValue';
 import { DIRECTION_LABELS, STATUS_LABELS, type TradeListItem } from '../trades/types';
@@ -68,8 +67,8 @@ function LatestTrades() {
 
 /**
  * JRN-01: `/journal`, the journal's home. Until the member has an account it offers to add the first one; with one it
- * shows the Trades to review (JRN-08), the five latest Trades (JRN-02) and the Rule alerts (JRN-13, until JRN-10 moves
- * them to the analytics page).
+ * shows the Trades to review (JRN-08) and the five latest Trades (JRN-02); the Rule alerts (JRN-13) are on the analytics
+ * page (JRN-10).
  */
 export function JournalHomePage() {
   usePageTitle('Journal');
@@ -89,10 +88,10 @@ export function JournalHomePage() {
             <Link to="/journal/trades/new">Record a trade</Link>
             <Link to="/journal/accounts">Manage accounts</Link>
             <Link to="/journal/instruments">Check your instruments</Link>
+            <Link to="/journal/analytics">See your analytics</Link>
           </Space>
           <ToReview />
           <LatestTrades />
-          <RuleAlertsPanel />
         </Space>
       ) : (
         <Empty description="Your journal is empty. Add the broker account you trade on to start.">

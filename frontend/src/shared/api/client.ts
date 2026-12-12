@@ -5,7 +5,8 @@ import { errorMessage } from './errorMessages';
 
 const REFRESH_URL = '/api/v1/auth/refresh';
 
-export const apiClient = axios.create({ baseURL: '' });
+/** An array parameter repeats its name (`accountId=a&accountId=b`), as Spring binds a `List` (JRN-10). */
+export const apiClient = axios.create({ baseURL: '', paramsSerializer: { indexes: null } });
 
 /** What happens when a refresh fails after a request had a 401: the default sends the browser to the login page. */
 let onSessionLost = (): void => {
