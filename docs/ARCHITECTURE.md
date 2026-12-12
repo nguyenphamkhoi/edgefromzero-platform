@@ -212,6 +212,14 @@ untouched:
 | `forum.facade.SharedTradeThreads` | `threadsOf(Set<UUID> shareIds)` → number and slug of the visible Thread of each Shared trade | JRN-15 |
 | `journal.facade.SharedTradeView` | `find(shareId)` → owner id, title, body HTML and status of the stored anonymised projection; the only facade method that returns journal data (ADR 0024, [ADR 0032](adr/0032-a-shared-trade-is-rendered-by-the-journal-and-posted-as-is.md)) | JRN-15 |
 
+Methods planned in Phase 4 ([phase plan](features/phase-4/README.md)); new interfaces, so the existing facades stay
+untouched:
+
+| Facade | Methods | Built by |
+|---|---|---|
+| `content.facade.SeriesDirectory` | `findPublished(slug)` → title, description and the count of Published Lessons of a Series (absent when unknown or without a Published Lesson), for the head tags of `/series/<slug>/` ([ADR 0034](adr/0034-head-tags-for-every-public-page-of-the-old-sitemap.md)); reads only | MIG-03 |
+| `content.facade.TopicDirectory` | `findBySlug(slug)` → the Topic's name, for the head tags of `/topics/<slug>/`; reads only | MIG-03 |
+
 The journal also reads `content.facade.PostDirectory.findPublishedByIds` (the lesson link of a Review, JRN-08) and
 `identity.facade.MemberDirectory.find` (the Mute check before a share, JRN-15).
 
@@ -362,7 +370,9 @@ sequenceDiagram
 
 React SPA served as static files by Caddy for every page; no server-side rendering and no SEO work beyond: `robots.txt`,
 `sitemap.xml` from the database, a per-page `<title>`, and Open Graph tags injected by the server into `index.html` for post
-and forum-thread URLs ([ADR 0013](adr/0013-spa-without-ssr-with-open-graph-injection.md)).
+and forum-thread URLs ([ADR 0013](adr/0013-spa-without-ssr-with-open-graph-injection.md)) and, from Phase 4, for every
+public page of the old site's sitemap, each with a canonical link
+([ADR 0034](adr/0034-head-tags-for-every-public-page-of-the-old-sitemap.md)).
 
 ```text
 frontend/src/

@@ -2,7 +2,8 @@
 
 The ubiquitous language of the EdgeFromZero platform: one section per module (bounded context). A term used in several
 modules is defined in each, and the definitions say how they differ. Phase 1 defined Identity, Notification and Admin;
-Phase 2 adds Content and Forum; Phase 3 adds Journal.
+Phase 2 adds Content and Forum; Phase 3 adds Journal; Phase 4 adds the migration terms (Old site, Import bundle,
+Source hash, Kit import, URL comparison, Cut-over).
 
 ## Relationships between modules
 
@@ -323,6 +324,22 @@ _Avoid_: Static page, CMS page
 **Discussion thread** (Content's view):
 The forum Thread where readers discuss a Post; the Post page shows its latest Replies.
 _Avoid_: Comments, comment section
+
+**Old site**:
+The static blog at `edgefromzero.com` before the Cut-over (an Astro site on Cloudflare Pages, repository
+`edgefromzero.dev`); the source of the imported Posts and Series and of the URLs the platform must keep.
+_Avoid_: Legacy site, old blog (in documents), static site (in the UI)
+
+**Import bundle**:
+The folder `scripts/import-blog.sh` builds from the Old site's repository: one `bundle.json` with each Post's
+frontmatter, built page and image list, the Series, and the original image files. An Administrator uploads it on
+`/admin/import/posts`, Post by Post, dry run first.
+_Avoid_: Export, dump, archive
+
+**Source hash**:
+The fingerprint of what an import made of an Old site Post (its fields, converted body and images); an import whose
+Source hash equals the stored one changes nothing.
+_Avoid_: Checksum, version
 
 ## Forum
 
@@ -748,6 +765,11 @@ _Avoid_: Campaign, broadcast, blast
 A Newsletter issue sent only to the Administrator writing it, to check it before the real send.
 _Avoid_: Preview (a Preview link is a blog term), draft send
 
+**Kit import**:
+An Administrator's one-time upload of the Old site's subscriber list exported from Kit: confirmed Kit subscribers become
+confirmed Subscribers, unsubscribed ones are kept as unsubscribed so they are never mailed; nobody is emailed by it.
+_Avoid_: Migration, sync, list import
+
 ## Admin
 
 **Audit log**:
@@ -824,3 +846,14 @@ _Avoid_: Replay, retry (a retry is the automatic attempt before a Dead letter ex
 An Event that carries a Single-use link or an email address; it is deleted once handled and its Dead letter keeps no
 copy, so it cannot be sent again.
 _Avoid_: Secret event, private event
+
+**URL comparison**:
+The check, URL by URL, that the platform answers every address of the Old site's sitemap and feed with the same page:
+status, title, description, Open Graph tags and canonical (`scripts/compare-urls.sh`); green on every URL before the
+Cut-over.
+_Avoid_: Crawl, SEO audit, diff
+
+**Cut-over**:
+The owner's switch of the domain `edgefromzero.com` from the Old site to the platform (DEPLOYMENT.md §10), with a rollback
+in five minutes for 30 days.
+_Avoid_: Go-live, migration, launch (the launch is the whole of Phase 4)
