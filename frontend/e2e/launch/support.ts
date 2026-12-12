@@ -52,6 +52,17 @@ export const test = base.extend<{ csp: CspWatch }>({
     },
     { auto: true },
   ],
+  // On a failure the CI log shows where the page stood, since the report itself is an artifact to download.
+  page: async ({ page }, use, testInfo) => {
+    await use(page);
+    if (testInfo.status !== testInfo.expectedStatus) {
+      const text = await page
+        .locator('body')
+        .innerText({ timeout: 2_000 })
+        .catch(() => '(no body)');
+      console.log(`Page at the failure: ${page.url()}\n${text.slice(0, 1_500)}`);
+    }
+  },
 });
 export { expect };
 
