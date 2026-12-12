@@ -120,8 +120,8 @@ change at runtime.
 |---|---|
 | MEMBER | Every registered account: profile, forum participation (within trust-level limits), own journal, own notifications |
 | AUTHOR | Write posts and series, submit for review, upload post images, see the admin dashboard |
-| MODERATOR | Moderation queue, hide and restore replies, pin, lock, move threads, mute members, see reports, see the admin dashboard |
-| ADMIN | Everything: review and publish posts, manage users and roles, ban, site settings, forum categories, audit log, newsletter, redirects |
+| MODERATOR | Moderation queue (reports and posts waiting for approval), hide and restore threads and replies, pin, lock, move threads, forum tags, mute members, see reports, see the admin dashboard |
+| ADMIN | Everything: review and publish posts, manage users and roles, ban, site settings, forum categories and tags, audit log, newsletter, redirects, email templates, email and event health |
 
 Staff roles (AUTHOR, MODERATOR, ADMIN) must have two-factor authentication on (§7). Nobody, an Administrator included,
 can read another account's journal.

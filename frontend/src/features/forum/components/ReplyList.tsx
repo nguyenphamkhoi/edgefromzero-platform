@@ -120,7 +120,7 @@ function ReplyItem({
       style={{ padding: '12px 0', borderTop: '1px solid #f0f0f0' }}
     >
       <Typography.Text type="secondary">
-        #{reply.number} · {reply.deleted ? 'deleted' : <AuthorName author={reply.author} />} ·{' '}
+        #{reply.number} · {reply.deleted ? 'deleted' : <AuthorName author={reply.author} fallback="Deleted member" />} ·{' '}
         {new Date(reply.createdAt).toLocaleString()}
         <EditedMarker thread={thread} replyNumber={reply.number} author={reply.author} editedAt={reply.editedAt} />
         {accepted && (
