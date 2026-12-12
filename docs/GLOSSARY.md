@@ -857,3 +857,22 @@ _Avoid_: Crawl, SEO audit, diff
 The owner's switch of the domain `edgefromzero.com` from the Old site to the platform (DEPLOYMENT.md §10), with a rollback
 in five minutes for 30 days.
 _Avoid_: Go-live, migration, launch (the launch is the whole of Phase 4)
+
+**Launch stack**:
+The production compose file started on one machine with test values and Mailpit as the mail server
+(`deploy/e2e/stack.sh`); the Playwright launch tests, the Launch check and the Restore drill run against it.
+_Avoid_: Test environment, staging (there is no staging server)
+
+**Launch check**:
+The read-only check of a running site before and after the Cut-over: security headers, hidden management endpoints, the
+login attempt limit and a written privacy policy (`deploy/prod/test/check-launch.sh`).
+_Avoid_: Security scan, smoke test (the smoke test is the stubbed Playwright run of OPS-09)
+
+**Maintenance page**:
+The static page Caddy answers with `503` and `Retry-After: 60` for a page request while the app is down or being deployed.
+_Avoid_: Downtime page, error page (the error page is the SPA's "Something went wrong")
+
+**Restore drill**:
+A timed rehearsal of restoring the site from its backup into empty volumes, checked by comparing row counts
+(`deploy/backup/test/restore-drill.sh`); its times are kept in DEPLOYMENT.md §9.
+_Avoid_: Restore test (the monthly automatic check of OPS-11 into a throwaway database)

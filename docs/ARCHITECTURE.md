@@ -145,7 +145,8 @@ edgefromzero-platform/
 ├── deploy/
 │   ├── compose.yml              # local: postgres, mailpit; profile app: the app image and Caddy
 │   ├── prod/                    # compose.prod.yml, Caddyfile, .env.example, deploy.sh, cloudflare-ips.sh
-│   └── backup/                  # Dockerfile (postgres client, curl, openssl), backup.sh, restore-test.sh
+│   ├── backup/                  # Dockerfile (postgres client, curl, openssl), backup.sh, restore-test.sh
+│   └── e2e/                     # compose.e2e.yml, e2e.env, stack.sh: the Launch stack (MIG-05)
 ├── scripts/                     # gen-api.sh; Phase 4: import and URL comparison
 ├── .github/workflows/           # ci.yml, deploy.yml
 ├── docs/
@@ -433,7 +434,7 @@ and checked for their module's prefix on every read.
 | Containers | `caddy` (ports 443 and 80), `app` (memory limit 1.5 GB, JVM `-XX:MaxRAMPercentage=70`), `postgres` 16 (memory limit 1 GB), `backup` (runs on a schedule) |
 | Edge | Cloudflare DNS zone `edgefromzero.com`, proxied records, SSL mode **Full (strict)** with a Cloudflare **Origin CA** certificate in Caddy; the firewall opens 443 to Cloudflare's IP ranges only, 22 to key-based SSH only |
 | Environments | One: `beta.edgefromzero.com` from Phase 1 (`noindex` while `SITE_BETA=true`); Phase 4 adds the apex `edgefromzero.com` and turns beta into a redirect |
-| CI/CD | GitHub Actions: `ci.yml` on every push and pull request; `deploy.yml` on a push to `main` after CI: build the image, push to GHCR (`ghcr.io/nguyenphamkhoi/edgefromzero-platform`), then SSH to the VPS as `deploy`, whose key may run only `deploy.sh <tag>` |
+| CI/CD | GitHub Actions: `ci.yml` on every push and pull request (its job `e2e`, on pushes of `main` and `feat/phase-*/build` only, builds the image and runs the Playwright launch tests and the launch check against the Launch stack, MIG-05); `deploy.yml` on a push to `main` after CI: build the image, push to GHCR (`ghcr.io/nguyenphamkhoi/edgefromzero-platform`), then SSH to the VPS as `deploy`, whose key may run only `deploy.sh <tag>` |
 | Frontend delivery | The same image carries the SPA build; `deploy.sh` copies `dist/` into Caddy's volume, so the app's `index.html` template for Open Graph and the served files come from one build |
 | Backups | Nightly `pg_dump -Fc` and the `uploads` volume, encrypted with `openssl` (AES-256, PBKDF2), uploaded to Cloudflare R2 with `curl --aws-sigv4`; 14 daily and 6 monthly kept; a monthly restore test into a scratch database |
 | Email | Resend SMTP (free tier: 3 000 emails/month, 100/day); Mailpit locally |

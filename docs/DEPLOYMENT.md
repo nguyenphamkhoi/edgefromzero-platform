@@ -157,6 +157,18 @@ ports; Compose binds them so ufw applies (the compose file publishes `443` and `
   restore-test.sh --keep` restores the latest dump into a scratch database and leaves it running; in a second terminal
   `docker exec -it restore-keep psql -h /tmp/restore-pg/sock -U platform platform`, copy the rows by hand, then stop the
   container (`docker stop restore-keep`); audit the action.
+- **Restore drill** (MIG-05): the steps of "Restore after losing the VPS", timed, on a local copy of the production stack
+  with the fake S3 target in place of R2: `sh deploy/backup/test/restore-drill.sh` (after `sh deploy/e2e/stack.sh up`;
+  LOCAL_DEVELOPMENT.md, "Launch stack"). It backs up the running stack, restores into a second compose project with
+  empty volumes (`fetch.sh latest`, uploads and keys untarred, `pg_restore --no-owner`), compares every table's row count
+  with `counts.tsv` and starts the app on the restored data until `/readyz` answers.
+
+  | Date | Where | Data | Backup | Restore (fetch to a ready app) | Result |
+  |---|---|---|---|---|---|
+  | 2026-12-12 | Locally, fake S3 target | A fresh launch stack: 103 tables, a 232 kB encrypted dump | 1 s | 19 s | Row counts equal, app ready |
+
+  The drill from the real R2 backup on a scratch VPS (W19) adds its line here; the 2-hour target above includes the new
+  server's steps 3–7, which the local drill does not time.
 
 ## 10. Cut-over from Cloudflare Pages (Phase 4, owner, about 1 hour)
 

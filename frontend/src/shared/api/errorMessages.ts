@@ -175,6 +175,9 @@ function isErrorCode(code: string): code is ErrorCodeValue {
 
 export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';
 
+/** MIG-05 (decision 21): a `502`, `503` or `504` from the proxy while the app restarts (a deploy) or is down. */
+export const UPDATING_MESSAGE = 'The site is being updated, try again in a minute.';
+
 /** `retryAfterSeconds` (the `Retry-After` of a 429) makes the rate-limit message name the wait. */
 export function errorMessage(code: string | undefined, retryAfterSeconds?: number): string {
   if (code === 'RATE_LIMITED' && retryAfterSeconds) {

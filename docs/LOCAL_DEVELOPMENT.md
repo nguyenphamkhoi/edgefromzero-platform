@@ -23,7 +23,7 @@ reads the same list.
 | Work machine | Windows 11, Docker Desktop (WSL2, at least 8 GB for parallel Testcontainers builds), Java 21, Node 22, `gh`, Git Bash | Every check: unit and integration tests, the frontend checks, Playwright, the Docker image build. A phase closes and merges only here |
 | Home Mac | macOS, Java 21, Node 22; no Docker (the owner's choice) | Unit tests and the frontend checks; integration tests are written but skipped. Features are committed as `Done (unverified: <check>)` and pushed on the phase branch; the work machine re-verifies them |
 | Cloud machine | Linux, Docker started by hand (`dockerd`), Java 21, Node 22; outbound HTTPS only through an intercepting proxy | Every Maven and frontend check, Testcontainers, the compose stack and the end-to-end check. Not the plain image build (the build containers do not trust the proxy, so `mvnw`/`npm` cannot download) and not Playwright (no browser can be downloaded); the Phase 2 close built the image with a proxy-aware copy of the Dockerfile kept outside the repository |
-| CI (GitHub Actions) | `ubuntu-24.04`, Temurin 21, Node 22, Docker | `ci.yml` on every push: backend `clean verify -Pcoverage -Dit.requireDocker=true`, Spotless, frontend checks, the compose files and `.env.example` check, the Playwright smoke test |
+| CI (GitHub Actions) | `ubuntu-24.04`, Temurin 21, Node 22, Docker | `ci.yml` on every push: backend `clean verify -Pcoverage -Dit.requireDocker=true`, Spotless, frontend checks, the compose files and `.env.example` check, the Playwright smoke test; on pushes of `main` and `feat/phase-*/build` the job `e2e` (the image from the plain Dockerfile, the Launch stack, the Playwright launch tests, the old-path and launch checks) |
 
 Notes for the work machine:
 
@@ -267,6 +267,49 @@ $B efz-backup backup.sh && cat /tmp/efz-status/backup-status
 $B efz-backup restore-test.sh && cat /tmp/efz-status/restore-status   # counts equal; the mail "Restore test passed" is in Mailpit (http://localhost:8035)
 docker rm -f fakes3                             # stop the fake server
 ```
+
+## Launch stack
+
+The production compose file with the e2e override (`deploy/e2e/compose.e2e.yml`) and its test-only values
+(`deploy/e2e/e2e.env`): Mailpit as the mail server, `DOMAIN=localhost`, `SITE_BETA=true`, the bootstrap Administrator
+`admin@e2e.test`, a self-signed pair in the ignored `deploy/e2e/certs/`. The CI job `e2e` runs the same commands. Needs
+Docker; on Windows put `MSYS_NO_PATHCONV=1` before them.
+
+```bash
+docker build -f backend/Dockerfile -t ghcr.io/nguyenphamkhoi/edgefromzero-platform:e2e .
+sh deploy/e2e/stack.sh up                       # pair (once), signing key, SPA, then up --wait: https://localhost
+sh deploy/e2e/stack.sh compose logs app         # any other compose command on the stack
+sh deploy/e2e/stack.sh down                     # stops it and deletes its volumes
+```
+
+Ports 443 (Caddy) and 8025 (Mailpit's API) by default; when they are taken, move them for every command:
+`export E2E_HTTPS_PORT=18443 E2E_MAILPIT_PORT=18025 APP_PUBLIC_URL=https://localhost:18443` (and use that base below).
+`E2E_PROJECT` (default `efz-e2e`) names the compose project, so the stack never touches the `platform` volumes of
+"Production stack locally".
+
+**Launch tests** (Playwright, MIG-05): need a fresh stack (the setup accepts the bootstrap Administrator's invitation) and
+a browser (`corepack pnpm exec playwright install chromium` once):
+
+```bash
+cd frontend
+E2E_BASE_URL=https://localhost E2E_MAILPIT_URL=http://localhost:8025 corepack pnpm exec playwright test --project launch
+corepack pnpm exec playwright test --project launch --list   # without a browser: the tests compile and are found
+```
+
+**Launch check**: `sh deploy/prod/test/check-launch.sh https://localhost --insecure` checks the security headers (the
+exact CSP of the Caddyfile, no `Server`, `X-Robots-Tag` while beta, `noindex` on `/preview`), that `/actuator/health` and
+`/v3/api-docs` are not served, that the sixth failed login of an unknown address answers `429` with `Retry-After`, and
+that the privacy page is no longer the placeholder (fails until W15; `--privacy-warn-only` makes it a warning;
+`--expect-indexing` after the cut-over). Run it after the launch tests: its failed logins block logins from this machine
+for 15 minutes. The maintenance page: `sh deploy/e2e/stack.sh compose stop app`, then
+`curl -kI -H 'Accept: text/html' https://localhost/` answers `503` with `Retry-After: 60`; `compose start app` again.
+
+**Restore drill** (DEPLOYMENT.md §9): `sh deploy/backup/test/restore-drill.sh` with the stack up. It builds the backup
+image from `deploy/backup` (or uses `BACKUP_IMAGE`), starts the fake S3 target in a container on the stack's network,
+backs the stack up, restores into the compose project `efz-drill` with empty volumes, compares the row counts, starts the
+app there and prints the times; it removes the drill project and the fake target at the end (`KEEP_DRILL=1` keeps the
+project). On the cloud machine the backup image cannot be built (its Alpine mirror is blocked): pass a locally built
+substitute with the same scripts and tools as `BACKUP_IMAGE`.
 
 ## Mailpit
 

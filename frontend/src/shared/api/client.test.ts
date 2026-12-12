@@ -3,7 +3,7 @@ import { useAuthStore } from '../auth/authStore';
 import { fakeToken } from '../../test/fakeToken';
 import { ApiError } from './ApiError';
 import { apiClient, setMfaRequiredHandler, setSessionLostHandler } from './client';
-import { GENERIC_ERROR_MESSAGE, errorMessage } from './errorMessages';
+import { GENERIC_ERROR_MESSAGE, UPDATING_MESSAGE, errorMessage } from './errorMessages';
 
 function respond(config: InternalAxiosRequestConfig, status: number, data: unknown) {
   const response = { data, status, statusText: '', headers: {}, config };
@@ -85,6 +85,21 @@ describe('apiClient', () => {
     expect((error as ApiError).status).toBe(400);
     expect((error as ApiError).message).toBe(errorMessage('VALIDATION_FAILED'));
   });
+
+  it.each([502, 503, 504])(
+    'gives the site-is-being-updated message and keeps the status when the proxy answers %i',
+    async (status) => {
+      apiClient.defaults.adapter = ((config: InternalAxiosRequestConfig) =>
+        respond(config, status, '<html>Bad Gateway</html>')) as AxiosAdapter;
+
+      const error = await apiClient.get('/api/v1/public/posts').catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(ApiError);
+      expect((error as ApiError).status).toBe(status);
+      expect((error as ApiError).message).toBe('The site is being updated, try again in a minute.');
+      expect((error as ApiError).message).toBe(UPDATING_MESSAGE);
+    },
+  );
 
   it('gives the generic message when the code is unknown', async () => {
     apiClient.defaults.adapter = ((config: InternalAxiosRequestConfig) =>

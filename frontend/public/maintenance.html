@@ -1,0 +1,22 @@
+<!doctype html>
+<!--
+  MIG-05 (Phase 4 decision 21): answered by Caddy (handle_errors 502 503 504) with 503 and Retry-After: 60 for a page
+  request while the app is down or being deployed. Static: no script, only its own stylesheet (allowed by the CSP).
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <meta http-equiv="refresh" content="60" />
+    <title>Back in a minute · EdgeFromZero</title>
+    <link rel="stylesheet" href="/maintenance.css" />
+  </head>
+  <body>
+    <main>
+      <p class="brand"><a href="/">EdgeFromZero</a></p>
+      <h1>The site is being updated</h1>
+      <p>We will be back in a minute. This page reloads by itself; you can also reload it now.</p>
+    </main>
+  </body>
+</html>
