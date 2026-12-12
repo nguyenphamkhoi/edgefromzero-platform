@@ -111,6 +111,25 @@ describe('MemberPage', () => {
     expect(screen.queryByText(/Banned|Muted/)).not.toBeInTheDocument();
   });
 
+  it('shows the trust level badge with the level when the member loads', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        handle: 'bob',
+        displayName: 'Bob',
+        avatarUrl: null,
+        bio: null,
+        websiteUrl: null,
+        joinedAt: '2026-01-05T00:00:00Z',
+        trustLevel: 3,
+        roles: ['MEMBER'],
+      },
+    });
+
+    renderPage('bob');
+
+    expect(await screen.findByText('Trust level 3')).toBeInTheDocument();
+  });
+
   it('shows the not found message when the member is unknown', async () => {
     vi.spyOn(apiClient, 'get').mockRejectedValue(new ApiError(404, 'NOT_FOUND', 'not found'));
 
