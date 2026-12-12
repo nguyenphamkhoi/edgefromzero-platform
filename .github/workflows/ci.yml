@@ -26,7 +26,10 @@ jobs:
       # Testcontainers use the runner's Docker; -Dit.requireDocker=true makes a missing Docker a failure, not a skip.
       - name: Verify (tests, boundary tests, coverage gate)
         working-directory: backend
-        run: ./mvnw -B clean verify -Pcoverage -Dit.requireDocker=true
+        # The wrapper's download of the Maven distribution fails now and then on the runner; try it again first.
+        run: |
+          for attempt in 1 2 3 4; do ./mvnw -B -q -v && break; [ "$attempt" = 4 ] && exit 1; sleep $((attempt * 15)); done
+          ./mvnw -B clean verify -Pcoverage -Dit.requireDocker=true
       - name: Spotless
         working-directory: backend
         run: ./mvnw -B spotless:check
@@ -172,6 +175,8 @@ jobs:
           PLATFORM_DB_PASSWORD: platform
           FILE_STORAGE_ROOT: ${{ runner.temp }}/uploads
           JWT_SIGNING_KEYS_DIR: ${{ runner.temp }}/keys
+          # The local profile's relative default does not resolve when the jar runs from the workspace root.
+          OG_INDEX_HTML_PATH: ${{ github.workspace }}/frontend/dist/index.html
         run: |
           nohup java -jar backend-jar/platform.jar > "$RUNNER_TEMP/backend.log" 2>&1 &
           for i in $(seq 1 60); do
