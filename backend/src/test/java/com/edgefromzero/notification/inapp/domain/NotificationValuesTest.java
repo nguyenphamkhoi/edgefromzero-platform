@@ -91,4 +91,12 @@ class NotificationValuesTest {
         assertThat(NotificationLink.of(path.substring(0, NotificationLink.MAX)).value())
                 .hasSize(NotificationLink.MAX);
     }
+
+    @Test
+    void ruleAlert_limitOfOne_usesTheSingular() {
+        assertThat(NotificationTitle.ruleAlert("MAX_PER_DAY", 1)).isEqualTo("Rule alert: more than 1 trade today");
+        assertThat(NotificationTitle.ruleAlert("AFTER_LOSS", 1))
+                .isEqualTo("Rule alert: a trade within 1 minute after a loss");
+        assertThat(NotificationTitle.ruleAlert("MAX_PER_DAY", 2)).isEqualTo("Rule alert: more than 2 trades today");
+    }
 }

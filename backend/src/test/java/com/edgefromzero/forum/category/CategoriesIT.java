@@ -40,6 +40,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * FRM-01 against PostgreSQL (skipped without Docker): the seeded System category, the five endpoints with their cases,
@@ -52,6 +53,7 @@ class CategoriesIT extends PostgresTestBase {
     private static final String PUBLIC = "/api/v1/public/forum/categories";
     private static final String ADMIN = "/api/v1/admin/forum/categories";
     private static final UUID BLOG_DISCUSSIONS_ID = UUID.fromString("0193b5a0-0000-7000-8000-000000000001");
+    private static final UUID TRADE_REVIEWS_ID = UUID.fromString("0193b5a0-0000-7000-8000-000000000002");
 
     @Autowired
     private MockMvc mvc;
@@ -67,6 +69,9 @@ class CategoriesIT extends PostgresTestBase {
 
     @Autowired
     private CategoryStore store;
+
+    @Autowired
+    private TransactionTemplate transactions;
 
     private TestTokens tokens;
     private UUID admin;
@@ -198,10 +203,26 @@ class CategoriesIT extends PostgresTestBase {
     }
 
     @Test
+    void migration_seedsTradeReviews_andSystemCategoryFindsIt() {
+        var category = store.systemCategory(SystemKey.TRADE_REVIEWS);
+
+        assertThat(category.id()).isEqualTo(TRADE_REVIEWS_ID);
+        assertThat(category.slug()).isEqualTo("trade-reviews");
+        assertThat(category.details().name()).isEqualTo("Trade reviews");
+        assertThat(category.system()).isTrue();
+        assertThat(category.details().whoCanStart()).isEqualTo(WhoCanStart.STAFF);
+        assertThat(category.details().qaMode()).isFalse();
+    }
+
+    @Test
     void systemCategory_missing_failsFast() {
-        assertThatThrownBy(() -> store.systemCategory(SystemKey.TRADE_REVIEWS))
-                .hasRootCauseInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("TRADE_REVIEWS");
+        transactions.executeWithoutResult(status -> {
+            jdbc.update("UPDATE forum.categories SET system_key = NULL WHERE system_key = 'TRADE_REVIEWS'");
+            assertThatThrownBy(() -> store.systemCategory(SystemKey.TRADE_REVIEWS))
+                    .hasRootCauseInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("TRADE_REVIEWS");
+            status.setRollbackOnly();
+        });
     }
 
     @Test

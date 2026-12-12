@@ -25,7 +25,7 @@
 |---|---|---|---|---|---|
 | 1 — Foundation, identity, admin core, deploy | The skeleton runs on beta with real accounts | OPS-01 – OPS-11, IDN-01 – IDN-14, IDN-16, IDN-17, NTF-02, NTF-03, ADM-01, ADM-02 | 31 features; about 3 runs of `/build-phase 1` (25–35 agent hours) + 2–3 hours of the owner's (VPS, Cloudflare, secrets) | `https://beta.edgefromzero.com`: register, verify by email, log in with a password, Google or GitHub, TOTP for the admin, manage users, read the audit log; a merge into `main` deploys by itself; last night's backup is in R2 | Done |
 | 2 — Community | Blog CMS, forum, notifications, the rest of admin | CMS-01 – CMS-15, CMS-18, FRM-01 – FRM-15, NTF-01, NTF-04 – NTF-08, IDN-15, ADM-03 – ADM-07, OPS-12 | 44 features; about 4 runs (35–45 agent hours) | Write, review, schedule and publish a post with a YouTube video and code; it appears in RSS, the sitemap and search, with a Discussion thread; members reply, quote, mention, react, accept answers, report; moderators work the queue; shared links show a preview card | Done |
-| 3 — Trading journal | The private journal, from trade entry to weekly review | JRN-01 – JRN-15 | 15 features; about 2–3 runs (20–30 agent hours) | Import an MT5 demo report, add the plan, screenshots (pasted) and review of a trade, see expectancy by setup and the cost of each mistake, get a rule alert, write the weekly review, share one trade anonymised to the forum | Not started |
+| 3 — Trading journal | The private journal, from trade entry to weekly review | JRN-01 – JRN-15 | 15 features; about 2–3 runs (20–30 agent hours) | Import an MT5 demo report, add the plan, screenshots (pasted) and review of a trade, see expectancy by setup and the cost of each mistake, get a rule alert, write the weekly review, share one trade anonymised to the forum | Done |
 | 4 — Migration and launch | Every old URL works on the platform; the domain moves | MIG-01 – MIG-06 | 6 features; 1–2 runs (10–15 agent hours) + 1 hour of the owner's (cut-over) | The URL comparison report is all green; subscribers imported; `edgefromzero.com` served by the VPS, the static site one DNS change away | Not started |
 
 Estimates assume the waiting items for that phase are done or faked; a phase never stops for them.
@@ -170,6 +170,8 @@ Plan and specs: [docs/features/phase-2/](features/phase-2/README.md)
 ---
 
 ## Phase 3 — Trading journal
+
+Plan and specs: [docs/features/phase-3/](features/phase-3/README.md)
 
 Every journal endpoint is the owner's only (`user_id = sub`, another account's row answers `404`); no admin access
 (ADR 0024).

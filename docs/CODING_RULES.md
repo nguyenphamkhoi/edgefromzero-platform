@@ -53,8 +53,9 @@ cd frontend && corepack pnpm dev | test | lint | typecheck | format:check | buil
   business change; the subscriber (`@EventSubscriber`) checks its inbox first and is idempotent. Never one transaction over
   two modules' tables.
 - Data of another module shown on a page is fetched through its facade in one batched call per page, never per row.
-- Event types `<module>.<aggregate>.<past-tense-verb>`; a payload holds ids and the facts subscribers need; a breaking change
-  raises `version`; every event has a row in ARCHITECTURE §6.4.
+- Event types `<module>.<aggregate>.<past-tense-verb>` (two fixed exceptions, checked by `ModuleSqlBoundaryTest`:
+  `identity.export.ready`, `journal.weekly-review.due`); a payload holds ids and the facts subscribers need; a breaking
+  change raises `version`; every event has a row in ARCHITECTURE §6.4.
 - `common` holds no business logic and depends on no module; no module depends on `app`.
 - Package by feature: `<feature>/{api,application,domain,infrastructure}`; `domain` imports no Spring Web, JPA
   implementation or event infrastructure.

@@ -19,7 +19,11 @@ FROM eclipse-temurin:21.0.5_11-jdk-noble AS jar
 WORKDIR /build/backend
 COPY backend/mvnw backend/pom.xml ./
 COPY backend/.mvn .mvn
-RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
+# The wrapper's download of Maven fails now and then on CI runners; try again before failing the build.
+RUN chmod +x mvnw && for attempt in 1 2 3 4 5; do \
+      ./mvnw -B -q dependency:go-offline && break; \
+      [ "$attempt" = 5 ] && exit 1; sleep $((attempt * 15)); \
+    done
 COPY backend/src src
 RUN ./mvnw -B -DskipTests package
 

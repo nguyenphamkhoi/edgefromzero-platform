@@ -164,6 +164,198 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/journal/weekly-reviews/{isoWeek}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyWeeklyReview"];
+        put: operations["updateWeeklyReview"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/trades/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyTrade"];
+        put: operations["updateTrade"];
+        post?: never;
+        delete: operations["deleteTrade"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/trades/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTradeReview"];
+        put: operations["saveTradeReview"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/trades/{id}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTradePlan"];
+        put: operations["saveTradePlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/trades/{id}/mistakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTradeMistakes"];
+        put: operations["replaceTradeMistakes"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/trades/{id}/exits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["replaceTradeExits"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/setups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMySetup"];
+        put: operations["updateSetup"];
+        post?: never;
+        delete: operations["deleteSetup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getJournalSettings"];
+        put: operations["saveJournalSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/mistakes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateMistake"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/instruments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateInstrument"];
+        post?: never;
+        delete: operations["deleteInstrument"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/images/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateTradeImage"];
+        post?: never;
+        delete: operations["deleteTradeImage"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/accounts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["updateTradingAccount"];
+        post?: never;
+        delete: operations["deleteTradingAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/forum/threads/{number}": {
         parameters: {
             query?: never;
@@ -814,6 +1006,294 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["requestMyDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/weekly-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyWeeklyReviews"];
+        put?: never;
+        post: operations["createWeeklyReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/weekly-reviews/{isoWeek}/recompute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recomputeWeeklyReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/trades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyTrades"];
+        put?: never;
+        post: operations["createTrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/trades/{id}/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["shareTrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/trades/{id}/share-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["previewTradeShare"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/trades/{id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["openTrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/trades/{id}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listTradeImages"];
+        put?: never;
+        post: operations["uploadTradeImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/trades/{id}/image-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addTradeImageLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/trades/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelTrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/shares/{id}/unshare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unshareTrade"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/setups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMySetups"];
+        put?: never;
+        post: operations["createSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/mistakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyMistakes"];
+        put?: never;
+        post: operations["createMistake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/mistakes/{id}/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["mergeMistake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/instruments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyInstruments"];
+        put?: never;
+        post: operations["createInstrument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/imports/{id}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["undoImport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/images/{id}/reading": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["readTradeImage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyTradingAccounts"];
+        put?: never;
+        post: operations["createTradingAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/accounts/{id}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importTradeReport"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1924,6 +2404,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/journal/trades/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportMyTrades"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/storage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getJournalStorage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/shares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyShares"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/rule-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyRuleAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/rule-alerts/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summariseMyRuleAlerts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyImports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyImport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/images/{id}/content": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getTradeImageContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyChecklist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/chart-reader": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getChartReaderStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyAnalytics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/forum/threads/{number}/revisions": {
         parameters: {
             query?: never;
@@ -2431,6 +3087,436 @@ export interface components {
         AvatarResponse: {
             avatarUrl: string;
         };
+        UpdateWeeklyReviewRequest: {
+            notes?: string | null;
+            focusNextWeek?: string | null;
+            completed: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        WeeklyReviewFigures: {
+            /** Format: int32 */
+            tradeCount: number;
+            /** Format: int32 */
+            wins: number;
+            /** Format: int32 */
+            losses: number;
+            /** Format: int32 */
+            breakevens: number;
+            winRate?: string | null;
+            avgWinR?: string | null;
+            avgLossR?: string | null;
+            expectancyR?: string | null;
+            expectancyMoney?: string | null;
+            netResult?: string | null;
+            currency?: string | null;
+            mixedCurrencies: boolean;
+            profitFactor?: string | null;
+            maxDrawdownR?: string | null;
+            maxDrawdownMoney?: string | null;
+            /** Format: int32 */
+            longestWinStreak: number;
+            /** Format: int32 */
+            longestLossStreak: number;
+            /** Format: int32 */
+            tradesWithoutR: number;
+            totalR?: string | null;
+        };
+        WeeklyReviewResponse: {
+            isoWeek: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            figures: components["schemas"]["WeeklyReviewFigures"];
+            topMistakes: components["schemas"]["WeeklyReviewTopMistake"][];
+            bestTrade?: components["schemas"]["WeeklyReviewTrade"] | null;
+            worstTrade?: components["schemas"]["WeeklyReviewTrade"] | null;
+            notes?: string | null;
+            focusNextWeek?: string | null;
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        WeeklyReviewTopMistake: {
+            /** Format: uuid */
+            mistakeId: string;
+            name: string;
+            /** Format: int32 */
+            count: number;
+            totalCostR?: string | null;
+        };
+        WeeklyReviewTrade: {
+            /** Format: uuid */
+            tradeId: string;
+            gone: boolean;
+            symbol?: string | null;
+            /** @enum {string|null} */
+            direction?: "LONG" | "SHORT" | null;
+            rMultiple?: string | null;
+            netResult?: string | null;
+        };
+        PlannedLevelsRequest: {
+            entry?: string | null;
+            sl?: string | null;
+            tp?: string | null;
+            size?: string | null;
+        };
+        UpdateTradeRequest: {
+            /** Format: uuid */
+            accountId: string;
+            /** Format: uuid */
+            instrumentId: string;
+            /** Format: uuid */
+            setupId?: string | null;
+            /** @enum {string} */
+            direction: "LONG" | "SHORT";
+            /** @enum {string|null} */
+            timeframe?: "M1" | "M5" | "M15" | "M30" | "H1" | "H4" | "D1" | "W1" | "MN1" | null;
+            planned?: components["schemas"]["PlannedLevelsRequest"] | null;
+            /** Format: date-time */
+            openedAt?: string | null;
+            entryPrice?: string | null;
+            size?: string | null;
+            initialSl?: string | null;
+            initialTp?: string | null;
+            finalSl?: string | null;
+            finalTp?: string | null;
+            commission: string;
+            swap: string;
+            tags: string[];
+            /** Format: int64 */
+            version: number;
+        };
+        PlanVsExecution: {
+            entry: components["schemas"]["PlannedActual"];
+            sl: components["schemas"]["PlannedActual"];
+            tp: components["schemas"]["PlannedActual"];
+            size: components["schemas"]["PlannedActual"];
+        };
+        PlannedActual: {
+            planned?: string | null;
+            actual?: string | null;
+        };
+        PlannedLevelsView: {
+            entry?: string | null;
+            sl?: string | null;
+            tp?: string | null;
+            size?: string | null;
+        };
+        TradeExitView: {
+            /** Format: date-time */
+            exitedAt: string;
+            price: string;
+            size: string;
+            result: string;
+            resultEntered: boolean;
+        };
+        TradeView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            accountId: string;
+            accountName: string;
+            currency: string;
+            /** Format: uuid */
+            instrumentId: string;
+            symbol: string;
+            /** Format: uuid */
+            setupId?: string | null;
+            setupName?: string | null;
+            /** @enum {string} */
+            direction: "LONG" | "SHORT";
+            /** @enum {string} */
+            status: "PLANNED" | "OPEN" | "CLOSED" | "CANCELLED";
+            /** @enum {string|null} */
+            timeframe?: "M1" | "M5" | "M15" | "M30" | "H1" | "H4" | "D1" | "W1" | "MN1" | null;
+            planned: components["schemas"]["PlannedLevelsView"];
+            /** Format: date-time */
+            openedAt?: string | null;
+            /** Format: date-time */
+            closedAt?: string | null;
+            entryPrice?: string | null;
+            size?: string | null;
+            initialSl?: string | null;
+            initialTp?: string | null;
+            finalSl?: string | null;
+            finalTp?: string | null;
+            commission: string;
+            swap: string;
+            grossResult?: string | null;
+            netResult?: string | null;
+            initialRisk?: string | null;
+            rMultiple?: string | null;
+            /** Format: int64 */
+            durationSeconds?: number | null;
+            planVsExecution: components["schemas"]["PlanVsExecution"];
+            exits: components["schemas"]["TradeExitView"][];
+            tags: string[];
+            ruleFlags: string[];
+            /** @enum {string} */
+            source: "MANUAL" | "IMPORT";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ReviewMistakeRequest: {
+            /** Format: uuid */
+            mistakeId: string;
+            costR?: string | null;
+        };
+        SaveTradeReviewRequest: {
+            /** @enum {string} */
+            planFollowed: "YES" | "PARTLY" | "NO";
+            mistakes: components["schemas"]["ReviewMistakeRequest"][];
+            emotionsAfter: ("CALM" | "CONFIDENT" | "FOCUSED" | "ANXIOUS" | "FEARFUL" | "GREEDY" | "FOMO" | "FRUSTRATED" | "BORED" | "TIRED" | "EXCITED")[];
+            /** Format: int32 */
+            emotionAfterIntensity?: number | null;
+            wentWell?: string | null;
+            lesson?: string | null;
+            /** Format: uuid */
+            lessonPostId?: string | null;
+        };
+        LessonPostView: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            title: string;
+        };
+        TradeMistakeView: {
+            /** Format: uuid */
+            mistakeId: string;
+            /** @enum {string} */
+            group: "PLAN" | "EXECUTION" | "RISK" | "PSYCHOLOGY";
+            name: string;
+            costR?: string | null;
+            retired: boolean;
+        };
+        TradeReviewView: {
+            /** @enum {string|null} */
+            planFollowed?: "YES" | "PARTLY" | "NO" | null;
+            mistakes: components["schemas"]["TradeMistakeView"][];
+            emotionsAfter: ("CALM" | "CONFIDENT" | "FOCUSED" | "ANXIOUS" | "FEARFUL" | "GREEDY" | "FOMO" | "FRUSTRATED" | "BORED" | "TIRED" | "EXCITED")[];
+            /** Format: int32 */
+            emotionAfterIntensity?: number | null;
+            wentWell?: string | null;
+            lesson?: string | null;
+            /** Format: uuid */
+            lessonPostId?: string | null;
+            lessonPost?: components["schemas"]["LessonPostView"] | null;
+            lessonPostUnavailable: boolean;
+            /** Format: date-time */
+            reviewedAt?: string | null;
+        };
+        ChecklistAnswerRequest: {
+            itemKey: string;
+            itemText: string;
+            /** @enum {string} */
+            answer: "YES" | "NO" | "NA";
+        };
+        SaveTradePlanRequest: {
+            /** Format: uuid */
+            setupId?: string | null;
+            thesis?: string | null;
+            confluences: string[];
+            htfContext?: string | null;
+            rationale?: string | null;
+            invalidation?: string | null;
+            /** Format: int32 */
+            confidence?: number | null;
+            emotionsBefore: ("CALM" | "CONFIDENT" | "FOCUSED" | "ANXIOUS" | "FEARFUL" | "GREEDY" | "FOMO" | "FRUSTRATED" | "BORED" | "TIRED" | "EXCITED")[];
+            /** Format: int32 */
+            emotionBeforeIntensity?: number | null;
+            checklist: components["schemas"]["ChecklistAnswerRequest"][];
+        };
+        ChecklistAnswerView: {
+            itemKey: string;
+            itemText: string;
+            /** @enum {string} */
+            answer: "YES" | "NO" | "NA";
+        };
+        TradePlanView: {
+            /** Format: uuid */
+            setupId?: string | null;
+            thesis?: string | null;
+            confluences: string[];
+            htfContext?: string | null;
+            rationale?: string | null;
+            invalidation?: string | null;
+            /** Format: int32 */
+            confidence?: number | null;
+            emotionsBefore: ("CALM" | "CONFIDENT" | "FOCUSED" | "ANXIOUS" | "FEARFUL" | "GREEDY" | "FOMO" | "FRUSTRATED" | "BORED" | "TIRED" | "EXCITED")[];
+            /** Format: int32 */
+            emotionBeforeIntensity?: number | null;
+            checklist: components["schemas"]["ChecklistAnswerView"][];
+            complete: boolean;
+        };
+        ReplaceTradeMistakesRequest: {
+            items: components["schemas"]["TradeMistakeItemRequest"][];
+        };
+        TradeMistakeItemRequest: {
+            /** Format: uuid */
+            mistakeId: string;
+            costR?: string | null;
+        };
+        ReplaceTradeExitsRequest: {
+            exits: components["schemas"]["TradeExitRequest"][];
+            /** Format: int64 */
+            version: number;
+        };
+        TradeExitRequest: {
+            /** Format: date-time */
+            exitedAt: string;
+            price: string;
+            size: string;
+            result?: string | null;
+        };
+        UpdateSetupRequest: {
+            name: string;
+            description?: string | null;
+            timeframes: ("M1" | "M5" | "M15" | "M30" | "H1" | "H4" | "D1" | "W1" | "MN1")[];
+            rules: string[];
+            confluences: string[];
+            active: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        SetupView: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description?: string | null;
+            timeframes: ("M1" | "M5" | "M15" | "M30" | "H1" | "H4" | "D1" | "W1" | "MN1")[];
+            rules: string[];
+            confluences: string[];
+            active: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        SaveJournalSettingsRequest: {
+            requirePlan: boolean;
+            /** Format: int32 */
+            minutesAfterLoss: number;
+            /** Format: int32 */
+            maxTradesPerDay: number;
+        };
+        JournalSettingsView: {
+            requirePlan: boolean;
+            /** Format: int32 */
+            minutesAfterLoss: number;
+            /** Format: int32 */
+            maxTradesPerDay: number;
+        };
+        UpdateMistakeRequest: {
+            /** @enum {string} */
+            group: "PLAN" | "EXECUTION" | "RISK" | "PSYCHOLOGY";
+            name: string;
+            retired: boolean;
+        };
+        MistakeView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            group: "PLAN" | "EXECUTION" | "RISK" | "PSYCHOLOGY";
+            name: string;
+            isDefault: boolean;
+            retired: boolean;
+            /** Format: uuid */
+            mergedIntoId?: string | null;
+            /** Format: int64 */
+            tradeCount: number;
+        };
+        UpdateInstrumentRequest: {
+            symbol: string;
+            /** @example 100 */
+            contractSize: string;
+            /** @example 0.01 */
+            tickSize: string;
+            /** @example 1 */
+            tickValue: string;
+            /** Format: int32 */
+            digits: number;
+            quoteCurrency: string;
+            /** Format: int64 */
+            version: number;
+        };
+        InstrumentView: {
+            /** Format: uuid */
+            id: string;
+            symbol: string;
+            contractSize: string;
+            tickSize: string;
+            tickValue: string;
+            /** Format: int32 */
+            digits: number;
+            quoteCurrency: string;
+            /** Format: int64 */
+            version: number;
+        };
+        UpdateTradeImageRequest: {
+            /** @enum {string} */
+            stage: "BEFORE_ENTRY" | "AT_ENTRY" | "AT_EXIT" | "REVIEW";
+            caption?: string | null;
+        };
+        TradeImageView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tradeId: string;
+            /** @enum {string} */
+            stage: "BEFORE_ENTRY" | "AT_ENTRY" | "AT_EXIT" | "REVIEW";
+            /** @enum {string} */
+            kind: "FILE" | "LINK";
+            contentPath?: string | null;
+            externalUrl?: string | null;
+            /** Format: int32 */
+            width?: number | null;
+            /** Format: int32 */
+            height?: number | null;
+            /** Format: int64 */
+            bytes: number;
+            caption?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        UpdateTradingAccountRequest: {
+            name: string;
+            broker?: string | null;
+            /** @enum {string} */
+            platform: "MT5" | "OTHER";
+            /** @enum {string} */
+            kind: "DEMO" | "LIVE";
+            currency: string;
+            /** Format: int32 */
+            serverUtcOffsetMinutes: number;
+            /** @example 10000.00 */
+            startingBalance: string;
+            archived: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        TradingAccountView: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            broker?: string | null;
+            /** @enum {string} */
+            platform: "MT5" | "OTHER";
+            /** @enum {string} */
+            kind: "DEMO" | "LIVE";
+            currency: string;
+            /** Format: int32 */
+            serverUtcOffsetMinutes: number;
+            startingBalance: string;
+            archived: boolean;
+            loginLinked: boolean;
+            /** Format: int64 */
+            version: number;
+        };
         EditThreadRequest: {
             title: string;
             bodyHtml: string;
@@ -2872,6 +3958,232 @@ export interface components {
         DeletionScheduledResponse: {
             /** Format: date-time */
             deletionDueAt: string;
+        };
+        CreateWeeklyReviewRequest: {
+            /** @example 2026-W50 */
+            isoWeek: string;
+        };
+        RecomputeWeeklyReviewRequest: {
+            /** Format: int64 */
+            version: number;
+        };
+        CreateTradeRequest: {
+            /** Format: uuid */
+            accountId: string;
+            /** Format: uuid */
+            instrumentId: string;
+            /** Format: uuid */
+            setupId?: string | null;
+            /** @enum {string} */
+            direction: "LONG" | "SHORT";
+            /** @enum {string} */
+            status: "PLANNED" | "OPEN" | "CLOSED";
+            /** @enum {string|null} */
+            timeframe?: "M1" | "M5" | "M15" | "M30" | "H1" | "H4" | "D1" | "W1" | "MN1" | null;
+            planned?: components["schemas"]["PlannedLevelsRequest"] | null;
+            /** Format: date-time */
+            openedAt?: string | null;
+            entryPrice?: string | null;
+            size?: string | null;
+            initialSl?: string | null;
+            initialTp?: string | null;
+            finalSl?: string | null;
+            finalTp?: string | null;
+            exits: components["schemas"]["TradeExitRequest"][];
+            /** @example -3.50 */
+            commission: string;
+            /** @example 0 */
+            swap: string;
+            tags: string[];
+            plan?: components["schemas"]["PlanFieldsRequest"] | null;
+        };
+        PlanFieldsRequest: {
+            thesis?: string | null;
+            confluences: string[];
+            htfContext?: string | null;
+            rationale?: string | null;
+            invalidation?: string | null;
+            /** Format: int32 */
+            confidence?: number | null;
+            emotionsBefore: ("CALM" | "CONFIDENT" | "FOCUSED" | "ANXIOUS" | "FEARFUL" | "GREEDY" | "FOMO" | "FRUSTRATED" | "BORED" | "TIRED" | "EXCITED")[];
+            /** Format: int32 */
+            emotionBeforeIntensity?: number | null;
+            checklist: components["schemas"]["ChecklistAnswerRequest"][];
+        };
+        ShareTradeRequest: {
+            fields: ("THESIS" | "CONFLUENCES" | "HTF_CONTEXT" | "INVALIDATION" | "WENT_WELL" | "LESSON")[];
+            imageIds: string[];
+        };
+        SharedThreadLink: {
+            /** Format: int64 */
+            number: number;
+            slug: string;
+        };
+        TradeShareView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tradeId?: string | null;
+            title: string;
+            /** @enum {string} */
+            status: "SHARED" | "UNSHARED";
+            /** Format: date-time */
+            sharedAt: string;
+            /** Format: date-time */
+            unsharedAt?: string | null;
+            thread?: components["schemas"]["SharedThreadLink"] | null;
+        };
+        SharePreviewImage: {
+            /** Format: uuid */
+            imageId: string;
+            stage: string;
+        };
+        TradeSharePreview: {
+            title: string;
+            bodyHtml: string;
+            images: components["schemas"]["SharePreviewImage"][];
+        };
+        OpenTradeRequest: {
+            /** Format: date-time */
+            openedAt: string;
+            entryPrice: string;
+            size: string;
+            initialSl?: string | null;
+            initialTp?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        AddTradeImageLinkRequest: {
+            url: string;
+            /** @enum {string} */
+            stage: "BEFORE_ENTRY" | "AT_ENTRY" | "AT_EXIT" | "REVIEW";
+            caption?: string | null;
+        };
+        CancelTradeRequest: {
+            /** Format: int64 */
+            version: number;
+        };
+        CreateSetupRequest: {
+            name: string;
+            description?: string | null;
+            timeframes: ("M1" | "M5" | "M15" | "M30" | "H1" | "H4" | "D1" | "W1" | "MN1")[];
+            rules: string[];
+            confluences: string[];
+        };
+        CreateMistakeRequest: {
+            /** @enum {string} */
+            group: "PLAN" | "EXECUTION" | "RISK" | "PSYCHOLOGY";
+            name: string;
+        };
+        MergeMistakeRequest: {
+            /** Format: uuid */
+            targetId: string;
+        };
+        MergeResult: {
+            /** Format: int32 */
+            movedTrades: number;
+        };
+        InstrumentRequest: {
+            symbol: string;
+            /** @example 100 */
+            contractSize: string;
+            /** @example 0.01 */
+            tickSize: string;
+            /** @example 1 */
+            tickValue: string;
+            /** Format: int32 */
+            digits: number;
+            quoteCurrency: string;
+        };
+        UndoResult: {
+            /** Format: int32 */
+            deletedTrades: number;
+        };
+        ChartReadValue: {
+            value: string;
+            /** Format: double */
+            confidence: number;
+            sourceText: string;
+        };
+        ChartReadingFields: {
+            symbol?: components["schemas"]["ChartReadValue"];
+            timeframe?: components["schemas"]["ChartReadValue"];
+            direction?: components["schemas"]["ChartReadValue"];
+            entry?: components["schemas"]["ChartReadValue"];
+            stopLoss?: components["schemas"]["ChartReadValue"];
+            takeProfit?: components["schemas"]["ChartReadValue"];
+            time?: components["schemas"]["ChartReadValue"];
+        };
+        ChartReadingView: {
+            fields: components["schemas"]["ChartReadingFields"];
+        };
+        CreateTradingAccountRequest: {
+            name: string;
+            broker?: string | null;
+            /** @enum {string} */
+            platform: "MT5" | "OTHER";
+            /** @enum {string} */
+            kind: "DEMO" | "LIVE";
+            currency: string;
+            /** Format: int32 */
+            serverUtcOffsetMinutes: number;
+            /** @example 10000.00 */
+            startingBalance: string;
+        };
+        ImportBatchView: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            accountId: string;
+            accountName: string;
+            /** @enum {string} */
+            format: "MT5_HTML" | "CSV";
+            fileName: string;
+            /** Format: int32 */
+            createdCount: number;
+            /** Format: int32 */
+            updatedCount: number;
+            /** Format: int32 */
+            refusedCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            undoneAt?: string | null;
+        };
+        ImportCounts: {
+            /** Format: int32 */
+            created: number;
+            /** Format: int32 */
+            updated: number;
+            /** Format: int32 */
+            refused: number;
+        };
+        ImportResult: {
+            /** @enum {string} */
+            format: "MT5_HTML" | "CSV";
+            fileName: string;
+            /** Format: int32 */
+            serverUtcOffsetMinutes: number;
+            loginMatches?: boolean | null;
+            counts: components["schemas"]["ImportCounts"];
+            rows: components["schemas"]["ImportRowView"][];
+            batch?: components["schemas"]["ImportBatchView"] | null;
+        };
+        ImportRowView: {
+            /** Format: int32 */
+            line: number;
+            positionId?: string | null;
+            symbol?: string | null;
+            /** @enum {string|null} */
+            direction?: "LONG" | "SHORT" | null;
+            /** Format: date-time */
+            openedAt?: string | null;
+            /** Format: date-time */
+            closedAt?: string | null;
+            volume?: string | null;
+            /** @enum {string} */
+            outcome: "CREATE" | "UPDATE" | "REFUSED";
+            reason?: string | null;
         };
         StartThreadRequest: {
             /** Format: uuid */
@@ -3608,6 +4920,252 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string | null;
         };
+        WeeklyReviewPage: {
+            items: components["schemas"]["WeeklyReviewSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        WeeklyReviewSummary: {
+            isoWeek: string;
+            /** Format: int32 */
+            tradeCount: number;
+            totalR?: string | null;
+            completed: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TradeListItem: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            accountId: string;
+            accountName: string;
+            /** Format: uuid */
+            instrumentId: string;
+            symbol: string;
+            /** @enum {string} */
+            direction: "LONG" | "SHORT";
+            /** @enum {string} */
+            status: "PLANNED" | "OPEN" | "CLOSED" | "CANCELLED";
+            /** Format: date-time */
+            openedAt?: string | null;
+            /** Format: date-time */
+            closedAt?: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            size?: string | null;
+            netResult?: string | null;
+            currency: string;
+            rMultiple?: string | null;
+            /** Format: uuid */
+            setupId?: string | null;
+            setupName?: string | null;
+            tags: string[];
+            toReview: boolean;
+            ruleFlags: string[];
+        };
+        TradePage: {
+            items: components["schemas"]["TradeListItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        JournalStorageView: {
+            /** Format: int64 */
+            usedBytes: number;
+            /** Format: int64 */
+            quotaBytes: number;
+        };
+        TradeSharePage: {
+            items: components["schemas"]["TradeShareView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        SetupPage: {
+            items: components["schemas"]["SetupView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        AlertedTrade: {
+            /** Format: uuid */
+            id: string;
+            symbol: string;
+            /** @enum {string} */
+            direction: "LONG" | "SHORT";
+            /** Format: date-time */
+            openedAt: string;
+            /** @enum {string} */
+            status: "PLANNED" | "OPEN" | "CLOSED" | "CANCELLED";
+            netResult?: string | null;
+            currency: string;
+            rMultiple?: string | null;
+        };
+        RuleAlertPage: {
+            items: components["schemas"]["RuleAlertView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        RuleAlertView: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            rule: "AFTER_LOSS" | "MAX_PER_DAY";
+            /** Format: int32 */
+            limit: number;
+            /** Format: date-time */
+            createdAt: string;
+            trade: components["schemas"]["AlertedTrade"];
+        };
+        RuleAlertSummary: {
+            /** @enum {string} */
+            rule: "AFTER_LOSS" | "MAX_PER_DAY";
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            closedCount: number;
+            /** Format: int64 */
+            wins: number;
+            /** Format: int64 */
+            losses: number;
+            totalR?: string | null;
+            netResult?: string | null;
+            currency?: string | null;
+        };
+        InstrumentPage: {
+            items: components["schemas"]["InstrumentView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        ImportBatchPage: {
+            items: components["schemas"]["ImportBatchView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        ImportDetail: {
+            batch: components["schemas"]["ImportBatchView"];
+            rows: components["schemas"]["ImportReportRowView"][];
+            /** Format: int32 */
+            createdTradesWithNotes: number;
+        };
+        ImportReportRowView: {
+            /** Format: int32 */
+            line: number;
+            positionId?: string | null;
+            /** @enum {string} */
+            outcome: "CREATE" | "UPDATE" | "REFUSED";
+            reason?: string | null;
+        };
+        ChecklistItemView: {
+            itemKey: string;
+            text: string;
+            /** @enum {string} */
+            source: "SETUP_RULE" | "AVOID_MISTAKE";
+        };
+        ChecklistView: {
+            items: components["schemas"]["ChecklistItemView"][];
+        };
+        ChartReaderStatusView: {
+            available: boolean;
+        };
+        AnalyticsResponse: {
+            /** Format: int32 */
+            tradeCount: number;
+            /** Format: int32 */
+            wins: number;
+            /** Format: int32 */
+            losses: number;
+            /** Format: int32 */
+            breakevens: number;
+            winRate?: string | null;
+            avgWinR?: string | null;
+            avgLossR?: string | null;
+            expectancyR?: string | null;
+            expectancyMoney?: string | null;
+            netResult?: string | null;
+            currency?: string | null;
+            mixedCurrencies: boolean;
+            profitFactor?: string | null;
+            maxDrawdownR?: string | null;
+            maxDrawdownMoney?: string | null;
+            /** Format: int32 */
+            longestWinStreak: number;
+            /** Format: int32 */
+            longestLossStreak: number;
+            /** Format: int32 */
+            tradesWithoutR: number;
+            bySetup: components["schemas"]["BreakdownRow"][];
+            byMistake: components["schemas"]["MistakeRow"][];
+            byInstrument: components["schemas"]["BreakdownRow"][];
+            byWeekday: components["schemas"]["BreakdownRow"][];
+            byHour: components["schemas"]["BreakdownRow"][];
+            equityCurveR: components["schemas"]["EquityPointRow"][];
+        };
+        BreakdownRow: {
+            key: string;
+            label: string;
+            /** Format: int32 */
+            tradeCount: number;
+            /** Format: int32 */
+            wins: number;
+            /** Format: int32 */
+            losses: number;
+            winRate?: string | null;
+            expectancyR?: string | null;
+            totalR?: string | null;
+            netResult?: string | null;
+        };
+        EquityPointRow: {
+            /** Format: uuid */
+            tradeId: string;
+            /** Format: date-time */
+            closedAt: string;
+            cumulativeR: string;
+        };
+        MistakeRow: {
+            /** Format: uuid */
+            mistakeId: string;
+            name: string;
+            group: string;
+            /** Format: int32 */
+            count: number;
+            totalCostR?: string | null;
+        };
+        TradingAccountPage: {
+            items: components["schemas"]["TradingAccountView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
         ForumRevisionPage: {
             items: components["schemas"]["ForumRevisionView"][];
             /** Format: int32 */
@@ -4057,7 +5615,7 @@ export interface components {
          * @description Every value of the `code` property of a problem document.
          * @enum {string}
          */
-        ErrorCodeValue: "ALREADY_BANNED" | "ALREADY_HIDDEN" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "AUTHOR_NOT_MUTED" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DECISION_NOT_ALLOWED" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_NOT_AVAILABLE" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGES_NOT_ALLOWED" | "IMAGE_INVALID" | "IMAGE_TOO_LARGE" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "ISSUE_NOT_EDITABLE" | "ISSUE_NOT_SENDABLE" | "ISSUE_SEND_IN_PROGRESS" | "LAST_ADMINISTRATOR" | "LINK_LIMIT_EXCEEDED" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_A_QA_CATEGORY" | "NOT_FOUND" | "NOT_HIDDEN" | "NOT_PENDING" | "NO_RECIPIENTS" | "OWN_POST_REACTION" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_IMAGE_ALT_MISSING" | "POST_IN_OTHER_SERIES" | "POST_NOT_EDITABLE" | "POST_NOT_PUBLISHED" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "PREVIEW_NOT_FOUND" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REDIRECT_EXISTS" | "REDIRECT_FROM_IN_USE" | "REDIRECT_LOOP" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "REPORTS_ALREADY_DECIDED" | "REPORT_ALREADY_OPEN" | "REPORT_OWN_TARGET" | "SAME_CATEGORY" | "SANCTION_TARGET_PROTECTED" | "SERIES_NOT_EMPTY" | "SERIES_SLUG_TAKEN" | "SETTING_INVALID" | "SLUG_NOT_FROZEN" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "SYSTEM_CATEGORY_PROTECTED" | "TAG_NOT_FOUND" | "TAG_SLUG_TAKEN" | "TEMPLATE_INVALID" | "TEMPLATE_VERSION_CONFLICT" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED" | "VIDEO_NOT_ALLOWED";
+        ErrorCodeValue: "ACCOUNT_ARCHIVED" | "ACCOUNT_IN_USE" | "ACCOUNT_NAME_TAKEN" | "ALREADY_BANNED" | "ALREADY_HIDDEN" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "ANALYTICS_TOO_MANY_TRADES" | "AUTHOR_NOT_MUTED" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CHART_READER_BUSY" | "CHART_READER_UNAVAILABLE" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DECISION_NOT_ALLOWED" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_NOT_AVAILABLE" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_LARGE" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGES_NOT_ALLOWED" | "IMAGE_INVALID" | "IMAGE_NOT_FOUND" | "IMAGE_NOT_READABLE" | "IMAGE_TOO_LARGE" | "IMPORT_ACCOUNT_MISMATCH" | "IMPORT_ALREADY_UNDONE" | "IMPORT_FILE_TOO_LARGE" | "IMPORT_FORMAT_UNKNOWN" | "IMPORT_LAYOUT_UNKNOWN" | "IMPORT_NOT_FOUND" | "INSTRUMENT_IN_USE" | "INSTRUMENT_NOT_FOUND" | "INSTRUMENT_SYMBOL_TAKEN" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "ISSUE_NOT_EDITABLE" | "ISSUE_NOT_SENDABLE" | "ISSUE_SEND_IN_PROGRESS" | "LAST_ADMINISTRATOR" | "LESSON_POST_NOT_FOUND" | "LINK_LIMIT_EXCEEDED" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "MISTAKE_LIMIT_REACHED" | "MISTAKE_MERGED" | "MISTAKE_MERGE_INVALID" | "MISTAKE_NAME_TAKEN" | "MISTAKE_NOT_FOUND" | "MISTAKE_RETIRED" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_A_QA_CATEGORY" | "NOT_FOUND" | "NOT_HIDDEN" | "NOT_PENDING" | "NO_RECIPIENTS" | "OWN_POST_REACTION" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_IMAGE_ALT_MISSING" | "POST_IN_OTHER_SERIES" | "POST_NOT_EDITABLE" | "POST_NOT_PUBLISHED" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "PREVIEW_NOT_FOUND" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REDIRECT_EXISTS" | "REDIRECT_FROM_IN_USE" | "REDIRECT_LOOP" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "REPORTS_ALREADY_DECIDED" | "REPORT_ALREADY_OPEN" | "REPORT_OWN_TARGET" | "SAME_CATEGORY" | "SANCTION_TARGET_PROTECTED" | "SERIES_NOT_EMPTY" | "SERIES_SLUG_TAKEN" | "SETTING_INVALID" | "SETUP_IN_USE" | "SETUP_NAME_TAKEN" | "SETUP_NOT_FOUND" | "SETUP_RETIRED" | "SHARE_ALREADY_UNSHARED" | "SHARE_NOT_FOUND" | "SLUG_NOT_FROZEN" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "SYSTEM_CATEGORY_PROTECTED" | "TAG_NOT_FOUND" | "TAG_SLUG_TAKEN" | "TEMPLATE_INVALID" | "TEMPLATE_VERSION_CONFLICT" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "TRADE_ALREADY_SHARED" | "TRADE_EXITS_INVALID" | "TRADE_IMAGE_LIMIT" | "TRADE_NOT_CLOSED" | "TRADE_NOT_FOUND" | "TRADE_PLAN_REQUIRED" | "TRADE_TRANSITION_INVALID" | "TRADINGVIEW_LINK_INVALID" | "TRADING_ACCOUNT_NOT_FOUND" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED" | "VIDEO_NOT_ALLOWED" | "WEEKLY_REVIEW_COMPLETED" | "WEEKLY_REVIEW_EXISTS" | "WEEKLY_REVIEW_NOT_FOUND";
         FieldProblem: {
             field: string;
             message: string;
@@ -4501,6 +6059,568 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMyWeeklyReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                isoWeek: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WeeklyReviewResponse"];
+                };
+            };
+        };
+    };
+    updateWeeklyReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                isoWeek: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWeeklyReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WeeklyReviewResponse"];
+                };
+            };
+        };
+    };
+    getMyTrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeView"];
+                };
+            };
+        };
+    };
+    updateTrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTradeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeView"];
+                };
+            };
+        };
+    };
+    deleteTrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getTradeReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeReviewView"];
+                };
+            };
+        };
+    };
+    saveTradeReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTradeReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeReviewView"];
+                };
+            };
+        };
+    };
+    getTradePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradePlanView"];
+                };
+            };
+        };
+    };
+    saveTradePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveTradePlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradePlanView"];
+                };
+            };
+        };
+    };
+    listTradeMistakes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeMistakeView"][];
+                };
+            };
+        };
+    };
+    replaceTradeMistakes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceTradeMistakesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeMistakeView"][];
+                };
+            };
+        };
+    };
+    replaceTradeExits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceTradeExitsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeView"];
+                };
+            };
+        };
+    };
+    getMySetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SetupView"];
+                };
+            };
+        };
+    };
+    updateSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSetupRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SetupView"];
+                };
+            };
+        };
+    };
+    deleteSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getJournalSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["JournalSettingsView"];
+                };
+            };
+        };
+    };
+    saveJournalSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveJournalSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["JournalSettingsView"];
+                };
+            };
+        };
+    };
+    updateMistake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMistakeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MistakeView"];
+                };
+            };
+        };
+    };
+    updateInstrument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInstrumentRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InstrumentView"];
+                };
+            };
+        };
+    };
+    deleteInstrument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateTradeImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTradeImageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeImageView"];
+                };
+            };
+        };
+    };
+    deleteTradeImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateTradingAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTradingAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradingAccountView"];
+                };
+            };
+        };
+    };
+    deleteTradingAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -5882,6 +8002,640 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DeletionScheduledResponse"];
+                };
+            };
+        };
+    };
+    listMyWeeklyReviews: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WeeklyReviewPage"];
+                };
+            };
+        };
+    };
+    createWeeklyReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWeeklyReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WeeklyReviewResponse"];
+                };
+            };
+        };
+    };
+    recomputeWeeklyReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                isoWeek: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecomputeWeeklyReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WeeklyReviewResponse"];
+                };
+            };
+        };
+    };
+    listMyTrades: {
+        parameters: {
+            query?: {
+                accountId?: string[] | null;
+                instrumentId?: string | null;
+                setupId?: string | null;
+                status?: "PLANNED" | "OPEN" | "CLOSED" | "CANCELLED";
+                tag?: string | null;
+                from?: string;
+                to?: string;
+                toReview?: boolean;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradePage"];
+                };
+            };
+        };
+    };
+    createTrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTradeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeView"];
+                };
+            };
+        };
+    };
+    shareTrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareTradeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeShareView"];
+                };
+            };
+        };
+    };
+    previewTradeShare: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ShareTradeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeSharePreview"];
+                };
+            };
+        };
+    };
+    openTrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenTradeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeView"];
+                };
+            };
+        };
+    };
+    listTradeImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeImageView"][];
+                };
+            };
+        };
+    };
+    uploadTradeImage: {
+        parameters: {
+            query: {
+                stage: "BEFORE_ENTRY" | "AT_ENTRY" | "AT_EXIT" | "REVIEW";
+                caption?: string | null;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeImageView"];
+                };
+            };
+        };
+    };
+    addTradeImageLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddTradeImageLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeImageView"];
+                };
+            };
+        };
+    };
+    cancelTrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelTradeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeView"];
+                };
+            };
+        };
+    };
+    unshareTrade: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeShareView"];
+                };
+            };
+        };
+    };
+    listMySetups: {
+        parameters: {
+            query?: {
+                active?: "true" | "false" | "all";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SetupPage"];
+                };
+            };
+        };
+    };
+    createSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSetupRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SetupView"];
+                };
+            };
+        };
+    };
+    listMyMistakes: {
+        parameters: {
+            query?: {
+                includeRetired?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MistakeView"][];
+                };
+            };
+        };
+    };
+    createMistake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateMistakeRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MistakeView"];
+                };
+            };
+        };
+    };
+    mergeMistake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeMistakeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MergeResult"];
+                };
+            };
+        };
+    };
+    listMyInstruments: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InstrumentPage"];
+                };
+            };
+        };
+    };
+    createInstrument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstrumentRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["InstrumentView"];
+                };
+            };
+        };
+    };
+    undoImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UndoResult"];
+                };
+            };
+        };
+    };
+    readTradeImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChartReadingView"];
+                };
+            };
+        };
+    };
+    listMyTradingAccounts: {
+        parameters: {
+            query?: {
+                archived?: "false" | "true" | "all";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradingAccountPage"];
+                };
+            };
+        };
+    };
+    createTradingAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTradingAccountRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradingAccountView"];
+                };
+            };
+        };
+    };
+    importTradeReport: {
+        parameters: {
+            query?: {
+                dryRun?: boolean;
+                confirmAccount?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The dry run: every row's outcome, nothing written */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportResult"];
+                };
+            };
+            /** @description The import: the batch and every row's outcome */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportResult"];
                 };
             };
         };
@@ -7646,6 +10400,276 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PreferenceView"][];
+                };
+            };
+        };
+    };
+    exportMyTrades: {
+        parameters: {
+            query?: {
+                accountId?: string[] | null;
+                instrumentId?: string | null;
+                setupId?: string | null;
+                status?: "PLANNED" | "OPEN" | "CLOSED" | "CANCELLED";
+                tag?: string | null;
+                from?: string;
+                to?: string;
+                toReview?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+        };
+    };
+    getJournalStorage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["JournalStorageView"];
+                };
+            };
+        };
+    };
+    listMyShares: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TradeSharePage"];
+                };
+            };
+        };
+    };
+    listMyRuleAlerts: {
+        parameters: {
+            query?: {
+                accountId?: string[] | null;
+                instrumentId?: string | null;
+                setupId?: string | null;
+                status?: "PLANNED" | "OPEN" | "CLOSED" | "CANCELLED";
+                tag?: string | null;
+                from?: string;
+                to?: string;
+                rule?: "AFTER_LOSS" | "MAX_PER_DAY";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RuleAlertPage"];
+                };
+            };
+        };
+    };
+    summariseMyRuleAlerts: {
+        parameters: {
+            query?: {
+                accountId?: string[] | null;
+                instrumentId?: string | null;
+                setupId?: string | null;
+                status?: "PLANNED" | "OPEN" | "CLOSED" | "CANCELLED";
+                tag?: string | null;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RuleAlertSummary"][];
+                };
+            };
+        };
+    };
+    listMyImports: {
+        parameters: {
+            query?: {
+                accountId?: string | null;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportBatchPage"];
+                };
+            };
+        };
+    };
+    getMyImport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ImportDetail"];
+                };
+            };
+        };
+    };
+    getTradeImageContent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/png": string;
+                    "image/jpeg": string;
+                };
+            };
+        };
+    };
+    getMyChecklist: {
+        parameters: {
+            query?: {
+                setupId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChecklistView"];
+                };
+            };
+        };
+    };
+    getChartReaderStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ChartReaderStatusView"];
+                };
+            };
+        };
+    };
+    getMyAnalytics: {
+        parameters: {
+            query?: {
+                accountId?: string[] | null;
+                instrumentId?: string | null;
+                setupId?: string | null;
+                status?: "PLANNED" | "OPEN" | "CLOSED" | "CANCELLED";
+                tag?: string | null;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AnalyticsResponse"];
                 };
             };
         };

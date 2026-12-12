@@ -6,7 +6,14 @@ import { routes } from './router';
 vi.mock('./layouts/PublicLayout', () => ({ PublicLayout: () => <Outlet /> }));
 vi.mock('./groups/lazyGroups', () => {
   const Group = (props: { page?: string }) => <p>group {props.page ?? 'all'}</p>;
-  return { PublicGroup: Group, AuthGroup: Group, AccountGroup: Group, AdminGroup: Group, ForumWriteGroup: Group };
+  return {
+    PublicGroup: Group,
+    AuthGroup: Group,
+    AccountGroup: Group,
+    AdminGroup: Group,
+    ForumWriteGroup: Group,
+    JournalGroup: Group,
+  };
 });
 
 function renderAt(path: string) {

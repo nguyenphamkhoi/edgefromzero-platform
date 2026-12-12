@@ -38,6 +38,8 @@ services:
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
       SITE_BETA: ${SITE_BETA:-true}
       CAPTCHA_PROVIDER: ${CAPTCHA_PROVIDER:-none}
+      # The journal's chart image reader (JRN-07, ADR 0019): the image installs tesseract; none turns the reader off.
+      CHART_READER: ${CHART_READER:-tesseract}
       TRADING_REPO_URL: ${TRADING_REPO_URL:-https://github.com/nguyenphamkhoi/edgefromzero-trading}
       OG_INDEX_HTML_PATH: ${OG_INDEX_HTML_PATH:-/app/web/index.html}
       FILE_STORAGE_ROOT: /data/uploads

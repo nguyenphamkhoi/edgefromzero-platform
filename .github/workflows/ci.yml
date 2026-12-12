@@ -26,10 +26,16 @@ jobs:
       # Testcontainers use the runner's Docker; -Dit.requireDocker=true makes a missing Docker a failure, not a skip.
       - name: Verify (tests, boundary tests, coverage gate)
         working-directory: backend
-        run: ./mvnw -B clean verify -Pcoverage -Dit.requireDocker=true
+        # The wrapper's download of the Maven distribution fails now and then on the runner; try it again, then fall
+        # back to the runner's own Maven (3.9, as the wrapper's).
+        run: |
+          MVN=./mvnw
+          for attempt in 1 2 3; do ./mvnw -B -q -v && break; MVN=mvn; sleep $((attempt * 20)); done
+          [ "$MVN" = mvn ] && ./mvnw -B -q -v && MVN=./mvnw
+          $MVN -B clean verify -Pcoverage -Dit.requireDocker=true
       - name: Spotless
         working-directory: backend
-        run: ./mvnw -B spotless:check
+        run: if ./mvnw -B -q -v; then ./mvnw -B spotless:check; else mvn -B spotless:check; fi
       - name: Upload the jar for the smoke job
         uses: actions/upload-artifact@v4
         with:
@@ -154,6 +160,8 @@ jobs:
           PLATFORM_DB_PASSWORD: platform
           FILE_STORAGE_ROOT: ${{ runner.temp }}/uploads
           JWT_SIGNING_KEYS_DIR: ${{ runner.temp }}/keys
+          # The local profile's relative default does not resolve when the jar runs from the workspace root.
+          OG_INDEX_HTML_PATH: ${{ github.workspace }}/frontend/dist/index.html
         run: |
           nohup java -jar backend-jar/platform.jar > "$RUNNER_TEMP/backend.log" 2>&1 &
           for i in $(seq 1 60); do

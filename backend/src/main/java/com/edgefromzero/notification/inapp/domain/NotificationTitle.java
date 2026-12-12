@@ -31,6 +31,35 @@ public record NotificationTitle(String value) {
         return new NotificationTitle(line.substring(0, end).stripTrailing() + ELLIPSIS);
     }
 
+    /**
+     * The fixed title of a {@code RULE_ALERT} (JRN-13, Phase 3 plan decision 27): from the rule's name and its limit
+     * only, as {@code journal.rule.breached} carries no journal content. Another rule name or a limit below 1 is an
+     * {@link IllegalArgumentException}.
+     */
+    public static String ruleAlert(String rule, int limit) {
+        if (limit < 1) {
+            throw new IllegalArgumentException("A rule limit is 1 or more");
+        }
+        return switch (rule == null ? "" : rule) {
+            case "AFTER_LOSS" ->
+                "Rule alert: a trade within " + limit + (limit == 1 ? " minute" : " minutes") + " after a loss";
+            case "MAX_PER_DAY" -> "Rule alert: more than " + limit + (limit == 1 ? " trade" : " trades") + " today";
+            default -> throw new IllegalArgumentException("Unknown rule " + rule);
+        };
+    }
+
+    /**
+     * The fixed title of a {@code WEEKLY_REVIEW_DUE} (JRN-11, decision 27): from the ISO week only, as
+     * {@code journal.weekly-review.due} carries no journal content. A week not of the form {@code yyyy-Www} is an
+     * {@link IllegalArgumentException}.
+     */
+    public static String weeklyReviewDue(String isoWeek) {
+        if (isoWeek == null || !isoWeek.matches("\\d{4}-W(0[1-9]|[1-4]\\d|5[0-3])")) {
+            throw new IllegalArgumentException("Not an ISO week: " + isoWeek);
+        }
+        return "Your weekly review for " + isoWeek + " is ready";
+    }
+
     private static String oneLine(String raw) {
         var out = new StringBuilder(raw.length());
         var space = false;

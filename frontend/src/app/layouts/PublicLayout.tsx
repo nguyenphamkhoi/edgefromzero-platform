@@ -1,6 +1,7 @@
 import { Alert, Dropdown, Layout, Space, Tag } from 'antd';
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '../../shared/auth/authStore';
+import { Can } from '../../shared/auth/Can';
 import { logout } from '../../shared/auth/logout';
 import { NotificationBell } from '../../features/notifications/components/NotificationBell';
 import { useSiteInfo } from '../../features/site/api';
@@ -31,6 +32,11 @@ export function PublicLayout() {
           <Link to="/search/" style={{ color: '#fff', marginLeft: 16 }}>
             Search
           </Link>
+          <Can perm="JOURNAL_USE">
+            <Link to="/journal" style={{ color: '#fff', marginLeft: 16 }}>
+              Journal
+            </Link>
+          </Can>
         </Space>
         {user ? (
           <Space size="middle" style={{ color: '#fff' }}>

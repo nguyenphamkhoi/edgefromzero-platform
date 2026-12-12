@@ -103,6 +103,7 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `SITE_BETA` | `true` | The site runs as the beta (`platform.site.beta`, `admin.facade.SiteProperties`, Phase 2 plan decision 43): `GET /api/v1/public/site` answers `beta` (the Beta badge), robots disallows everything (CMS-11) and Caddy sends `X-Robots-Tag: noindex`. Unset is `true`, the safe side |
 | `BOOTSTRAP_ADMIN_EMAIL` | empty | Address of the first Administrator (`platform.identity.bootstrap-admin-email`, IDN-06). Used only while no live account holds ADMIN; creates the account `efz_admin` and an invitation link valid 7 days (`/accept-invitation`), sent by email. Empty switches it off |
 | `CAPTCHA_PROVIDER` | `none` | Bot check of anonymous forms (`platform.captcha.provider`): `none` accepts every request; a provider needs an adapter and its keys (ADR 0012, not built yet) |
+| `CHART_READER` | `none` | The journal's chart image reader (`platform.journal.chart-reader`, JRN-07, ADR 0019): `none` ("Read from image" says the reader is not available) or `tesseract` (OCR, the command-line program `tesseract` run by the app; production and the compose `app` profile). `tesseract` chosen but not on the `PATH` turns the reader off with one warning at start; any other value stops the start. See [The chart reader](#the-chart-reader) |
 | `TRADING_REPO_URL` | `https://github.com/nguyenphamkhoi/edgefromzero-trading` | The trading repository a Post's Repo tag links to (`platform.content.trading-repo-url`, CMS-12): the public Post answers `repoUrl` = `<url>/tree/<url-encoded Repo tag>`. No trailing slash |
 | `OG_INDEX_HTML_PATH` | `../frontend/dist/index.html` | The SPA's `index.html` the Open Graph routes `/posts/<slug>/` and `/forum/t/<n>/<slug>` fill with Open Graph tags (`platform.seo.index-html-path`, OPS-12, ADR 0013), read once at start-up, relative to `backend/`. Run `corepack pnpm build` in `frontend/` first; without the file the app starts, logs one warning and those routes answer `503`. The image and the compose `app` profile use `/app/web/index.html`, the build in the image. Check a preview there with `curl -k -A "facebookexternalhit/1.1" -H "Accept: text/html" https://localhost:8443/posts/<slug>/` |
 | `FILE_STORAGE_ROOT` | `./.local/uploads` | Root of uploaded files (`platform.storage.root`), relative to `backend/`; `public/` is served at `/media`, `private/` never (ignored by git) |
@@ -145,6 +146,26 @@ one returns to `/auth/complete` and logs in. A first visit creates a Member acco
 an account that already has the identity's address is linked instead. The identity `eve@fake.test` has an unverified
 address: it is refused, like any provider address that is not verified. The same flow runs in the integration tests
 (`OAuthLoginIT`), with the real HTTP calls between the app and its fake provider on the test server's port.
+
+## The chart reader
+
+"Read from image" (JRN-07) reads the symbol, timeframe, side, prices and time from a screenshot with OCR (optical
+character recognition: reading the text in a picture), here the program `tesseract`. The values only pre-fill empty
+fields of the trade form and the open dialog, each marked until confirmed; nothing is stored. Locally the reader is off
+(`CHART_READER=none`). To try it:
+
+```bash
+sudo apt-get install tesseract-ocr tesseract-ocr-eng   # Debian/Ubuntu; macOS: brew install tesseract
+tesseract --version
+(cd backend && CHART_READER=tesseract ./mvnw spring-boot:run)   # the log says "Chart reader: tesseract"
+```
+
+Then open a trade, "Edit" (or "Open" on a planned trade), and press "Read from image" on a screenshot file. The compose
+`app` profile sets `CHART_READER=tesseract`, since the image installs it. The tests: `ChartTextParserTest` reads recorded
+OCR texts (`backend/src/test/resources/journal/chart-reading/`); `TesseractChartImageReaderIT` runs the real program and
+is skipped where it is not installed; `TesseractChartImageReaderTest` drives the process handling with a shell script in
+its place. One OCR process runs at a time (20-second limit); a second request waits up to 5 seconds, then answers
+`429 CHART_READER_BUSY`.
 
 ## Production stack locally
 
