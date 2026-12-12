@@ -170,8 +170,10 @@ class OpenGraphTagsTest {
                 .contains("<meta property=\"og:url\" content=\"" + BASE + "/posts/risk-first/\" />")
                 .contains("<meta property=\"og:type\" content=\"article\" />")
                 .contains("<meta property=\"og:site_name\" content=\"EdgeFromZero\" />")
-                .contains("<meta name=\"twitter:card\" content=\"summary_large_image\" />");
+                .contains("<meta name=\"twitter:card\" content=\"summary_large_image\" />")
+                .contains("<link rel=\"canonical\" href=\"" + BASE + "/posts/risk-first/\" />");
         assertThat(html.indexOf("twitter:card")).isLessThan(html.indexOf("</head>"));
+        assertThat(html.indexOf("rel=\"canonical\"")).isLessThan(html.indexOf("</head>"));
         assertThat(html.indexOf("og:title")).isGreaterThan(html.indexOf("/assets/index-abc.js"));
     }
 
@@ -220,7 +222,8 @@ class OpenGraphTagsTest {
                 .contains("<meta property=\"og:image\" content=\"" + BASE + "/x?a=1&amp;b=&quot;2&quot;\" />")
                 .contains("<meta property=\"og:image:alt\" content=\"" + escaped + "\" />")
                 .contains("<meta property=\"og:url\" content=\"" + BASE + "/p&quot;&gt;&lt;script&gt;\" />")
-                .contains("<meta property=\"og:site_name\" content=\"" + escaped + "\" />");
+                .contains("<meta property=\"og:site_name\" content=\"" + escaped + "\" />")
+                .contains("<link rel=\"canonical\" href=\"" + BASE + "/p&quot;&gt;&lt;script&gt;\" />");
     }
 
     @Test
@@ -236,5 +239,60 @@ class OpenGraphTagsTest {
 
         assertThatThrownBy(() -> tags.writeInto("<html><body></body></html>"))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void writeInto_templateWithACanonicalLink_replacesItOnce() {
+        var shell = SHELL.replace("</head>", "<link href=\"https://old.test/x\" rel='canonical'>\n  </head>");
+        var tags = new OpenGraphTags("T", "D", BASE + "/og-default.png", null, BASE + "/posts/t/", "S");
+
+        var html = tags.writeInto(shell);
+
+        assertThat(html)
+                .doesNotContain("old.test")
+                .contains("<link rel=\"canonical\" href=\"" + BASE + "/posts/t/\" />");
+        assertThat(html.split("canonical", -1)).hasSize(2);
+    }
+
+    @Test
+    void forPage_listPage_usesTitleWithSiteNameDefaultImageWebsiteTypeAndCanonicalPath() {
+        var tags = OpenGraphTags.forPage("All posts", "All  posts\n on Site.", "/posts/", "Site", BASE);
+
+        assertThat(tags)
+                .isEqualTo(new OpenGraphTags(
+                        "All posts",
+                        "All posts · Site",
+                        "All posts on Site.",
+                        BASE + "/og-default.png",
+                        null,
+                        BASE + "/posts/",
+                        "website",
+                        "Site"));
+        assertThat(tags.writeInto(SHELL))
+                .contains("<title>All posts · Site</title>")
+                .contains("<meta property=\"og:type\" content=\"website\" />")
+                .contains("<link rel=\"canonical\" href=\"" + BASE + "/posts/\" />")
+                .doesNotContain("og:image:alt");
+    }
+
+    @Test
+    void forPage_homePage_isTheSiteNameAlone() {
+        var tags = OpenGraphTags.forPage(null, "What the site is about.", "/", "Site", BASE);
+
+        assertThat(tags.writeInto(SHELL))
+                .contains("<title>Site</title>")
+                .contains("<meta property=\"og:title\" content=\"Site\" />")
+                .contains("<meta name=\"description\" content=\"What the site is about.\" />")
+                .contains("<meta property=\"og:url\" content=\"" + BASE + "/\" />")
+                .contains("<link rel=\"canonical\" href=\"" + BASE + "/\" />");
+    }
+
+    @Test
+    void forPage_longDescription_isNotCut() {
+        var description = "word ".repeat(80).strip();
+
+        assertThat(OpenGraphTags.forPage("S", description, "/series/s/", "Site", BASE)
+                        .description())
+                .isEqualTo(description);
     }
 }

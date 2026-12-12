@@ -13,8 +13,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * OPS-12: without the SPA's {@code index.html} (a run without a frontend build) the application starts and both preview
- * routes answer {@code 503}.
+ * OPS-12: without the SPA's {@code index.html} (a run without a frontend build) the application starts and every preview
+ * route answers {@code 503}.
  */
 @SpringBootTest(properties = {"management.server.port=", "platform.seo.index-html-path=target/no-such-dir/index.html"})
 @AutoConfigureMockMvc
@@ -32,6 +32,18 @@ class OpenGraphMissingTemplateIT extends PostgresTestBase {
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-cache"));
         mvc.perform(get("/forum/t/1/any-thread").header(HttpHeaders.USER_AGENT, CRAWLER))
                 .andExpect(status().isServiceUnavailable());
+    }
+
+    /** MIG-03: the head-tag pages of the old sitemap too, before any read. */
+    @Test
+    void headTagRoutes_withoutTemplate_answer503() throws Exception {
+        for (var path : new String[] {
+            "/", "/posts/", "/gotchas/", "/subscribe/", "/search/", "/forum", "/series/any/", "/topics/any/", "/about/"
+        }) {
+            mvc.perform(get(path).header(HttpHeaders.USER_AGENT, CRAWLER))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(header().string(HttpHeaders.CACHE_CONTROL, "no-cache"));
+        }
     }
 
     @Test

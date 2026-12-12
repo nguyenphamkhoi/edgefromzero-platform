@@ -1,5 +1,6 @@
 package com.edgefromzero.app.seo;
 
+import com.edgefromzero.app.seo.PreviewPages.FixedPage;
 import com.edgefromzero.app.seo.PreviewPages.Moved;
 import com.edgefromzero.app.seo.PreviewPages.Page;
 import com.edgefromzero.app.seo.PreviewPages.Preview;
@@ -19,6 +20,9 @@ import org.springframework.web.bind.annotation.RestController;
  * problems: {@code 200} with the tags, {@code 404} with the unchanged shell, {@code 301} to the canonical path,
  * {@code 503} without a template; always {@code Cache-Control: no-cache}. Outside {@code /api/v1}, so it is not in the
  * OpenAPI document.
+ *
+ * <p>MIG-03 (ADR 0034): also every list and site page of the old sitemap. Each canonical path ending in {@code /} also
+ * answers its bare form, for a request that reaches the app without Caddy's {@code 301}.
  */
 @Hidden
 @RestController
@@ -46,6 +50,61 @@ class OpenGraphController {
     @GetMapping("/forum/t/{number}/{slug}")
     ResponseEntity<String> renderThreadPreviewPage(@PathVariable String number, @PathVariable String slug) {
         return respond(previews.threadPage(number, slug));
+    }
+
+    @GetMapping("/")
+    ResponseEntity<String> renderHomePreviewPage() {
+        return respond(previews.fixedPage(FixedPage.HOME));
+    }
+
+    @GetMapping({"/posts/", "/posts"})
+    ResponseEntity<String> renderPostListPreviewPage() {
+        return respond(previews.fixedPage(FixedPage.POSTS));
+    }
+
+    @GetMapping({"/gotchas/", "/gotchas"})
+    ResponseEntity<String> renderGotchasPreviewPage() {
+        return respond(previews.fixedPage(FixedPage.GOTCHAS));
+    }
+
+    @GetMapping({"/subscribe/", "/subscribe"})
+    ResponseEntity<String> renderSubscribePreviewPage() {
+        return respond(previews.fixedPage(FixedPage.SUBSCRIBE));
+    }
+
+    @GetMapping({"/search/", "/search"})
+    ResponseEntity<String> renderSearchPreviewPage() {
+        return respond(previews.fixedPage(FixedPage.SEARCH));
+    }
+
+    @GetMapping("/forum")
+    ResponseEntity<String> renderForumPreviewPage() {
+        return respond(previews.fixedPage(FixedPage.FORUM));
+    }
+
+    @GetMapping({"/series/{slug}/", "/series/{slug}"})
+    ResponseEntity<String> renderSeriesPreviewPage(@PathVariable String slug) {
+        return respond(previews.seriesPage(slug));
+    }
+
+    @GetMapping({"/topics/{slug}/", "/topics/{slug}"})
+    ResponseEntity<String> renderTopicPreviewPage(@PathVariable String slug) {
+        return respond(previews.topicPage(slug));
+    }
+
+    @GetMapping({"/about/", "/about"})
+    ResponseEntity<String> renderAboutPreviewPage() {
+        return respond(previews.sitePage("about"));
+    }
+
+    @GetMapping({"/privacy/", "/privacy"})
+    ResponseEntity<String> renderPrivacyPreviewPage() {
+        return respond(previews.sitePage("privacy"));
+    }
+
+    @GetMapping({"/terms/", "/terms"})
+    ResponseEntity<String> renderTermsPreviewPage() {
+        return respond(previews.sitePage("terms"));
     }
 
     private static ResponseEntity<String> respond(Preview preview) {

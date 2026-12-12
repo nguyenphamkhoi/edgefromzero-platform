@@ -65,10 +65,12 @@
 	# Open Graph (OPS-12, ADR 0013): a page request (GET or HEAD whose Accept names text/html) for a post or a forum
 	# thread gets index.html with the Open Graph tags from the app; scripts, images and every other request take the SPA
 	# route below. The bare /posts/<slug> form has already answered 301 above.
+	# MIG-03 (ADR 0034): also every list and site page of the old sitemap: /, /posts/, /gotchas/, /about/, /privacy/,
+	# /terms/, /subscribe/, /search/, /forum, /series/<slug>/ and /topics/<slug>/ (head tags and a canonical link).
 	@preview {
 		method GET HEAD
 		header Accept *text/html*
-		path_regexp ^/(?:posts/[^/]+/|forum/t/[^/]+/[^/]+)$
+		path_regexp ^/(?:posts/[^/]+/|forum/t/[^/]+/[^/]+|(?:posts|gotchas|about|privacy|terms|subscribe|search)/|forum|(?:series|topics)/[^/]+/)?$
 	}
 	handle @preview {
 		reverse_proxy app:8080

@@ -95,6 +95,12 @@ jobs:
         run: docker compose -f deploy/prod/compose.prod.yml --env-file deploy/prod/.env.example config -q
       - name: .env.example matches the compose files
         run: sh deploy/prod/test/check-env-example.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # MIG-03: the URL comparison script against its local fixture servers.
+      - name: URL comparison tests
+        run: node --test 'scripts/compare-urls/**/*.test.mjs'
 
   smoke:
     needs: [backend, frontend]

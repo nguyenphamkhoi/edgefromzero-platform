@@ -217,8 +217,9 @@ untouched:
 
 | Facade | Methods | Built by |
 |---|---|---|
-| `content.facade.SeriesDirectory` | `findPublished(slug)` → title, description and the count of Published Lessons of a Series (absent when unknown or without a Published Lesson), for the head tags of `/series/<slug>/` ([ADR 0034](adr/0034-head-tags-for-every-public-page-of-the-old-sitemap.md)); reads only | MIG-03 |
-| `content.facade.TopicDirectory` | `findBySlug(slug)` → the Topic's name, for the head tags of `/topics/<slug>/`; reads only | MIG-03 |
+| `content.facade.SeriesDirectory` | `findPublished(slug)` → title, description and the count of Published Lessons of a Series (absent when unknown or without a Published Lesson), for the head tags of `/series/<slug>/` ([ADR 0034](adr/0034-head-tags-for-every-public-page-of-the-old-sitemap.md)); reads only, one query, built (MIG-03) | MIG-03 |
+| `content.facade.TopicDirectory` | `findBySlug(slug)` → the Topic's Slug and name (every stored Topic, as its public page), for the head tags of `/topics/<slug>/`; reads only, one query, built (MIG-03) | MIG-03 |
+| `content.facade.SitePageDirectory` | `findTitle(slug)` → the title of the Site page `about`, `privacy` or `terms`, for the head tags of `/about/`, `/privacy/`, `/terms/`; reads only, one query, built (MIG-03) | MIG-03 |
 
 The journal also reads `content.facade.PostDirectory.findPublishedByIds` (the lesson link of a Review, JRN-08) and
 `identity.facade.MemberDirectory.find` (the Mute check before a share, JRN-15).
