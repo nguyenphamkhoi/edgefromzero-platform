@@ -53,6 +53,39 @@ describe('JournalHomePage', () => {
     expect(screen.queryByRole('heading', { name: 'Rule alerts' })).toBeNull();
   });
 
+  it('links the latest weekly review when it is still open', async () => {
+    vi.spyOn(apiClient, 'get').mockImplementation((url: string) =>
+      Promise.resolve({
+        data:
+          url === SUMMARY
+            ? []
+            : url === '/api/v1/journal/weekly-reviews'
+              ? {
+                  items: [
+                    {
+                      isoWeek: '2026-W50',
+                      tradeCount: 3,
+                      totalR: '2.0000',
+                      completed: false,
+                      createdAt: '2026-12-14T06:07:00Z',
+                    },
+                  ],
+                  page: 0,
+                  size: 1,
+                  total: 1,
+                }
+              : { items: [], page: 0, size: 1, total: 2 },
+      }),
+    );
+
+    renderPage();
+
+    expect(await screen.findByRole('link', { name: 'Your weekly review for 2026-W50 is ready' })).toHaveAttribute(
+      'href',
+      '/journal/reviews/2026-W50',
+    );
+  });
+
   it('lists the five latest trades when the member has some', async () => {
     const trade = {
       id: 't1',

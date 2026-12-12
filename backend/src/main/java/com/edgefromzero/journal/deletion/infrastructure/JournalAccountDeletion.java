@@ -14,6 +14,7 @@ import com.edgefromzero.journal.settings.application.JournalSettingsData;
 import com.edgefromzero.journal.setup.application.SetupErasure;
 import com.edgefromzero.journal.share.application.SharedTradeErasure;
 import com.edgefromzero.journal.trade.application.TradeErasure;
+import com.edgefromzero.journal.weeklyreview.application.WeeklyReviewErasure;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 
@@ -40,6 +41,7 @@ public class JournalAccountDeletion {
     private final TradeReviewErasure reviews;
     private final RuleAlertErasure ruleAlerts;
     private final SharedTradeErasure shares;
+    private final WeeklyReviewErasure weeklyReviews;
 
     JournalAccountDeletion(
             TradingAccountErasure accounts,
@@ -53,7 +55,8 @@ public class JournalAccountDeletion {
             MistakeErasure mistakes,
             TradeReviewErasure reviews,
             RuleAlertErasure ruleAlerts,
-            SharedTradeErasure shares) {
+            SharedTradeErasure shares,
+            WeeklyReviewErasure weeklyReviews) {
         this.accounts = accounts;
         this.instruments = instruments;
         this.setups = setups;
@@ -66,6 +69,7 @@ public class JournalAccountDeletion {
         this.reviews = reviews;
         this.ruleAlerts = ruleAlerts;
         this.shares = shares;
+        this.weeklyReviews = weeklyReviews;
     }
 
     @EventSubscriber(name = NAME, patterns = "identity.user.deleted", schema = "journal")
@@ -84,6 +88,7 @@ public class JournalAccountDeletion {
         images.eraseOf(member); // with the storage usage; the files after the commit
         mistakes.eraseOf(member); // trade_mistakes, then Mistakes; before Trades
         ruleAlerts.eraseOf(member); // before Trades
+        weeklyReviews.eraseOf(member); // no foreign key: the best and worst Trade ids are plain UUIDs
         trades.eraseOf(member); // with their Exits and Tags; before accounts, Instruments and Setups
         imports.eraseOf(member); // Import batches: after the Trades that reference them, before the accounts
         accounts.eraseOf(member);

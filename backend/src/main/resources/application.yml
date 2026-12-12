@@ -103,6 +103,9 @@ platform:
     # Chart image reader (JRN-07, ADR 0019, Phase 3 plan decision 20): 'tesseract' (production; tesseract missing on the
     # PATH turns it off with a warning) or 'none' (the default: "Read from image" says the reader is not available).
     chart-reader: ${CHART_READER:none}
+    # Hourly job that creates the previous ISO week's Weekly review once a member's local time has passed Monday 06:00
+    # (JRN-11, Phase 3 plan decision 25); '-' switches it off (tests).
+    weekly-review-cron: 0 7 * * * *
   seo:
     # The SPA's index.html of the same build, read once at start-up as the template of the Open Graph routes (OPS-12,
     # ADR 0013). The image holds the build in /app/web; a missing file only makes those routes answer 503.

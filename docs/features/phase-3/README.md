@@ -43,7 +43,7 @@ Every feature runs on `feat/phase-3/build` (built in a worktree branch `feat/<ID
 | 12 | JRN-10 Analytics | [JRN-10](JRN-10-analytics.md) | JRN-04, JRN-09, JRN-13 | `feat/phase-3/build` | Done |
 | 13 | JRN-14 CSV export | [JRN-14](JRN-14-csv-export.md) | JRN-05, JRN-08 | `feat/phase-3/build` | Done |
 | 14 | JRN-15 Share a trade anonymised | [JRN-15](JRN-15-share-a-trade-anonymised.md) | JRN-05, JRN-06, JRN-08 | `feat/phase-3/build` | Done |
-| 15 | JRN-11 Weekly review | [JRN-11](JRN-11-weekly-review.md) | JRN-10 | `feat/phase-3/build` | Planned |
+| 15 | JRN-11 Weekly review | [JRN-11](JRN-11-weekly-review.md) | JRN-10 | `feat/phase-3/build` | Done |
 
 Why this order:
 
@@ -336,8 +336,8 @@ line here. The §9 report lists the retrospective's proposals.
   (the Review writes the Mistakes); keep or drop at the close.
 - JRN-12: "Earlier answers" are kept on every save, so a plan re-opened many times could pass the limit of 40 checklist
   answers (`400`); trim them at the close if it matters.
-- JRN-11: compute the week's figures with `TradeAnalytics.statisticsOf(owner, filter, zone)` (JRN-10; no authority
-  check, for the job), the filter's `from`/`to` being the ISO week's bounds in the member's zone.
+- JRN-11: `ModuleSqlBoundaryTest` accepts `due` as an event-type verb for `journal.weekly-review.due`; confirm at the
+  close or rename the event (a version raise).
 
 - The JSON-problem decoder of an `arraybuffer` download exists twice (`features/dataexport/api.ts`, JRN-14's
   `features/journal/trades/api.ts`); move it to `shared/api` at the close if a third download needs it.
@@ -400,3 +400,8 @@ line here. The §9 report lists the retrospective's proposals.
   `.unshared` with the audit (d30), unshare on a Trade deletion and first in the account deletion; the "Trade reviews"
   seed, `shared_trade_threads`, `forum.shared-trade`, `forum.facade.SharedTradeThreads`; `ShareTradeDialog` on a closed
   Trade and `/journal/shares`; journal, forum, app, identity and frontend checks green.
+- JRN-11 built (A journal, B notification, C frontend): `weekly_reviews` with the snapshot from
+  `TradeAnalytics.statisticsOf` per ISO week in the member's zone, the hourly `journal.weekly-review` job (d25),
+  `journal.weekly-review.due` → `WEEKLY_REVIEW_DUE`, create a past week, Recompute until completed, exporter and
+  deletion parts, `/journal/reviews` and `/journal/reviews/:isoWeek`, the open review on `/journal`; journal,
+  notification, identity and frontend checks green.

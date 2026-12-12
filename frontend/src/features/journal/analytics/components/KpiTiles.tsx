@@ -2,13 +2,19 @@ import { Card, Col, Row, Statistic } from 'antd';
 import { fixed, money, percent, rValue } from '../format';
 import type { Analytics } from '../types';
 
+/** The scalar figures the tiles read: JRN-10's Analytics, also a Weekly review's figures (JRN-11). */
+export type KpiFigures = Omit<
+  Analytics,
+  'bySetup' | 'byMistake' | 'byInstrument' | 'byWeekday' | 'byHour' | 'equityCurveR'
+>;
+
 interface Tile {
   title: string;
   value: string;
   hint?: string;
 }
 
-function tiles(a: Analytics): Tile[] {
+function tiles(a: KpiFigures): Tile[] {
   const mixed = a.mixedCurrencies;
   return [
     {
@@ -35,7 +41,7 @@ function tiles(a: Analytics): Tile[] {
 }
 
 /** JRN-10: the headline figures of the filter's closed Trades, one tile each; undefined figures show "—". */
-export function KpiTiles({ analytics }: { analytics: Analytics }) {
+export function KpiTiles({ analytics }: { analytics: KpiFigures }) {
   return (
     <Row gutter={[16, 16]}>
       {tiles(analytics).map((tile) => (

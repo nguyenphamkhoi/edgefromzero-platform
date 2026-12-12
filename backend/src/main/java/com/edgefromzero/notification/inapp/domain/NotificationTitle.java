@@ -47,6 +47,18 @@ public record NotificationTitle(String value) {
         };
     }
 
+    /**
+     * The fixed title of a {@code WEEKLY_REVIEW_DUE} (JRN-11, decision 27): from the ISO week only, as
+     * {@code journal.weekly-review.due} carries no journal content. A week not of the form {@code yyyy-Www} is an
+     * {@link IllegalArgumentException}.
+     */
+    public static String weeklyReviewDue(String isoWeek) {
+        if (isoWeek == null || !isoWeek.matches("\\d{4}-W(0[1-9]|[1-4]\\d|5[0-3])")) {
+            throw new IllegalArgumentException("Not an ISO week: " + isoWeek);
+        }
+        return "Your weekly review for " + isoWeek + " is ready";
+    }
+
     private static String oneLine(String raw) {
         var out = new StringBuilder(raw.length());
         var space = false;

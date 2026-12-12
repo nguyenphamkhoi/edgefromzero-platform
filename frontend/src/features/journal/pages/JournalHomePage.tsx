@@ -6,6 +6,7 @@ import { useTradingAccounts } from '../accounts/api';
 import { useTimeZone, useTrades } from '../trades/api';
 import { SignedValue } from '../trades/components/SignedValue';
 import { DIRECTION_LABELS, STATUS_LABELS, type TradeListItem } from '../trades/types';
+import { useWeeklyReviews } from '../weeklyReviews/api';
 
 const NO_FILTER = {};
 const TO_REVIEW = { toReview: true };
@@ -34,6 +35,21 @@ function ToReview() {
         </List.Item>
       )}
     />
+  );
+}
+
+/** JRN-11: the latest Weekly review while it is still open, with a link to write it. */
+function OpenWeeklyReview() {
+  const { data } = useWeeklyReviews(0, 1);
+  const latest = data?.items[0];
+  if (!latest || latest.completed) return null;
+  return (
+    <Typography.Paragraph>
+      <Link to={`/journal/reviews/${latest.isoWeek}`}>Your weekly review for {latest.isoWeek} is ready</Link>{' '}
+      <Typography.Text type="secondary">
+        ({latest.tradeCount} trade{latest.tradeCount === 1 ? '' : 's'})
+      </Typography.Text>
+    </Typography.Paragraph>
   );
 }
 
@@ -67,8 +83,8 @@ function LatestTrades() {
 
 /**
  * JRN-01: `/journal`, the journal's home. Until the member has an account it offers to add the first one; with one it
- * shows the Trades to review (JRN-08) and the five latest Trades (JRN-02); the Rule alerts (JRN-13) are on the analytics
- * page (JRN-10).
+ * shows the latest Weekly review while it is open (JRN-11), the Trades to review (JRN-08) and the five latest Trades
+ * (JRN-02); the Rule alerts (JRN-13) are on the analytics page (JRN-10).
  */
 export function JournalHomePage() {
   usePageTitle('Journal');
@@ -90,6 +106,7 @@ export function JournalHomePage() {
             <Link to="/journal/instruments">Check your instruments</Link>
             <Link to="/journal/analytics">See your analytics</Link>
           </Space>
+          <OpenWeeklyReview />
           <ToReview />
           <LatestTrades />
         </Space>

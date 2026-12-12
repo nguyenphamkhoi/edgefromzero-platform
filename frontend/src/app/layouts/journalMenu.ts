@@ -12,6 +12,7 @@ export const JOURNAL_MENU: readonly JournalMenuEntry[] = [
   { path: '/journal', label: 'Home' },
   { path: '/journal/trades', label: 'Trades' },
   { path: '/journal/analytics', label: 'Analytics' },
+  { path: '/journal/reviews', label: 'Weekly reviews' },
   { path: '/journal/accounts', label: 'Accounts' },
   { path: '/journal/instruments', label: 'Instruments' },
   { path: '/journal/setups', label: 'Setups' },

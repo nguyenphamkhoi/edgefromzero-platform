@@ -13,6 +13,8 @@ import { EditTradePage } from '../../features/journal/trades/pages/EditTradePage
 import { NewTradePage } from '../../features/journal/trades/pages/NewTradePage';
 import { TradePage } from '../../features/journal/trades/pages/TradePage';
 import { TradesPage } from '../../features/journal/trades/pages/TradesPage';
+import { WeeklyReviewPage } from '../../features/journal/weeklyReviews/pages/WeeklyReviewPage';
+import { WeeklyReviewsPage } from '../../features/journal/weeklyReviews/pages/WeeklyReviewsPage';
 import { JournalLayout } from '../layouts/JournalLayout';
 
 // Route group `journal` (decision 33): mounted at /journal/* behind RequireAuth. A later journal feature adds its route
@@ -35,6 +37,8 @@ export default function JournalGroup() {
         <Route path="settings" element={<JournalSettingsPage />} />
         <Route path="mistakes" element={<MistakesPage />} />
         <Route path="shares" element={<SharesPage />} />
+        <Route path="reviews" element={<WeeklyReviewsPage />} />
+        <Route path="reviews/:isoWeek" element={<WeeklyReviewPage />} />
       </Route>
     </Routes>
   );

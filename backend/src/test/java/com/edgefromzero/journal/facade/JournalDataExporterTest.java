@@ -35,6 +35,8 @@ import com.edgefromzero.journal.share.FakeSharedTradeStore;
 import com.edgefromzero.journal.share.application.SharedTradeExport;
 import com.edgefromzero.journal.trade.FakeTradeStore;
 import com.edgefromzero.journal.trade.application.TradeExport;
+import com.edgefromzero.journal.weeklyreview.FakeWeeklyReviewStore;
+import com.edgefromzero.journal.weeklyreview.application.WeeklyReviewExport;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -68,7 +70,8 @@ class JournalDataExporterTest {
                 new MistakeExport(new FakeMistakeStore()),
                 new TradeReviewExport(new FakeTradeReviewStore()),
                 new RuleAlertExport(new FakeRuleAlertStore()),
-                new SharedTradeExport(new FakeSharedTradeStore()));
+                new SharedTradeExport(new FakeSharedTradeStore()),
+                new WeeklyReviewExport(new FakeWeeklyReviewStore()));
 
         var part = exporter.export(ada);
 
@@ -87,7 +90,8 @@ class JournalDataExporterTest {
                         "mistakes",
                         "reviews",
                         "ruleAlerts",
-                        "shares");
+                        "shares",
+                        "weeklyReviews");
         assertThat((List<?>) data.get("trades")).isEmpty();
         assertThat((List<?>) data.get("reviews")).isEmpty();
         assertThat((List<?>) data.get("imports")).isEmpty();
@@ -96,6 +100,7 @@ class JournalDataExporterTest {
         assertThat((List<?>) data.get("images")).isEmpty();
         assertThat((List<?>) data.get("ruleAlerts")).isEmpty();
         assertThat((List<?>) data.get("shares")).isEmpty();
+        assertThat((List<?>) data.get("weeklyReviews")).isEmpty();
         assertThat((List<ExportedTradingAccount>) data.get("accounts"))
                 .extracting(ExportedTradingAccount::name)
                 .containsExactly("Main");

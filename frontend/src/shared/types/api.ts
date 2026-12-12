@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/journal/weekly-reviews/{isoWeek}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMyWeeklyReview"];
+        put: operations["updateWeeklyReview"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/journal/trades/{id}": {
         parameters: {
             query?: never;
@@ -974,6 +990,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["requestMyDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/weekly-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMyWeeklyReviews"];
+        put?: never;
+        post: operations["createWeeklyReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/weekly-reviews/{isoWeek}/recompute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recomputeWeeklyReview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2799,6 +2847,76 @@ export interface components {
         AvatarResponse: {
             avatarUrl: string;
         };
+        UpdateWeeklyReviewRequest: {
+            notes?: string | null;
+            focusNextWeek?: string | null;
+            completed: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        WeeklyReviewFigures: {
+            /** Format: int32 */
+            tradeCount: number;
+            /** Format: int32 */
+            wins: number;
+            /** Format: int32 */
+            losses: number;
+            /** Format: int32 */
+            breakevens: number;
+            winRate?: string | null;
+            avgWinR?: string | null;
+            avgLossR?: string | null;
+            expectancyR?: string | null;
+            expectancyMoney?: string | null;
+            netResult?: string | null;
+            currency?: string | null;
+            mixedCurrencies: boolean;
+            profitFactor?: string | null;
+            maxDrawdownR?: string | null;
+            maxDrawdownMoney?: string | null;
+            /** Format: int32 */
+            longestWinStreak: number;
+            /** Format: int32 */
+            longestLossStreak: number;
+            /** Format: int32 */
+            tradesWithoutR: number;
+            totalR?: string | null;
+        };
+        WeeklyReviewResponse: {
+            isoWeek: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            figures: components["schemas"]["WeeklyReviewFigures"];
+            topMistakes: components["schemas"]["WeeklyReviewTopMistake"][];
+            bestTrade?: components["schemas"]["WeeklyReviewTrade"] | null;
+            worstTrade?: components["schemas"]["WeeklyReviewTrade"] | null;
+            notes?: string | null;
+            focusNextWeek?: string | null;
+            /** Format: date-time */
+            completedAt?: string | null;
+            /** Format: int64 */
+            version: number;
+        };
+        WeeklyReviewTopMistake: {
+            /** Format: uuid */
+            mistakeId: string;
+            name: string;
+            /** Format: int32 */
+            count: number;
+            totalCostR?: string | null;
+        };
+        WeeklyReviewTrade: {
+            /** Format: uuid */
+            tradeId: string;
+            gone: boolean;
+            symbol?: string | null;
+            /** @enum {string|null} */
+            direction?: "LONG" | "SHORT" | null;
+            rMultiple?: string | null;
+            netResult?: string | null;
+        };
         PlannedLevelsRequest: {
             entry?: string | null;
             sl?: string | null;
@@ -3584,6 +3702,14 @@ export interface components {
         DeletionScheduledResponse: {
             /** Format: date-time */
             deletionDueAt: string;
+        };
+        CreateWeeklyReviewRequest: {
+            /** @example 2026-W50 */
+            isoWeek: string;
+        };
+        RecomputeWeeklyReviewRequest: {
+            /** Format: int64 */
+            version: number;
         };
         CreateTradeRequest: {
             /** Format: uuid */
@@ -4444,6 +4570,24 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string | null;
         };
+        WeeklyReviewPage: {
+            items: components["schemas"]["WeeklyReviewSummary"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        WeeklyReviewSummary: {
+            isoWeek: string;
+            /** Format: int32 */
+            tradeCount: number;
+            totalR?: string | null;
+            completed: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
         TradeListItem: {
             /** Format: uuid */
             id: string;
@@ -4987,7 +5131,7 @@ export interface components {
          * @description Every value of the `code` property of a problem document.
          * @enum {string}
          */
-        ErrorCodeValue: "ACCOUNT_ARCHIVED" | "ACCOUNT_IN_USE" | "ACCOUNT_NAME_TAKEN" | "ALREADY_BANNED" | "ALREADY_HIDDEN" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "ANALYTICS_TOO_MANY_TRADES" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CHART_READER_BUSY" | "CHART_READER_UNAVAILABLE" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_NOT_AVAILABLE" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_LARGE" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_NOT_FOUND" | "IMAGE_NOT_READABLE" | "IMAGE_TOO_LARGE" | "IMPORT_ACCOUNT_MISMATCH" | "IMPORT_ALREADY_UNDONE" | "IMPORT_FILE_TOO_LARGE" | "IMPORT_FORMAT_UNKNOWN" | "IMPORT_LAYOUT_UNKNOWN" | "IMPORT_NOT_FOUND" | "INSTRUMENT_IN_USE" | "INSTRUMENT_NOT_FOUND" | "INSTRUMENT_SYMBOL_TAKEN" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "ISSUE_NOT_EDITABLE" | "ISSUE_NOT_SENDABLE" | "ISSUE_SEND_IN_PROGRESS" | "LAST_ADMINISTRATOR" | "LESSON_POST_NOT_FOUND" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "MISTAKE_LIMIT_REACHED" | "MISTAKE_MERGED" | "MISTAKE_MERGE_INVALID" | "MISTAKE_NAME_TAKEN" | "MISTAKE_NOT_FOUND" | "MISTAKE_RETIRED" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_A_QA_CATEGORY" | "NOT_FOUND" | "NOT_HIDDEN" | "NO_RECIPIENTS" | "OWN_POST_REACTION" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_IMAGE_ALT_MISSING" | "POST_IN_OTHER_SERIES" | "POST_NOT_EDITABLE" | "POST_NOT_PUBLISHED" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "PREVIEW_NOT_FOUND" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REDIRECT_EXISTS" | "REDIRECT_FROM_IN_USE" | "REDIRECT_LOOP" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "SAME_CATEGORY" | "SANCTION_TARGET_PROTECTED" | "SERIES_NOT_EMPTY" | "SERIES_SLUG_TAKEN" | "SETTING_INVALID" | "SETUP_IN_USE" | "SETUP_NAME_TAKEN" | "SETUP_NOT_FOUND" | "SETUP_RETIRED" | "SHARE_ALREADY_UNSHARED" | "SHARE_NOT_FOUND" | "SLUG_NOT_FROZEN" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "SYSTEM_CATEGORY_PROTECTED" | "TAG_NOT_FOUND" | "TAG_SLUG_TAKEN" | "TEMPLATE_INVALID" | "TEMPLATE_VERSION_CONFLICT" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "TRADE_ALREADY_SHARED" | "TRADE_EXITS_INVALID" | "TRADE_IMAGE_LIMIT" | "TRADE_NOT_CLOSED" | "TRADE_NOT_FOUND" | "TRADE_PLAN_REQUIRED" | "TRADE_TRANSITION_INVALID" | "TRADINGVIEW_LINK_INVALID" | "TRADING_ACCOUNT_NOT_FOUND" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED";
+        ErrorCodeValue: "ACCOUNT_ARCHIVED" | "ACCOUNT_IN_USE" | "ACCOUNT_NAME_TAKEN" | "ALREADY_BANNED" | "ALREADY_HIDDEN" | "ALREADY_MUTED" | "ALREADY_VERIFIED" | "ANALYTICS_TOO_MANY_TRADES" | "CAPTCHA_FAILED" | "CATEGORY_NOT_EMPTY" | "CATEGORY_NOT_FOUND" | "CATEGORY_SLUG_TAKEN" | "CATEGORY_STAFF_ONLY" | "CATEGORY_SYSTEM_PROTECTED" | "CHANNEL_NOT_ALLOWED" | "CHART_READER_BUSY" | "CHART_READER_UNAVAILABLE" | "CONFLICT" | "CURRENT_PASSWORD_INVALID" | "DEAD_LETTER_NOT_REDRIVABLE" | "DEAD_LETTER_STATE_INVALID" | "DELIVERY_STATE_INVALID" | "EDIT_WINDOW_CLOSED" | "EMAIL_NOT_AVAILABLE" | "EMAIL_TAKEN" | "EMAIL_UNCHANGED" | "EXPORT_TOO_LARGE" | "EXPORT_TOO_SOON" | "FORBIDDEN" | "HANDLE_CHANGE_TOO_SOON" | "HANDLE_INVALID" | "HANDLE_RESERVED" | "HANDLE_TAKEN" | "IMAGE_INVALID" | "IMAGE_NOT_FOUND" | "IMAGE_NOT_READABLE" | "IMAGE_TOO_LARGE" | "IMPORT_ACCOUNT_MISMATCH" | "IMPORT_ALREADY_UNDONE" | "IMPORT_FILE_TOO_LARGE" | "IMPORT_FORMAT_UNKNOWN" | "IMPORT_LAYOUT_UNKNOWN" | "IMPORT_NOT_FOUND" | "INSTRUMENT_IN_USE" | "INSTRUMENT_NOT_FOUND" | "INSTRUMENT_SYMBOL_TAKEN" | "INTERNAL_ERROR" | "INVALID_CREDENTIALS" | "ISSUE_NOT_EDITABLE" | "ISSUE_NOT_SENDABLE" | "ISSUE_SEND_IN_PROGRESS" | "LAST_ADMINISTRATOR" | "LESSON_POST_NOT_FOUND" | "MALFORMED_REQUEST" | "MEMBER_MUTED" | "METHOD_NOT_ALLOWED" | "MFA_CODE_INVALID" | "MFA_REQUIRED" | "MFA_TICKET_INVALID" | "MISTAKE_LIMIT_REACHED" | "MISTAKE_MERGED" | "MISTAKE_MERGE_INVALID" | "MISTAKE_NAME_TAKEN" | "MISTAKE_NOT_FOUND" | "MISTAKE_RETIRED" | "NEWSLETTER_EMAIL_UNVERIFIED" | "NEWSLETTER_TOKEN_INVALID" | "NOT_A_QA_CATEGORY" | "NOT_FOUND" | "NOT_HIDDEN" | "NO_RECIPIENTS" | "OWN_POST_REACTION" | "PAGE_VERSION_CONFLICT" | "PASSWORD_NOT_SET" | "PASSWORD_REQUIRED" | "PASSWORD_TOO_WEAK" | "POST_IMAGE_ALT_MISSING" | "POST_IN_OTHER_SERIES" | "POST_NOT_EDITABLE" | "POST_NOT_PUBLISHED" | "POST_TRANSITION_INVALID" | "POST_VERSION_CONFLICT" | "PREVIEW_NOT_FOUND" | "QUOTA_EXCEEDED" | "RATE_LIMITED" | "RECENT_LOGIN_REQUIRED" | "REDIRECT_EXISTS" | "REDIRECT_FROM_IN_USE" | "REDIRECT_LOOP" | "REFRESH_TOKEN_INVALID" | "REGISTRATION_CLOSED" | "REPLY_NOT_FOUND" | "SAME_CATEGORY" | "SANCTION_TARGET_PROTECTED" | "SERIES_NOT_EMPTY" | "SERIES_SLUG_TAKEN" | "SETTING_INVALID" | "SETUP_IN_USE" | "SETUP_NAME_TAKEN" | "SETUP_NOT_FOUND" | "SETUP_RETIRED" | "SHARE_ALREADY_UNSHARED" | "SHARE_NOT_FOUND" | "SLUG_NOT_FROZEN" | "SLUG_TAKEN" | "STORAGE_KEY_INVALID" | "SYSTEM_CATEGORY_PROTECTED" | "TAG_NOT_FOUND" | "TAG_SLUG_TAKEN" | "TEMPLATE_INVALID" | "TEMPLATE_VERSION_CONFLICT" | "THREAD_LOCKED" | "THREAD_NOT_FOUND" | "TOKEN_INVALID" | "TOKEN_REUSED" | "TOTP_ALREADY_ENABLED" | "TOTP_NOT_ENABLED" | "TOTP_NOT_PENDING" | "TOTP_REQUIRED_FOR_STAFF" | "TRADE_ALREADY_SHARED" | "TRADE_EXITS_INVALID" | "TRADE_IMAGE_LIMIT" | "TRADE_NOT_CLOSED" | "TRADE_NOT_FOUND" | "TRADE_PLAN_REQUIRED" | "TRADE_TRANSITION_INVALID" | "TRADINGVIEW_LINK_INVALID" | "TRADING_ACCOUNT_NOT_FOUND" | "UNAUTHENTICATED" | "UNSUPPORTED_MEDIA_TYPE" | "VALIDATION_FAILED" | "WEEKLY_REVIEW_COMPLETED" | "WEEKLY_REVIEW_EXISTS" | "WEEKLY_REVIEW_NOT_FOUND";
         FieldProblem: {
             field: string;
             message: string;
@@ -5441,6 +5585,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getMyWeeklyReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                isoWeek: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WeeklyReviewResponse"];
+                };
+            };
+        };
+    };
+    updateWeeklyReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                isoWeek: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateWeeklyReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WeeklyReviewResponse"];
+                };
             };
         };
     };
@@ -7300,6 +7492,79 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DeletionScheduledResponse"];
+                };
+            };
+        };
+    };
+    listMyWeeklyReviews: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WeeklyReviewPage"];
+                };
+            };
+        };
+    };
+    createWeeklyReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateWeeklyReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WeeklyReviewResponse"];
+                };
+            };
+        };
+    };
+    recomputeWeeklyReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                isoWeek: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecomputeWeeklyReviewRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WeeklyReviewResponse"];
                 };
             };
         };

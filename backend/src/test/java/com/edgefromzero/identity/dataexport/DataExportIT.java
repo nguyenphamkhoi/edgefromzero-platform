@@ -336,7 +336,7 @@ class DataExportIT extends PostgresTestBase {
         assertThat(new String(entries.get("journal.json"), StandardCharsets.UTF_8).replaceAll("\\s", ""))
                 .isEqualTo(
                         "{\"accounts\":[],\"instruments\":[],\"setups\":[],\"trades\":[],\"imports\":[],"
-                                + "\"plans\":[],\"settings\":null,\"images\":[],\"mistakes\":[],\"reviews\":[],\"ruleAlerts\":[],\"shares\":[]}");
+                                + "\"plans\":[],\"settings\":null,\"images\":[],\"mistakes\":[],\"reviews\":[],\"ruleAlerts\":[],\"shares\":[],\"weeklyReviews\":[]}");
         assertThat(entries.values().stream().map(b -> new String(b, StandardCharsets.UTF_8)))
                 .noneMatch(s -> s.contains(HASH_MARKER));
 

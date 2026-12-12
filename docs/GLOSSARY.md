@@ -638,8 +638,15 @@ _Avoid_: Balance chart, P&L chart
 
 **Weekly review**:
 The Member's review of one ISO week (Monday to Sunday in their time zone), created on Monday with the week's figures,
-top Mistakes and best and worst Trades, plus their notes and the focus for the next week.
+top Mistakes and best and worst Trades, plus their notes and the focus for the next week. The figures are a snapshot:
+"Recompute" takes them again while the review is open; a completed review keeps them.
 _Avoid_: Weekly report, recap, Review (a single Trade's)
+
+**ISO week**:
+A week as ISO 8601 numbers it, written `yyyy-Www` (`2026-W50`): Monday to Sunday, week 1 being the one that holds the
+year's first Thursday, so a year has 52 or 53 weeks and the days around New Year may belong to the other year's week
+(2026-W53 runs from 28 December 2026 to 3 January 2027).
+_Avoid_: Calendar week, week number (without the year)
 
 **Discipline rule**:
 A limit the Member sets on themselves: a pause of N minutes after a losing Trade, at most N Trades a day.
