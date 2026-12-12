@@ -23,12 +23,14 @@ import org.springframework.stereotype.Component;
 /**
  * The end of the callback. Success: the refresh cookie and {@code 302 /auth/complete} (the SPA then calls refresh), or,
  * for an account with TOTP, no cookie and {@code /auth/complete#mfaTicket=…} (a fragment never reaches a server).
- * Every refusal, whatever its cause, is the same {@code 302 /auth/complete?error=OAUTH_FAILED}.
+ * Every refusal, whatever its cause, is the same {@code 302 /auth/complete?error=OAUTH_FAILED}, except a login that
+ * would create an account while registration is closed: {@code ?error=REGISTRATION_CLOSED} (ADM-05).
  */
 @Component
 public class OAuthLoginHandlers implements AuthenticationSuccessHandler, AuthenticationFailureHandler {
 
     static final String ERROR_CODE = "OAUTH_FAILED";
+    static final String REGISTRATION_CLOSED = "REGISTRATION_CLOSED";
     private static final Logger LOG = LoggerFactory.getLogger(OAuthLoginHandlers.class);
 
     private final OAuthSignIn signIn;
@@ -62,6 +64,10 @@ public class OAuthLoginHandlers implements AuthenticationSuccessHandler, Authent
             }
         } catch (OAuthRefusedException refused) {
             LOG.info("OAuth sign-in refused: {}", refused.reason());
+            if (refused.reason() == OAuthRefusedException.Reason.REGISTRATION_CLOSED) {
+                response.sendRedirect(completeUrl + "?error=" + REGISTRATION_CLOSED);
+                return;
+            }
             fail(response);
         } catch (RuntimeException unexpected) {
             LOG.error("OAuth sign-in failed", unexpected);

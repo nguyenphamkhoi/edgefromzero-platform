@@ -1,0 +1,10 @@
+A report you filed was handled.
+
+[[${title}]]
+[[${link}]]
+
+You get this email because of your notification settings.
+Change your notification settings: [[${preferencesUrl}]]
+Unsubscribe from these emails: [[${unsubscribeUrl}]]
+
+-- [[${siteName}]]

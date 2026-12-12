@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,7 +23,7 @@ public class ManageSessions {
 
     /** One row of the list; {@code current} is the session of the token that asked. */
     public record MySession(
-            UUID id, String device, String ip, Instant createdAt, Instant lastUsedAt, boolean current) {}
+            UUID id, String device, @Nullable String ip, Instant createdAt, Instant lastUsedAt, boolean current) {}
 
     private final MySessionStore store;
     private final SessionStore subjects;

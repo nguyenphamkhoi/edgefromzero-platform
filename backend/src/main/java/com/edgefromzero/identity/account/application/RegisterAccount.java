@@ -1,5 +1,7 @@
 package com.edgefromzero.identity.account.application;
 
+import com.edgefromzero.admin.facade.SiteSettingKeys;
+import com.edgefromzero.admin.facade.SiteSettings;
 import com.edgefromzero.common.captcha.CaptchaVerifier;
 import com.edgefromzero.common.error.BusinessException;
 import com.edgefromzero.common.error.CommonErrorCode;
@@ -21,7 +23,8 @@ import org.springframework.stereotype.Service;
 /**
  * IDN-01: a guest registers. Not transactional itself: the attempt is counted and committed before any check (ADR
  * 0006), the password is hashed once (BCrypt) whether or not the address is known, and the database work runs in
- * {@link AccountRegistrar}. A known address gets the same answer as a new one.
+ * {@link AccountRegistrar}. A known address gets the same answer as a new one. While the site setting
+ * {@code registration.open} is off (ADM-05) every registration is {@code 403 REGISTRATION_CLOSED}, before the counter.
  */
 @Service
 public class RegisterAccount {
@@ -34,6 +37,7 @@ public class RegisterAccount {
     private final PasswordPolicy passwordPolicy;
     private final PasswordHasher hasher;
     private final AccountRegistrar registrar;
+    private final SiteSettings siteSettings;
     private final Clock clock;
 
     public RegisterAccount(
@@ -42,16 +46,21 @@ public class RegisterAccount {
             PasswordPolicy passwordPolicy,
             PasswordHasher hasher,
             AccountRegistrar registrar,
+            SiteSettings siteSettings,
             Clock clock) {
         this.counters = counters;
         this.captcha = captcha;
         this.passwordPolicy = passwordPolicy;
         this.hasher = hasher;
         this.registrar = registrar;
+        this.siteSettings = siteSettings;
         this.clock = clock;
     }
 
     public void register(RegisterCommand command, String clientIp) {
+        if (!siteSettings.get(SiteSettingKeys.REGISTRATION_OPEN)) {
+            throw new BusinessException(IdentityErrorCode.REGISTRATION_CLOSED, "Registration is closed.");
+        }
         var now = clock.instant();
         var attempts = counters.hit(AttemptKeys.registerByIp(clientIp), WINDOW, now);
         if (attempts.exceeds(MAX_ATTEMPTS_PER_WINDOW)) {

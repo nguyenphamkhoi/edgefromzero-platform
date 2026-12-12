@@ -21,8 +21,9 @@ check() { # <name> <exit status of the check: 0 = ok>
 FAKE_S3_ACCESS_KEY=test-key node "$here/fake-s3.mjs" --root "$tmp/s3" > "$tmp/server.out" &
 server_pid=$!
 i=0
+# Up to 30 s: node can take more than 10 s to start on a loaded Windows machine.
 while ! grep -q '^listening' "$tmp/server.out" 2>/dev/null; do
-  i=$((i + 1)); [ "$i" -le 100 ] || { echo "fake-s3.mjs did not start" >&2; exit 1; }
+  i=$((i + 1)); [ "$i" -le 300 ] || { echo "fake-s3.mjs did not start within 30 s" >&2; exit 1; }
   sleep 0.1
 done
 port=$(awk '{print $2}' "$tmp/server.out")

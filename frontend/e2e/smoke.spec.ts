@@ -18,7 +18,7 @@ test.beforeEach(async ({ page }) => {
 test('home page shows the site title', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveTitle('Home · EdgeFromZero');
-  await expect(page.getByText('The blog moves here in Phase 2')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Latest posts' })).toBeVisible();
 });
 
 test('an unknown address shows the 404 page', async ({ page }) => {

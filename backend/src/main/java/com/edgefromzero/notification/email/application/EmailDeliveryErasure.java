@@ -5,8 +5,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Deletes a deleted account's email deliveries (IDN-13, subscriber {@code notification.account-deletion}). Phase 2 adds
- * the member's notifications, preferences and newsletter subscriptions here.
+ * Deletes a deleted account's email deliveries (IDN-13, subscriber {@code notification.account-deletion}). The same
+ * subscriber erases the member's Notifications ({@code NotificationErasure}, NTF-01); later Phase 2 features add the
+ * preferences and newsletter subscriptions there.
  */
 @Component
 public class EmailDeliveryErasure {

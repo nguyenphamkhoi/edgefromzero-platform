@@ -19,3 +19,8 @@ globalThis.ResizeObserver ??= class ResizeObserver {
   unobserve() {}
   disconnect() {}
 };
+
+// jsdom has no layout for ranges; ProseMirror (the rich-text editor) measures the selection when it scrolls to it.
+Range.prototype.getClientRects ??= () =>
+  ({ length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] }) as DOMRectList;
+Range.prototype.getBoundingClientRect ??= () => new DOMRect();

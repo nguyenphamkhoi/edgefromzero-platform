@@ -57,10 +57,19 @@ export function OAuthCompletePage() {
   }, [error, ticket, navigate]);
 
   if (error || failed) {
+    // ADM-05: a login that would create an account while registration is closed comes back as REGISTRATION_CLOSED;
+    // every other refusal is OAUTH_FAILED.
+    const closed = error === 'REGISTRATION_CLOSED';
     return (
       <div style={{ maxWidth: 420, margin: '0 auto' }}>
-        <Typography.Title level={2}>Sign-in failed</Typography.Title>
-        <Alert type="error" role="alert" showIcon title={errorMessage('OAUTH_FAILED')} style={{ marginBottom: 16 }} />
+        <Typography.Title level={2}>{closed ? 'Registration is closed' : 'Sign-in failed'}</Typography.Title>
+        <Alert
+          type="error"
+          role="alert"
+          showIcon
+          title={errorMessage(closed ? 'REGISTRATION_CLOSED' : 'OAUTH_FAILED')}
+          style={{ marginBottom: 16 }}
+        />
         <Link to="/login">Back to log in</Link>
       </div>
     );

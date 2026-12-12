@@ -79,6 +79,9 @@ class TemplateRenderingTest {
         for (var template : SeedTemplates.loadAll()) {
             var variables = new java.util.HashMap<String, Object>();
             template.variables().forEach(name -> variables.put(name, "v-" + name));
+            if (template.variables().contains("items")) {
+                variables.put("items", List.of(Map.of("title", "v-title", "link", "https://example.test/x")));
+            }
 
             var rendered = rendering.render(template, variables);
 
@@ -86,5 +89,62 @@ class TemplateRenderingTest {
             assertThat(rendered.html()).doesNotContain("[[").doesNotContain("th:");
             assertThat(rendered.text()).doesNotContain("[[");
         }
+    }
+
+    @Test
+    void render_digest_listsEveryItemEscapedInBothBodies() {
+        var rendered = rendering.render(
+                SeedTemplates.load(SeedTemplates.NOTIFY_DIGEST),
+                Map.of(
+                        "displayName", "Ada",
+                        "periodLabel", "daily",
+                        "unsubscribeUrl", "https://example.test/unsubscribe#token=t",
+                        "items",
+                                List.of(
+                                        Map.of(
+                                                "title",
+                                                "<b>Stops</b> & targets",
+                                                "link",
+                                                "https://example.test/forum/t/1/s"),
+                                        Map.of(
+                                                "title",
+                                                "New post: Risk",
+                                                "link",
+                                                "https://example.test/posts/risk/"))));
+
+        assertThat(rendered.subject()).isEqualTo("Your daily digest from EdgeFromZero");
+        assertThat(rendered.html())
+                .doesNotContain("<b>Stops</b>")
+                .contains("&lt;b&gt;Stops&lt;/b&gt; &amp; targets")
+                .contains("href=\"https://example.test/forum/t/1/s\"")
+                .contains("href=\"https://example.test/posts/risk/\"")
+                .contains("href=\"https://example.test/unsubscribe#token=t\"")
+                .doesNotContain("th:");
+        assertThat(rendered.text())
+                .contains("- &lt;b&gt;Stops&lt;/b&gt; &amp; targets\n  https://example.test/forum/t/1/s")
+                .contains("- New post: Risk\n  https://example.test/posts/risk/")
+                .doesNotContain("[#")
+                .doesNotContain("[/]");
+    }
+
+    @Test
+    void render_digestItemsNotAList_fails() {
+        var template = SeedTemplates.load(SeedTemplates.NOTIFY_DIGEST);
+        var variables = Map.<String, Object>of(
+                "displayName", "Ada", "periodLabel", "daily", "unsubscribeUrl", "u", "items", "not a list");
+
+        assertThatThrownBy(() -> rendering.render(template, variables)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void render_digestItemWithoutALink_fails() {
+        var template = SeedTemplates.load(SeedTemplates.NOTIFY_DIGEST);
+        var variables = Map.<String, Object>of(
+                "displayName", "Ada",
+                "periodLabel", "daily",
+                "unsubscribeUrl", "u",
+                "items", List.of(Map.of("title", "x")));
+
+        assertThatThrownBy(() -> rendering.render(template, variables)).isInstanceOf(IllegalArgumentException.class);
     }
 }

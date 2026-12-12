@@ -95,6 +95,16 @@ describe('apiClient', () => {
     expect(error.message).toBe(GENERIC_ERROR_MESSAGE);
   });
 
+  it('keeps the server detail beside the mapped message when the ProblemDetail has one', async () => {
+    apiClient.defaults.adapter = ((config: InternalAxiosRequestConfig) =>
+      respond(config, 400, { code: 'TEMPLATE_INVALID', detail: 'th:utext is not allowed' })) as AxiosAdapter;
+
+    const error = (await apiClient.post('/api/v1/x').catch((e: unknown) => e)) as ApiError;
+
+    expect(error.message).toBe(errorMessage('TEMPLATE_INVALID'));
+    expect(error.detail).toBe('th:utext is not allowed');
+  });
+
   it('calls the MFA handler and maps the code when a staff token without the second factor gets 403 MFA_REQUIRED', async () => {
     apiClient.defaults.adapter = ((config: InternalAxiosRequestConfig) =>
       respond(config, 403, { code: 'MFA_REQUIRED' })) as AxiosAdapter;

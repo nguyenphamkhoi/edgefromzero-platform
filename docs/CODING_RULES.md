@@ -24,6 +24,10 @@ without a spec, and the status in the spec, the phase plan and `docs/FEATURES.md
 5. Update `docs/` in the same change (DATABASE.md per migration, ARCHITECTURE §6.4 per event, an ADR per new decision,
    LOCAL_DEVELOPMENT.md and `deploy/prod/.env.example` per variable, WAITING_ON_USER.md per thing that waits on the owner),
    and fill the spec's Result.
+6. Shared catalogs, when features are built in parallel worktrees: a worker edits only its own rows of ARCHITECTURE §6.4
+   and §11 (the phase plan writes the planned rows), only its own tables' rows of DATABASE, and adds one line per new
+   code to `errorMessages.ts`; anything else shared goes into its spec under "Docs to apply" for the orchestrator.
+   `frontend/src/shared/types/api.ts` is never merged by hand: `sh scripts/gen-api.sh` regenerates it after each merge.
 
 ## Commands
 
@@ -61,15 +65,23 @@ cd frontend && corepack pnpm dev | test | lint | typecheck | format:check | buil
 
 - Java 21: records for requests, responses, events and value objects; `sealed` for result types; `var` only when the type
   is obvious. No Lombok: constructor injection with explicit constructors.
-- Controllers are thin: validate, call one application method, map the result with MapStruct. Never expose an entity.
+- Controllers are thin: validate, call one application method, map the result by hand into a response record (no
+  MapStruct, Phase 2 decision 6). Never expose an entity.
+- The OpenAPI document marks every record component `required` (`common.openapi.RequiredRecordComponents`) unless it
+  may be null or absent: annotate such a component `@Nullable` (`org.springframework.lang.Nullable`), or leave it out of
+  the JSON with `@JsonInclude(NON_NULL)`. A primitive is always required.
 - `@Transactional` only on application methods; reads `readOnly = true`. Bean Validation on requests; business rules in the
   domain; state changes through aggregate methods that enforce the allowed transitions.
 - Errors: `BusinessException` subclasses with an `ErrorCode`, rendered as RFC 7807 `ProblemDetail` with `code`. Never a 500
-  for a business rule; a unique-constraint violation is translated by its name into the same business error.
+  for a business rule; a unique-constraint violation is translated by its name into the same business error. An
+  `ErrorCode` enum is `public`: the OpenAPI enum `ErrorCodeValue` collects every public one, so the frontend's typed
+  `errorMessages.ts` fails `typecheck` when a code has no message.
 - Money and prices `BigDecimal` (`NUMERIC` in the database), never `double`; R-multiples with 4 decimals, `HALF_UP`.
 - Time: inject `Clock`, never `Instant.now()`; store `Instant` in UTC; show in the member's time zone.
 - IDs: UUID v7 generated in the application; human-facing numbers from a sequence.
 - Lists are paginated (at most 100 per page) and free of N+1 queries (fetch joins, projections, batched facade calls).
+  A page answers `{items, page, size, total}`: `page` counts from 0, `size` 1–100 (a smaller cap or another default where
+  the spec says so), `total` the number of matching rows; a value out of range is `400 VALIDATION_FAILED`.
 - Flyway only, `ddl-auto: validate`; never edit an applied migration; breaking changes through expand–contract, so the
   previous image still runs on the new schema (rollback).
 - An outside call (SMTP, the OCR process) never runs inside a transaction others wait on: write a row with the business
@@ -81,7 +93,7 @@ cd frontend && corepack pnpm dev | test | lint | typecheck | format:check | buil
   tests disable; never called from inside their own class.
 - Controllers avoid generic method names (`list`, `get`, `revoke`): springdoc turns the method name into the operation id
   and renames a clash (`list_1`), which renames the generated frontend function. Name them for the use case
-  (`listMySessions`).
+  (`listMySessions`); `OpenApiDocumentIT` fails on an operation id ending in `_<n>`.
 - A single-use link in an email puts its token in the URL fragment (`/verify-email#token=…`); the SPA page reads it and
   POSTs it, so it never reaches a server log or a `Referer`.
 - A step that must be recorded in the audit log but runs outside a transaction (a counter that has to survive a refused
@@ -118,6 +130,8 @@ cd frontend && corepack pnpm dev | test | lint | typecheck | format:check | buil
 - Concurrency-critical code (refresh rotation, attempt counters, the one accepted answer) has a multi-thread test.
 - Mock only boundaries (clock, mail, OAuth provider, captcha, chart reader, another module's facade when the test is about
   this module), never your own classes.
+- Integration tests share one database (one container per JVM, cached contexts): assert only on rows the test created
+  (by its own ids, handles or a unique prefix), never on table counts, a whole table or "the only row".
 - Test names: backend `methodOrBehaviour_condition_expectedResult`; frontend `describe('<unit>')` with
   `it('<behaviour> when <condition>')`. Arrange / Act / Assert.
 - Run `clean` before reporting a backend result (`./mvnw clean verify …`).
@@ -142,7 +156,8 @@ cd frontend && corepack pnpm dev | test | lint | typecheck | format:check | buil
 - Client state in Zustand; the access token in memory only, never in `localStorage` or `sessionStorage`.
 - Forms with react-hook-form + zod (`z.infer` for types); `noValidate` on forms so zod's messages show.
 - Form validation uses `shared/forms/zodResolver.ts`, not `@hookform/resolvers` (not approved, WAITING_ON_USER A7).
-- A Vitest test that fails with a 5 s timeout under parallel load is run again once before it counts as a failure.
+- Vitest runs with `testTimeout: 15000` (`vite.config.ts`); a test that still fails with that 15 s timeout under parallel
+  load is run again once before it counts as a failure.
 - Generated API types only (`sh scripts/gen-api.sh`); a feature's `types.ts` aliases them.
 - Every route group is a lazy chunk; the public chunk never imports admin, journal or editor code (the bundle check fails
   the build). Each route sets its title with `usePageTitle`.

@@ -99,6 +99,17 @@ describe('OAuthCompletePage', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  it('shows that registration is closed and refreshes nothing when the error is REGISTRATION_CLOSED', async () => {
+    const post = vi.spyOn(axios, 'post');
+
+    renderPage('/auth/complete?error=REGISTRATION_CLOSED');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Registration is closed at the moment.');
+    expect(screen.getByRole('heading', { name: 'Registration is closed' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to log in' })).toHaveAttribute('href', '/login');
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it('shows the sign-in failure when the refresh is refused', async () => {
     vi.spyOn(axios, 'post').mockRejectedValue(new Error('401'));
 

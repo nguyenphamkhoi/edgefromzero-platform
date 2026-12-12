@@ -13,6 +13,29 @@ How to run the platform on a developer machine: PostgreSQL and Mailpit in Docker
 Without Docker the unit tests run and the integration tests (`*IT`) are skipped, unless `-Dit.requireDocker=true` makes
 a missing Docker an error (CI and the phase close use it).
 
+## Machines
+
+The facts about each machine the project is built on live here, not in a phase plan, so every phase and every machine
+reads the same list.
+
+| Machine | System and tools | What runs there |
+|---|---|---|
+| Work machine | Windows 11, Docker Desktop (WSL2, at least 8 GB for parallel Testcontainers builds), Java 21, Node 22, `gh`, Git Bash | Every check: unit and integration tests, the frontend checks, Playwright, the Docker image build. A phase closes and merges only here |
+| Home Mac | macOS, Java 21, Node 22; no Docker (the owner's choice) | Unit tests and the frontend checks; integration tests are written but skipped. Features are committed as `Done (unverified: <check>)` and pushed on the phase branch; the work machine re-verifies them |
+| Cloud machine | Linux, Docker started by hand (`dockerd`), Java 21, Node 22; outbound HTTPS only through an intercepting proxy | Every Maven and frontend check, Testcontainers, the compose stack and the end-to-end check. Not the plain image build (the build containers do not trust the proxy, so `mvnw`/`npm` cannot download) and not Playwright (no browser can be downloaded); the Phase 2 close built the image with a proxy-aware copy of the Dockerfile kept outside the repository |
+| CI (GitHub Actions) | `ubuntu-24.04`, Temurin 21, Node 22, Docker | `ci.yml` on every push: backend `clean verify -Pcoverage -Dit.requireDocker=true`, Spotless, frontend checks, the compose files and `.env.example` check, the Playwright smoke test |
+
+Notes for the work machine:
+
+- Git Bash rewrites container paths: put `MSYS_NO_PATHCONV=1` before `docker run`/`exec` commands that pass them.
+- The Docker VM's clock runs 1-2 seconds away from the host's: integration tests take times from the application clock,
+  never PostgreSQL's `now()`, and bounds on a duration leave a second of room.
+- Tests that read POSIX file modes skip on its file system.
+- In `frontend/` run `corepack pnpm <script>`; on a loaded machine pass `-- --maxWorkers=3` to `test`.
+
+On every machine, start a session with `git fetch origin` and `git pull --ff-only` on the branch in use, and push before
+stopping, so the other machine continues from the latest state.
+
 ## Start, stop, reset
 
 ```bash
@@ -50,7 +73,7 @@ On a slow machine `corepack pnpm test` can fail with 5-second timeouts because V
 | Mailpit UI | 8035 | 8025 | http://localhost:8035 |
 | App | 8180 | | API, `/livez`, `/readyz` |
 | Management | 8181 | | actuator, management port only |
-| Vite dev server | 5183 | | proxies `/api` and `/media` to 8180 |
+| Vite dev server | 5183 | | proxies `/api`, `/media`, `/.well-known`, `/rss.xml`, `/sitemap.xml`, `/sitemap-index.xml` and `/robots.txt` to 8180 |
 | Caddy (profile `app`) | 8443 | 443 | https://localhost:8443, self-signed certificate |
 
 The ports avoid EduMng's (5432/5433, 1025/1026, 8025/8026, 8080-8090, 5173), so both projects run side by side.
@@ -77,12 +100,16 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `PLATFORM_ADMIN_AUDIT_RETENTION` | `P730D` | How long audit-log rows are kept (ISO-8601 duration) |
 | `PLATFORM_NOTIFICATION_DELIVERY_CLEANUP_CRON` | `0 45 3 * * *` | Daily clean-up of sent deliveries older than 90 days; `-` switches it off |
 | `APP_PUBLIC_URL` | `http://localhost:5183` | Public base URL used in links and emails |
+| `SITE_BETA` | `true` | The site runs as the beta (`platform.site.beta`, `admin.facade.SiteProperties`, Phase 2 plan decision 43): `GET /api/v1/public/site` answers `beta` (the Beta badge), robots disallows everything (CMS-11) and Caddy sends `X-Robots-Tag: noindex`. Unset is `true`, the safe side |
 | `BOOTSTRAP_ADMIN_EMAIL` | empty | Address of the first Administrator (`platform.identity.bootstrap-admin-email`, IDN-06). Used only while no live account holds ADMIN; creates the account `efz_admin` and an invitation link valid 7 days (`/accept-invitation`), sent by email. Empty switches it off |
 | `CAPTCHA_PROVIDER` | `none` | Bot check of anonymous forms (`platform.captcha.provider`): `none` accepts every request; a provider needs an adapter and its keys (ADR 0012, not built yet) |
+| `TRADING_REPO_URL` | `https://github.com/nguyenphamkhoi/edgefromzero-trading` | The trading repository a Post's Repo tag links to (`platform.content.trading-repo-url`, CMS-12): the public Post answers `repoUrl` = `<url>/tree/<url-encoded Repo tag>`. No trailing slash |
+| `OG_INDEX_HTML_PATH` | `../frontend/dist/index.html` | The SPA's `index.html` the Open Graph routes `/posts/<slug>/` and `/forum/t/<n>/<slug>` fill with Open Graph tags (`platform.seo.index-html-path`, OPS-12, ADR 0013), read once at start-up, relative to `backend/`. Run `corepack pnpm build` in `frontend/` first; without the file the app starts, logs one warning and those routes answer `503`. The image and the compose `app` profile use `/app/web/index.html`, the build in the image. Check a preview there with `curl -k -A "facebookexternalhit/1.1" -H "Accept: text/html" https://localhost:8443/posts/<slug>/` |
 | `FILE_STORAGE_ROOT` | `./.local/uploads` | Root of uploaded files (`platform.storage.root`), relative to `backend/`; `public/` is served at `/media`, `private/` never (ignored by git) |
 | `TRUSTED_PROXY_HEADER` | empty | Header that carries the client IP behind a proxy (`CF-Connecting-IP` in production); empty uses the socket address. Never set it where clients reach the app directly |
 | `PLATFORM_RATELIMIT_PER_SECOND` | `20` | Refill rate of each rate-limit bucket (per client IP and per account), requests per second |
 | `PLATFORM_RATELIMIT_BURST` | `40` | Size of each rate-limit bucket (largest burst) |
+| `BACKUP_STATUS_FILE`, `RESTORE_STATUS_FILE` | `/status/backup-status`, `/status/restore-status` | Status lines of the last backup and restore test (`<UTC time> backup\|restore <ok\|failed> <detail>`), read per request by the admin dashboard (ADM-03, `platform.admin.*`). Locally the files are usually absent: the dashboard shows `unknown`. Production sets them in `compose.prod.yml` (read-only mounts of `/opt/platform/backup-status` and `restore-status`), not in `.env` |
 | `JWT_SIGNING_KEYS_DIR` | `./.local/keys` | Folder of the signing keys, relative to `backend/` (ignored by git) |
 | `TOTP_ENCRYPTION_KEY` | generated | Base64 of 32 bytes that encrypts TOTP secrets (`platform.totp.encryption-key`). Unset with the `local` profile: a key is generated once into `TOTP_KEY_FILE` and reused. Unset anywhere else: the app does not start. Never commit a real key; production: `openssl rand -base64 32` (`deploy/prod/.env.example`) |
 | `TOTP_KEY_FILE` | `./.local/totp.key` | Where the `local` profile keeps its generated key, relative to `backend/` (ignored by git). Deleting it makes every local TOTP secret unreadable: turn TOTP off in the database (`DELETE FROM identity.totp_factors`) |
@@ -94,6 +121,10 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `platform.identity.totp-recent-login` | `PT10M` | Property in `application.yml` (IDN-09): the newest session an account without a password (OAuth only) may have to start two-factor setup; an older one answers `403 RECENT_LOGIN_REQUIRED` |
 | `platform.identity.deletion-recent-login` | `PT10M` | Property in `application.yml` (IDN-13): the newest session an account without a password (OAuth only) may have to request its deletion; an older one answers `403 RECENT_LOGIN_REQUIRED` |
 | `platform.identity.deletions-cron` | `0 0 * * * *` | Property in `application.yml`: hourly job `identity.deletions` that executes due account deletions (50 per run); `-` switches it off (tests) |
+| `platform.identity.trust-levels-cron` | `0 30 2 * * *` | Property in `application.yml`: nightly job `identity.trust-levels` (02:30 UTC) that recomputes trust levels 0–2 from forum activity with the thresholds of the site settings (IDN-15); `-` switches it off (tests) |
+| `platform.content.publish-scheduled-cron` | `0 * * * * *` | Property in `application.yml`: every-minute job `content.publish-scheduled` that publishes due Scheduled Posts (100 per run); `-` switches it off (tests) |
+| `platform.seo.sitemap-max-urls` | `50000` | Property in `application.yml` (CMS-11): the most URLs `/sitemap.xml` lists, 1 to 50 000 (the sitemaps.org limit); the fixed pages, Posts, Series, Topics and forum Categories come first, the newest Threads fill the rest |
+| `platform.content.view-rollup-cron` | `0 5 * * * *` | Property in `application.yml`: hourly job `content.view-rollup` that moves raw post views of earlier UTC days into daily totals and deletes past salts (CMS-13); `-` switches it off (tests) |
 | `PLATFORM_EVENTS_RELAY_INTERVAL` | `1000` | Milliseconds between two outbox relay rounds; `0` switches them off |
 | `PLATFORM_EVENTS_CLEANUP_CRON` | `0 30 3 * * *` | Daily event clean-up; `-` switches it off |
 | `OAUTH_FAKE_ENABLED` | `false` | `true` turns on the local fake OAuth provider (IDN-08, `platform.oauth.fake.enabled`): "Continue with Fake" on `/login` and `/register`, three test identities (`alice@fake.test`, `bob@fake.test` verified, `eve@fake.test` not verified, which is refused). The app refuses to start with it unless `APP_PUBLIC_URL` starts with `http://localhost`; never set it in production |
@@ -150,14 +181,21 @@ MAIL_HOST=localhost
 MAIL_PORT=1025
 EOF2
 P="docker compose -f deploy/prod/compose.prod.yml --env-file deploy/prod/.env"
-$P run --rm --no-deps -v platform_keys:/keys app generate-signing-key local-1   # once; the service mounts keys read-only, so -v
-$P run --rm --no-deps -v platform_web:/srv/web app copy-web /srv/web      # the SPA into the web volume
+I=ghcr.io/nguyenphamkhoi/edgefromzero-platform:local
+docker run --rm -v platform_keys:/keys $I generate-signing-key local-1   # once; plain docker run, as on the VPS
+docker run --rm -v platform_web:/srv/web $I copy-web /srv/web            # the SPA into the web volume
 $P up -d --wait
 curl -kI https://localhost/            # the SPA, with X-Robots-Tag: noindex, nofollow
 curl -k https://localhost/api/v1/public/auth/providers
 docker stats --no-stream               # memory after the first page load
 $P down
 ```
+
+Not `$P run -v platform_keys:/keys app …`: Docker Compose 5 keeps the service's read-only `keys` mount over the `-v`
+one, so the key cannot be written ("The signing key file /keys/local-1.pem cannot be written"). The two status files
+the app mounts (`backup-status`, `restore-status`) are created next to `compose.prod.yml` by `deploy.sh`; locally,
+create them first (`touch deploy/prod/backup-status deploy/prod/restore-status`) and delete them after `$P down`
+(they are not ignored by git, and the image build would copy them), or Docker creates directories in their place.
 
 On Windows with Git Bash, set `MSYS_NO_PATHCONV=1` before these commands: otherwise Git Bash rewrites container paths such as
 `/srv/web` or `/keys` into `C:/...`. `curl -k https://localhost/api/v1/public/auth/providers` answers `200 []` (no provider configured); any
@@ -178,6 +216,7 @@ export R2_ENDPOINT=http://127.0.0.1:9090 R2_ACCESS_KEY_ID=fake-access-key R2_SEC
   R2_BUCKET=edgefromzero-backups BACKUP_PASSPHRASE=local-only
 sh deploy/backup/backup.sh --dry-run          # configuration, listing, retention and the keys it would write; writes nothing
 sh deploy/backup/test/upload-test.sh          # encrypt, put, list, get, decrypt, copy, retention, wrong passphrase
+sh deploy/backup/test/restore-status-test.sh  # restore-test.sh writes its status line (PostgreSQL tools and mail stubbed)
 kill %1                                       # stop the fake server
 ```
 
@@ -195,7 +234,7 @@ B="docker run --rm --network efz-platform_default -e PGPASSWORD=platform -e PGHO
   -e MAIL_HOST=mailpit -e MAIL_PORT=1025 -v efz-keys:/keys:ro -v efz-uploads:/data/uploads:ro -v /tmp/efz-status:/status"
 mkdir -p /tmp/efz-status && chmod 777 /tmp/efz-status
 $B efz-backup backup.sh && cat /tmp/efz-status/backup-status
-$B efz-backup restore-test.sh                  # counts equal; the mail "Restore test passed" is in Mailpit (http://localhost:8035)
+$B efz-backup restore-test.sh && cat /tmp/efz-status/restore-status   # counts equal; the mail "Restore test passed" is in Mailpit (http://localhost:8035)
 docker rm -f fakes3                             # stop the fake server
 ```
 
@@ -217,6 +256,4 @@ memory and vanish when the container restarts.
 - **`FATAL: sorry, too many clients already` in a full `clean verify`**: every cached Spring context of the integration
   tests holds its own pools; `PostgresTestBase` starts its container with `max_connections=500`. A different test database
   needs the same setting.
-- **Windows (Git Bash)**: put `MSYS_NO_PATHCONV=1` before `docker run`/`exec` commands that pass container paths, and
-  expect the Docker VM's clock to run 1-2 seconds away from the host's: integration tests take times from the application
-  clock, never PostgreSQL's `now()`.
+- **Windows (Git Bash)**: see [Machines](#machines) (`MSYS_NO_PATHCONV=1`, the Docker VM's clock).

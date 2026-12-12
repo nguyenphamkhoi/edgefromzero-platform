@@ -2,6 +2,7 @@ package com.edgefromzero.identity.useradmin.application;
 
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.lang.Nullable;
 
 /**
  * A sanction of the account, active or past. {@code issuedBy} and {@code liftedBy} are handles ({@code system} for an
@@ -11,9 +12,9 @@ public record SanctionEntry(
         UUID id,
         String kind,
         String reason,
-        Instant until,
+        @Nullable Instant until,
         String issuedBy,
         Instant issuedAt,
-        Instant liftedAt,
-        String liftedBy,
+        @Nullable Instant liftedAt,
+        @Nullable String liftedBy,
         boolean active) {}

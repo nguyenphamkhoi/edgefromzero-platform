@@ -36,6 +36,37 @@ class NotificationDataExporterIT extends PostgresTestBase {
                 at);
     }
 
+    private void notification(UUID userId, String title) {
+        var at = Timestamp.from(Instant.parse("2026-12-10T11:00:00Z"));
+        jdbc.update(
+                "INSERT INTO notification.notifications (id, created_at, updated_at, created_by, updated_by, user_id,"
+                        + " type, title, link, read_at, source_event_id) VALUES (?, ?, ?, 'system', 'system', ?,"
+                        + " 'ANSWER_ACCEPTED', ?, '/forum/t/7/a-question#reply-2', ?, ?)",
+                UUID.randomUUID(),
+                at,
+                at,
+                userId,
+                title,
+                at,
+                UUID.randomUUID());
+    }
+
+    @Test
+    void export_member_listsTheirNotificationsAndNobodyElses() {
+        var ada = UUID.randomUUID();
+        var bob = UUID.randomUUID();
+        notification(ada, "Your answer was accepted");
+        notification(bob, "Bob's answer was accepted");
+
+        var data = exporter.export(ada).data().toString();
+
+        assertThat(data)
+                .contains("notifications=[ExportedNotification[type=ANSWER_ACCEPTED, title=Your answer was accepted")
+                .contains("/forum/t/7/a-question#reply-2")
+                .contains("readAt=2026-12-10T11:00:00Z")
+                .doesNotContain("Bob's");
+    }
+
     @Test
     void export_member_listsTheirDeliveriesWithoutVariablesOrAddresses() {
         var ada = UUID.randomUUID();
@@ -57,6 +88,8 @@ class NotificationDataExporterIT extends PostgresTestBase {
 
     @Test
     void export_memberWithoutDeliveries_hasAnEmptyList() {
-        assertThat(exporter.export(UUID.randomUUID()).data().toString()).contains("emailDeliveries=[]");
+        assertThat(exporter.export(UUID.randomUUID()).data().toString())
+                .contains("emailDeliveries=[]")
+                .contains("notifications=[]");
     }
 }

@@ -1,5 +1,12 @@
-/** The one place that maps API error codes to English messages. Features add their codes here. */
-const messages: Record<string, string> = {
+import type { components } from '../types/api';
+
+export type ErrorCodeValue = components['schemas']['ErrorCodeValue'];
+
+/**
+ * The one place that maps API error codes to English messages. Typed by the generated `ErrorCodeValue`, so a code the
+ * server adds fails `typecheck` until it has a message here.
+ */
+const messages: Record<ErrorCodeValue, string> = {
   VALIDATION_FAILED: 'Please check the highlighted fields.',
   UNAUTHENTICATED: 'Please log in to continue.',
   REFRESH_TOKEN_INVALID: 'Your session has expired. Please log in again.',
@@ -30,12 +37,10 @@ const messages: Record<string, string> = {
   TOTP_NOT_ENABLED: 'Two-factor authentication is not on.',
   TOTP_REQUIRED_FOR_STAFF: 'Two-factor authentication is required for staff accounts and cannot be turned off.',
   TOKEN_INVALID: 'This link is invalid or expired.',
-  TOO_MANY_REQUESTS: 'Too many attempts. Please wait a moment and try again.',
   CURRENT_PASSWORD_INVALID: 'The current password is not correct.',
   PASSWORD_NOT_SET: 'Your account has no password yet. Use "Forgot password" to set one.',
   EMAIL_UNCHANGED: 'That is already your email address.',
   EMAIL_TAKEN: 'That email address is already in use.',
-  OAUTH_FAILED: 'We could not sign you in with that provider. Try again or use another way to log in.',
   PASSWORD_REQUIRED: 'Set a password first, so you can still log in after unlinking.',
   ALREADY_BANNED: 'This account is already banned.',
   ALREADY_MUTED: 'This account is already muted.',
@@ -44,7 +49,81 @@ const messages: Record<string, string> = {
   SANCTION_TARGET_PROTECTED: 'You cannot ban or mute this account.',
   EXPORT_TOO_SOON: 'You can request one data export every 24 hours. Please try again later.',
   RECENT_LOGIN_REQUIRED: 'Log out, log in again with Google or GitHub, then try again within 10 minutes.',
+  TEMPLATE_INVALID: 'That template is not valid. Check its placeholders and try again.',
+  TEMPLATE_VERSION_CONFLICT:
+    'Someone saved this template after you opened it. Load the latest version, then make your changes again.',
+  SLUG_TAKEN: 'Another post took this address at the same moment. Save again to get a new one.',
+  POST_VERSION_CONFLICT:
+    'Someone saved this post after you opened it. Load the latest version, then make your changes again.',
+  POST_TRANSITION_INVALID: 'This post has moved on since you opened it. Reload the page to see its current status.',
+  PAGE_VERSION_CONFLICT:
+    'Someone saved this page after you opened it. Load the latest version, then make your changes again.',
+  POST_NOT_EDITABLE: 'A post in review or scheduled cannot be edited. Ask an administrator to send it back first.',
+  POST_IMAGE_ALT_MISSING: 'Every image in the post needs alt text first. Select an image and press Alt to add it.',
+  SERIES_SLUG_TAKEN: 'Another series already uses this slug. Choose another, or leave it empty to use the title.',
+  SERIES_NOT_EMPTY: 'This series still has lessons. Remove them before deleting the series.',
+  POST_IN_OTHER_SERIES: 'This post became a lesson of another series at the same moment. Reload and try again.',
+  PREVIEW_NOT_FOUND: 'This preview link is not valid. It may have expired or been replaced by a newer link.',
+  CATEGORY_NOT_FOUND: 'That forum category no longer exists.',
+  CATEGORY_SLUG_TAKEN: 'Another category already uses this slug. Choose another.',
+  CATEGORY_SYSTEM_PROTECTED:
+    'This is a system category: it cannot be deleted, and who may start threads and its Q&A mode stay as they are.',
+  REGISTRATION_CLOSED: 'Registration is closed at the moment. Members who already have an account can still log in.',
+  SETTING_INVALID: 'One of the settings is not valid. Check the highlighted field.',
+  DEAD_LETTER_STATE_INVALID: 'This dead letter changed in the meantime. Reload the list and try again.',
+  DEAD_LETTER_NOT_REDRIVABLE:
+    'This dead letter belongs to a sensitive event and cannot be re-driven. You can discard it.',
+  DELIVERY_STATE_INVALID: 'Only a failed email can be retried or discarded. Reload the list and try again.',
+  CATEGORY_NOT_EMPTY: 'This category still holds threads, so it cannot be deleted.',
+  CATEGORY_STAFF_ONLY: 'Only staff can start threads in this category.',
+  THREAD_NOT_FOUND: 'That thread does not exist or is no longer available.',
+  MEMBER_MUTED: 'You are muted for now, so you cannot write in the forum.',
+  EDIT_WINDOW_CLOSED: 'A post can be edited only within 24 hours of posting it.',
+  CHANNEL_NOT_ALLOWED: 'This notification type does not offer that channel.',
+  TAG_NOT_FOUND: 'That tag does not exist or was deleted.',
+  TAG_SLUG_TAKEN: 'Another tag already has this name. Choose another.',
+  CAPTCHA_FAILED: 'The check that you are not a robot failed. Please try again.',
+  NEWSLETTER_TOKEN_INVALID: 'This link has expired or was already used.',
+  NEWSLETTER_EMAIL_UNVERIFIED: 'Verify your email address before you subscribe to the newsletter.',
+  REPLY_NOT_FOUND: 'That reply does not exist or is no longer available.',
+  THREAD_LOCKED: 'This thread is locked, so it takes no new replies.',
+  NOT_A_QA_CATEGORY: 'Answers can be accepted in question-and-answer categories only.',
+  ALREADY_HIDDEN: 'This is already hidden. Reload the page to see its current state.',
+  NOT_HIDDEN: 'This is not hidden, so there is nothing to restore. Reload the page to see its current state.',
+  SAME_CATEGORY: 'The thread is already in this category. Choose another one.',
+  SYSTEM_CATEGORY_PROTECTED:
+    'Threads cannot be moved into a system category, and a blog discussion stays in its system category.',
+  SLUG_NOT_FROZEN: 'This post was never published, so its address still follows its title. Change the title instead.',
+  REDIRECT_LOOP: 'This would send the address back to itself. Delete the redirect to this post first.',
+  REDIRECT_EXISTS: 'A redirect from this address already exists. Delete it first.',
+  REDIRECT_FROM_IN_USE: 'A post uses this address now, so it cannot redirect elsewhere.',
+  POST_NOT_PUBLISHED: 'Only a published post can start a newsletter issue.',
+  ISSUE_NOT_EDITABLE: 'Only a draft issue can be edited. Reload the page to see its current status.',
+  ISSUE_NOT_SENDABLE: 'Only a draft issue can be sent. Reload the page to see its current status.',
+  ISSUE_SEND_IN_PROGRESS: 'Another issue is being sent. Wait until it has finished, then try again.',
+  NO_RECIPIENTS: 'No subscriber has confirmed yet, so there is nobody to send the issue to.',
+  EMAIL_NOT_AVAILABLE: 'Your account has no verified email address to send the test to.',
+  OWN_POST_REACTION: 'You cannot react to your own post.',
+  REPORT_ALREADY_OPEN: 'You already reported this. A Moderator will look at it.',
+  REPORT_OWN_TARGET: 'You cannot report your own content or yourself.',
+  REPORTS_ALREADY_DECIDED: 'Another Moderator already decided these reports. Reload the queue.',
+  DECISION_NOT_ALLOWED: 'This decision does not fit this report. Choose another one.',
+  AUTHOR_NOT_MUTED: 'Mute the author first, then decide the reports.',
+  LINK_LIMIT_EXCEEDED: 'This post has more links than your trust level allows. Remove some links and try again.',
+  IMAGES_NOT_ALLOWED: 'Images can be added once your trust level is 1 or higher; use only images you uploaded.',
+  VIDEO_NOT_ALLOWED: 'Videos can be added once your trust level is 2 or higher.',
+  NOT_PENDING: 'This post no longer waits for approval. Refresh the queue.',
 };
+
+/** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */
+const otherMessages: Record<string, string> = {
+  OAUTH_FAILED: 'We could not sign you in with that provider. Try again or use another way to log in.',
+  TOO_MANY_REQUESTS: 'Too many attempts. Please wait a moment and try again.',
+};
+
+function isErrorCode(code: string): code is ErrorCodeValue {
+  return Object.hasOwn(messages, code);
+}
 
 export const GENERIC_ERROR_MESSAGE = 'Something went wrong. Please try again.';
 
@@ -56,5 +135,7 @@ export function errorMessage(code: string | undefined, retryAfterSeconds?: numbe
       retryAfterSeconds < 60 ? `${retryAfterSeconds} seconds` : `${minutes} minute${minutes === 1 ? '' : 's'}`;
     return `Too many attempts. Please wait ${wait} and try again.`;
   }
-  return (code && messages[code]) || GENERIC_ERROR_MESSAGE;
+  if (!code) return GENERIC_ERROR_MESSAGE;
+  if (isErrorCode(code)) return messages[code];
+  return (Object.hasOwn(otherMessages, code) ? otherMessages[code] : undefined) ?? GENERIC_ERROR_MESSAGE;
 }

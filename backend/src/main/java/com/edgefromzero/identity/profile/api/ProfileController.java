@@ -36,7 +36,7 @@ class ProfileController {
     }
 
     @GetMapping
-    ProfileView get(@AuthenticationPrincipal Jwt jwt) {
+    ProfileView getMyProfile(@AuthenticationPrincipal Jwt jwt) {
         return profile.get(subject(jwt));
     }
 

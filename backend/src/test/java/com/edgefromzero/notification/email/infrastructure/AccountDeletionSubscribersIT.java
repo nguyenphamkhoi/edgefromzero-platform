@@ -73,6 +73,7 @@ class AccountDeletionSubscribersIT extends PostgresTestBase {
     @BeforeEach
     void clean() {
         jdbc.update("DELETE FROM notification.email_deliveries");
+        jdbc.update("DELETE FROM notification.notifications");
         jdbc.update("DELETE FROM notification.inbox_events");
         sender.sent.clear();
         sender.failing.set(false);
@@ -105,6 +106,24 @@ class AccountDeletionSubscribersIT extends PostgresTestBase {
                 template,
                 Timestamp.from(Instant.now()),
                 Timestamp.from(Instant.now()));
+    }
+
+    private void notification(UUID user) {
+        var now = Timestamp.from(Instant.now());
+        jdbc.update(
+                "INSERT INTO notification.notifications (id, created_at, updated_at, created_by, updated_by, user_id,"
+                        + " type, title, link, source_event_id) VALUES (?, ?, ?, 'system', 'system', ?, 'MENTION',"
+                        + " 'You were mentioned', '/forum/t/1/a', ?)",
+                UUID.randomUUID(),
+                now,
+                now,
+                user,
+                UUID.randomUUID());
+    }
+
+    private int notificationsOf(UUID user) {
+        return jdbc.queryForObject(
+                "SELECT count(*) FROM notification.notifications WHERE user_id = ?", Integer.class, user);
     }
 
     private int deliveriesOf(UUID user) {
@@ -157,17 +176,22 @@ class AccountDeletionSubscribersIT extends PostgresTestBase {
     }
 
     @Test
-    void deleted_event_deletesOnlyThatAccountsDeliveries() {
+    void deleted_event_deletesOnlyThatAccountsDeliveriesAndNotifications() {
         var gone = UUID.randomUUID();
         var stays = UUID.randomUUID();
         delivery(gone, "ACCOUNT_VERIFY_EMAIL");
         delivery(gone, "ACCOUNT_DELETION_SCHEDULED");
         delivery(stays, "ACCOUNT_VERIFY_EMAIL");
+        notification(gone);
+        notification(gone);
+        notification(stays);
 
         events.deliverTo(ERASE, deleted(gone));
 
         assertThat(deliveriesOf(gone)).isZero();
         assertThat(deliveriesOf(stays)).isEqualTo(1);
+        assertThat(notificationsOf(gone)).isZero();
+        assertThat(notificationsOf(stays)).isEqualTo(1);
     }
 
     @Test

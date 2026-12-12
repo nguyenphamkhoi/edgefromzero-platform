@@ -7,8 +7,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.edgefromzero.admin.sitesettings.application.CachedSiteSettings;
 import com.edgefromzero.identity.session.application.SessionStarter;
 import com.edgefromzero.testsupport.PostgresTestBase;
+import com.edgefromzero.testsupport.SiteSettingRows;
 import jakarta.servlet.http.Cookie;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -18,6 +20,7 @@ import java.util.ArrayList;
 import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,6 +57,14 @@ class OAuthLoginIT extends PostgresTestBase {
 
     @Autowired
     private Clock clock;
+
+    @Autowired
+    private CachedSiteSettings siteSettingsCache;
+
+    @AfterEach
+    void openRegistration() {
+        new SiteSettingRows(jdbc, siteSettingsCache).clear();
+    }
 
     @BeforeEach
     void clean() {
@@ -254,6 +265,45 @@ class OAuthLoginIT extends PostgresTestBase {
         mvc.perform(post("/api/v1/auth/refresh").cookie(cookieOf(result, "efz_refresh")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").isNotEmpty());
+    }
+
+    @Test
+    void callback_newVerifiedEmailWhileRegistrationClosed_createsNothingAndSaysWhy() throws Exception {
+        new SiteSettingRows(jdbc, siteSettingsCache).set("registration.open", "false");
+
+        var result = signIn("alice");
+
+        assertThat(result.getResponse().getStatus()).isEqualTo(302);
+        assertThat(location(result)).isEqualTo(COMPLETE + "?error=REGISTRATION_CLOSED");
+        assertThat(hasRefreshCookie(result)).isFalse();
+        assertThat(count("SELECT COUNT(*) FROM identity.users WHERE email = 'alice@fake.test'"))
+                .isZero();
+        assertThat(count("SELECT COUNT(*) FROM identity.oauth_links WHERE subject = 'fake-alice'"))
+                .isZero();
+    }
+
+    @Test
+    void callback_existingAccountsWhileRegistrationClosed_stillSignIn() throws Exception {
+        var linked = insertAccount("x-" + UUID.randomUUID() + "@example.com", "linked" + suffix(), "ACTIVE", true);
+        linkRow(linked, "fake-alice");
+        new SiteSettingRows(jdbc, siteSettingsCache).set("registration.open", "false");
+
+        var known = signIn("alice");
+
+        assertThat(location(known)).isEqualTo(COMPLETE);
+        assertThat(hasRefreshCookie(known)).isTrue();
+
+        var byEmail = insertAccount("bob@fake.test", "bobby" + suffix(), "ACTIVE", true);
+
+        var linkedByEmail = signIn("bob");
+
+        assertThat(location(linkedByEmail)).isEqualTo(COMPLETE);
+        assertThat(count("SELECT COUNT(*) FROM identity.oauth_links WHERE user_id = ?", byEmail))
+                .isEqualTo(1);
+    }
+
+    private static String suffix() {
+        return UUID.randomUUID().toString().replace("-", "").substring(0, 6);
     }
 
     @Test

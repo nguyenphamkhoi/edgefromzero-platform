@@ -4,7 +4,7 @@
 > library or service. Every phase run keeps working without them (a fake or local adapter, or the check recorded as not
 > run) and adds its own rows here. Mark a row `Done (yyyy-MM-dd)` when finished; the next phase run reads this file first.
 
-## Now (before or during Phase 1)
+## Now (before or during Phases 1 and 2)
 
 | # | What | Why, and what is blocked meanwhile | What to do | Status |
 |---|---|---|---|---|
@@ -22,6 +22,7 @@
 | W12 | May a green CI run on the phase branch verify `Done (unverified: Testcontainers)` features? | CI runs every Testcontainers test on GitHub's runners (with Docker) for each push of `feat/phase-<n>/build`. If a green run counted as verification, a phase could close and merge from the home Mac without the work machine. Meanwhile only the work machine verifies (Phase 1 plan, decision 4): a green run is recorded as evidence, the status does not change. Note from the Phase 1 close: the last three pushes of the phase branch had a **red** run (a full `clean verify` ran out of PostgreSQL connections; fixed in the test base class), so a run also shows what a Mac without Docker cannot | Answer yes or no here. Yes: the closing step accepts the CI run of the last push as the Testcontainers check (Docker-only checks such as the image build and the restore test still need the work machine). No: nothing changes | Question |
 | W13 | Production `TOTP_ENCRYPTION_KEY` | The beta and production start refuses to run without it; losing it locks every member with TOTP out | `openssl rand -base64 32` into the VPS `.env` (`deploy/prod/.env.example`) and a copy in the password manager; never regenerate it while members have TOTP (their secrets would be unreadable). IDN-09 | Open |
 | W14 | Deleting the account of a banned member | A deletion requested by a member who is then banned would erase the ban and free the email, so the person could register again clean. Meanwhile the deletion job skips an account under an active ban until the ban ends or is lifted (IDN-13 review fix); a permanently banned member's data and email stay until a moderator lifts the ban | Answer here: keep it (ban wins), or delete anyway and keep a list of banned email hashes (needs an ADR and a privacy-policy line) | Question |
+| W15 | The text of the About, Privacy policy and Terms pages | Phase 2 (CMS-18) seeds the three site pages at `/about/`, `/privacy/`, `/terms/` with a one-line placeholder; the privacy policy must be real before launch (MIG-05). It should say what the platform keeps: account data, forum posts kept under "Deleted member" after a deletion, the private journal, newsletter subscriptions, the daily view hash (no raw IP), emails sent through Resend | Write the three texts in the admin area (`/admin/pages`) or hand them over to be pasted; the About page may reuse the old site's text | Open |
 
 ### Secrets phase 1 needs, and where each goes
 

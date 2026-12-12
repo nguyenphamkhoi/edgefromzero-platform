@@ -25,6 +25,10 @@ in its ADR 0008.
 - **YouTube:** stored as `<div data-youtube-id="<11 chars>"></div>`, the id validated; `RichTextView` renders it as
   `YouTubeLite` (thumbnail, iframe from `youtube-nocookie.com` created on click).
 - **Callouts:** `<div data-callout="note|warning|tip">` (the old blog's `> **Note:**` blockquotes are imported as this).
+- **Quote blocks (FRM-04, FORUM policy only):** `<blockquote data-quote="<handle>" data-quote-link="/forum/t/<n>/<slug>">`,
+  the link optionally ending in `#reply-<k>`; any other value of either attribute drops both (a plain blockquote), a
+  blockquote inside a Quote block is unwrapped, and a Quote block over 1 000 characters of text is refused with
+  `400 VALIDATION_FAILED`. `RichTextView` shows the author with a link to the quoted post.
 - **Code blocks:** `RichTextView` adds the copy button; no syntax colours until a highlighting library is approved.
 
 ## Consequences

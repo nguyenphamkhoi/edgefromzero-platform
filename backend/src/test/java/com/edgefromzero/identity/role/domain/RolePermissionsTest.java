@@ -25,13 +25,18 @@ class RolePermissionsTest {
                         Permission.SANCTION_VIEW,
                         Permission.MODERATION_QUEUE,
                         Permission.FORUM_MODERATE,
-                        Permission.REPORT_READ);
+                        Permission.REPORT_READ,
+                        Permission.DASHBOARD_VIEW);
     }
 
     @Test
     void of_author_holdsThePostPermissions() {
         assertThat(RolePermissions.of(Role.AUTHOR))
-                .containsExactlyInAnyOrder(Permission.POST_WRITE, Permission.POST_SUBMIT, Permission.POST_IMAGE_UPLOAD);
+                .containsExactlyInAnyOrder(
+                        Permission.POST_WRITE,
+                        Permission.POST_SUBMIT,
+                        Permission.POST_IMAGE_UPLOAD,
+                        Permission.DASHBOARD_VIEW);
     }
 
     @Test
@@ -53,12 +58,30 @@ class RolePermissionsTest {
                 Permission.NEWSLETTER_SEND,
                 Permission.REDIRECT_MANAGE,
                 Permission.TEMPLATE_EDIT,
-                Permission.EMAIL_HEALTH)) {
+                Permission.EMAIL_HEALTH,
+                Permission.CATEGORY_MANAGE)) {
             for (var role : List.of(Role.MEMBER, Role.MODERATOR, Role.AUTHOR)) {
                 assertThat(RolePermissions.of(role)).doesNotContain(permission);
             }
             assertThat(RolePermissions.of(Role.ADMIN)).contains(permission);
         }
+    }
+
+    @Test
+    void dashboardView_isHeldByAuthorModeratorAndAdminButNotMember() {
+        for (var role : List.of(Role.AUTHOR, Role.MODERATOR, Role.ADMIN)) {
+            assertThat(RolePermissions.of(role)).contains(Permission.DASHBOARD_VIEW);
+        }
+        assertThat(RolePermissions.of(Role.MEMBER)).doesNotContain(Permission.DASHBOARD_VIEW);
+    }
+
+    @Test
+    void permissionsFor_authorWithMfa_getsDashboardViewButNotCategoryManage() {
+        assertThat(RolePermissions.permissionsFor(Set.of(Role.MEMBER, Role.AUTHOR), true, true))
+                .contains(Permission.DASHBOARD_VIEW, Permission.POST_WRITE)
+                .doesNotContain(Permission.CATEGORY_MANAGE);
+        assertThat(RolePermissions.permissionsFor(Set.of(Role.MEMBER, Role.AUTHOR), true, false))
+                .doesNotContain(Permission.DASHBOARD_VIEW);
     }
 
     @Test

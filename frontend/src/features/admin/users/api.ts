@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../../shared/api/client';
-import type { SanctionRequest, UserDetail, UserPage, UserQuery } from './types';
+import type { SanctionRequest, TrustLevelRequest, TrustLevelResponse, UserDetail, UserPage, UserQuery } from './types';
 
 export const usersKeys = {
   all: ['admin', 'users'] as const,
@@ -76,4 +76,23 @@ export function useResetTotp(id: string) {
 /** `DELETE /{id}/sessions` answers 204. */
 export function useRevokeUserSessions(id: string) {
   return useAction<void>(() => apiClient.delete(`${base}/${id}/sessions`));
+}
+
+/**
+ * `PUT /{id}/trust-level` (IDN-15): sets the level and the lock; level 3 always comes back locked. The answer is written
+ * into the cached detail at once, then the detail and the list are refreshed. Errors: `400 VALIDATION_FAILED`, `403
+ * MFA_REQUIRED`, `404 NOT_FOUND`.
+ */
+export function useSetTrustLevel(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (request: TrustLevelRequest): Promise<TrustLevelResponse> =>
+      (await apiClient.put<TrustLevelResponse>(`${base}/${id}/trust-level`, request)).data,
+    onSuccess: (response) => {
+      queryClient.setQueryData<UserDetail>(usersKeys.detail(id), (user) =>
+        user ? { ...user, trustLevel: response.trustLevel, trustLevelLocked: response.trustLevelLocked } : user,
+      );
+      return queryClient.invalidateQueries({ queryKey: usersKeys.all });
+    },
+  });
 }

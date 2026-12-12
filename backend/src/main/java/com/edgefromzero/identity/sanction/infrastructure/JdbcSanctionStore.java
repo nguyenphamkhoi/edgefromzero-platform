@@ -2,6 +2,8 @@ package com.edgefromzero.identity.sanction.infrastructure;
 
 import com.edgefromzero.identity.account.domain.Role;
 import com.edgefromzero.identity.sanction.application.ActiveBans;
+import com.edgefromzero.identity.sanction.application.ActiveMute;
+import com.edgefromzero.identity.sanction.application.ActiveMuteStore;
 import com.edgefromzero.identity.sanction.application.SanctionConflictException;
 import com.edgefromzero.identity.sanction.application.SanctionStore;
 import com.edgefromzero.identity.sanction.application.SanctionView;
@@ -10,6 +12,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
@@ -17,19 +20,24 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Repository;
 
 @Repository
-class JdbcSanctionStore implements SanctionStore, ActiveBans {
+class JdbcSanctionStore implements SanctionStore, ActiveBans, ActiveMuteStore {
 
     static final String ACTIVE_CONSTRAINT = "sanctions_active_uq";
     private static final String ACTIVE = "s.lifted_at IS NULL AND (s.until IS NULL OR s.until > ?)";
     // issued_by holds the issuer's account id as text; the join shows the handle (the raw value when it is no id).
+    private static final String ISSUER_JOIN = " LEFT JOIN identity.users i ON i.id = CASE WHEN s.issued_by"
+            + " ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN s.issued_by::uuid END";
     private static final String SELECT =
             "SELECT s.id, s.kind, s.reason, s.until, COALESCE(i.handle, s.issued_by) AS issued_by, s.created_at"
-                    + " FROM identity.sanctions s LEFT JOIN identity.users i"
-                    + " ON i.id = CASE WHEN s.issued_by ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'"
-                    + " THEN s.issued_by::uuid END";
+                    + " FROM identity.sanctions s" + ISSUER_JOIN;
+
+    // ADM-04: active Mutes of live accounts; the optional text filter is appended by activeMuteFilter.
+    private static final String MUTES_FROM = " FROM identity.sanctions s JOIN identity.users t ON t.id = s.user_id";
+    private static final String ACTIVE_MUTES_WHERE = " WHERE s.kind = 'MUTE' AND t.status <> 'DELETED' AND " + ACTIVE;
 
     private final JdbcTemplate jdbc;
 
@@ -145,6 +153,54 @@ class JdbcSanctionStore implements SanctionStore, ActiveBans {
                 JdbcSanctionStore::view,
                 handle,
                 Timestamp.from(now));
+    }
+
+    @Override
+    public List<ActiveMute> activeMutes(@Nullable String q, Instant now, long offset, int limit) {
+        var args = new ArrayList<Object>();
+        var sql = "SELECT t.id AS user_id, t.handle, t.display_name, s.reason, s.until,"
+                + " COALESCE(i.handle, s.issued_by) AS issued_by, s.created_at"
+                + MUTES_FROM
+                + ISSUER_JOIN
+                + ACTIVE_MUTES_WHERE
+                + activeMuteFilter(q, now, args)
+                + " ORDER BY s.until ASC NULLS LAST, s.id ASC LIMIT ? OFFSET ?";
+        args.add(limit);
+        args.add(offset);
+        return jdbc.query(
+                sql,
+                (rs, row) -> {
+                    var until = rs.getTimestamp("until");
+                    return new ActiveMute(
+                            rs.getObject("user_id", UUID.class),
+                            rs.getString("handle"),
+                            rs.getString("display_name"),
+                            rs.getString("reason"),
+                            until == null ? null : until.toInstant(),
+                            rs.getString("issued_by"),
+                            rs.getTimestamp("created_at").toInstant());
+                },
+                args.toArray());
+    }
+
+    @Override
+    public long countActiveMutes(@Nullable String q, Instant now) {
+        var args = new ArrayList<Object>();
+        var sql = "SELECT count(*)" + MUTES_FROM + ACTIVE_MUTES_WHERE + activeMuteFilter(q, now, args);
+        var count = jdbc.queryForObject(sql, Long.class, args.toArray());
+        return count == null ? 0 : count;
+    }
+
+    /** Adds the arguments of {@link #ACTIVE_MUTES_WHERE} and returns the text condition (empty without {@code q}). */
+    private static String activeMuteFilter(@Nullable String q, Instant now, List<Object> args) {
+        args.add(Timestamp.from(now));
+        if (q == null) {
+            return "";
+        }
+        var pattern = "%" + q.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        args.add(pattern);
+        args.add(pattern);
+        return " AND (t.handle ILIKE ? ESCAPE '!' OR t.display_name ILIKE ? ESCAPE '!')";
     }
 
     private static SanctionView view(ResultSet rs, int row) throws SQLException {

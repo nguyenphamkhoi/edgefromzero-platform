@@ -17,6 +17,19 @@
 	@beta expression `{env.SITE_BETA} == "true"`
 	header @beta X-Robots-Tag "noindex, nofollow"
 
+	# The old blog's addresses keep the trailing slash as canonical (Phase 2 decision 16, CMS-12): the form without it
+	# answers 301 to the slash form, the query kept. /subscribe/confirm, /forum/** and every other path are untouched.
+	@noslash {
+		path_regexp ^/(?:(?:posts|gotchas|about|privacy|terms|subscribe|search)|(?:posts|series|topics)/[^/]+)$
+		expression {query} == ""
+	}
+	redir @noslash {path}/ 301
+	@noslashQuery {
+		path_regexp ^/(?:(?:posts|gotchas|about|privacy|terms|subscribe|search)|(?:posts|series|topics)/[^/]+)$
+		expression {query} != ""
+	}
+	redir @noslashQuery {path}/?{query} 301
+
 	# The application. The management port 8081 is neither published nor proxied.
 	handle /api/* {
 		request_body {
@@ -24,11 +37,15 @@
 		}
 		reverse_proxy app:8080
 	}
-	# Phase 2 builds these three; the app answers 404 until then.
+	# The feed (CMS-10), the sitemap and robots (CMS-11, ADR 0014); /sitemap-index.xml, the old site's submitted
+	# address, answers 301 to /sitemap.xml.
 	handle /rss.xml {
 		reverse_proxy app:8080
 	}
 	handle /sitemap.xml {
+		reverse_proxy app:8080
+	}
+	handle /sitemap-index.xml {
 		reverse_proxy app:8080
 	}
 	handle /robots.txt {
@@ -43,6 +60,18 @@
 		root * /srv/uploads/public
 		header Cache-Control "public, max-age=31536000, immutable"
 		file_server
+	}
+
+	# Open Graph (OPS-12, ADR 0013): a page request (GET or HEAD whose Accept names text/html) for a post or a forum
+	# thread gets index.html with the Open Graph tags from the app; scripts, images and every other request take the SPA
+	# route below. The bare /posts/<slug> form has already answered 301 above.
+	@preview {
+		method GET HEAD
+		header Accept *text/html*
+		path_regexp ^/(?:posts/[^/]+/|forum/t/[^/]+/[^/]+)$
+	}
+	handle @preview {
+		reverse_proxy app:8080
 	}
 
 	# The SPA with its fallback.

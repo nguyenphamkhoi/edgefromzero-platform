@@ -78,10 +78,41 @@ platform:
     sender-interval: ${PLATFORM_NOTIFICATION_SENDER_INTERVAL:10000}
     # Daily clean-up of sent deliveries older than 90 days; '-' switches it off (tests).
     delivery-cleanup-cron: ${PLATFORM_NOTIFICATION_DELIVERY_CLEANUP_CRON:0 45 3 * * *}
+    # Daily clean-up of notifications older than 180 days (NTF-01); '-' switches it off (tests).
+    notification-cleanup-cron: 0 50 3 * * *
+    # Every-minute job that queues the sending newsletter issue within the daily cap (NTF-07); '-' switches it off (tests).
+    newsletter-sender-cron: 0 * * * * *
+    # Digest job (NTF-05): the daily run and the weekly run (Monday), both at 07:00 UTC; '-' switches one off (tests).
+    digests-daily-cron: 0 0 7 * * *
+    digests-weekly-cron: 0 0 7 * * MON
+  site:
+    # SITE_BETA (decision 43): the site runs as the beta; unset is true, the safe side. Read through
+    # admin.facade.SiteProperties (the public site data, robots in CMS-11).
+    beta: ${SITE_BETA:true}
+  content:
+    # Every-minute job that publishes due Scheduled Posts (CMS-02); '-' switches it off (tests).
+    publish-scheduled-cron: 0 * * * * *
+    # The trading repository a Post's Repo tag links to (CMS-12): <base>/tree/<Repo tag>.
+    trading-repo-url: ${TRADING_REPO_URL:https://github.com/nguyenphamkhoi/edgefromzero-trading}
+    # Weekly sweep of orphan post images older than 7 days (CMS-07, decision 47); '-' switches it off (tests).
+    image-sweep-cron: 0 30 4 * * SUN
+    # Hourly roll-up of raw post views of earlier days into daily totals, then past salts deleted (CMS-13, decision 25);
+    # '-' switches it off (tests).
+    view-rollup-cron: 0 5 * * * *
+  seo:
+    # The SPA's index.html of the same build, read once at start-up as the template of the Open Graph routes (OPS-12,
+    # ADR 0013). The image holds the build in /app/web; a missing file only makes those routes answer 503.
+    index-html-path: ${OG_INDEX_HTML_PATH:/app/web/index.html}
+    # CMS-11: the most URLs /sitemap.xml lists (1 to 50 000, the sitemaps.org limit); the newest Threads fill what is left.
+    sitemap-max-urls: 50000
   admin:
     # Audit-log retention (ADM-02): rows older than this are deleted daily; the cron '-' switches the job off (tests).
     audit-retention: ${PLATFORM_ADMIN_AUDIT_RETENTION:P730D}
     audit-retention-cron: ${PLATFORM_ADMIN_AUDIT_RETENTION_CRON:0 15 4 * * *}
+    # The status lines of the last backup and restore test (ADM-03, decision 32), mounted read only and read on every
+    # dashboard request; an absent file shows as "unknown".
+    backup-status-file: ${BACKUP_STATUS_FILE:/status/backup-status}
+    restore-status-file: ${RESTORE_STATUS_FILE:/status/restore-status}
   events:
     # Milliseconds between two relay rounds of one schema (ARCHITECTURE 6.2); 0 switches the relays off (tests).
     relay-interval: ${PLATFORM_EVENTS_RELAY_INTERVAL:1000}
@@ -119,6 +150,8 @@ platform:
     deletion-grace: ${PLATFORM_IDENTITY_DELETION_GRACE:P7D}
     deletion-recent-login: PT10M
     deletions-cron: 0 0 * * * *
+    # Cron of the nightly trust level job (IDN-15), 02:30 UTC; '-' switches it off (tests).
+    trust-levels-cron: 0 30 2 * * *
     # Two-factor setup (IDN-09): how recent a session must be to start it for an account that has no password.
     totp-recent-login: PT10M
     # A used refresh token shown again within this time is a second tab, not theft (ADR 0006).

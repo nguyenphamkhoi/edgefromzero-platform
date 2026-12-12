@@ -1,5 +1,7 @@
 package com.edgefromzero.identity.oauth.application;
 
+import com.edgefromzero.admin.facade.SiteSettingKeys;
+import com.edgefromzero.admin.facade.SiteSettings;
 import com.edgefromzero.common.event.AuditEntry;
 import com.edgefromzero.common.event.AuditRecorder;
 import com.edgefromzero.common.event.OutboxPublisher;
@@ -33,7 +35,9 @@ import org.springframework.transaction.annotation.Transactional;
  * IDN-08: finds the account a provider login belongs to, in one transaction. A known (provider, subject) pair is that
  * account; otherwise a provider-verified address equal to a live account's address links to it; otherwise a new account
  * is created (MEMBER, ACTIVE, address verified, no password). An address the provider does not call verified never links
- * and never creates an account: the address is the account's key and must have been proven by someone.
+ * and never creates an account: the address is the account's key and must have been proven by someone. While the site
+ * setting {@code registration.open} is off (ADM-05), a login that would create an account is refused
+ * ({@link Reason#REGISTRATION_CLOSED}); known and linkable accounts sign in as before.
  */
 @Service
 public class OAuthAccountLinker {
@@ -47,6 +51,7 @@ public class OAuthAccountLinker {
     private final VerificationAccounts verification;
     private final OutboxPublisher outbox;
     private final AuditRecorder audit;
+    private final SiteSettings siteSettings;
     private final Clock clock;
 
     public OAuthAccountLinker(
@@ -55,12 +60,14 @@ public class OAuthAccountLinker {
             VerificationAccounts verification,
             OutboxPublisher outbox,
             AuditRecorder audit,
+            SiteSettings siteSettings,
             Clock clock) {
         this.store = store;
         this.accounts = accounts;
         this.verification = verification;
         this.outbox = outbox;
         this.audit = audit;
+        this.siteSettings = siteSettings;
         this.clock = clock;
     }
 
@@ -132,6 +139,9 @@ public class OAuthAccountLinker {
     }
 
     private UUID create(ProviderProfile profile, EmailAddress email, Instant now, String ip) {
+        if (!siteSettings.get(SiteSettingKeys.REGISTRATION_OPEN)) {
+            throw new OAuthRefusedException(Reason.REGISTRATION_CLOSED);
+        }
         var handle = freeHandle(HandleSuggestion.base(email.value()));
         var account = new Account(
                 Ids.newId(),

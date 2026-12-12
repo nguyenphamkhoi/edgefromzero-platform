@@ -23,7 +23,9 @@ public enum Permission {
     NEWSLETTER_SEND(true),
     REDIRECT_MANAGE(true),
     TEMPLATE_EDIT(true),
-    EMAIL_HEALTH(true);
+    EMAIL_HEALTH(true),
+    DASHBOARD_VIEW(true),
+    CATEGORY_MANAGE(true);
 
     private final boolean staff;
 

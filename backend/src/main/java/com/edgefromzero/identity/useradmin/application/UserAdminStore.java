@@ -11,8 +11,8 @@ public interface UserAdminStore {
     /** A live (not deleted) account. */
     record LiveAccount(UUID id, String handle, String email, String displayName, boolean emailVerified) {}
 
-    /** An account row of any status with the instant its address was verified. */
-    record Row(UserListItem item, Instant emailVerifiedAt) {}
+    /** An account row of any status with the instant its address was verified and its trust level (IDN-15). */
+    record Row(UserListItem item, Instant emailVerifiedAt, int trustLevel, boolean trustLevelLocked) {}
 
     Optional<LiveAccount> findLive(UUID id);
 

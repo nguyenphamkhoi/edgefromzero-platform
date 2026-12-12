@@ -4,7 +4,19 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/ApiError';
 import { apiClient } from '../../../shared/api/client';
+import type { PublicSite } from '../../site/types';
 import { RegisterPage } from './RegisterPage';
+
+const openSite: PublicSite = {
+  name: 'EdgeFromZero',
+  tagline: '',
+  description: '',
+  socialLinks: [],
+  banner: null,
+  registrationOpen: true,
+  betaBadge: true,
+  beta: true,
+};
 
 function renderPage() {
   const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
@@ -26,6 +38,14 @@ async function fillAndSubmit(handle = 'bob_1') {
   await user.click(screen.getByRole('button', { name: 'Create account' }));
 }
 
+/** Answers the public site data with `site`, and every other read (the OAuth providers) with an empty list. */
+function mockReads(site: PublicSite) {
+  vi.spyOn(apiClient, 'get').mockImplementation((url: string) =>
+    Promise.resolve({ data: url === '/api/v1/public/site' ? site : [] }),
+  );
+}
+
+beforeEach(() => mockReads(openSite));
 afterEach(() => vi.restoreAllMocks());
 
 describe('RegisterPage', () => {
@@ -101,6 +121,28 @@ describe('RegisterPage', () => {
     await fillAndSubmit();
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Too many requests.');
+  });
+
+  it('shows that registration is closed instead of the form when the site settings close it', async () => {
+    mockReads({ ...openSite, registrationOpen: false });
+    renderPage();
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Registration is closed');
+    expect(screen.queryByLabelText('Email')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Create account' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Go to log in' })).toHaveAttribute('href', '/login');
+  });
+
+  it('shows that registration is closed when the server answers REGISTRATION_CLOSED', async () => {
+    vi.spyOn(apiClient, 'post').mockRejectedValue(
+      new ApiError(403, 'REGISTRATION_CLOSED', 'Registration is closed at the moment.'),
+    );
+    renderPage();
+
+    await fillAndSubmit();
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Registration is closed');
+    expect(screen.queryByLabelText('Email')).toBeNull();
   });
 
   it('sends the honeypot value when a bot fills it', async () => {

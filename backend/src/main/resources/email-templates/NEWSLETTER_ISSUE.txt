@@ -1,0 +1,6 @@
+[[${bodyText}]]
+
+You get this email because you subscribed to the [[${siteName}]] newsletter.
+Unsubscribe: [[${unsubscribeUrl}]]
+
+-- [[${siteName}]]

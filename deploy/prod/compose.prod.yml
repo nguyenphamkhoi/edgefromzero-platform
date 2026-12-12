@@ -38,6 +38,8 @@ services:
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
       SITE_BETA: ${SITE_BETA:-true}
       CAPTCHA_PROVIDER: ${CAPTCHA_PROVIDER:-none}
+      TRADING_REPO_URL: ${TRADING_REPO_URL:-https://github.com/nguyenphamkhoi/edgefromzero-trading}
+      OG_INDEX_HTML_PATH: ${OG_INDEX_HTML_PATH:-/app/web/index.html}
       FILE_STORAGE_ROOT: /data/uploads
       JWT_SIGNING_KEYS_DIR: /keys
       JWT_ACTIVE_KID: ${JWT_ACTIVE_KID}
@@ -57,9 +59,15 @@ services:
       OAUTH_GOOGLE_CLIENT_SECRET: ${OAUTH_GOOGLE_CLIENT_SECRET:-}
       OAUTH_GITHUB_CLIENT_ID: ${OAUTH_GITHUB_CLIENT_ID:-}
       OAUTH_GITHUB_CLIENT_SECRET: ${OAUTH_GITHUB_CLIENT_SECRET:-}
+      # The status lines of the last backup and restore test, shown on the admin dashboard (ADM-03); read-only here,
+      # written by the backup service.
+      BACKUP_STATUS_FILE: /status/backup-status
+      RESTORE_STATUS_FILE: /status/restore-status
     volumes:
       - uploads:/data/uploads
       - keys:/keys:ro
+      - ./backup-status:/status/backup-status:ro
+      - ./restore-status:/status/restore-status:ro
 
   caddy:
     image: caddy:2.8.4-alpine
@@ -112,6 +120,7 @@ services:
       - uploads:/data/uploads:ro
       - keys:/keys:ro
       - ./backup-status:/status/backup-status
+      - ./restore-status:/status/restore-status
       - ./restore:/restore
 
 volumes:

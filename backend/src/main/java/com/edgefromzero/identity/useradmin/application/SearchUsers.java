@@ -68,6 +68,8 @@ public class SearchUsers {
                 liveSessions,
                 store.oauthLinksOf(id),
                 totp.isEnabled(id),
-                store.sanctionsOf(id, now, MAX_SANCTIONS));
+                store.sanctionsOf(id, now, MAX_SANCTIONS),
+                row.trustLevel(),
+                row.trustLevelLocked());
     }
 }
