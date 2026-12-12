@@ -56,3 +56,5 @@
 | [0030](adr/0030-one-click-unsubscribe-tokens-in-the-url-path.md) | One-click unsubscribe tokens travel in the URL path and are not single-use (an exception to 0026) |
 | [0031](adr/0031-notifications-producers-name-recipients-addresses-through-identity.md) | Notifications: the producing module names the recipients; notification reads their addresses through an identity facade |
 | [0032](adr/0032-a-shared-trade-is-rendered-by-the-journal-and-posted-as-is.md) | A shared trade is rendered by the journal at share time and posted by the forum as-is; unshare and account deletion hide the thread |
+| [0033](adr/0033-the-post-import-is-a-bundle-uploaded-post-by-post-from-the-admin-area.md) | The post import is a bundle built by a script and uploaded post by post from the admin area; the Source hash covers the converted content |
+| [0034](adr/0034-head-tags-for-every-public-page-of-the-old-sitemap.md) | Server-written head tags (title, description, Open Graph, canonical) for every public page of the old sitemap |

@@ -80,11 +80,15 @@ services:
     environment:
       DOMAIN: ${DOMAIN}
       SITE_BETA: ${SITE_BETA:-true}
+      # MIG-06: hosts that answer 301 to DOMAIN after the cut-over; an empty value would break the Caddyfile, so the
+      # default is the inert name redirect.invalid.
+      REDIRECT_HOSTS: ${REDIRECT_HOSTS:-redirect.invalid}
     ports:
       - "80:80"
       - "443:443"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./old-site-redirects.caddy:/etc/caddy/old-site-redirects.caddy:ro # MIG-02, imported by the Caddyfile
       - ${CERTS_DIR:-./certs}:/certs:ro
       - web:/srv/web:ro
       - uploads:/srv/uploads:ro

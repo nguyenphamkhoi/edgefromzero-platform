@@ -13,19 +13,27 @@ import org.springframework.lang.Nullable;
  * was, so the SPA boots as usual. Every value is HTML-escaped ({@code & < > " '}), which is the whole defence against
  * markup in a title or a description.
  *
- * @param title the page's own title (the display title of a Post, a Thread's title)
+ * <p>MIG-03 (ADR 0034): every page also gets {@code <link rel="canonical">} with {@link #url} (an existing one in the
+ * build is replaced), and the list and site pages of the old sitemap are written with {@link #forPage}.
+ *
+ * @param title the page's own title (the display title of a Post, a Thread's title), the {@code og:title}
+ * @param documentTitle the text of {@code <title>}: {@code "<title> · <site name>"}, the site name alone for the home
+ *     page
  * @param description one line of text
  * @param imageUrl absolute URL of the cover or of the site's default image
  * @param imageAlt the cover's alt text; null for the default image
- * @param url the canonical absolute URL of the page
+ * @param url the canonical absolute URL of the page ({@code og:url} and the canonical link)
+ * @param type the {@code og:type}: {@value #TYPE} for a Post or a Thread, {@value #WEBSITE} for every other page
  * @param siteName the site name setting (ADM-05)
  */
 record OpenGraphTags(
         String title,
+        String documentTitle,
         String description,
         String imageUrl,
         @Nullable String imageAlt,
         String url,
+        String type,
         String siteName) {
 
     /** The longest Thread description, the {@code …} included. */
@@ -33,6 +41,8 @@ record OpenGraphTags(
 
     static final String DEFAULT_IMAGE = "/og-default.png";
     static final String TYPE = "article";
+    static final String WEBSITE = "website";
+    static final String TITLE_SEPARATOR = " · ";
     static final String TWITTER_CARD = "summary_large_image";
 
     private static final String GOTCHA = "gotcha";
@@ -41,8 +51,37 @@ record OpenGraphTags(
             Pattern.compile("<title\\b[^>]*>.*?</title\\s*>", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
     private static final Pattern DESCRIPTION =
             Pattern.compile("<meta\\s[^>]*name\\s*=\\s*[\"']description[\"'][^>]*>", Pattern.CASE_INSENSITIVE);
+    private static final Pattern CANONICAL =
+            Pattern.compile("<link\\s[^>]*rel\\s*=\\s*[\"']canonical[\"'][^>]*>", Pattern.CASE_INSENSITIVE);
     private static final Pattern HEAD_END = Pattern.compile("</head\\s*>", Pattern.CASE_INSENSITIVE);
     private static final Pattern WHITESPACE = Pattern.compile("[\\s\\u00A0\\u2028\\u2029]+");
+
+    /** An article page (a Post, a Thread): {@code <title>} is {@code "<title> · <site name>"}. */
+    OpenGraphTags(
+            String title, String description, String imageUrl, @Nullable String imageAlt, String url, String siteName) {
+        this(title, title + TITLE_SEPARATOR + siteName, description, imageUrl, imageAlt, url, TYPE, siteName);
+    }
+
+    /**
+     * MIG-03: a list or site page of the old sitemap with the default image and {@code og:type} {@value #WEBSITE}; the
+     * description has its white space collapsed, uncut (a Series description may be longer than a Post's excerpt).
+     *
+     * @param title the page's own title; {@code null} for the home page, whose title is the site name alone
+     * @param path the canonical path, starting with {@code /}
+     * @param baseUrl {@code platform.public-url} without a trailing slash
+     */
+    static OpenGraphTags forPage(
+            @Nullable String title, String description, String path, String siteName, String baseUrl) {
+        return new OpenGraphTags(
+                title == null ? siteName : title,
+                title == null ? siteName : title + TITLE_SEPARATOR + siteName,
+                collapse(description),
+                baseUrl + DEFAULT_IMAGE,
+                null,
+                baseUrl + path,
+                WEBSITE,
+                siteName);
+    }
 
     /**
      * A Published Post: its display title (the Error text of a Gotcha), its excerpt, its cover as
@@ -83,7 +122,7 @@ record OpenGraphTags(
      * characters (code points), the last one {@code …}; {@code fallback} when the text is blank.
      */
     static String oneLine(@Nullable String text, String fallback) {
-        var line = text == null ? "" : WHITESPACE.matcher(text).replaceAll(" ").strip();
+        var line = collapse(text);
         if (line.isEmpty()) {
             return fallback;
         }
@@ -92,6 +131,11 @@ record OpenGraphTags(
         }
         var end = line.offsetByCodePoints(0, DESCRIPTION_MAX - 1);
         return line.substring(0, end).stripTrailing() + ELLIPSIS;
+    }
+
+    /** {@code text} with every run of white space collapsed to one space, stripped; empty for null. */
+    static String collapse(@Nullable String text) {
+        return text == null ? "" : WHITESPACE.matcher(text).replaceAll(" ").strip();
     }
 
     /** {@code value} safe inside text and inside a quoted attribute. */
@@ -112,8 +156,8 @@ record OpenGraphTags(
     }
 
     /**
-     * {@code html} with these tags: the {@code <title>} and the description meta of its head replaced (or inserted), the
-     * other tags inserted before {@code </head>}. The rest of the text is unchanged.
+     * {@code html} with these tags: the {@code <title>}, the description meta and the canonical link of its head replaced
+     * (or inserted), the other tags inserted before {@code </head>}. The rest of the text is unchanged.
      *
      * @throws IllegalArgumentException when {@code html} has no {@code </head>}
      */
@@ -125,7 +169,7 @@ record OpenGraphTags(
         var head = html.substring(0, headEnd);
         var inserted = new StringBuilder();
 
-        var titleElement = "<title>" + escape(title + " · " + siteName) + "</title>";
+        var titleElement = "<title>" + escape(documentTitle) + "</title>";
         var titleMatch = TITLE.matcher(head);
         if (titleMatch.find()) {
             head = head.substring(0, titleMatch.start()) + titleElement + head.substring(titleMatch.end());
@@ -147,9 +191,16 @@ record OpenGraphTags(
             append(inserted, meta("property", "og:image:alt", imageAlt));
         }
         append(inserted, meta("property", "og:url", url));
-        append(inserted, meta("property", "og:type", TYPE));
+        append(inserted, meta("property", "og:type", type));
         append(inserted, meta("property", "og:site_name", siteName));
         append(inserted, meta("name", "twitter:card", TWITTER_CARD));
+        var canonicalLink = "<link rel=\"canonical\" href=\"" + escape(url) + "\" />";
+        var canonical = CANONICAL.matcher(head);
+        if (canonical.find()) {
+            head = head.substring(0, canonical.start()) + canonicalLink + head.substring(canonical.end());
+        } else {
+            append(inserted, canonicalLink);
+        }
         return head + inserted + html.substring(headEnd);
     }
 

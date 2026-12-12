@@ -184,7 +184,8 @@ class OpenGraphIT extends PostgresTestBase {
                 .contains("<meta property=\"og:url\" content=\"" + base() + "/posts/" + slug + "/\" />")
                 .contains("<meta property=\"og:type\" content=\"article\" />")
                 .contains("<meta property=\"og:site_name\" content=\"EdgeFromZero\" />")
-                .contains("<meta name=\"twitter:card\" content=\"summary_large_image\" />");
+                .contains("<meta name=\"twitter:card\" content=\"summary_large_image\" />")
+                .contains("<link rel=\"canonical\" href=\"" + base() + "/posts/" + slug + "/\" />");
         assertRestUnchanged(html);
     }
 
@@ -276,6 +277,7 @@ class OpenGraphIT extends PostgresTestBase {
                 .contains("<meta property=\"og:image\" content=\"" + base() + "/og-default.png\" />")
                 .contains("<meta property=\"og:url\" content=\"" + base() + "/forum/t/" + number
                         + "/size-a-position\" />")
+                .contains("<link rel=\"canonical\" href=\"" + base() + "/forum/t/" + number + "/size-a-position\" />")
                 .doesNotContain("og:image:alt");
         assertRestUnchanged(html);
     }

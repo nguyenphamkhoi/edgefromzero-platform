@@ -1,0 +1,13 @@
+# Reviewed redirects for addresses of the old site (MIG-02, Phase 4 decision 13), imported by the Caddyfile.
+#
+# Format: one line per old address, nothing else on the line but an optional trailing comment:
+#   redir <from> <to> 301
+# <from> is the exact old path as the old site served it (one path, no host, no `*` or `{…}`), <to> a path on this
+# site starting with a single `/` (an optional query), never a host: a redirect never leaves the site.
+# Example: redir /posts/an-old-slug/ /posts/the-new-slug/ 301
+#
+# Every line comes from a red row of a URL comparison report (scripts/compare-urls.sh, WAITING_ON_USER W18) and is
+# reviewed like code. A line answers before every other rule of the Caddyfile, so the old path reaches its target in
+# one hop. Check after a change: sh deploy/prod/test/check-old-paths.sh <base> (asserts every line) and
+# sh scripts/compare-urls.sh <old-base> <new-base> --expected-redirects deploy/prod/old-site-redirects.caddy.
+# A renamed post Slug does not belong here: it is a Redirect row of the content module (Phase 2 decision 48).

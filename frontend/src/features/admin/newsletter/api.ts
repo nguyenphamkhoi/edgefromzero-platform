@@ -3,6 +3,7 @@ import { apiClient } from '../../../shared/api/client';
 import {
   PROGRESS_POLL_MS,
   type CreateNewsletterIssueRequest,
+  type KitImportResult,
   type NewsletterIssuePage,
   type NewsletterIssuePreview,
   type NewsletterIssueQuery,
@@ -117,5 +118,32 @@ export function useStartNewsletterSend(id: string) {
     mutationFn: async (): Promise<NewsletterIssueView> =>
       (await apiClient.post<NewsletterIssueView>(`${base}/${id}/send`)).data,
     onSuccess: saved,
+  });
+}
+
+/** What the Kit import endpoint takes: the export, whether to store, and whether to read every row as confirmed. */
+export interface KitImportRequest {
+  file: File;
+  dryRun: boolean;
+  assumeConfirmed: boolean;
+}
+
+/**
+ * `POST /api/v1/admin/newsletter/subscribers/import` (`importKitSubscribers`, `NEWSLETTER_SEND`): multipart `file`;
+ * `dryRun=true` counts and stores nothing, `dryRun=false` imports in one transaction. No email is sent. Errors:
+ * `400 VALIDATION_FAILED`, `NEWSLETTER_IMPORT_INVALID` (detail names the problem), `NEWSLETTER_IMPORT_TOO_LARGE`,
+ * `413` (more than 10 MB).
+ */
+export function useImportKitSubscribers() {
+  return useMutation({
+    mutationFn: async ({ file, dryRun, assumeConfirmed }: KitImportRequest): Promise<KitImportResult> => {
+      const body = new FormData();
+      body.append('file', file);
+      return (
+        await apiClient.post<KitImportResult>('/api/v1/admin/newsletter/subscribers/import', body, {
+          params: { dryRun, assumeConfirmed },
+        })
+      ).data;
+    },
   });
 }

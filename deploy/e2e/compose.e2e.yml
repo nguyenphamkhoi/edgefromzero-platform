@@ -1,0 +1,28 @@
+# Launch stack (MIG-05, Phase 4 decision 17): overrides deploy/prod/compose.prod.yml for the Playwright launch tests,
+# deploy/prod/test/check-launch.sh and the restore drill, locally and in the CI job "e2e". Start it with
+# deploy/e2e/stack.sh (it adds --env-file deploy/e2e/e2e.env, the test-only values). Holds no value of the real
+# deployment: Mailpit is the SMTP host, the certificate pair is the self-signed one stack.sh makes in deploy/e2e/certs
+# (ignored by git), the image is the one built in the job (IMAGE_TAG, default e2e).
+services:
+  app:
+    depends_on:
+      mailpit:
+        condition: service_started
+    # The status files of the backup service are not part of this stack (no file next to compose.prod.yml).
+    volumes:
+      - /dev/null:/status/backup-status:ro
+      - /dev/null:/status/restore-status:ro
+
+  caddy:
+    # Only HTTPS, on a port the shell may move (E2E_HTTPS_PORT) so the stack does not need ports 80 and 443 locally.
+    ports: !override
+      - "127.0.0.1:${E2E_HTTPS_PORT:-443}:443"
+    volumes:
+      - ../e2e/certs:/certs:ro
+
+  # The SMTP host of the app; the tests read the verification and invitation links from its API (E2E_MAILPIT_URL).
+  mailpit:
+    image: axllent/mailpit:v1.20
+    mem_limit: 128m
+    ports:
+      - "127.0.0.1:${E2E_MAILPIT_PORT:-8025}:8025"

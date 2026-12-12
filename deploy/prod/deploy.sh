@@ -69,7 +69,7 @@ fi
 refresh_files() {
   if [ "$dry" -eq 1 ]; then
     echo "+ docker run --rm $IMAGE:$1 deploy-files | tar -x -C <scratch dir>"
-    echo "+ copy compose.prod.yml Caddyfile cloudflare-ips.sh systemd/ backup/ to $PLATFORM_DIR; deploy.sh -> deploy.sh.new when it differs"
+    echo "+ copy compose.prod.yml Caddyfile old-site-redirects.caddy cloudflare-ips.sh systemd/ backup/ to $PLATFORM_DIR; deploy.sh -> deploy.sh.new when it differs"
     return 0
   fi
   scratch="$(mktemp -d)"
@@ -77,7 +77,7 @@ refresh_files() {
     rm -rf "$scratch"
     return 1
   fi
-  for f in compose.prod.yml Caddyfile cloudflare-ips.sh; do
+  for f in compose.prod.yml Caddyfile old-site-redirects.caddy cloudflare-ips.sh; do
     if [ -f "$scratch/$f" ]; then cp "$scratch/$f" "$PLATFORM_DIR/$f"; fi
   done
   for d in systemd backup; do

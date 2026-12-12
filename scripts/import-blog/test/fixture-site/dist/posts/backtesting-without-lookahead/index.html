@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Backtesting without lookahead | EdgeFromZero</title><meta name="description" content="How lookahead bias sneaks into a backtest, and three checks that keep tomorrow's data out of today's signal.">
+<link rel="stylesheet" href="/_astro/index.Cq3x8Z.css"><script type="module" src="/_astro/hoisted.D1k2.js"></script></head>
+<body><header class="site-header"><nav><a href="/">EdgeFromZero</a><a href="/posts/">Posts</a></nav></header>
+<main>
+<article class="post">
+<header class="post-header"><h1>Backtesting without lookahead</h1><time datetime="2024-02-01T09:00:00.000Z">1 February 2024</time>
+<img class="cover" src="/_astro/cover.Hq81Lm2a.webp" alt="A falling price line on a light grid">
+<ul class="topics"><li><a href="/topics/python/">Python</a></li><li><a href="/topics/backtesting/">Backtesting</a></li></ul></header>
+<nav class="toc"><ol><li><a href="#setup">Setup</a></li></ol></nav>
+<div class="prose">
+<h2 id="setup"><a class="heading-anchor" href="#setup" aria-hidden="true">#</a>Setup</h2>
+<p>Watch the part at <a href="https://www.youtube.com/watch?v=aBcDeFgHiJk&amp;t=90s">1:30</a>.</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8;overflow-x:auto" tabindex="0" data-language="python"><code><span class="line"><span style="color:#F97583">def</span><span style="color:#B392F0"> signal</span><span style="color:#E1E4E8">(prices):</span></span>
+<span class="line"><span style="color:#F97583">    return</span><span style="color:#E1E4E8"> prices.shift(</span><span style="color:#79B8FF">1</span><span style="color:#E1E4E8">) &gt; prices.rolling(</span><span style="color:#79B8FF">20</span><span style="color:#E1E4E8">).mean()</span></span></code></pre>
+<button class="copy-code" data-code="def signal">Copy</button>
+<blockquote><p><strong>Note:</strong> shift before you compare.</p></blockquote>
+<p><img src="/_astro/chart.Bx12abCd.webp" alt="A chart of the signal" width="64" height="40" loading="lazy" decoding="async"></p>
+<p><img src="/images/shared/diagram.png" alt="The data flow"></p>
+<tweet-embed data-id="1234567890">A tweet that the platform does not embed.</tweet-embed>
+</div>
+</article>
+</main>
+<footer class="site-footer"><p>© EdgeFromZero</p></footer></body></html>

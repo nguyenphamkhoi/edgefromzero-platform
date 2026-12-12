@@ -9,6 +9,7 @@ import { UserDetailPage } from '../../features/admin/users/pages/UserDetailPage'
 import { UsersPage } from '../../features/admin/users/pages/UsersPage';
 import { PostEditorPage } from '../../features/admin/posts/pages/PostEditorPage';
 import { PostsPage } from '../../features/admin/posts/pages/PostsPage';
+import { NewsletterImportPage } from '../../features/admin/newsletter/pages/NewsletterImportPage';
 import { NewsletterIssueNewPage } from '../../features/admin/newsletter/pages/NewsletterIssueNewPage';
 import { NewsletterIssuePage } from '../../features/admin/newsletter/pages/NewsletterIssuePage';
 import { NewsletterIssuesPage } from '../../features/admin/newsletter/pages/NewsletterIssuesPage';
@@ -17,6 +18,7 @@ import { ReviewQueuePage } from '../../features/admin/review/pages/ReviewQueuePa
 import { SeriesEditorPage } from '../../features/admin/series/pages/SeriesEditorPage';
 import { SeriesListPage } from '../../features/admin/series/pages/SeriesListPage';
 import { AdminHomePage } from '../../features/admin/pages/AdminHomePage';
+import { ImportPostsPage } from '../../features/admin/importposts/pages/ImportPostsPage';
 import { ModerationQueuePage } from '../../features/admin/moderation/pages/ModerationQueuePage';
 import { RedirectsPage } from '../../features/admin/redirects/pages/RedirectsPage';
 import { SettingsPage } from '../../features/admin/settings/pages/SettingsPage';
@@ -51,8 +53,10 @@ export default function AdminGroup() {
         <Route path="email-templates/:code" element={<EmailTemplateEditorPage />} />
         <Route path="newsletter" element={<NewsletterIssuesPage />} />
         <Route path="newsletter/new" element={<NewsletterIssueNewPage />} />
+        <Route path="newsletter/import" element={<NewsletterImportPage />} />
         <Route path="newsletter/:id" element={<NewsletterIssuePage />} />
         <Route path="moderation" element={<ModerationQueuePage />} />
+        <Route path="import/posts" element={<ImportPostsPage />} />
       </Route>
     </Routes>
   );

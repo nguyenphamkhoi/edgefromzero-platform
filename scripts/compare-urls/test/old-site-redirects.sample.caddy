@@ -1,0 +1,6 @@
+# A sample in the format of deploy/prod/old-site-redirects.caddy (MIG-02): one `redir <from> <to> 301` per line.
+# Used by old-site-redirects.test.mjs and by the live Caddy check of MIG-02's Result.
+
+redir /topics/risk/ /posts/ 301
+redir /posts/old-journal-post/ /posts/journal/ 301 # renamed on the old site before the move
+  redir /gotchas/2/ /gotchas/?page=2 301

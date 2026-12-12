@@ -3,16 +3,23 @@ package com.edgefromzero.app.seo;
 import com.edgefromzero.admin.facade.SiteSettingKeys;
 import com.edgefromzero.admin.facade.SiteSettings;
 import com.edgefromzero.content.facade.PostDirectory;
+import com.edgefromzero.content.facade.SeriesDirectory;
+import com.edgefromzero.content.facade.SitePageDirectory;
+import com.edgefromzero.content.facade.TopicDirectory;
 import com.edgefromzero.forum.facade.ThreadDirectory;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
  * OPS-12 (ADR 0013 as amended): decides what a shared Post or Thread URL answers. Reads only Published Posts and visible
  * Threads, through the content and forum facades; an unknown or not Published Post and an unknown or not visible Thread
  * get the same unchanged shell, so a Draft cannot be told from an unknown slug. Nothing about members is read.
+ *
+ * <p>MIG-03 (ADR 0034): the list and site pages of the old sitemap too, with the texts of {@link PageTexts}; a Series
+ * without a Published Lesson and an unknown Series or Topic get the unchanged shell, not found.
  */
 @Service
 class PreviewPages {
@@ -23,6 +30,9 @@ class PreviewPages {
     private final IndexHtmlTemplate template;
     private final PostDirectory posts;
     private final ThreadDirectory threads;
+    private final SeriesDirectory series;
+    private final TopicDirectory topics;
+    private final SitePageDirectory sitePages;
     private final SiteSettings settings;
     private final String baseUrl;
 
@@ -30,11 +40,17 @@ class PreviewPages {
             IndexHtmlTemplate template,
             PostDirectory posts,
             ThreadDirectory threads,
+            SeriesDirectory series,
+            TopicDirectory topics,
+            SitePageDirectory sitePages,
             SiteSettings settings,
             @Value("${platform.public-url}") String publicUrl) {
         this.template = template;
         this.posts = posts;
         this.threads = threads;
+        this.series = series;
+        this.topics = topics;
+        this.sitePages = sitePages;
         this.settings = settings;
         this.baseUrl = publicUrl.endsWith("/") ? publicUrl.substring(0, publicUrl.length() - 1) : publicUrl;
     }
@@ -90,6 +106,97 @@ class PreviewPages {
         }
         return new Page(
                 true, OpenGraphTags.forThread(found, siteName(), baseUrl).writeInto(shell.get()));
+    }
+
+    /** The pages of the old sitemap whose texts are fixed (decision 14), with their canonical paths. */
+    enum FixedPage {
+        HOME("/"),
+        POSTS("/posts/"),
+        GOTCHAS("/gotchas/"),
+        SUBSCRIBE("/subscribe/"),
+        SEARCH("/search/"),
+        FORUM("/forum");
+
+        private final String path;
+
+        FixedPage(String path) {
+            this.path = path;
+        }
+
+        String path() {
+            return path;
+        }
+    }
+
+    /** A page of {@link FixedPage}: always found while the template is there. */
+    Preview fixedPage(FixedPage page) {
+        var siteName = siteName();
+        return switch (page) {
+            case HOME -> fixed(null, siteDescription(), page.path());
+            case POSTS -> fixed(PageTexts.POSTS_TITLE, PageTexts.postsDescription(siteName), page.path());
+            case GOTCHAS -> fixed(PageTexts.GOTCHAS_TITLE, PageTexts.GOTCHAS_DESCRIPTION, page.path());
+            case SUBSCRIBE -> fixed(PageTexts.SUBSCRIBE_TITLE, PageTexts.SUBSCRIBE_DESCRIPTION, page.path());
+            case SEARCH -> fixed(PageTexts.SEARCH_TITLE, PageTexts.SEARCH_DESCRIPTION, page.path());
+            case FORUM -> fixed(PageTexts.FORUM_TITLE, PageTexts.FORUM_DESCRIPTION, page.path());
+        };
+    }
+
+    /**
+     * A Series with a Published Lesson: its title, its description (else the site's); an unknown Series or one without
+     * a Published Lesson gives the shell, not found.
+     */
+    Preview seriesPage(String slug) {
+        return found(series.findPublished(slug)
+                .map(found -> new Text(
+                        found.title(),
+                        found.description().isBlank() ? siteDescription() : found.description(),
+                        "/series/" + found.slug() + "/")));
+    }
+
+    /** A Topic: "Topic: <name>", "Posts about <name>."; an unknown Topic gives the shell, not found. */
+    Preview topicPage(String slug) {
+        return found(topics.findBySlug(slug)
+                .map(found -> new Text(
+                        PageTexts.topicTitle(found.name()),
+                        PageTexts.topicDescription(found.name()),
+                        "/topics/" + found.slug() + "/")));
+    }
+
+    /** A Site page ({@code about}, {@code privacy}, {@code terms}): its title, also as the description. */
+    Preview sitePage(String slug) {
+        return found(sitePages.findTitle(slug).map(title -> new Text(title, title, "/" + slug + "/")));
+    }
+
+    /** The title (null for the home page), description and canonical path of a page found. */
+    private record Text(@Nullable String title, String description, String path) {}
+
+    private Preview fixed(@Nullable String title, String description, String path) {
+        return found(Optional.of(new Text(title, description, path)));
+    }
+
+    private Preview found(Optional<Text> text) {
+        var shell = template.html();
+        if (shell.isEmpty()) {
+            return new Unavailable();
+        }
+        return text.<Preview>map(found -> new Page(
+                        true,
+                        OpenGraphTags.forPage(found.title(), found.description(), found.path(), siteName(), baseUrl)
+                                .writeInto(shell.get())))
+                .orElseGet(() -> new Page(false, shell.get()));
+    }
+
+    /**
+     * The site description (ADM-05); its tagline when the description is empty, the site name when both are: a page
+     * never gets an empty description.
+     */
+    private String siteDescription() {
+        var description = settings.get(SiteSettingKeys.SITE_DESCRIPTION);
+        if (!description.isBlank()) {
+            return description;
+        }
+        var tagline = settings.get(SiteSettingKeys.SITE_TAGLINE);
+        return tagline.isBlank() ? siteName() : tagline;
     }
 
     private String siteName() {

@@ -101,6 +101,24 @@ jobs:
         run: docker compose -f deploy/prod/compose.prod.yml --env-file deploy/prod/.env.example config -q
       - name: .env.example matches the compose files
         run: sh deploy/prod/test/check-env-example.sh
+      # MIG-05: the launch stack (production file + e2e override) parses; the launch scripts are valid shell.
+      - name: Launch stack compose files are valid
+        run: |
+          docker compose -f deploy/prod/compose.prod.yml -f deploy/e2e/compose.e2e.yml --env-file deploy/e2e/e2e.env config -q
+          for f in deploy/e2e/stack.sh deploy/prod/test/check-launch.sh deploy/backup/test/restore-drill.sh; do sh -n "$f"; done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # MIG-03: the URL comparison script against its local fixture servers.
+      - name: URL comparison tests
+        run: node --test 'scripts/compare-urls/**/*.test.mjs'
+      - name: Import bundle script tests (MIG-01)
+        run: node --test scripts/import-blog/test/*.test.mjs
+      # MIG-06: the cut-over check against local stand-ins of the old site and the switched platform.
+      - name: Cut-over check tests
+        run: |
+          sh -n scripts/check-cutover.sh
+          node --test scripts/check-cutover/test/*.test.mjs
 
   smoke:
     needs: [backend, frontend]
@@ -189,3 +207,68 @@ jobs:
       - name: Show the backend log
         if: failure()
         run: tail -n 200 "$RUNNER_TEMP/backend.log"
+
+  # MIG-05 (Phase 4 decision 17): the launch tests against the production compose with the e2e override (deploy/e2e/),
+  # on pushes of main and of a phase branch. The image is built here with the plain backend/Dockerfile; every value of
+  # the stack is a test value of deploy/e2e/e2e.env (no repository secret).
+  e2e:
+    needs: [backend, frontend]
+    if: >-
+      github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' ||
+       (startsWith(github.ref, 'refs/heads/feat/phase-') && endsWith(github.ref, '/build')))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      IMAGE_TAG: e2e
+      E2E_BASE_URL: https://localhost
+      E2E_MAILPIT_URL: http://localhost:8025
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image (plain Dockerfile)
+        run: docker build -f backend/Dockerfile -t ghcr.io/nguyenphamkhoi/edgefromzero-platform:e2e .
+      # The self-signed pair, the signing key, the SPA in the web volume, then up --wait.
+      - name: Start the launch stack
+        run: sh deploy/e2e/stack.sh up
+      - name: Old paths (MIG-02)
+        run: sh deploy/prod/test/check-old-paths.sh https://localhost --insecure
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: corepack enable
+      - name: Find the pnpm store
+        id: pnpm-store
+        working-directory: frontend
+        run: echo "path=$(corepack pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - run: corepack pnpm install --frozen-lockfile
+        working-directory: frontend
+      - run: corepack pnpm exec playwright install --with-deps chromium
+        working-directory: frontend
+      - name: Launch tests (Playwright project launch)
+        working-directory: frontend
+        run: corepack pnpm exec playwright test --project launch
+      # After the Playwright run: its six failed logins block logins from the runner's address for 15 minutes.
+      - name: Launch check (headers, hidden endpoints, login limit; the privacy line warns until W15)
+        if: ${{ !cancelled() }}
+        run: sh deploy/prod/test/check-launch.sh https://localhost --insecure --privacy-warn-only
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-launch-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+          if-no-files-found: ignore
+          retention-days: 7
+      - name: Show the stack's logs
+        if: failure()
+        run: sh deploy/e2e/stack.sh compose logs --tail 200 app caddy
+      - name: Stop the launch stack
+        if: always()
+        run: sh deploy/e2e/stack.sh down

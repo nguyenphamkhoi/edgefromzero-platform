@@ -23,7 +23,13 @@ export default defineConfig({
     // Code of these areas lands in its own named chunk (never absorbing shared dependencies), which the entry and the
     // public route group must not import statically; scripts/check-bundles.mjs checks that against the manifest.
     rolldownOptions: {
+      // The groups below leave their dependencies out (includeDependenciesRecursively: false), so a group's chunk and
+      // the chunk of the route that loads it can import each other. Rolldown then needs these two options to keep
+      // each module's code running in source order; without them a chunk could call a dependency that the other
+      // chunk had not set up yet ("be is not a function" on every /admin page, an undefined helper in the editor).
+      preserveEntrySignatures: 'allow-extension',
       output: {
+        strictExecutionOrder: true,
         codeSplitting: {
           groups: [
             { name: 'admin', test: /[\\/]src[\\/]features[\\/]admin[\\/]/, includeDependenciesRecursively: false },

@@ -23,7 +23,7 @@ reads the same list.
 | Work machine | Windows 11, Docker Desktop (WSL2, at least 8 GB for parallel Testcontainers builds), Java 21, Node 22, `gh`, Git Bash | Every check: unit and integration tests, the frontend checks, Playwright, the Docker image build. A phase closes and merges only here |
 | Home Mac | macOS, Java 21, Node 22; no Docker (the owner's choice) | Unit tests and the frontend checks; integration tests are written but skipped. Features are committed as `Done (unverified: <check>)` and pushed on the phase branch; the work machine re-verifies them |
 | Cloud machine | Linux, Docker started by hand (`dockerd`), Java 21, Node 22; outbound HTTPS only through an intercepting proxy | Every Maven and frontend check, Testcontainers, the compose stack and the end-to-end check. Not the plain image build (the build containers do not trust the proxy, so `mvnw`/`npm` cannot download) and not Playwright (no browser can be downloaded); the Phase 2 close built the image with a proxy-aware copy of the Dockerfile kept outside the repository |
-| CI (GitHub Actions) | `ubuntu-24.04`, Temurin 21, Node 22, Docker | `ci.yml` on every push: backend `clean verify -Pcoverage -Dit.requireDocker=true`, Spotless, frontend checks, the compose files and `.env.example` check, the Playwright smoke test |
+| CI (GitHub Actions) | `ubuntu-24.04`, Temurin 21, Node 22, Docker | `ci.yml` on every push: backend `clean verify -Pcoverage -Dit.requireDocker=true`, Spotless, frontend checks, the compose files and `.env.example` check, the Playwright smoke test; on pushes of `main` and `feat/phase-*/build` the job `e2e` (the image from the plain Dockerfile, the Launch stack, the Playwright launch tests, the old-path and launch checks) |
 
 Notes for the work machine:
 
@@ -105,7 +105,7 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `CAPTCHA_PROVIDER` | `none` | Bot check of anonymous forms (`platform.captcha.provider`): `none` accepts every request; a provider needs an adapter and its keys (ADR 0012, not built yet) |
 | `CHART_READER` | `none` | The journal's chart image reader (`platform.journal.chart-reader`, JRN-07, ADR 0019): `none` ("Read from image" says the reader is not available) or `tesseract` (OCR, the command-line program `tesseract` run by the app; production and the compose `app` profile). `tesseract` chosen but not on the `PATH` turns the reader off with one warning at start; any other value stops the start. See [The chart reader](#the-chart-reader) |
 | `TRADING_REPO_URL` | `https://github.com/nguyenphamkhoi/edgefromzero-trading` | The trading repository a Post's Repo tag links to (`platform.content.trading-repo-url`, CMS-12): the public Post answers `repoUrl` = `<url>/tree/<url-encoded Repo tag>`. No trailing slash |
-| `OG_INDEX_HTML_PATH` | `../frontend/dist/index.html` | The SPA's `index.html` the Open Graph routes `/posts/<slug>/` and `/forum/t/<n>/<slug>` fill with Open Graph tags (`platform.seo.index-html-path`, OPS-12, ADR 0013), read once at start-up, relative to `backend/`. Run `corepack pnpm build` in `frontend/` first; without the file the app starts, logs one warning and those routes answer `503`. The image and the compose `app` profile use `/app/web/index.html`, the build in the image. Check a preview there with `curl -k -A "facebookexternalhit/1.1" -H "Accept: text/html" https://localhost:8443/posts/<slug>/` |
+| `OG_INDEX_HTML_PATH` | `../frontend/dist/index.html` | The SPA's `index.html` the Open Graph routes `/posts/<slug>/` and `/forum/t/<n>/<slug>` fill with Open Graph tags (`platform.seo.index-html-path`, OPS-12, ADR 0013), and from MIG-03 the list and site pages of the old sitemap (`/`, `/posts/`, `/series/<slug>/`, `/topics/<slug>/`, `/gotchas/`, `/about/`, `/privacy/`, `/terms/`, `/subscribe/`, `/search/`, `/forum`) with their head tags and a canonical link (ADR 0034), read once at start-up, relative to `backend/`. Run `corepack pnpm build` in `frontend/` first; without the file the app starts, logs one warning and those routes answer `503`. The image and the compose `app` profile use `/app/web/index.html`, the build in the image. Check a preview there with `curl -k -A "facebookexternalhit/1.1" -H "Accept: text/html" https://localhost:8443/posts/<slug>/` |
 | `FILE_STORAGE_ROOT` | `./.local/uploads` | Root of uploaded files (`platform.storage.root`), relative to `backend/`; `public/` is served at `/media`, `private/` never (ignored by git) |
 | `TRUSTED_PROXY_HEADER` | empty | Header that carries the client IP behind a proxy (`CF-Connecting-IP` in production); empty uses the socket address. Never set it where clients reach the app directly |
 | `PLATFORM_RATELIMIT_PER_SECOND` | `20` | Refill rate of each rate-limit bucket (per client IP and per account), requests per second |
@@ -226,6 +226,15 @@ Image commands: `docker run --rm <image> deploy-files | tar -t` lists the deploy
 [--if-missing]`, `copy-web <dir>` and `deploy-files` are the entrypoint's other commands. Caddy redirects `http` to
 `https` on the default port 443, so with the profile `app` open `https://localhost:8443` directly.
 
+**Old paths (MIG-02).** With either stack up, `sh deploy/prod/test/check-old-paths.sh https://localhost --insecure`
+(`https://localhost:8443` for the profile `app`) asserts how the old site's addresses answer: `/pagefind/*` `410`, the old
+sitemap parts `301 /sitemap.xml`, `<path>/index.html` `301 <path>/`, `/posts/<n>/` `301 /posts/?page=<n>`, `/series/` and
+`/topics/` `301 /posts/`, and every line of `deploy/prod/old-site-redirects.caddy` its own `301`, each to a page that
+answers `200` (one hop); it stops at the first difference with exit `1`. `--redirects <file>` checks another file;
+`sh deploy/prod/test/check-old-paths.sh --lint-only` checks only the file's format (no request). The redirect file is
+mounted next to the Caddyfile (both compose files), so a changed line needs `docker compose … restart caddy`. Its tests:
+`node --test 'scripts/compare-urls/**/*.test.mjs'` (`old-site-redirects.test.mjs`).
+
 ## Backups locally
 
 The backup scripts (`deploy/backup/`, OPS-11) run against a fake S3 server while no R2 bucket exists (W6). It needs node,
@@ -258,6 +267,81 @@ $B efz-backup backup.sh && cat /tmp/efz-status/backup-status
 $B efz-backup restore-test.sh && cat /tmp/efz-status/restore-status   # counts equal; the mail "Restore test passed" is in Mailpit (http://localhost:8035)
 docker rm -f fakes3                             # stop the fake server
 ```
+
+## Launch stack
+
+The production compose file with the e2e override (`deploy/e2e/compose.e2e.yml`) and its test-only values
+(`deploy/e2e/e2e.env`): Mailpit as the mail server, `DOMAIN=localhost`, `SITE_BETA=true`, the bootstrap Administrator
+`admin@e2e.test`, a self-signed pair in the ignored `deploy/e2e/certs/`. The CI job `e2e` runs the same commands. Needs
+Docker; on Windows put `MSYS_NO_PATHCONV=1` before them.
+
+```bash
+docker build -f backend/Dockerfile -t ghcr.io/nguyenphamkhoi/edgefromzero-platform:e2e .
+sh deploy/e2e/stack.sh up                       # pair (once), signing key, SPA, then up --wait: https://localhost
+sh deploy/e2e/stack.sh compose logs app         # any other compose command on the stack
+sh deploy/e2e/stack.sh down                     # stops it and deletes its volumes
+```
+
+Ports 443 (Caddy) and 8025 (Mailpit's API) by default; when they are taken, move them for every command:
+`export E2E_HTTPS_PORT=18443 E2E_MAILPIT_PORT=18025 APP_PUBLIC_URL=https://localhost:18443` (and use that base below).
+`E2E_PROJECT` (default `efz-e2e`) names the compose project, so the stack never touches the `platform` volumes of
+"Production stack locally".
+
+**Launch tests** (Playwright, MIG-05): need a fresh stack (the setup accepts the bootstrap Administrator's invitation) and
+a browser (`corepack pnpm exec playwright install chromium` once):
+
+```bash
+cd frontend
+E2E_BASE_URL=https://localhost E2E_MAILPIT_URL=http://localhost:8025 corepack pnpm exec playwright test --project launch
+corepack pnpm exec playwright test --project launch --list   # without a browser: the tests compile and are found
+```
+
+**Launch check**: `sh deploy/prod/test/check-launch.sh https://localhost --insecure` checks the security headers (the
+exact CSP of the Caddyfile, no `Server`, `X-Robots-Tag` while beta, `noindex` on `/preview`), that `/actuator/health` and
+`/v3/api-docs` are not served, that the sixth failed login of an unknown address answers `429` with `Retry-After`, and
+that the privacy page is no longer the placeholder (fails until W15; `--privacy-warn-only` makes it a warning;
+`--expect-indexing` after the cut-over). Run it after the launch tests: its failed logins block logins from this machine
+for 15 minutes. The maintenance page: `sh deploy/e2e/stack.sh compose stop app`, then
+`curl -kI -H 'Accept: text/html' https://localhost/` answers `503` with `Retry-After: 60`; `compose start app` again.
+
+**Restore drill** (DEPLOYMENT.md §9): `sh deploy/backup/test/restore-drill.sh` with the stack up. It builds the backup
+image from `deploy/backup` (or uses `BACKUP_IMAGE`), starts the fake S3 target in a container on the stack's network,
+backs the stack up, restores into the compose project `efz-drill` with empty volumes, compares the row counts, starts the
+app there and prints the times; it removes the drill project and the fake target at the end (`KEEP_DRILL=1` keeps the
+project). On the cloud machine the backup image cannot be built (its Alpine mirror is blocked): pass a locally built
+substitute with the same scripts and tools as `BACKUP_IMAGE`.
+
+## Cut-over rehearsal
+
+The settings of DEPLOYMENT.md §10 on the Launch stack, with `localhost` as the apex and `www.localhost` and
+`beta.localhost` as the redirect hosts (curl resolves every `*.localhost` name to this machine; `--resolve` below makes
+it explicit). The Caddy variable `REDIRECT_HOSTS` (MIG-06) lists the hosts, separated by spaces, that answer every request
+with `301 https://<DOMAIN><same path and query>`; unset or empty, the compose files pass the inert `redirect.invalid`.
+A variable of the shell wins over `deploy/e2e/e2e.env`:
+
+```bash
+sh deploy/e2e/stack.sh down                       # a fresh stack
+SITE_BETA=false REDIRECT_HOSTS="www.localhost beta.localhost" sh deploy/e2e/stack.sh up
+curl -skI --resolve www.localhost:443:127.0.0.1 'https://www.localhost/posts/x/?page=2'   # 301, location: https://localhost/posts/x/?page=2
+curl -skI --resolve beta.localhost:443:127.0.0.1 https://beta.localhost/x                 # 301, location: https://localhost/x
+curl -skI -H 'Accept: text/html' https://localhost/                                        # 200, no X-Robots-Tag
+curl -sk https://localhost/robots.txt                                                      # Allow: /, Sitemap: https://localhost/sitemap.xml
+```
+
+Then publish or import a few posts (the feed needs items: the close imports the fixture bundle, Phase 4 plan §6) and
+run the cut-over check against a copy of the old site that matches them (the close uses the fixture old site of its URL
+comparison step):
+
+```bash
+sh scripts/check-cutover.sh https://localhost <old base> --insecure
+```
+
+It prints one line per check (URL comparison, feed, three post pages, the two redirect hosts, robots, `X-Robots-Tag`,
+then the launch check with `--expect-indexing`) and exits `0` only when all pass, `1` otherwise, `2` on a usage error.
+The comparison report is kept in `$TMPDIR` (path printed). The launch check's failed logins block logins from this
+machine for 15 minutes. The redirect target names no port (`https://localhost/…`), so rehearse on port 443. Stop with
+`sh deploy/e2e/stack.sh down`. The script's tests (local stand-ins, no Docker): `node --test
+scripts/check-cutover/test/*.test.mjs`.
 
 ## Mailpit
 

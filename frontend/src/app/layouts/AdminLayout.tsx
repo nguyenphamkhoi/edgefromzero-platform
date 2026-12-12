@@ -17,6 +17,7 @@ const items = [
   { key: 'users', label: <Link to="/admin/users">Users</Link>, perm: 'USER_MANAGE' },
   { key: 'settings', label: <Link to="/admin/settings">Settings</Link>, perm: 'SITE_SETTINGS' },
   { key: 'pages', label: <Link to="/admin/pages">Pages</Link>, perm: 'SITE_SETTINGS' },
+  { key: 'import-posts', label: <Link to="/admin/import/posts">Import posts</Link>, perm: 'POST_PUBLISH' },
   { key: 'redirects', label: <Link to="/admin/redirects">Redirects</Link>, perm: 'REDIRECT_MANAGE' },
   { key: 'audit-log', label: <Link to="/admin/audit-log">Audit log</Link>, perm: 'AUDIT_READ' },
   { key: 'email-health', label: <Link to="/admin/email-health">Email and events</Link>, perm: 'EMAIL_HEALTH' },

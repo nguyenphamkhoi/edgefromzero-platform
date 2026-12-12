@@ -1,7 +1,7 @@
 import axios, { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig } from 'axios';
 import { useAuthStore } from '../auth/authStore';
 import { ApiError, type FieldError } from './ApiError';
-import { errorMessage } from './errorMessages';
+import { UPDATING_MESSAGE, errorMessage } from './errorMessages';
 
 const REFRESH_URL = '/api/v1/auth/refresh';
 
@@ -67,10 +67,13 @@ function toApiError(error: AxiosError): ApiError {
   const header = Number(error.response?.headers?.['retry-after']);
   const retryAfter = Number.isFinite(header) && header > 0 ? header : undefined;
   const detail = typeof data?.detail === 'string' ? data.detail : undefined;
+  const status = error.response?.status ?? 0;
+  // The proxy answers 502-504 without a problem document while the app is down; one message for all three.
+  const proxyDown = !code && status >= 502 && status <= 504;
   return new ApiError(
-    error.response?.status ?? 0,
+    status,
     code,
-    errorMessage(code, retryAfter),
+    proxyDown ? UPDATING_MESSAGE : errorMessage(code, retryAfter),
     fieldErrors,
     retryAfter,
     detail,

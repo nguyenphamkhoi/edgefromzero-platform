@@ -1,0 +1,29 @@
+---
+title: Backtesting without lookahead
+description: How lookahead bias sneaks into a backtest, and three checks that keep tomorrow's data out of today's signal.
+kind: article
+topics: [Python, Backtesting]
+series: trading-basics
+seriesPosition: 2
+cover:
+  src: ./cover.jpg
+  alt: A falling price line on a light grid
+publishedAt: 2024-02-01T09:00:00Z
+updatedAt: 2024-03-10
+heroLayout: wide
+---
+
+## Setup
+
+Watch the part at [1:30](https://www.youtube.com/watch?v=aBcDeFgHiJk&t=90s).
+
+```python
+def signal(prices):
+    return prices.shift(1) > prices.rolling(20).mean()
+```
+
+> **Note:** shift before you compare.
+
+![A chart of the signal](./chart.png)
+
+![The data flow](/images/shared/diagram.png)

@@ -98,10 +98,12 @@ services:
     environment:
       DOMAIN: localhost
       SITE_BETA: "true"
+      REDIRECT_HOSTS: redirect.invalid # MIG-06: none here; the cut-over rehearsal uses the Launch stack
     ports:
       - "8443:443" # outside EduMng's ports (plan decision 32)
     volumes:
       - ./prod/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./prod/old-site-redirects.caddy:/etc/caddy/old-site-redirects.caddy:ro # MIG-02, imported by the Caddyfile
       - ./prod/certs:/certs:ro # self-signed pair: LOCAL_DEVELOPMENT.md, "Production stack locally"
       - efz-web:/srv/web:ro
       - efz-uploads:/srv/uploads:ro

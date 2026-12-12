@@ -18,7 +18,7 @@
 
 ```text
 /opt/platform/
-├── compose.prod.yml   Caddyfile   .env (mode 600)   deploy.sh   cloudflare-ips.sh
+├── compose.prod.yml   Caddyfile   old-site-redirects.caddy   .env (mode 600)   deploy.sh   cloudflare-ips.sh
 ├── systemd/           (cloudflare-ips.service and .timer; backup timers once OPS-11 exists)
 ├── certs/origin.pem  certs/origin.key   (Cloudflare Origin CA, mode 600)
 ├── current-tag  previous-tag   (written by deploy.sh)
@@ -89,12 +89,16 @@ ports; Compose binds them so ufw applies (the compose file publishes `443` and `
 ## 7. Server files and the first start
 
 1. `mkdir -p /opt/platform/certs && chown -R deploy: /opt/platform`. From your clone, copy `deploy/prod/compose.prod.yml`,
-   `Caddyfile`, `deploy.sh`, `cloudflare-ips.sh`, `.env.example` and the folder `systemd/` to `/opt/platform` (the first
-   time by `scp -r`); later `deploy.sh` keeps the compose file, Caddyfile, `cloudflare-ips.sh` and `systemd/` current from
-   the image. A changed `deploy.sh` arrives as `deploy.sh.new`: read it and `mv deploy.sh.new deploy.sh`. Run `chmod +x deploy.sh cloudflare-ips.sh`,
+   `Caddyfile`, `old-site-redirects.caddy`, `deploy.sh`, `cloudflare-ips.sh`, `.env.example` and the folder `systemd/` to
+   `/opt/platform` (the first time by `scp -r`); later `deploy.sh` keeps the compose file, Caddyfile,
+   `old-site-redirects.caddy`, `cloudflare-ips.sh` and `systemd/` current from the image. `old-site-redirects.caddy` holds
+   the reviewed `301`s for old addresses (MIG-02), imported by the Caddyfile and mounted read-only next to it; change it in
+   the repository (one line per red row of the URL comparison, W18), never on the server, where the next deploy would
+   overwrite it. A changed `deploy.sh` arrives as `deploy.sh.new`: read it and `mv deploy.sh.new deploy.sh`. Run `chmod +x deploy.sh cloudflare-ips.sh`,
    then `sudo sh cloudflare-ips.sh` and the timer install of §4 now.
 2. `cp .env.example .env && chmod 600 .env` and fill every variable (`deploy/prod/.env.example` lists them with comments):
-   `DOMAIN=beta.edgefromzero.com`, `APP_PUBLIC_URL=https://beta.edgefromzero.com`, `SITE_BETA=true`, database password
+   `DOMAIN=beta.edgefromzero.com`, `APP_PUBLIC_URL=https://beta.edgefromzero.com`, `SITE_BETA=true`, `REDIRECT_HOSTS`
+   empty until the cut-over (§10), database password
    (`openssl rand -base64 32`), `TOTP_ENCRYPTION_KEY` (`openssl rand -base64 32`), `JWT_ACTIVE_KID`, the SMTP settings
    (Resend), `MAIL_DAILY_LIMIT=90`, `BOOTSTRAP_ADMIN_EMAIL`, the OAuth client ids and secrets (when they exist), the R2
    settings and `BACKUP_PASSPHRASE` (`openssl rand -base64 48`, also into the password manager).
@@ -154,25 +158,133 @@ ports; Compose binds them so ufw applies (the compose file publishes `443` and `
   restore-test.sh --keep` restores the latest dump into a scratch database and leaves it running; in a second terminal
   `docker exec -it restore-keep psql -h /tmp/restore-pg/sock -U platform platform`, copy the rows by hand, then stop the
   container (`docker stop restore-keep`); audit the action.
+- **Restore drill** (MIG-05): the steps of "Restore after losing the VPS", timed, on a local copy of the production stack
+  with the fake S3 target in place of R2: `sh deploy/backup/test/restore-drill.sh` (after `sh deploy/e2e/stack.sh up`;
+  LOCAL_DEVELOPMENT.md, "Launch stack"). It backs up the running stack, restores into a second compose project with
+  empty volumes (`fetch.sh latest`, uploads and keys untarred, `pg_restore --no-owner`), compares every table's row count
+  with `counts.tsv` and starts the app on the restored data until `/readyz` answers.
+
+  | Date | Where | Data | Backup | Restore (fetch to a ready app) | Result |
+  |---|---|---|---|---|---|
+  | 2026-12-12 | Locally, fake S3 target | A fresh launch stack: 103 tables, a 232 kB encrypted dump | 1 s | 19 s | Row counts equal, app ready |
+  | 2026-12-12 | Locally, fake S3 target (Phase 4 close) | The close's launch stack with the fixture posts, images and Kit subscribers imported: 103 tables, a 240 kB encrypted dump | 1 s | 25 s | Row counts equal, app ready |
+
+  The drill from the real R2 backup on a scratch VPS (W19) adds its line here; the 2-hour target above includes the new
+  server's steps 3–7, which the local drill does not time.
 
 ## 10. Cut-over from Cloudflare Pages (Phase 4, owner, about 1 hour)
 
-Preconditions: MIG-01 – MIG-05 done; `scripts/compare-urls.sh https://edgefromzero.com https://beta.edgefromzero.com` is
-green; the latest backup and restore test passed.
+The domain `edgefromzero.com` moves from the static blog on Cloudflare Pages to the VPS (ADR 0021, Phase 4 decision 23,
+MIG-06). Work through the boxes in order; the switch itself takes about 15 minutes, the checks 15 more, and a rollback
+5 minutes for the next 30 days. The phase close rehearses it on a machine with Docker (LOCAL_DEVELOPMENT.md, "Cut-over
+rehearsal").
 
-1. `.env`: `DOMAIN=edgefromzero.com`, `APP_PUBLIC_URL=https://edgefromzero.com`, `SITE_BETA=false`; add the apex and `www`
-   to the Caddyfile site list (the Phase 4 Caddyfile already has them behind `CUTOVER=true`); `sh deploy.sh <tag>`.
-2. Cloudflare → Workers & Pages → the blog's Pages project → Custom domains: **remove** `edgefromzero.com` and `www` (keep
-   the project and its `*.pages.dev` address).
-3. DNS: `A @ → <IPv4>`, `AAAA @ → <IPv6>`, `CNAME www → edgefromzero.com`, all proxied. `beta` stays and Caddy answers it
-   with 301 to the apex.
-4. Purge the Cloudflare cache (Caching → Purge everything).
-5. Check within 15 minutes: `scripts/compare-urls.sh https://<project>.pages.dev https://edgefromzero.com` green;
-   `/rss.xml` in a feed reader; a post link pasted into a chat app shows its preview; register and log in; the admin
-   dashboard shows no dead letters.
-6. **Rollback** (5 minutes): delete the apex and `www` records, re-add `edgefromzero.com` and `www` as custom domains of
-   the Pages project, purge the cache. The static site is exactly as it was (ADR 0021).
-7. After 30 days without rollback: HSTS on in Cloudflare; the owner may archive the Pages project.
+After the switch three host names reach the VPS: the **apex** `edgefromzero.com` (`DOMAIN`) serves the site, and the
+**redirect hosts** `www.edgefromzero.com` and `beta.edgefromzero.com` (`REDIRECT_HOSTS`) answer every request with `301`
+to the same path and query on the apex (a second site block of the Caddyfile, marked `# MIG-06`; the target host is fixed
+in the Caddyfile, so it is no open redirect). Before the switch `REDIRECT_HOSTS` is empty and Caddy uses the inert name
+`redirect.invalid`.
+
+### Step 0: preconditions (the day before)
+
+- [ ] MIG-01 – MIG-06 are `Done`, Phase 4 is merged into `main` and running on beta (`cat /opt/platform/current-tag`).
+- [ ] The post import has run on beta (WAITING_ON_USER W17): the dry run is clean and every post and Series is there.
+- [ ] The URL comparison is green and its report kept (W18):
+      `sh scripts/compare-urls.sh https://edgefromzero.com https://beta.edgefromzero.com --expected-redirects
+      deploy/prod/old-site-redirects.caddy --report url-report-beta.md`.
+- [ ] The Kit subscribers are imported on beta (L1).
+- [ ] The launch check of beta is green, the privacy page included (W15): `sh deploy/prod/test/check-launch.sh
+      https://beta.edgefromzero.com`. It blocks logins from your address for 15 minutes; run it when you are not about to
+      log in.
+- [ ] The latest nightly backup and the latest restore test passed (the admin dashboard shows both lines `ok`).
+- [ ] The Origin CA certificate covers the apex and every subdomain: on the VPS `openssl x509 -in
+      /opt/platform/certs/origin.pem -noout -ext subjectAltName` lists `edgefromzero.com` and `*.edgefromzero.com`
+      (§6 step 2). If not, create a new one with both names and replace the two files before the switch.
+- [ ] The OAuth clients have the apex callbacks (L3): `https://edgefromzero.com/api/v1/auth/oauth/google/callback` in
+      the Google client (keep the beta one), `https://edgefromzero.com/api/v1/auth/oauth/github/callback` for the GitHub
+      OAuth app (if it holds only one callback URL, replace the beta one at the switch, step 2 below).
+- [ ] A short cut-over notice for the newsletter is drafted (sent after the checks).
+- [ ] The Pages project's own address answers: `curl -sI https://<project>.pages.dev/` → `200`. Note `<project>`; it is
+      the old base of the checks and the rollback target.
+- [ ] Cloudflare → DNS: take a screenshot of the current records of `edgefromzero.com` and `www`, for the rollback.
+
+### The switch (about 15 minutes)
+
+1. [ ] Take a fresh backup: `sudo systemctl start platform-backup.service`, then `cat /opt/platform/backup-status` shows
+   `ok` with the current time.
+2. [ ] On the VPS, keep the beta settings and change four lines of `/opt/platform/.env`:
+
+   ```bash
+   cd /opt/platform && cp -p .env .env.beta
+   # edit .env:
+   DOMAIN=edgefromzero.com
+   APP_PUBLIC_URL=https://edgefromzero.com
+   SITE_BETA=false
+   REDIRECT_HOSTS="www.edgefromzero.com beta.edgefromzero.com"
+   ```
+
+   No host of `REDIRECT_HOSTS` may equal `DOMAIN` (Caddy refuses to start with two site blocks for one name). Then
+   `sh deploy.sh "$(cat current-tag)"`; `docker compose -f compose.prod.yml logs --since 2m caddy` shows no error. From
+   here until step 4, `beta.edgefromzero.com` already sends visitors to the apex, which still shows the static site:
+   keep the next steps quick. A GitHub OAuth app with one callback URL: set it to the apex one now.
+3. [ ] Cloudflare → Workers & Pages → the blog's Pages project → Custom domains: **remove** `edgefromzero.com` and
+   `www.edgefromzero.com`. Keep the project and its `*.pages.dev` address (ADR 0021).
+4. [ ] Cloudflare → DNS: delete the apex and `www` records that pointed at Pages (if removing the custom domains left
+   them), then add `A @ → <IPv4>`, `AAAA @ → <IPv6>` and `CNAME www → edgefromzero.com`, all **proxied**. The `beta`
+   records stay as they are.
+5. [ ] Cloudflare → Caching → Configuration → **Purge everything**.
+
+### Checks within 15 minutes
+
+- [ ] From your clone of the platform repository, at the deployed commit:
+      `sh scripts/check-cutover.sh https://edgefromzero.com https://<project>.pages.dev`. One line per check; it exits
+      `0` only when all pass:
+  - the URL comparison of the static site (now only at its Pages address) against the apex, with the reviewed redirects;
+    the report's path is printed: keep it with the beta report;
+  - `/rss.xml` is RSS 2.0 with items whose links start with `https://edgefromzero.com/`;
+  - the feed's first three posts carry `og:title`, `og:image` and a canonical link on the apex, without `X-Robots-Tag`;
+  - `https://www.edgefromzero.com/x` and `https://beta.edgefromzero.com/x` answer `301` to `https://edgefromzero.com/x`;
+  - `robots.txt` allows crawling and names `https://edgefromzero.com/sitemap.xml`; `/` sends no `X-Robots-Tag`;
+  - the launch check in its indexing mode (`check-launch.sh https://edgefromzero.com --expect-indexing`).
+- [ ] `/rss.xml` opens in a feed reader; a post link pasted into a chat app shows its title and image.
+- [ ] Register a test account and log in; log in with Google and with GitHub; log in as the Administrator (TOTP).
+- [ ] Ask for a password reset of your own account: the email's link starts with `https://edgefromzero.com/`.
+- [ ] The admin dashboard shows no dead letters and both backup lines.
+- [ ] Send the cut-over notice to the newsletter.
+
+Any red line that a fix in minutes does not turn green: roll back (next section), then find the cause on beta.
+
+### Rollback (5 minutes, possible for 30 days)
+
+1. [ ] Cloudflare → DNS: delete `A @`, `AAAA @` and `CNAME www`.
+2. [ ] Workers & Pages → the Pages project → Custom domains: add `edgefromzero.com` and `www.edgefromzero.com` again
+   (Cloudflare creates their records).
+3. [ ] Caching → Purge everything.
+4. [ ] On the VPS: `cd /opt/platform && cp -p .env.beta .env && sh deploy.sh "$(cat current-tag)"`: beta again
+   (`DOMAIN=beta.edgefromzero.com`, `SITE_BETA=true`, no redirect hosts). A GitHub OAuth app with one callback URL:
+   the beta one again.
+
+The static site is exactly as it was (ADR 0021). Posts written on the platform since the switch are not on it: they stay
+in the database and are hidden from the public until the next switch.
+
+### After 30 days without a rollback
+
+- [ ] HSTS on in Cloudflare (L5), only now: a policy that browsers hold cannot be taken back, so it waits until the
+      switch is final. Caddy's own `Strict-Transport-Security` header on the apex stays as it is.
+- [ ] Archive the Pages project, or delete it (ADR 0021); `.env.beta` on the VPS can go.
+- [ ] Close the Kit account after the first newsletter sent from the platform (L4).
+- [ ] Keep the `beta` DNS records: old bookmarks and links keep answering `301` to the apex.
+
+### What changes for members and readers
+
+- Members sign in again once: the refresh cookie belongs to the beta host (path `/api/v1/auth`), and the apex is another
+  site for the browser.
+- Links in emails sent before the switch (verification, reset, invitation, unsubscribe) point at beta and keep working:
+  the `301` keeps the path and the query, and the browser keeps the `#token=…` fragment.
+- The old blog's comments stay where they are, as GitHub Discussions; they are not imported (ADR 0020).
+- Posts written on the platform during the 30 days are not on the static site: a rollback hides them until the platform
+  is back (ADR 0021).
+- The static site's subscribe form stops being used with the switch; new subscribers sign up on the platform.
 
 ## 11. Day-to-day operations
 
