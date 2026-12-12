@@ -3,6 +3,7 @@ package com.edgefromzero.forum.readtracking;
 import com.edgefromzero.forum.readtracking.application.MemberActivityStore;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -51,6 +52,13 @@ public class FakeMemberActivityStore implements MemberActivityStore {
         return row == null
                 ? Optional.empty()
                 : Optional.of(new ExportedActivity(row.days, row.minutes, row.lastSeenOn));
+    }
+
+    @Override
+    public Map<UUID, ExportedActivity> visitsOf(Collection<UUID> userIds) {
+        var result = new HashMap<UUID, ExportedActivity>();
+        userIds.forEach(id -> find(id).ifPresent(activity -> result.put(id, activity)));
+        return result;
     }
 
     @Override

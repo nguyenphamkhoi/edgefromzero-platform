@@ -1684,6 +1684,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/public/forum/members/{handle}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getMemberForumSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/public/forum/members/{handle}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listMemberForumActivity"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/forum/categories": {
         parameters: {
             query?: never;
@@ -3265,6 +3297,44 @@ export interface components {
         };
         ReplyPage: {
             items: components["schemas"]["ReplyView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
+        };
+        MemberForumSummary: {
+            /** Format: int64 */
+            threads: number;
+            /** Format: int64 */
+            replies: number;
+            reactionsReceived: components["schemas"]["ReactionsReceived"];
+            /** Format: int64 */
+            acceptedAnswers: number;
+        };
+        ReactionsReceived: {
+            /** Format: int64 */
+            total: number;
+            byKind: components["schemas"]["ReactionCounts"];
+        };
+        ActivityItem: {
+            /** @enum {string} */
+            kind: "THREAD" | "REPLY";
+            /** Format: int64 */
+            threadNumber: number;
+            threadSlug: string;
+            threadTitle: string;
+            /** Format: int32 */
+            replyNumber?: number | null;
+            excerpt: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: int64 */
+            reactionCount: number;
+        };
+        ActivityPage: {
+            items: components["schemas"]["ActivityItem"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -7057,6 +7127,54 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TagView"][];
+                };
+            };
+        };
+    };
+    getMemberForumSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["MemberForumSummary"];
+                };
+            };
+        };
+    };
+    listMemberForumActivity: {
+        parameters: {
+            query?: {
+                kind?: "THREADS" | "REPLIES" | "ACCEPTED" | "REACTED";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                handle: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActivityPage"];
                 };
             };
         };

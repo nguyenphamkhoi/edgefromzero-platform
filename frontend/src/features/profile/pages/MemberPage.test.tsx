@@ -5,6 +5,9 @@ import { ApiError } from '../../../shared/api/ApiError';
 import { apiClient } from '../../../shared/api/client';
 import { MemberPage } from './MemberPage';
 
+// FRM-13's activity tabs have their own tests; these tests answer every request with the profile.
+vi.mock('../../forum/activity/components/MemberActivityTabs', () => ({ MemberActivityTabs: () => null }));
+
 function renderPage(handle: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
