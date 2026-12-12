@@ -41,7 +41,7 @@ Every feature runs on `feat/phase-3/build` (built in a worktree branch `feat/<ID
 | 10 | JRN-12 Pre-trade checklist | [JRN-12](JRN-12-pre-trade-checklist.md) | JRN-04, JRN-05, JRN-09 | `feat/phase-3/build` | Done |
 | 11 | JRN-13 Rule alerts | [JRN-13](JRN-13-rule-alerts.md) | JRN-02, JRN-05 | `feat/phase-3/build` | Done |
 | 12 | JRN-10 Analytics | [JRN-10](JRN-10-analytics.md) | JRN-04, JRN-09, JRN-13 | `feat/phase-3/build` | Done |
-| 13 | JRN-14 CSV export | [JRN-14](JRN-14-csv-export.md) | JRN-05, JRN-08 | `feat/phase-3/build` | Planned |
+| 13 | JRN-14 CSV export | [JRN-14](JRN-14-csv-export.md) | JRN-05, JRN-08 | `feat/phase-3/build` | Done |
 | 14 | JRN-15 Share a trade anonymised | [JRN-15](JRN-15-share-a-trade-anonymised.md) | JRN-05, JRN-06, JRN-08 | `feat/phase-3/build` | Planned |
 | 15 | JRN-11 Weekly review | [JRN-11](JRN-11-weekly-review.md) | JRN-10 | `feat/phase-3/build` | Planned |
 
@@ -339,6 +339,9 @@ line here. The §9 report lists the retrospective's proposals.
 - JRN-11: compute the week's figures with `TradeAnalytics.statisticsOf(owner, filter, zone)` (JRN-10; no authority
   check, for the job), the filter's `from`/`to` being the ISO week's bounds in the member's zone.
 
+- The JSON-problem decoder of an `arraybuffer` download exists twice (`features/dataexport/api.ts`, JRN-14's
+  `features/journal/trades/api.ts`); move it to `shared/api` at the close if a third download needs it.
+
 ### Log
 
 - Plan written (15 features in 6 waves; ADR 0032; W16).
@@ -383,3 +386,6 @@ line here. The §9 report lists the retrospective's proposals.
   filter's closed trades (d23, at most 20 000), `TradeAnalytics.statisticsOf` for JRN-11, `shared/components/SvgChart`
   (d24), `/journal/analytics` with several accounts, tiles, charts, breakdowns and `RuleAlertsPanel` moved from
   `/journal`; journal and frontend checks green.
+- JRN-14 built (A journal, C frontend): `GET /trades/export` as a streamed RFC 4180 CSV with a BOM and the formula
+  guard, 49 columns from one query plus five batched child reads per 500 Trades, at most 20 000 rows
+  (`EXPORT_TOO_LARGE`), "Export CSV" on the trade list with the current filter; journal and frontend checks green.

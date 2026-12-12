@@ -47,6 +47,8 @@ const messages: Record<ErrorCodeValue, string> = {
   ALREADY_VERIFIED: 'This email address is already verified.',
   LAST_ADMINISTRATOR: 'This would leave no Administrator. Give the role to another member first.',
   SANCTION_TARGET_PROTECTED: 'You cannot ban or mute this account.',
+  EXPORT_TOO_LARGE:
+    'More than 20,000 trades match this filter. Narrow the filter (dates, account or status) and export again.',
   EXPORT_TOO_SOON: 'You can request one data export every 24 hours. Please try again later.',
   RECENT_LOGIN_REQUIRED: 'Log out, log in again with Google or GitHub, then try again within 10 minutes.',
   TEMPLATE_INVALID: 'That template is not valid. Check its placeholders and try again.',

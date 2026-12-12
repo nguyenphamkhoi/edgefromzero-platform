@@ -8,6 +8,7 @@ import { usePageTitle } from '../../../../shared/hooks/usePageTitle';
 import { RuleFlagBadges } from '../../rules/components/RuleFlagBadges';
 import { formatInZone } from '../../../../shared/time/zonedTime';
 import { useTimeZone, useTrades } from '../api';
+import { ExportTradesButton } from '../components/ExportTradesButton';
 import { SignedValue } from '../components/SignedValue';
 import { TradeFilters, type TradeFilterValues } from '../components/TradeFilters';
 import { endOfDay, startOfDay } from '../schemas';
@@ -102,6 +103,7 @@ export function TradesPage() {
         <Link to="/journal/trades/new">
           <Button type="primary">New trade</Button>
         </Link>
+        <ExportTradesButton filter={filter} />
       </Space>
       {toReview && (
         <Alert

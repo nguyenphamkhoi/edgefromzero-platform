@@ -545,6 +545,11 @@ The one set of conditions every Trade list and figure of the journal is chosen b
 one Trade tag and a date range on the entry time (a Planned trade's creation time).
 _Avoid_: Query, search
 
+**Formula guard**:
+The CSV export's protection against spreadsheet formula injection: a cell that starts with `=`, `+`, `-`, `@`, a tab or a
+carriage return gets a leading `'`, so a spreadsheet shows the text instead of running it (JRN-14).
+_Avoid_: Escaping, sanitising (those mean other things in this project)
+
 **Setup**:
 An entry in the Member's playbook: name, description, timeframes, Rules and typical Confluences; active or retired. A
 Trade has at most one.

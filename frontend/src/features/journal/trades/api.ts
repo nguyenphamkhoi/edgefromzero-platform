@@ -32,6 +32,46 @@ export function useTrades(filter: TradeFilter, page: number, size: number) {
   });
 }
 
+/** The CSV file of an export, named as the server's `Content-Disposition` names it. */
+export interface TradesCsv {
+  data: ArrayBuffer;
+  filename: string;
+}
+
+/** A failed download answers with a JSON problem, which the API client reads; the bytes of a 200 stay as they are. */
+function decodeProblem(data: unknown, _headers: unknown, status?: number): unknown {
+  if (status !== undefined && status >= 400 && Object.prototype.toString.call(data) === '[object ArrayBuffer]') {
+    try {
+      return JSON.parse(new TextDecoder().decode(data as ArrayBuffer)) as unknown;
+    } catch {
+      return {};
+    }
+  }
+  return data;
+}
+
+function csvFilenameOf(disposition: unknown): string {
+  const match = typeof disposition === 'string' ? /filename="([^"]+)"/.exec(disposition) : null;
+  return match?.[1] ?? 'journal-trades.csv';
+}
+
+/**
+ * JRN-14: `GET …/trades/export` (`exportMyTrades`), the Trades of the filter as a CSV file, loaded through the API
+ * client (the bearer token stays in memory). Errors: `400 VALIDATION_FAILED`, `400 EXPORT_TOO_LARGE`.
+ */
+export function useExportTrades() {
+  return useMutation({
+    mutationFn: async (filter: TradeFilter): Promise<TradesCsv> => {
+      const response = await apiClient.get<ArrayBuffer>(`${base}/export`, {
+        params: filter,
+        responseType: 'arraybuffer',
+        transformResponse: decodeProblem,
+      });
+      return { data: response.data, filename: csvFilenameOf(response.headers['content-disposition']) };
+    },
+  });
+}
+
 /** `GET …/trades/{id}` (`getMyTrade`). Errors: `404 TRADE_NOT_FOUND`. */
 export function useTrade(id: string) {
   return useQuery({
