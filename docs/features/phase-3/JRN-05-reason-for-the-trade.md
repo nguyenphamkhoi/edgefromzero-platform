@@ -29,14 +29,14 @@ before a planned trade opens. This feature also builds the member's journal sett
 
 ## 3. Rules and acceptance criteria
 
-- [ ] Structured fields: setup, thesis (text), confluences (list from the setup and free items), higher-timeframe context, entry/SL/TP rationale, invalidation, confidence 1–5, emotion before (list + intensity 1–5), checklist answers; required before a planned trade becomes open when the setting "require plan" is on
-- [ ] Limits: thesis, higher-timeframe context, rationale and invalidation ≤ 2 000 characters of plain text each; confluences ≤ 20 items of 1–100 characters, duplicates dropped, picked from the setup's confluences or typed (decision 18); confidence 1–5 or null; emotions from the fixed list (decision 17), no duplicates, intensity 1–5 required when an emotion is chosen; checklist ≤ 40 answers, `itemKey` ≤ 80, `itemText` ≤ 200 (the item's text when answered); `400 VALIDATION_FAILED` otherwise (derived)
-- [ ] The plan's setup is the trade's `setup_id`: saving a plan with `setupId` changes the trade's setup in the same transaction (a retired setup newly chosen → `409 SETUP_RETIRED`); null clears it (derived)
-- [ ] A plan can be written in every status (also after the fact on a closed or imported trade); one plan per trade, replaced as a whole by PUT (derived)
-- [ ] Complete plan (decision 16) = thesis, invalidation and confidence set; with `requirePlan` on, `POST /trades/{id}/open` and creating a trade by hand as `OPEN` without a complete plan → `409 TRADE_PLAN_REQUIRED` (JRN-02's create then takes an optional `plan` object in the same request); imports and trades created as `CLOSED` are exempt; with it off nothing is checked (derived)
-- [ ] Settings: one row per member, absent = `requirePlan` false, `minutesAfterLoss` 30, `maxTradesPerDay` 3; `minutesAfterLoss` 0–1440, `maxTradesPerDay` 0–100, 0 turning that rule off (used by JRN-13) (derived)
-- [ ] Checklist answers are stored here with the plan, keyed by `itemKey`; the items themselves come from JRN-12 (derived)
-- [ ] Another member's trade → `404`, also for an Administrator's token; plans, checklist answers and settings are in the data export and the account deletion (derived)
+- [x] Structured fields: setup, thesis (text), confluences (list from the setup and free items), higher-timeframe context, entry/SL/TP rationale, invalidation, confidence 1–5, emotion before (list + intensity 1–5), checklist answers; required before a planned trade becomes open when the setting "require plan" is on
+- [x] Limits: thesis, higher-timeframe context, rationale and invalidation ≤ 2 000 characters of plain text each; confluences ≤ 20 items of 1–100 characters, duplicates dropped, picked from the setup's confluences or typed (decision 18); confidence 1–5 or null; emotions from the fixed list (decision 17), no duplicates, intensity 1–5 required when an emotion is chosen; checklist ≤ 40 answers, `itemKey` ≤ 80, `itemText` ≤ 200 (the item's text when answered); `400 VALIDATION_FAILED` otherwise (derived)
+- [x] The plan's setup is the trade's `setup_id`: saving a plan with `setupId` changes the trade's setup in the same transaction (a retired setup newly chosen → `409 SETUP_RETIRED`); null clears it (derived)
+- [x] A plan can be written in every status (also after the fact on a closed or imported trade); one plan per trade, replaced as a whole by PUT (derived)
+- [x] Complete plan (decision 16) = thesis, invalidation and confidence set; with `requirePlan` on, `POST /trades/{id}/open` and creating a trade by hand as `OPEN` without a complete plan → `409 TRADE_PLAN_REQUIRED` (JRN-02's create then takes an optional `plan` object in the same request); imports and trades created as `CLOSED` are exempt; with it off nothing is checked (derived)
+- [x] Settings: one row per member, absent = `requirePlan` false, `minutesAfterLoss` 30, `maxTradesPerDay` 3; `minutesAfterLoss` 0–1440, `maxTradesPerDay` 0–100, 0 turning that rule off (used by JRN-13) (derived)
+- [x] Checklist answers are stored here with the plan, keyed by `itemKey`; the items themselves come from JRN-12 (derived)
+- [x] Another member's trade → `404`, also for an Administrator's token; plans, checklist answers and settings are in the data export and the account deletion (derived)
 
 ## 4. Data and events
 

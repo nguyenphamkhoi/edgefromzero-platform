@@ -1,4 +1,4 @@
-import { answersForSetup, withAnswer } from './schemas';
+import { MAX_ANSWERS, answersForSetup, withAnswer } from './schemas';
 import type { ChecklistAnswerValue, ChecklistItem } from './types';
 
 const trend: ChecklistItem = { itemKey: 'rule:s1:1', text: 'Trend on H4', source: 'SETUP_RULE' };
@@ -43,5 +43,19 @@ describe('withAnswer', () => {
     const next = withAnswer(answers, [trend, avoid], avoid, null);
 
     expect(next.map((answer) => answer.itemKey)).toEqual(['rule:s1:1', 'rule:s2:1']);
+  });
+
+  it('keeps the listed answers and cuts the earlier ones at the limit when the plan holds too many', () => {
+    const earlier: ChecklistAnswerValue[] = Array.from({ length: MAX_ANSWERS }, (_, index) => ({
+      itemKey: `avoid:old${index}`,
+      itemText: `Avoid: Old ${index}`,
+      answer: 'YES',
+    }));
+
+    const next = withAnswer(earlier, [trend], trend, 'NO');
+
+    expect(next).toHaveLength(MAX_ANSWERS);
+    expect(next[0]).toEqual({ itemKey: 'rule:s1:1', itemText: 'Trend on H4', answer: 'NO' });
+    expect(next.at(-1)?.itemKey).toBe(`avoid:old${MAX_ANSWERS - 2}`);
   });
 });

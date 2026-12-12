@@ -117,3 +117,6 @@ Deviations (decided in the run):
 - The forum's Thread is inserted with `created_by` `system` and the owner as `author_id`; its first post gets no
   Mention processing (the journal escapes every text, so it holds no Mention link).
 
+
+Phase close: the SPA message of `409 TRADE_NOT_CLOSED` (shared with the Review) now reads "Only a closed trade can be
+reviewed or shared. Enter its exits first."

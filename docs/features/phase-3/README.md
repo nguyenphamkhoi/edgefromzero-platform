@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | In progress |
+| Status | Done |
 | Mode | Lite ([features/README.md](../README.md) §7) |
 | Modules | journal (all of it); identity (`MemberTimeZones` facade), forum ("Trade reviews" category, shared-trade threads), notification (rule alerts, weekly-review reminders), content (`PostDirectory` read only); frontend (`journal` route group); deploy (`CHART_READER`) |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 3 |
@@ -283,6 +283,161 @@ Phase 2 has no closing report yet; its items are assigned here when it closes.
 
 ## 9. Closing report
 
+Written by the close's checks-and-documents steps (2b, 2c) on the Linux cloud machine (Docker started by hand,
+Java 21, Node 22), 2026-12-12. Step 3 (retrospective, phase status) and the merge are the orchestrator's.
+
+### Features and review
+
+- Every feature of §2 is `Done` (JRN-01 to JRN-15); none is `Blocked`, none `Done (unverified)`, so no feature is
+  carried over. Every spec's criteria are ticked and its Result filled. JRN-03's and JRN-05's criteria were left unticked
+  by their workers although their Results and tests meet them (`ImportsIT`, 15 tests; `TradePlansIT`, 18 tests); ticked
+  at the close.
+- The phase-wide code review (build-phase §3 step 1) was **not run**: the branch diff against `main` is about 61k lines
+  over 624 files, beyond one review run. Each feature shipped with its own tests and its module checks (§10 Log).
+
+### Checks run
+
+| Check | Result |
+|---|---|
+| `(cd backend && ./mvnw clean verify)` (step 2a, the orchestrator's run, `/tmp/p3-full.log`) | BUILD SUCCESS: 2290 unit tests + 1219 integration tests, 0 failures, 0 errors; 1 skipped (`TesseractChartImageReaderIT`, no `tesseract` on this machine); JaCoCo report and `spotless:check` in the same run green |
+| `./mvnw clean verify -Dmodule=notification` after the close fix below; `spotless:check` | BUILD SUCCESS: 276 unit + 158 integration tests; spotless green |
+| frontend `format:check`, `lint`, `typecheck`, after the close fixes | green (`lint`: 0 errors, 1 warning that predates the close: `react-refresh/only-export-components` in `shared/components/SvgChart/LineChart.tsx`) |
+| frontend `test` | 179 files, 981 tests passed (an earlier run of `features/journal` alone, while the backend verify ran, had one test time out and passed when run again, as the testing rules allow) |
+| frontend `build` (with the bundle check) | green: the entry and the public chunk import no admin, journal or editor code |
+| `sh deploy/prod/test/check-env-example.sh` | 34 variables, all listed, none with a value |
+| `docker compose -f deploy/compose.yml --profile app config -q`; `docker compose -f deploy/prod/compose.prod.yml --env-file deploy/prod/.env.example config -q` | both green |
+| Docker image build, plain `backend/Dockerfile` | not run: as at the Phase 2 close, its `mvnw dependency:go-offline` cannot download here (the build containers do not trust this machine's intercepting HTTPS proxy). `deploy.yml` builds it on the next push of `main` |
+| Docker image build, the Phase 2 close's proxy-aware copy of the Dockerfile kept outside the repository (proxy CA and settings in the `web` and `jar` stages only; runtime stage unchanged) | green: frontend build and bundle check inside the build, jar packaged, runtime user `app` (10001), `tesseract` 5.3.4, 663 MB. Built after the frontend close fixes, before the notification title fix |
+| `docker compose -f deploy/compose.yml --profile app up -d --wait` with that image and an override file outside the repository (below), then `down -v` | keys-init, web-init exited 0; app, caddy, postgres, mailpit healthy in 15 s; no `ERROR` line in the app log; memory after the run: app 571 MiB, postgres 97 MiB, mailpit 25 MiB, caddy 16 MiB. Containers and volumes removed, ports free |
+| Production compose with `DOMAIN=localhost` (close-phase §3) | not run again: Phase 3 changed only `CHART_READER` in `deploy/` (checked by `config -q` and the env check above); the image's runtime stage is unchanged since the Phase 2 close's run |
+| Playwright (`test:e2e`) | **not run**: no browser on this machine (the browser download host is blocked here). CI runs the smoke test on every push |
+
+### End-to-end check (§6)
+
+Run against the compose `app` profile through Caddy (`https://localhost:8443`), with an override file outside the
+repository: `BOOTSTRAP_ADMIN_EMAIL`, deletion grace `PT2M` and the deletion job every minute, the weekly-review job every
+minute (`PLATFORM_JOURNAL_WEEKLYREVIEWCRON`), a raised rate-limit budget; `CHART_READER=tesseract` from the compose file.
+Python scripts called the API, read the emails from Mailpit's API and the rows with `psql`. Accounts: the
+Administrator (from the bootstrap invitation, TOTP set), `amy` (time zone `Asia/Ho_Chi_Minh`) and `ben`, registered and
+verified by mail; the Administrator published the post linked as the lesson. 100 checks passed (7 more for the
+set-up), 8 of them rechecks: seven first checks of the scripts expected the wrong thing (a decimal string without
+trailing zeros, the dead-letter counts of the dashboard, the outbox's column name, a hand computation in the wrong
+order, a filter spanning two accounts, the symbol `XAUUSD` matching `USD`, the preview listing its images apart from
+its text) and one passed on an empty answer (the same column name); all passed when rechecked with the right
+expectation, with no product defect behind them.
+
+- Steps 1–4: all green. Empty journal; account "Demo" (MT5, demo, USD, +120); the seven seeded instruments; XAUUSD's tick
+  value edited; setup "London breakout" (H1, M15; three rules, two confluences); require plan on; "Open" without a plan
+  `409 TRADE_PLAN_REQUIRED`; the checklist lists the three rules; plan with a free confluence, confidence 4, calm and
+  focused at 2, three answers → complete; opened; partial exit keeps `OPEN`, the final exit `CLOSED`; gross 1500, net
+  1500, initial risk 1000, R `1.5`, duration 7200 s, plan vs execution. `ben` and the Administrator's token get `404
+  TRADE_NOT_FOUND`; the admin dashboard and user view hold no journal figure (journal is named only in the dead-letter
+  counts per module).
+- Step 5: green. A PNG with EXIF GPS and a camera tag uploaded; the downloaded bytes carry neither (re-encoded),
+  `Cache-Control: private, no-store`; the TradingView link stored as a link (no bytes, no content path); the usage meter
+  equals the two files' bytes of the 500 MB quota. **JRN-07:** the reader of the image read a synthetic MT5 trade window
+  (the recorded OCR text of `mt5-trade-window.txt` drawn on a PNG) in 0.9 s: symbol, timeframe, direction, entry, SL and
+  TP filled; `ben` gets `404`. With the app restarted on `CHART_READER=none`: `GET /chart-reader` `available: false`, a
+  reading `409 CHART_READER_UNAVAILABLE`. Not checked: a real MT5 or TradingView screenshot (open item), the
+  "fill only empty fields, marked until confirmed, save blocked" behaviour (UI, covered by the form's component tests).
+- Step 6: green. The dry run of the MT5 HTML fixture lists 3 rows to create and 3 refused with their reasons (unknown
+  instrument, "buy limit", a bad time) and stores nothing (no trade, batch or login hash); the import creates the batch;
+  10:00 at +120 is stored as 08:00Z; the same report again → 0 created, 3 updated, the plan written on an imported trade
+  unchanged; another login → `409 IMPORT_ACCOUNT_MISMATCH`, then created with `confirmAccount=true`; the CSV fixture 2
+  created, 1 refused; undo of the first batch deletes exactly its 3 trades; a second undo `409 IMPORT_ALREADY_UNDONE`.
+- Step 7: green. "To review" 6 → 5 after the review (partly; "Moved stop-loss" 0.5 R and a custom mistake 0.25 R;
+  frustrated at 3; the lesson linked to the published post); entry and exit images listed for the side-by-side view; the
+  custom mistake merged into "Early exit" (1 trade moved, the cost kept); "Hesitated on a valid setup" retired.
+- Step 8: green. Max one trade a day: the second entry flagged `MAX_PER_DAY` and the bell shows the rule alert within
+  seconds; an entry 10 minutes after a losing close flagged `AFTER_LOSS`; R `-0.3333` (4 decimals, `HALF_UP`); three
+  `journal.rule.breached` outbox rows with `rule`, `limit`, `userId`, `alertId`, `tradeId` only. The title read "more than
+  1 trades today" (fixed, below).
+- Step 9: green, with four hand-computed trades in an account "Stats" instead of `TradeStatisticsTest`'s fixture (no CSV
+  of that fixture exists, and an imported trade has no initial SL, so no R): win rate 0.5, average win 1.75 R and loss
+  -0.75 R, expectancy 0.5 R and 500, net 2000, profit factor 2.3333, drawdown 1.5 R and 1500 (closed-time order), streaks
+  2 and 2; breakdowns by setup, mistake (count 1, 1 R), instrument; a short entered Sunday 20:00Z counts as Monday 03:00
+  in `Asia/Ho_Chi_Minh`, hours 3, 8, 9, 10 local; the equity curve 1.5, 3.5, 2.5, 2; the rule-alert summary with outcomes.
+- Step 10: green. The CSV with the setup filter: `text/csv` attachment, UTF-8 BOM, 49 columns, one row per trade of the
+  setup across both accounts; a thesis `=SUM(1,2) breakout` reads `'=SUM(1,2) breakout`.
+- Step 11: green. The one-minute job created `2026-W49` (closed trades of that week) with figures, best and worst trade;
+  the bell "Your weekly review for 2026-W49 is ready" with its link; Recompute after a review shows the top mistake;
+  notes, focus and completed; the list shows it completed; the next run created nothing (one row, one event).
+- Step 12: green. The preview of the reviewed trade holds no money, size, price, SL/TP, account name or mistake; shared
+  with thesis, lesson and one image; within seconds thread 2 by `amy` in "Trade reviews" with the preview's text and the
+  image under `/media/journal/…` (`200`); `ben` replied; editing the exit (R now 1.75) left the thread unchanged; unshare
+  → the thread `404` to a guest and the image URL `404`; the audit log has `trade.shared` and `trade.unshared`
+  (`after {threadNumber: 2}`).
+- Step 13: green. `amy`'s export mail (token in the fragment) and ZIP: `journal.json` holds `accounts`, `images` (file
+  keys), `imports`, `instruments`, `mistakes`, `plans`, `reviews`, `ruleAlerts`, `settings`, `setups`, `shares`,
+  `trades`, `weeklyReviews`. `ben` (account, trade, screenshot, review, shared thread) deleted after the two-minute
+  grace: his journal rows in eight tables 0, the private screenshot and the public copy gone (`404`), his thread `404`.
+- Step 14: `event_dead_letters` 0 in every schema.
+- Pages through Caddy (`/journal`, `/journal/analytics`, `/journal/reviews/2026-W49`) answer `200` with the SPA. Not
+  clicked (no browser here; component tests cover them): pasting and dropping images, the "Read from image" marks, the
+  share dialog's preview, the SVG charts. Clicks left to the owner: `/journal` and its menu, a trade's Plan, Screenshots
+  (paste) and Review tabs, the import dialog, `/journal/analytics`, `/journal/reviews/:isoWeek`, the share dialog.
+
+### Fixes made at the close
+
+- `NotificationTitle.ruleAlert`: "more than 1 trades today" and "within 1 minutes" for a limit of 1 → singular (JRN-13
+  Result; `NotificationValuesTest`). The image of the end-to-end run predates this fix.
+- `features/journal/checklist/schemas.ts` `withAnswer` cuts the answers at 40, the listed items' first, so a plan saved
+  many times no longer passes JRN-05's limit with "Earlier answers" (§10 follow-up; JRN-12 Result; new test).
+- `features/journal/trades/api.ts` `useActiveSetups` uses JRN-04's `useSetups` (§10 follow-up; JRN-02 Result).
+- `features/journal/mistakes/api.ts`: the unused hooks `useTradeMistakes` and `useReplaceTradeMistakes` removed; the
+  endpoints stay as JRN-09 §2 specifies (§10 follow-up; JRN-09 Result).
+- `errorMessages.ts`: `TRADE_NOT_CLOSED` reads "Only a closed trade can be reviewed or shared. Enter its exits first."
+  (§10 follow-up; JRN-15 Result).
+
+### Documents brought up to date (2c)
+
+- `DATABASE.md`: journal and forum's `shared_trade_threads` marked built (header note, overview table, §6 and §7
+  headings); the content row of the overview, left "draft" by Phase 2, marked built. Every table of the journal
+  migrations (18) has its row with its migration.
+- `ARCHITECTURE.md` §7.3: the audited actions name `trade.shared` and `trade.unshared` (decision 30); §6.4: the
+  `identity.export.ready` row no longer calls itself the only event type without a past tense.
+- `CODING_RULES.md` (module boundaries): the two fixed exceptions to the past-tense event verb (`identity.export.ready`,
+  `journal.weekly-review.due`), as `ModuleSqlBoundaryTest` checks them (§10 follow-up confirmed, no rename).
+- JRN-03, JRN-05 criteria ticked; JRN-09 §2 names `409 MISTAKE_LIMIT_REACHED`; close notes in the Results of JRN-02,
+  JRN-09, JRN-12, JRN-13, JRN-15.
+- Checked against the code with no change needed: ARCHITECTURE §6.4 (the four journal event types the code publishes,
+  `journal.audit.recorded`, the subscribers `journal.account-deletion`, `notification.rule-alert`,
+  `notification.weekly-review-due`, `forum.shared-trade`), §11 (`journal.weekly-review`); the 42 environment variables of
+  `application*.yml` all in LOCAL_DEVELOPMENT (`CHART_READER` also in `.env.example` and both compose files); ADR 0032
+  is the only ADR of that number after the merge of Phase 2 (§10 follow-up settled, no renumbering); the 15 specs'
+  statuses equal §2's; W16 is in WAITING_ON_USER.
+
+### Retrospective
+
+- Five waves of three parallel worktrees ran without a blocked feature; every merge conflict sat in the per-feature
+  extension points of the journal (`JournalDataExporter`, `JournalAccountDeletion`, `TradeService`, `TradeListItem`, the
+  journal routes and menu) and in identity's `DataExportIT`. Proposal: let each feature register its export and erase
+  parts as beans (as `TradeDeletionHook` does) so parallel features stop editing the same constructor.
+- A full usage stop cut off one wave; the relaunched agents continued from their partial worktrees. Proposal: the
+  feature brief asks for a short state note in the spec's §7 before each long build, so a relaunch knows where to start.
+- Two workers again left criteria unticked although their tests met them (JRN-03, JRN-05), as in Phase 2. Proposal (as
+  Phase 2): the brief's last step checks the ticks against the Result.
+- The end-to-end run found the only product defects of the close (the rule-alert plural). Proposal: keep the scripted
+  end-to-end run of §6 at every close; reuse its scripts as a starting point next time.
+
+### Open items
+
+- W16: check the MT5 parser against a real report of the owner's demo account (the list in JRN-03 §7).
+- JRN-07: `TesseractChartImageReaderIT` has not run (no `tesseract` outside the image here); the reader in the image read
+  a synthetic MT5 trade window only. Re-record the OCR fixtures of `ChartTextParserTest` from real MT5 and TradingView
+  screenshots in the app image or with W3. Reading from an image on the new-trade form (before the trade exists) is left
+  out.
+- JRN-15: the removal of the public image copies on a rolled-back share has no test that forces a rollback after the
+  copies are written.
+- The JSON-problem decoder of an `arraybuffer` download exists twice (`features/dataexport/api.ts`,
+  `features/journal/trades/api.ts`); move it to `shared/api` when a third download needs it.
+- The `lint` warning in `shared/components/SvgChart/LineChart.tsx` (a non-component export beside the component): move
+  the helper into its own file.
+- The unmodified Dockerfile was not built here; read `deploy.yml`'s run on the merge into `main` before relying on the
+  image. Playwright was not run (no browser); CI's run on the push covers the smoke test.
+- Known limit kept (§7): a broker's daylight-saving shift needs the owner to change the account's server offset before
+  importing a report of the other season.
+
 ## 10. Orchestrator notes
 
 ### Standing constraints
@@ -324,27 +479,31 @@ line here. The §9 report lists the retrospective's proposals.
 ### Open follow-ups
 
 - ADR 0032: if Phase 2 adds an ADR numbered 0032 before Phase 3 merges, renumber this one (file, `docs/README.md` row,
-  links in this plan, JRN-15 and ARCHITECTURE) at the merge of Phase 2 into the phase branch.
-- The phase merges into `main` only after Phase 2 is `Done` and merged (decision 2).
-- `useActiveSetups` in `features/journal/trades/api.ts` may use JRN-04's setups hook instead.
+  links in this plan, JRN-15 and ARCHITECTURE) at the merge of Phase 2 into the phase branch. *Settled at the close: Phase 2
+  ended at ADR 0031, no renumbering.*
+- The phase merges into `main` only after Phase 2 is `Done` and merged (decision 2). *Settled: Phase 2 is merged into `main`
+  and `origin/main` into the phase branch.*
+- `useActiveSetups` in `features/journal/trades/api.ts` may use JRN-04's setups hook instead. *Done at the close.*
 - W16: check the MT5 parser against a real report (the list in JRN-03 §7) once the owner provides one.
 - JRN-07: run `TesseractChartImageReaderIT` and re-record the OCR fixtures of `ChartTextParserTest` from real MT5 and
   TradingView screenshots on a machine with `tesseract` (the app image, or W3); reading from an image on the new-trade
   form needs an image before the trade exists (not in JRN-06), left out.
-- JRN-09 added `MISTAKE_LIMIT_REACHED` (200 per member), outside its spec's table.
+- JRN-09 added `MISTAKE_LIMIT_REACHED` (200 per member), outside its spec's table. *Added to JRN-09 §2 at the close.*
 - `PUT /api/v1/journal/trades/{id}/mistakes` and its hook `useReplaceTradeMistakes` are unused by the SPA since JRN-08
-  (the Review writes the Mistakes); keep or drop at the close.
+  (the Review writes the Mistakes); keep or drop at the close. *Settled: the endpoints stay (JRN-09 §2, test set-up), the
+  two unused hooks were removed.*
 - JRN-12: "Earlier answers" are kept on every save, so a plan re-opened many times could pass the limit of 40 checklist
-  answers (`400`); trim them at the close if it matters.
+  answers (`400`); trim them at the close if it matters. *Done at the close (`withAnswer` cuts at 40).*
 - JRN-11: `ModuleSqlBoundaryTest` accepts `due` as an event-type verb for `journal.weekly-review.due`; confirm at the
-  close or rename the event (a version raise).
+  close or rename the event (a version raise). *Confirmed at the close: kept, written into CODING_RULES.*
 
 - The JSON-problem decoder of an `arraybuffer` download exists twice (`features/dataexport/api.ts`, JRN-14's
   `features/journal/trades/api.ts`); move it to `shared/api` at the close if a third download needs it.
 - JRN-10: mount `RuleAlertsPanel` (`features/journal/rules/components`, prop `filter`: the page's `TradeFilter`) on
-  `/journal/analytics` and remove it from `JournalHomePage` (hand-over from JRN-13).
+  `/journal/analytics` and remove it from `JournalHomePage` (hand-over from JRN-13). *Done by JRN-10.*
 - JRN-15: `409 TRADE_NOT_CLOSED` is shared with the Review (`ReviewErrorCode`), so its SPA message speaks of reviewing;
-  the share dialog only opens on a closed trade. Reword the message at the close if a share can still meet it.
+  the share dialog only opens on a closed trade. Reword the message at the close if a share can still meet it. *Reworded
+  at the close.*
 - JRN-15: the removal of the public image copies on a rolled-back share (as JRN-06's upload) has no test that forces a
   rollback after the copies are written.
 
@@ -405,3 +564,8 @@ line here. The §9 report lists the retrospective's proposals.
   `journal.weekly-review.due` → `WEEKLY_REVIEW_DUE`, create a past week, Recompute until completed, exporter and
   deletion parts, `/journal/reviews` and `/journal/reviews/:isoWeek`, the open review on `/journal`; journal,
   notification, identity and frontend checks green.
+- Close steps 2b and 2c (end-to-end and deploy, documents): image built with the proxy-aware Dockerfile outside the
+  repository, compose `app` profile up and `down -v`, §6 run by scripts (100 checks green, JRN-07 read a synthetic MT5
+  window in the image), deploy checks green; fixes: rule-alert title singular, checklist answers cut at 40,
+  `useActiveSetups` on JRN-04's hook, unused trade-mistake hooks removed, `TRADE_NOT_CLOSED` message; documents brought
+  up to date and §9 drafted; notification module and all frontend checks green; the phase-wide review not run (diff size).

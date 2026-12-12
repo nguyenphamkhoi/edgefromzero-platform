@@ -41,8 +41,9 @@ public record NotificationTitle(String value) {
             throw new IllegalArgumentException("A rule limit is 1 or more");
         }
         return switch (rule == null ? "" : rule) {
-            case "AFTER_LOSS" -> "Rule alert: a trade within " + limit + " minutes after a loss";
-            case "MAX_PER_DAY" -> "Rule alert: more than " + limit + " trades today";
+            case "AFTER_LOSS" ->
+                "Rule alert: a trade within " + limit + (limit == 1 ? " minute" : " minutes") + " after a loss";
+            case "MAX_PER_DAY" -> "Rule alert: more than " + limit + (limit == 1 ? " trade" : " trades") + " today";
             default -> throw new IllegalArgumentException("Unknown rule " + rule);
         };
     }
