@@ -87,6 +87,8 @@ const messages: Record<ErrorCodeValue, string> = {
   CAPTCHA_FAILED: 'The check that you are not a robot failed. Please try again.',
   NEWSLETTER_TOKEN_INVALID: 'This link has expired or was already used.',
   NEWSLETTER_EMAIL_UNVERIFIED: 'Verify your email address before you subscribe to the newsletter.',
+  NEWSLETTER_IMPORT_INVALID: 'This file is not a Kit subscriber export we can read.',
+  NEWSLETTER_IMPORT_TOO_LARGE: 'The export has more than 50 000 rows. Split it and import it in parts.',
   REPLY_NOT_FOUND: 'That reply does not exist or is no longer available.',
   THREAD_LOCKED: 'This thread is locked, so it takes no new replies.',
   NOT_A_QA_CATEGORY: 'Answers can be accepted in question-and-answer categories only.',

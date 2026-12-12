@@ -27,7 +27,11 @@ public enum NotificationErrorCode implements ErrorCode {
     /** A send with no confirmed subscriber (NTF-07). */
     NO_RECIPIENTS(HttpStatus.CONFLICT),
     /** A test send for an Administrator without a verified, usable address (NTF-07). */
-    EMAIL_NOT_AVAILABLE(HttpStatus.CONFLICT);
+    EMAIL_NOT_AVAILABLE(HttpStatus.CONFLICT),
+    /** A Kit export that is not a CSV, has no email column, or no status column without {@code assumeConfirmed} (MIG-04). */
+    NEWSLETTER_IMPORT_INVALID(HttpStatus.BAD_REQUEST),
+    /** A Kit export with more than 50 000 rows (MIG-04). */
+    NEWSLETTER_IMPORT_TOO_LARGE(HttpStatus.BAD_REQUEST);
 
     private final HttpStatus status;
 

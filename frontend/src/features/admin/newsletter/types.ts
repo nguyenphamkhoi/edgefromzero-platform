@@ -11,6 +11,9 @@ export type CreateNewsletterIssueRequest = components['schemas']['CreateNewslett
 export type UpdateNewsletterIssueRequest = components['schemas']['UpdateNewsletterIssueRequest'];
 export type NewsletterIssueQuery = NonNullable<operations['listNewsletterIssues']['parameters']['query']>;
 export type IssueStatus = NewsletterIssueView['status'];
+/** What a Kit import did, or would do on a dry run (`importKitSubscribers`, MIG-04); counts and line numbers only. */
+export type KitImportResult = components['schemas']['KitImportResult'];
+export type KitImportRefusedRow = components['schemas']['KitImportRefusedRow'];
 
 export const ISSUE_STATUSES = ['DRAFT', 'SENDING', 'SENT'] as const satisfies readonly IssueStatus[];
 

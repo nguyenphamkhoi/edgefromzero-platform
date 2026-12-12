@@ -49,6 +49,7 @@ function NewsletterIssuesContent() {
         <Button type="primary" onClick={() => navigate('/admin/newsletter/new')}>
           New issue
         </Button>
+        <Link to="/admin/newsletter/import">Import from Kit</Link>
         <label htmlFor="newsletter-status-filter">Status</label>
         <Select
           id="newsletter-status-filter"

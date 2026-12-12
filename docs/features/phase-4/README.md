@@ -38,7 +38,7 @@ Every feature runs on `feat/phase-4/build` (built in a worktree branch `feat/<ID
 | # | Feature | Spec | Depends on | Branch | Status |
 |---|---|---|---|---|---|
 | 1 | MIG-03 Old-vs-new URL comparison | [MIG-03](MIG-03-old-vs-new-url-comparison.md) | — | `feat/phase-4/build` | Done |
-| 2 | MIG-04 Newsletter import | [MIG-04](MIG-04-newsletter-import.md) | — | `feat/phase-4/build` | Planned |
+| 2 | MIG-04 Newsletter import | [MIG-04](MIG-04-newsletter-import.md) | — | `feat/phase-4/build` | Done |
 | 3 | MIG-01 Import posts and series | [MIG-01](MIG-01-import-posts-and-series.md) | — | `feat/phase-4/build` | Planned |
 | 4 | MIG-02 Redirects for old paths | [MIG-02](MIG-02-redirects-for-old-paths.md) | MIG-03 | `feat/phase-4/build` | Planned |
 | 5 | MIG-05 Launch hardening | [MIG-05](MIG-05-launch-hardening.md) | MIG-02 (Caddyfile order) | `feat/phase-4/build` | Planned |
@@ -314,3 +314,4 @@ as the real runs.
 - MIG-03 built in its worktree: content facades `SeriesDirectory`, `TopicDirectory`, `SitePageDirectory`; head tags and a
   canonical link on every public page of the old sitemap (`app.seo`, `PageTexts`); the Caddy `@preview` matcher;
   `scripts/compare-urls.sh` with 39 `node --test` tests and the CI step; content and app module checks green.
+- MIG-04 Done: Kit CSV import (`notification.newsletter.kitimport`), dry run and one-transaction upsert, audit `newsletter.imported`, `/admin/newsletter/import`; deviations in its §7 (`refusedCount`, a status column always read).
