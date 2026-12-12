@@ -94,7 +94,10 @@ describe('MistakesPage', () => {
     const user = userEvent.setup();
     renderPage();
 
-    await user.click(await screen.findByRole('button', { name: 'New risk mistake' }));
+    const newRisk = await screen.findByRole('button', { name: 'New risk mistake' });
+    // The page is blurred and takes no clicks while the list loads.
+    await waitFor(() => expect(document.querySelector('.ant-spin-blur')).toBeNull());
+    await user.click(newRisk);
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText('Name'), 'No stop at all');
     await user.click(within(dialog).getByRole('button', { name: 'Create' }));
