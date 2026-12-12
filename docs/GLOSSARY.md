@@ -868,6 +868,17 @@ The read-only check of a running site before and after the Cut-over: security he
 login attempt limit and a written privacy policy (`deploy/prod/test/check-launch.sh`).
 _Avoid_: Security scan, smoke test (the smoke test is the stubbed Playwright run of OPS-09)
 
+**Redirect host**:
+A host name that only sends visitors to the site: after the Cut-over `www.edgefromzero.com` and `beta.edgefromzero.com`
+answer every request with `301` to the same path and query on `edgefromzero.com` (`REDIRECT_HOSTS`, a second Caddy site
+block).
+_Avoid_: Alias, mirror (nothing is served there)
+
+**Cut-over check**:
+The owner's check right after the Cut-over (`scripts/check-cutover.sh`): the URL comparison against the apex, the feed,
+the share preview tags of three posts, the Redirect hosts, robots and indexing, then the Launch check.
+_Avoid_: Smoke test, go-live check
+
 **Maintenance page**:
 The static page Caddy answers with `503` and `Retry-After: 60` for a page request while the app is down or being deployed.
 _Avoid_: Downtime page, error page (the error page is the SPA's "Something went wrong")

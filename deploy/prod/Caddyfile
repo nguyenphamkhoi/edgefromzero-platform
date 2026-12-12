@@ -1,5 +1,5 @@
 # Caddyfile of the production stack and of the local "prod stack" and `app` profile (OPS-07).
-# DOMAIN and SITE_BETA come from the environment. TLS is the Cloudflare Origin CA certificate (a self-signed pair locally).
+# DOMAIN, SITE_BETA and REDIRECT_HOSTS (MIG-06) come from the environment. TLS is the Cloudflare Origin CA certificate (a self-signed pair locally).
 
 # MIG-05: the security headers as a snippet, imported by the site and by its error routes (handle_errors answers
 # without the site's deferred header block). deploy/prod/test/check-launch.sh compares the served CSP with this line.
@@ -163,3 +163,17 @@
 	}
 	# MIG-05 end
 }
+
+# MIG-06 (Phase 4 decision 23): the hosts that only send visitors to the site. After the cut-over REDIRECT_HOSTS is
+# "www.edgefromzero.com beta.edgefromzero.com" (DEPLOYMENT.md §10); before it the default redirect.invalid, a name no one
+# can resolve, keeps the block inert. Caddy splits the value at spaces into one site address per host. Every request
+# answers 301 to the same path and query on DOMAIN; the target host is fixed here, never taken from the request, so the
+# block is no open redirect. The same Origin CA files: the certificate covers the apex and *.edgefromzero.com (§10 step
+# 0). A host here must not equal DOMAIN (Caddy refuses two site blocks for one address). Checked by
+# scripts/check-cutover.sh.
+{$REDIRECT_HOSTS:redirect.invalid} {
+	tls /certs/origin.pem /certs/origin.key
+	import security_headers
+	redir https://{$DOMAIN}{uri} 301
+}
+# MIG-06 end

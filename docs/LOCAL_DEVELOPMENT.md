@@ -311,6 +311,38 @@ app there and prints the times; it removes the drill project and the fake target
 project). On the cloud machine the backup image cannot be built (its Alpine mirror is blocked): pass a locally built
 substitute with the same scripts and tools as `BACKUP_IMAGE`.
 
+## Cut-over rehearsal
+
+The settings of DEPLOYMENT.md §10 on the Launch stack, with `localhost` as the apex and `www.localhost` and
+`beta.localhost` as the redirect hosts (curl resolves every `*.localhost` name to this machine; `--resolve` below makes
+it explicit). The Caddy variable `REDIRECT_HOSTS` (MIG-06) lists the hosts, separated by spaces, that answer every request
+with `301 https://<DOMAIN><same path and query>`; unset or empty, the compose files pass the inert `redirect.invalid`.
+A variable of the shell wins over `deploy/e2e/e2e.env`:
+
+```bash
+sh deploy/e2e/stack.sh down                       # a fresh stack
+SITE_BETA=false REDIRECT_HOSTS="www.localhost beta.localhost" sh deploy/e2e/stack.sh up
+curl -skI --resolve www.localhost:443:127.0.0.1 'https://www.localhost/posts/x/?page=2'   # 301, location: https://localhost/posts/x/?page=2
+curl -skI --resolve beta.localhost:443:127.0.0.1 https://beta.localhost/x                 # 301, location: https://localhost/x
+curl -skI -H 'Accept: text/html' https://localhost/                                        # 200, no X-Robots-Tag
+curl -sk https://localhost/robots.txt                                                      # Allow: /, Sitemap: https://localhost/sitemap.xml
+```
+
+Then publish or import a few posts (the feed needs items: the close imports the fixture bundle, Phase 4 plan §6) and
+run the cut-over check against a copy of the old site that matches them (the close uses the fixture old site of its URL
+comparison step):
+
+```bash
+sh scripts/check-cutover.sh https://localhost <old base> --insecure
+```
+
+It prints one line per check (URL comparison, feed, three post pages, the two redirect hosts, robots, `X-Robots-Tag`,
+then the launch check with `--expect-indexing`) and exits `0` only when all pass, `1` otherwise, `2` on a usage error.
+The comparison report is kept in `$TMPDIR` (path printed). The launch check's failed logins block logins from this
+machine for 15 minutes. The redirect target names no port (`https://localhost/…`), so rehearse on port 443. Stop with
+`sh deploy/e2e/stack.sh down`. The script's tests (local stand-ins, no Docker): `node --test
+scripts/check-cutover/test/*.test.mjs`.
+
 ## Mailpit
 
 Open http://localhost:8035 to read every email the app sent (verification, reset, invitation). Messages are kept in

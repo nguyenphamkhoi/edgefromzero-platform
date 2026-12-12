@@ -98,6 +98,7 @@ services:
     environment:
       DOMAIN: localhost
       SITE_BETA: "true"
+      REDIRECT_HOSTS: redirect.invalid # MIG-06: none here; the cut-over rehearsal uses the Launch stack
     ports:
       - "8443:443" # outside EduMng's ports (plan decision 32)
     volumes:

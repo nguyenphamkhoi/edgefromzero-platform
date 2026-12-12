@@ -108,6 +108,11 @@ jobs:
         run: node --test 'scripts/compare-urls/**/*.test.mjs'
       - name: Import bundle script tests (MIG-01)
         run: node --test scripts/import-blog/test/*.test.mjs
+      # MIG-06: the cut-over check against local stand-ins of the old site and the switched platform.
+      - name: Cut-over check tests
+        run: |
+          sh -n scripts/check-cutover.sh
+          node --test scripts/check-cutover/test/*.test.mjs
 
   smoke:
     needs: [backend, frontend]

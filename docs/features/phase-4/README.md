@@ -42,7 +42,7 @@ Every feature runs on `feat/phase-4/build` (built in a worktree branch `feat/<ID
 | 3 | MIG-01 Import posts and series | [MIG-01](MIG-01-import-posts-and-series.md) | — | `feat/phase-4/build` | Done |
 | 4 | MIG-02 Redirects for old paths | [MIG-02](MIG-02-redirects-for-old-paths.md) | MIG-03 | `feat/phase-4/build` | Done |
 | 5 | MIG-05 Launch hardening | [MIG-05](MIG-05-launch-hardening.md) | MIG-02 (Caddyfile order) | `feat/phase-4/build` | Done (unverified: the CI job `e2e`) |
-| 6 | MIG-06 DNS cut-over | [MIG-06](MIG-06-dns-cut-over.md) | MIG-01 – MIG-05 | `feat/phase-4/build` | Planned |
+| 6 | MIG-06 DNS cut-over | [MIG-06](MIG-06-dns-cut-over.md) | MIG-01 – MIG-05 | `feat/phase-4/build` | Done |
 
 Why this order:
 
@@ -310,6 +310,9 @@ as the real runs.
 - MIG-02: a Post Slug made only of digits is shadowed by the numbered-page rule (`/posts/<n>/` → `?page=<n>`); the content module could refuse such a Slug.
 - MIG-05: read the first run of the CI job `e2e` after the push (the Playwright launch specs never ran in a browser; a
   selector may need a fix); the job calls MIG-02's `check-old-paths.sh`, so MIG-02 merges first.
+- MIG-06: the close's end-to-end step 9 rehearses the cut-over with the real image (`SITE_BETA=false
+  REDIRECT_HOSTS="www.localhost beta.localhost" sh deploy/e2e/stack.sh up`, posts imported) and runs
+  `check-cutover.sh https://localhost <fixture old base> --insecure`; only the stand-in app has run it so far.
 - The phase merges into `main` only after Phase 3 is `Done` and merged, and with the owner's yes (decision 2).
 
 ### Log
@@ -325,3 +328,8 @@ as the real runs.
   `handle_errors` (security headers as a snippet), `/preview` noindex; the Launch stack (`deploy/e2e/`), the Playwright
   launch specs (setup + three flows), `check-launch.sh`, `restore-drill.sh` (locally: 103 tables equal, restore 19 s),
   the CI job `e2e`, the privacy-policy draft; deviations in its §7 (launch check after the Playwright run).
+- MIG-06 Done: Caddy `REDIRECT_HOSTS` site block (`# MIG-06`, default `redirect.invalid`, `301 https://{$DOMAIN}{uri}`),
+  the variable in both compose files and `.env.example`, `scripts/check-cutover.sh` with 5 `node --test` tests and the CI
+  step, DEPLOYMENT §10 as the checklist, LOCAL_DEVELOPMENT "Cut-over rehearsal", L2/L3 reworded; `caddy validate`
+  (default, two hosts) and a Caddy-level rehearsal with a stand-in app green; the real-image rehearsal is the close's
+  step 9.
