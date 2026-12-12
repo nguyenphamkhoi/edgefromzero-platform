@@ -54,8 +54,20 @@ export const test = base.extend<{ csp: CspWatch }>({
   ],
   // On a failure the CI log shows where the page stood, since the report itself is an artifact to download.
   page: async ({ page }, run, testInfo) => {
+    const problems: string[] = [];
+    page.on('pageerror', (error) => problems.push(`page error: ${error.message}`));
+    page.on('console', (message) => {
+      if (message.type() === 'error') problems.push(`console error: ${message.text()}`);
+    });
+    page.on('requestfailed', (request) =>
+      problems.push(`request failed: ${request.url()} ${request.failure()?.errorText}`),
+    );
+    page.on('response', (response) => {
+      if (response.status() >= 400) problems.push(`answer ${response.status()}: ${response.url()}`);
+    });
     await run(page);
     if (testInfo.status !== testInfo.expectedStatus) {
+      console.log(`Problems seen by the page:\n${problems.slice(-30).join('\n') || '(none)'}`);
       const text = await page
         .locator('body')
         .innerText({ timeout: 2_000 })
