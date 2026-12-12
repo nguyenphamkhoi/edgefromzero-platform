@@ -226,6 +226,15 @@ Image commands: `docker run --rm <image> deploy-files | tar -t` lists the deploy
 [--if-missing]`, `copy-web <dir>` and `deploy-files` are the entrypoint's other commands. Caddy redirects `http` to
 `https` on the default port 443, so with the profile `app` open `https://localhost:8443` directly.
 
+**Old paths (MIG-02).** With either stack up, `sh deploy/prod/test/check-old-paths.sh https://localhost --insecure`
+(`https://localhost:8443` for the profile `app`) asserts how the old site's addresses answer: `/pagefind/*` `410`, the old
+sitemap parts `301 /sitemap.xml`, `<path>/index.html` `301 <path>/`, `/posts/<n>/` `301 /posts/?page=<n>`, `/series/` and
+`/topics/` `301 /posts/`, and every line of `deploy/prod/old-site-redirects.caddy` its own `301`, each to a page that
+answers `200` (one hop); it stops at the first difference with exit `1`. `--redirects <file>` checks another file;
+`sh deploy/prod/test/check-old-paths.sh --lint-only` checks only the file's format (no request). The redirect file is
+mounted next to the Caddyfile (both compose files), so a changed line needs `docker compose … restart caddy`. Its tests:
+`node --test 'scripts/compare-urls/**/*.test.mjs'` (`old-site-redirects.test.mjs`).
+
 ## Backups locally
 
 The backup scripts (`deploy/backup/`, OPS-11) run against a fake S3 server while no R2 bucket exists (W6). It needs node,

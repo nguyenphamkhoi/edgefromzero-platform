@@ -40,7 +40,7 @@ Every feature runs on `feat/phase-4/build` (built in a worktree branch `feat/<ID
 | 1 | MIG-03 Old-vs-new URL comparison | [MIG-03](MIG-03-old-vs-new-url-comparison.md) | — | `feat/phase-4/build` | Done |
 | 2 | MIG-04 Newsletter import | [MIG-04](MIG-04-newsletter-import.md) | — | `feat/phase-4/build` | Done |
 | 3 | MIG-01 Import posts and series | [MIG-01](MIG-01-import-posts-and-series.md) | — | `feat/phase-4/build` | Done |
-| 4 | MIG-02 Redirects for old paths | [MIG-02](MIG-02-redirects-for-old-paths.md) | MIG-03 | `feat/phase-4/build` | Planned |
+| 4 | MIG-02 Redirects for old paths | [MIG-02](MIG-02-redirects-for-old-paths.md) | MIG-03 | `feat/phase-4/build` | Done |
 | 5 | MIG-05 Launch hardening | [MIG-05](MIG-05-launch-hardening.md) | MIG-02 (Caddyfile order) | `feat/phase-4/build` | Planned |
 | 6 | MIG-06 DNS cut-over | [MIG-06](MIG-06-dns-cut-over.md) | MIG-01 – MIG-05 | `feat/phase-4/build` | Planned |
 
@@ -307,6 +307,7 @@ as the real runs.
 - MIG-01: images of an `UPDATED` post are stored again under new keys and the old ones wait for the weekly sweep; if re-imports become frequent, reuse an image whose sha256 is already stored for the post.
 - W18: the first real comparison fills `deploy/prod/old-site-redirects.caddy` and adjusts the list pages' texts (ADR 0034).
 - A8: add the image scan to CI once Trivy is approved.
+- MIG-02: a Post Slug made only of digits is shadowed by the numbered-page rule (`/posts/<n>/` → `?page=<n>`); the content module could refuse such a Slug.
 - The phase merges into `main` only after Phase 3 is `Done` and merged, and with the owner's yes (decision 2).
 
 ### Log
@@ -317,3 +318,4 @@ as the real runs.
   `scripts/compare-urls.sh` with 39 `node --test` tests and the CI step; content and app module checks green.
 - MIG-04 Done: Kit CSV import (`notification.newsletter.kitimport`), dry run and one-transaction upsert, audit `newsletter.imported`, `/admin/newsletter/import`; deviations in its §7 (`refusedCount`, a status column always read).
 - MIG-01 Done: `content.importing` (series and post endpoints, dry run, Source hash), `scripts/import-blog.sh` with a fixture old site and `node --test`, `/admin/import/posts`; migration `V202612140100` (series_lessons source columns, a deviation); content verify 213/0, frontend checks green.
+- MIG-02 Done: Caddy old-path rules (`# MIG-02` block above the trailing-slash matcher: Pagefind `410`, sitemap parts, `index.html`, numbered post pages, Series/Topics index paths), `deploy/prod/old-site-redirects.caddy` (no rule yet) imported, mounted by both compose files and copied by `deploy.sh`; `deploy/prod/test/check-old-paths.sh` (+ `--lint-only`); 8 `node --test` tests incl. the MIG-03 hand-over; `caddy validate` and a live Caddy run green.

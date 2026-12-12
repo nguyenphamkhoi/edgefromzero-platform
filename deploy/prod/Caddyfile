@@ -17,6 +17,39 @@
 	@beta expression `{env.SITE_BETA} == "true"`
 	header @beta X-Robots-Tag "noindex, nofollow"
 
+	# MIG-02 (Phase 4 decision 13): addresses of the old site that the platform serves elsewhere, each in one hop.
+	# Caddy runs every redir before any handle; among the redirs, those with a plain path (the reviewed file, the index
+	# paths) run first, and those with a path_regexp keep their order here, so this block stays above the trailing-slash
+	# matcher below. Checked by deploy/prod/test/check-old-paths.sh.
+	# The reviewed redirects, one `redir <from> <to> 301` per line (filled from the URL comparison, W18).
+	import old-site-redirects.caddy
+	# The old sitemap's child files; /sitemap-index.xml is the app's own 301 below.
+	@oldSitemapPart path_regexp ^/sitemap-[0-9]+\.xml$
+	redir @oldSitemapPart /sitemap.xml 301
+	# No index page of Series or Topics here.
+	@oldListIndex path /series /series/ /series/index.html /topics /topics/ /topics/index.html
+	redir @oldListIndex /posts/ 301
+	# Astro's numbered post-list pages (/posts/2/) are the list's ?page=.
+	@oldPostListPage path_regexp oldPage ^/posts/([0-9]+)(?:/|/index\.html)?$
+	redir @oldPostListPage /posts/?page={re.oldPage.1} 301
+	# <path>/index.html → <path>/, the query kept.
+	@oldIndexHtml {
+		path_regexp oldIndex ^(.*/)index\.html$
+		not path /api/* /media/*
+		expression {query} == ""
+	}
+	redir @oldIndexHtml {re.oldIndex.1} 301
+	@oldIndexHtmlQuery {
+		path_regexp oldIndexQ ^(.*/)index\.html$
+		not path /api/* /media/*
+		expression {query} != ""
+	}
+	redir @oldIndexHtmlQuery {re.oldIndexQ.1}?{query} 301
+	# The old search's Pagefind files are gone for good.
+	handle /pagefind/* {
+		respond 410
+	}
+
 	# The old blog's addresses keep the trailing slash as canonical (Phase 2 decision 16, CMS-12): the form without it
 	# answers 301 to the slash form, the query kept. /subscribe/confirm, /forum/** and every other path are untouched.
 	@noslash {

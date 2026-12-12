@@ -18,7 +18,7 @@
 
 ```text
 /opt/platform/
-├── compose.prod.yml   Caddyfile   .env (mode 600)   deploy.sh   cloudflare-ips.sh
+├── compose.prod.yml   Caddyfile   old-site-redirects.caddy   .env (mode 600)   deploy.sh   cloudflare-ips.sh
 ├── systemd/           (cloudflare-ips.service and .timer; backup timers once OPS-11 exists)
 ├── certs/origin.pem  certs/origin.key   (Cloudflare Origin CA, mode 600)
 ├── current-tag  previous-tag   (written by deploy.sh)
@@ -89,9 +89,12 @@ ports; Compose binds them so ufw applies (the compose file publishes `443` and `
 ## 7. Server files and the first start
 
 1. `mkdir -p /opt/platform/certs && chown -R deploy: /opt/platform`. From your clone, copy `deploy/prod/compose.prod.yml`,
-   `Caddyfile`, `deploy.sh`, `cloudflare-ips.sh`, `.env.example` and the folder `systemd/` to `/opt/platform` (the first
-   time by `scp -r`); later `deploy.sh` keeps the compose file, Caddyfile, `cloudflare-ips.sh` and `systemd/` current from
-   the image. A changed `deploy.sh` arrives as `deploy.sh.new`: read it and `mv deploy.sh.new deploy.sh`. Run `chmod +x deploy.sh cloudflare-ips.sh`,
+   `Caddyfile`, `old-site-redirects.caddy`, `deploy.sh`, `cloudflare-ips.sh`, `.env.example` and the folder `systemd/` to
+   `/opt/platform` (the first time by `scp -r`); later `deploy.sh` keeps the compose file, Caddyfile,
+   `old-site-redirects.caddy`, `cloudflare-ips.sh` and `systemd/` current from the image. `old-site-redirects.caddy` holds
+   the reviewed `301`s for old addresses (MIG-02), imported by the Caddyfile and mounted read-only next to it; change it in
+   the repository (one line per red row of the URL comparison, W18), never on the server, where the next deploy would
+   overwrite it. A changed `deploy.sh` arrives as `deploy.sh.new`: read it and `mv deploy.sh.new deploy.sh`. Run `chmod +x deploy.sh cloudflare-ips.sh`,
    then `sudo sh cloudflare-ips.sh` and the timer install of §4 now.
 2. `cp .env.example .env && chmod 600 .env` and fill every variable (`deploy/prod/.env.example` lists them with comments):
    `DOMAIN=beta.edgefromzero.com`, `APP_PUBLIC_URL=https://beta.edgefromzero.com`, `SITE_BETA=true`, database password
