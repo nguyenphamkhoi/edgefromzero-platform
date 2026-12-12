@@ -49,10 +49,13 @@ public class ReadDashboard {
         this.clock = clock;
     }
 
-    /** {@code emailHealth}: the caller holds {@code EMAIL_HEALTH}, so the email, Dead letter and backup sections show. */
+    /**
+     * {@code emailHealth}: the caller holds {@code EMAIL_HEALTH}, so the email, Dead letter and backup sections show;
+     * {@code moderationQueue}: the caller holds {@code MODERATION_QUEUE}, so the open Reports show.
+     */
     @PreAuthorize("hasAuthority('DASHBOARD_VIEW')")
     @Transactional(readOnly = true)
-    public DashboardView readDashboard(boolean emailHealth) {
+    public DashboardView readDashboard(boolean emailHealth, boolean moderationQueue) {
         var now = clock.instant();
         var today = LocalDate.ofInstant(now, ZoneOffset.UTC);
         var memberCounts = members.counts();
@@ -64,8 +67,8 @@ public class ReadDashboard {
                 postCounts.inReview(),
                 postCounts.scheduled(),
                 posts.views(today.minusDays(VIEW_DAYS - 1), today));
-        // FRM-12 adds the open Reports, shown only to a caller with MODERATION_QUEUE; until then null for everyone.
-        var forumView = new DashboardView.DashboardForum(forumCounts.threads(), forumCounts.replies(), null);
+        Long openReports = moderationQueue ? forum.openReports() : null;
+        var forumView = new DashboardView.DashboardForum(forumCounts.threads(), forumCounts.replies(), openReports);
         if (!emailHealth) {
             return new DashboardView(now, memberView, postView, forumView, null, null, null, null);
         }

@@ -199,7 +199,7 @@ Methods planned in Phase 2, each built by the feature named (the earliest wave t
 | `forum.facade.ReportTargets` | `threadOf(targetType, targetId)` → the Thread's title, number and slug, the Reply's number, the visibility and the author of a reported Thread or Reply, whatever its status (hidden, deleted); for the notification titles and links of FRM-12's subscribers, built (FRM-12) | FRM-12 (consumer notification) |
 | `forum.facade.ForumSitemap` | `newestActivity()`, keyset pages of `SitemapEntry` for Categories (by slug) and visible, not deleted Threads (newest activity first); reads only, built (CMS-11) | CMS-11 |
 | `forum.facade.ForumActivity` | `activityOf(Set<UUID>)` → threads, replies, reactions received, accepted answers, upheld reports, visit data | FRM-13 |
-| `forum.facade.ForumStats` | `lastSevenDays()` → visible, not deleted Threads and Replies created in the last 7 days; `DASHBOARD_VIEW`; built (ADM-03); open Reports | ADM-03; FRM-12 |
+| `forum.facade.ForumStats` | `lastSevenDays()` → visible, not deleted Threads and Replies created in the last 7 days; `DASHBOARD_VIEW`; built (ADM-03); `openReports()` → `forum.reports` rows with `status = 'OPEN'`; `MODERATION_QUEUE`; open Reports, built (ADM-03) | ADM-03; FRM-12 |
 | `notification.facade.EmailStats` | `counts()` → `sentToday` (Daily cap count of the UTC day), `dailyLimit` (`MAIL_DAILY_LIMIT`), `failed` deliveries; `EMAIL_HEALTH`; built (ADM-03) | ADM-03 |
 | `admin.facade.SiteSettings` | `get(SettingKey<T>)` with the defaults of `SiteSettingKeys`, built (ADM-05); `SiteProperties.beta()` (`platform.site.beta`, `SITE_BETA`) | ADM-05 |
 
