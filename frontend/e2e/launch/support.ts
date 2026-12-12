@@ -164,5 +164,12 @@ export async function logInAsAdmin(page: Page): Promise<void> {
   await expect(page).toHaveURL(/\/login\/totp/);
   await page.getByLabel('Code').fill(await freshCode(state));
   await page.getByRole('button', { name: 'Verify' }).click();
-  await expect(page).not.toHaveURL(/\/login/);
+  // A refused code shows an alert on the page; name it in the failure instead of only the address.
+  const alert = page.getByRole('alert');
+  await expect(page)
+    .not.toHaveURL(/\/login/)
+    .catch(async (error: unknown) => {
+      const text = (await alert.count()) > 0 ? await alert.first().innerText() : 'no alert';
+      throw new Error(`The login did not finish (page ${page.url()}, ${text})`, { cause: error });
+    });
 }
