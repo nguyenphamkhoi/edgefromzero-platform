@@ -4,6 +4,7 @@ import { ApiError } from '../../../../shared/api/ApiError';
 import { Can } from '../../../../shared/auth/Can';
 import { usePageTitle } from '../../../../shared/hooks/usePageTitle';
 import { useUserDetail } from '../api';
+import { TrustLevelCard } from '../components/TrustLevelCard';
 import { UserTabs } from '../components/UserTabs';
 import { formatTime } from '../format';
 
@@ -35,6 +36,7 @@ function UserDetailContent({ id }: { id: string }) {
         {user.displayName} · {user.email} · joined {formatTime(user.createdAt)}
         {user.lastLoginAt ? ` · last login ${formatTime(user.lastLoginAt)}` : ''}
       </Typography.Paragraph>
+      <TrustLevelCard user={user} />
       <UserTabs user={user} />
     </>
   );

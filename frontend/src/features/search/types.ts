@@ -1,4 +1,4 @@
-import type { components } from '../../shared/types/api';
+import type { components, operations } from '../../shared/types/api';
 
 /** The answer of `searchSite` (CMS-09): the trimmed query and the sections the scope asked for. */
 export type SiteSearchResult = components['schemas']['SiteSearchResult'];
@@ -14,6 +14,19 @@ export type SnippetSegment = components['schemas']['SnippetSegment'];
 
 /** What a search request covers: `all` answers both sections, the others page one section. */
 export type SearchScope = 'posts' | 'forum' | 'all';
+
+/** The Solved filter of the forum section (FRM-11): only Solved Threads, or Solved Threads first. */
+export type SearchSolved = NonNullable<NonNullable<operations['searchSite']['parameters']['query']>['solved']>;
+
+/**
+ * The forum filters of FRM-11 (`category`, `tag`, `solved`), by slug; an absent one does not filter. They narrow the
+ * forum section only, so they are never sent with `scope=posts`.
+ */
+export interface ForumSearchFilters {
+  category?: string;
+  tag?: string;
+  solved?: SearchSolved;
+}
 
 /** The two tabs of `/search/`. */
 export type SearchTab = 'posts' | 'forum';

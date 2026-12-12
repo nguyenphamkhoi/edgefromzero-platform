@@ -1,5 +1,6 @@
 package com.edgefromzero.forum.reply.domain;
 
+import com.edgefromzero.forum.history.domain.EditHistoryRule;
 import com.edgefromzero.forum.thread.domain.EditWindowClosedException;
 import com.edgefromzero.forum.thread.domain.Thread;
 import java.time.Instant;
@@ -86,6 +87,22 @@ public final class Reply {
                 0);
     }
 
+    /**
+     * FRM-14: a new Reply waits for a Moderator ({@code PENDING_APPROVAL}) instead of showing; only a Reply not stored
+     * yet ({@code VISIBLE}, version 0) can be held.
+     */
+    public void holdForApproval() {
+        if (status != ReplyStatus.VISIBLE || deletedAt != null || version != 0) {
+            throw new IllegalStateException("Only a new Reply can wait for approval.");
+        }
+        status = ReplyStatus.PENDING_APPROVAL;
+    }
+
+    /** FRM-14: true while the Reply waits for a Moderator's approval. */
+    public boolean pending() {
+        return status == ReplyStatus.PENDING_APPROVAL;
+    }
+
     /** A Reply another Reply may answer: visible and not deleted. */
     public boolean answerable() {
         return status == ReplyStatus.VISIBLE && deletedAt == null;
@@ -112,19 +129,40 @@ public final class Reply {
         return Optional.of(EditRight.AUTHOR);
     }
 
-    /** Replaces the body and sets the "edited" marker. */
-    public void edit(ReplyBody next, Instant now) {
+    /**
+     * Replaces the body. An edit later than five minutes after creation also sets the "edited" marker and answers true:
+     * the replaced body must be kept as a revision (FRM-09). An edit that changes nothing moves nothing and answers false.
+     */
+    public boolean edit(ReplyBody next, Instant now) {
         if (deleted()) {
             throw new IllegalStateException("A deleted Reply cannot be edited.");
         }
-        body = Objects.requireNonNull(next, "next");
-        editedAt = now;
+        if (body.equals(Objects.requireNonNull(next, "next"))) {
+            return false;
+        }
+        body = next;
         updatedAt = now;
+        if (!EditHistoryRule.keepsRevision(createdAt, now)) {
+            return false;
+        }
+        editedAt = now;
+        return true;
     }
 
     /** The author deletes their Reply: false for anyone else and for a Reply already deleted. */
     public boolean deleteBy(UUID memberId, Instant now) {
         if (deleted() || !memberId.equals(authorId)) {
+            return false;
+        }
+        body = null;
+        deletedAt = now;
+        updatedAt = now;
+        return true;
+    }
+
+    /** FRM-12: a Moderator deletes the Reply (a Report decision), whatever its status; false when already deleted. */
+    public boolean deleteByModerator(Instant now) {
+        if (deleted()) {
             return false;
         }
         body = null;

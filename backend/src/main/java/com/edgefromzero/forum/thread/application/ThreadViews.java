@@ -42,6 +42,7 @@ public final class ThreadViews {
         var activity = thread.activity();
         var content = thread.content();
         return new ThreadView(
+                thread.id(),
                 thread.number(),
                 thread.slug(),
                 content.title(),
@@ -60,7 +61,8 @@ public final class ThreadViews {
                 activity.status() == ThreadStatus.HIDDEN,
                 reactions,
                 tags,
-                firstUnread);
+                firstUnread,
+                activity.status() == ThreadStatus.PENDING_APPROVAL);
     }
 
     static ThreadListItem listItem(

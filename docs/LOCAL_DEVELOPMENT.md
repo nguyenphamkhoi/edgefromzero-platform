@@ -22,6 +22,7 @@ reads the same list.
 |---|---|---|
 | Work machine | Windows 11, Docker Desktop (WSL2, at least 8 GB for parallel Testcontainers builds), Java 21, Node 22, `gh`, Git Bash | Every check: unit and integration tests, the frontend checks, Playwright, the Docker image build. A phase closes and merges only here |
 | Home Mac | macOS, Java 21, Node 22; no Docker (the owner's choice) | Unit tests and the frontend checks; integration tests are written but skipped. Features are committed as `Done (unverified: <check>)` and pushed on the phase branch; the work machine re-verifies them |
+| Cloud machine | Linux, Docker started by hand (`dockerd`), Java 21, Node 22; outbound HTTPS only through an intercepting proxy | Every Maven and frontend check, Testcontainers, the compose stack and the end-to-end check. Not the plain image build (the build containers do not trust the proxy, so `mvnw`/`npm` cannot download) and not Playwright (no browser can be downloaded); the Phase 2 close built the image with a proxy-aware copy of the Dockerfile kept outside the repository |
 | CI (GitHub Actions) | `ubuntu-24.04`, Temurin 21, Node 22, Docker | `ci.yml` on every push: backend `clean verify -Pcoverage -Dit.requireDocker=true`, Spotless, frontend checks, the compose files and `.env.example` check, the Playwright smoke test |
 
 Notes for the work machine:
@@ -121,6 +122,7 @@ Every value of `application-local.yml` can be overridden by an environment varia
 | `platform.identity.totp-recent-login` | `PT10M` | Property in `application.yml` (IDN-09): the newest session an account without a password (OAuth only) may have to start two-factor setup; an older one answers `403 RECENT_LOGIN_REQUIRED` |
 | `platform.identity.deletion-recent-login` | `PT10M` | Property in `application.yml` (IDN-13): the newest session an account without a password (OAuth only) may have to request its deletion; an older one answers `403 RECENT_LOGIN_REQUIRED` |
 | `platform.identity.deletions-cron` | `0 0 * * * *` | Property in `application.yml`: hourly job `identity.deletions` that executes due account deletions (50 per run); `-` switches it off (tests) |
+| `platform.identity.trust-levels-cron` | `0 30 2 * * *` | Property in `application.yml`: nightly job `identity.trust-levels` (02:30 UTC) that recomputes trust levels 0–2 from forum activity with the thresholds of the site settings (IDN-15); `-` switches it off (tests) |
 | `platform.content.publish-scheduled-cron` | `0 * * * * *` | Property in `application.yml`: every-minute job `content.publish-scheduled` that publishes due Scheduled Posts (100 per run); `-` switches it off (tests) |
 | `platform.seo.sitemap-max-urls` | `50000` | Property in `application.yml` (CMS-11): the most URLs `/sitemap.xml` lists, 1 to 50 000 (the sitemaps.org limit); the fixed pages, Posts, Series, Topics and forum Categories come first, the newest Threads fill the rest |
 | `platform.content.view-rollup-cron` | `0 5 * * * *` | Property in `application.yml`: hourly job `content.view-rollup` that moves raw post views of earlier UTC days into daily totals and deletes past salts (CMS-13); `-` switches it off (tests) |
@@ -200,14 +202,21 @@ MAIL_HOST=localhost
 MAIL_PORT=1025
 EOF2
 P="docker compose -f deploy/prod/compose.prod.yml --env-file deploy/prod/.env"
-$P run --rm --no-deps -v platform_keys:/keys app generate-signing-key local-1   # once; the service mounts keys read-only, so -v
-$P run --rm --no-deps -v platform_web:/srv/web app copy-web /srv/web      # the SPA into the web volume
+I=ghcr.io/nguyenphamkhoi/edgefromzero-platform:local
+docker run --rm -v platform_keys:/keys $I generate-signing-key local-1   # once; plain docker run, as on the VPS
+docker run --rm -v platform_web:/srv/web $I copy-web /srv/web            # the SPA into the web volume
 $P up -d --wait
 curl -kI https://localhost/            # the SPA, with X-Robots-Tag: noindex, nofollow
 curl -k https://localhost/api/v1/public/auth/providers
 docker stats --no-stream               # memory after the first page load
 $P down
 ```
+
+Not `$P run -v platform_keys:/keys app …`: Docker Compose 5 keeps the service's read-only `keys` mount over the `-v`
+one, so the key cannot be written ("The signing key file /keys/local-1.pem cannot be written"). The two status files
+the app mounts (`backup-status`, `restore-status`) are created next to `compose.prod.yml` by `deploy.sh`; locally,
+create them first (`touch deploy/prod/backup-status deploy/prod/restore-status`) and delete them after `$P down`
+(they are not ignored by git, and the image build would copy them), or Docker creates directories in their place.
 
 On Windows with Git Bash, set `MSYS_NO_PATHCONV=1` before these commands: otherwise Git Bash rewrites container paths such as
 `/srv/web` or `/keys` into `C:/...`. `curl -k https://localhost/api/v1/public/auth/providers` answers `200 []` (no provider configured); any

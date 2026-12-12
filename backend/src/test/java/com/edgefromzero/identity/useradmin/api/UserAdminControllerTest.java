@@ -214,7 +214,8 @@ class UserAdminControllerTest {
     @Test
     void detail_returnsIdentityDataAndAnEmptyOauthLinkList() throws Exception {
         when(store.find(eq(targetId), any()))
-                .thenReturn(Optional.of(new UserAdminStore.Row(item(targetId), Instant.parse("2026-12-01T10:05:00Z"))));
+                .thenReturn(Optional.of(
+                        new UserAdminStore.Row(item(targetId), Instant.parse("2026-12-01T10:05:00Z"), 2, true)));
         when(sessions.list(targetId, null))
                 .thenReturn(List.of(new ManageSessions.MySession(
                         UUID.randomUUID(),
@@ -234,7 +235,9 @@ class UserAdminControllerTest {
                 .andExpect(jsonPath("$.sessions[0].ip").value("203.0.113.9"))
                 .andExpect(jsonPath("$.oauthLinks").isEmpty())
                 .andExpect(jsonPath("$.totpEnabled").value(true))
-                .andExpect(jsonPath("$.sanctions").isEmpty());
+                .andExpect(jsonPath("$.sanctions").isEmpty())
+                .andExpect(jsonPath("$.trustLevel").value(2))
+                .andExpect(jsonPath("$.trustLevelLocked").value(true));
     }
 
     @Test

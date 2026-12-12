@@ -11,8 +11,10 @@ import { useDeleteReply, useReplies } from '../api';
 import { canAcceptAnswer, canDeleteReply, canEditReply, replyPage, replyPath } from '../threadRules';
 import { REPLIES_PAGE_SIZE, type ReplyView, type ThreadView } from '../types';
 import { useThreadSeen } from '../useThreadSeen';
+import { ReportButton } from '../report/components/ReportButton';
 import { AcceptAnswerButton } from './AcceptAnswerButton';
 import { AuthorName } from './AuthorName';
+import { EditedMarker } from './EditedMarker';
 import { QuotablePost } from './QuotablePost';
 import { ReplyReactionBar } from './ReactionBar';
 
@@ -70,7 +72,8 @@ function ReplyItem({
       ? null
       : { handle: reply.author.handle, link: replyPath(thread.number, thread.slug, reply.number) };
 
-  const buttons = (
+  // A reply that waits for a Moderator (FRM-14) is shown to its author only, without actions.
+  const buttons = reply.pending ? null : (
     <>
       <ReplyReactionBar thread={thread} reply={reply} />
       {actions && !reply.deleted && (
@@ -98,6 +101,14 @@ function ReplyItem({
           </Button>
         </Popconfirm>
       )}
+      {!reply.hidden && (
+        <ReportButton
+          targetType="REPLY"
+          targetId={reply.id}
+          ownerId={reply.author?.id}
+          title={`Report reply #${reply.number}`}
+        />
+      )}
       {moderation?.(reply)}
     </>
   );
@@ -109,9 +120,9 @@ function ReplyItem({
       style={{ padding: '12px 0', borderTop: '1px solid #f0f0f0' }}
     >
       <Typography.Text type="secondary">
-        #{reply.number} · {reply.deleted ? 'deleted' : <AuthorName author={reply.author} />} ·{' '}
+        #{reply.number} · {reply.deleted ? 'deleted' : <AuthorName author={reply.author} fallback="Deleted member" />} ·{' '}
         {new Date(reply.createdAt).toLocaleString()}
-        {reply.editedAt && ' · edited'}
+        <EditedMarker thread={thread} replyNumber={reply.number} author={reply.author} editedAt={reply.editedAt} />
         {accepted && (
           <>
             {' '}
@@ -146,6 +157,15 @@ function ReplyItem({
           showIcon
           title="Hidden"
           description="Members do not see this reply; moderators can restore it."
+          style={{ marginTop: 8 }}
+        />
+      )}
+      {reply.pending && (
+        <Alert
+          type="info"
+          showIcon
+          title="Waiting for a Moderator"
+          description="Only you can see this reply until a Moderator approves it."
           style={{ marginTop: 8 }}
         />
       )}

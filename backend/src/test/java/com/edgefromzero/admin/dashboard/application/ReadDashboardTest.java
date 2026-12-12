@@ -31,6 +31,7 @@ class ReadDashboardTest {
 
     private final DeadLetters deadLetters = mock(DeadLetters.class);
     private final List<LocalDate> viewRanges = new ArrayList<>();
+    private int openReportCalls;
     private ReadDashboard dashboard;
 
     @BeforeEach
@@ -49,7 +50,18 @@ class ReadDashboardTest {
             }
         };
         MemberStats members = () -> new MemberStats.MemberCounts(120, 6);
-        ForumStats forum = () -> new ForumStats.ForumCounts(8, 31);
+        var forum = new ForumStats() {
+            @Override
+            public ForumCounts lastSevenDays() {
+                return new ForumCounts(8, 31);
+            }
+
+            @Override
+            public long openReports() {
+                openReportCalls++;
+                return 4;
+            }
+        };
         EmailStats email = () -> new EmailStats.EmailCounts(12, 90, 2);
         var statusFiles =
                 new StatusFiles(dir.resolve("b").toString(), dir.resolve("r").toString());
@@ -59,7 +71,7 @@ class ReadDashboardTest {
 
     @Test
     void readDashboard_withoutEmailHealth_showsTheBasicsAndHidesTheRest() {
-        var view = dashboard.readDashboard(false);
+        var view = dashboard.readDashboard(false, false);
 
         assertThat(view.generatedAt()).isEqualTo(NOW);
         assertThat(view.members()).isEqualTo(new DashboardView.DashboardMembers(120, 6));
@@ -70,6 +82,16 @@ class ReadDashboardTest {
         assertThat(view.backup()).isNull();
         assertThat(view.restoreTest()).isNull();
         verifyNoInteractions(deadLetters);
+        assertThat(openReportCalls).isZero();
+    }
+
+    @Test
+    void readDashboard_withModerationQueue_showsTheOpenReports() {
+        var view = dashboard.readDashboard(false, true);
+
+        assertThat(view.forum()).isEqualTo(new DashboardView.DashboardForum(8, 31, 4L));
+        assertThat(view.email()).isNull();
+        assertThat(openReportCalls).isEqualTo(1);
     }
 
     @Test
@@ -79,7 +101,7 @@ class ReadDashboardTest {
         counts.put("forum", 3L);
         when(deadLetters.countByModule(DeadLetters.Status.DEAD)).thenReturn(counts);
 
-        var view = dashboard.readDashboard(true);
+        var view = dashboard.readDashboard(true, false);
 
         assertThat(view.email()).isEqualTo(new DashboardView.DashboardEmail(12, 90, 2));
         assertThat(view.deadLetters())
@@ -93,7 +115,7 @@ class ReadDashboardTest {
 
     @Test
     void readDashboard_views_coverTheSevenUtcDaysUpToToday() {
-        dashboard.readDashboard(false);
+        dashboard.readDashboard(false, false);
 
         assertThat(viewRanges).containsExactly(LocalDate.of(2026, 12, 5), LocalDate.of(2026, 12, 11));
     }

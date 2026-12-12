@@ -77,7 +77,7 @@ class ThreadTest {
     @Test
     void edit_newTitle_followsTheSlugSetsEditedAndMovesNoActivity() {
         var thread = started();
-        var later = NOW.plusSeconds(60);
+        var later = NOW.plusSeconds(301);
 
         thread.edit(content("A better title for this thread"), later);
 

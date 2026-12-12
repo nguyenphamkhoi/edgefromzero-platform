@@ -2,6 +2,8 @@ import { Alert, Avatar, Result, Space, Tag, Typography } from 'antd';
 import { Link, useParams } from 'react-router-dom';
 import { PageSpinner } from '../../../shared/components/PageSpinner';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
+import { MemberActivityTabs } from '../../forum/activity/components/MemberActivityTabs';
+import { ReportButton } from '../../forum/report/components/ReportButton';
 import { usePublicMember } from '../api';
 import type { SanctionView } from '../types';
 
@@ -42,6 +44,12 @@ export function MemberPage() {
           </Typography.Title>
           <Typography.Text type="secondary">@{profile.handle}</Typography.Text>
         </div>
+        <ReportButton
+          targetType="MEMBER"
+          targetId={profile.id}
+          ownerId={profile.id}
+          title={`Report @${profile.handle}`}
+        />
       </Space>
       <div style={{ marginTop: 16 }}>
         {profile.roles.map((role) => (
@@ -72,6 +80,7 @@ export function MemberPage() {
       <Typography.Paragraph type="secondary">
         Joined {new Date(profile.joinedAt).toLocaleDateString('en-GB', { dateStyle: 'long' })}
       </Typography.Paragraph>
+      <MemberActivityTabs handle={profile.handle} />
     </article>
   );
 }

@@ -3,6 +3,7 @@ package com.edgefromzero.forum.thread.api;
 import com.edgefromzero.common.error.BusinessException;
 import com.edgefromzero.common.error.CommonErrorCode;
 import com.edgefromzero.common.web.ClientIpResolver;
+import com.edgefromzero.forum.antispam.application.PostSignals;
 import com.edgefromzero.forum.thread.application.ForumActor;
 import com.edgefromzero.forum.thread.application.ManageThreads;
 import com.edgefromzero.forum.thread.application.ReadThreads;
@@ -59,7 +60,8 @@ class ThreadController {
                 request.categoryId(),
                 request.title(),
                 request.bodyHtml(),
-                request.tagIds());
+                request.tagIds(),
+                new PostSignals(request.website(), request.captchaToken()));
     }
 
     @PutMapping(MEMBER + "/{number}")
@@ -90,13 +92,16 @@ class ThreadController {
                     String period,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return read.listThreads(category, tag, sort, period, page, size, viewer(authentication));
+        return read.listThreads(category, tag, sort, period, page, size, viewerId(authentication));
     }
 
-    /** A caller with {@code FORUM_MODERATE} also reads a hidden Thread (FRM-08). */
+    /**
+     * A caller with {@code FORUM_MODERATE} also reads a hidden Thread (FRM-08); the author also reads their Thread that
+     * waits for approval (FRM-14).
+     */
     @GetMapping(PUBLIC + "/{number}")
     ThreadView getThread(@Nullable Authentication authentication, @PathVariable long number) {
-        return read.getThread(number, viewer(authentication), holdsModerate(authentication));
+        return read.getThread(number, viewerId(authentication), holdsModerate(authentication));
     }
 
     @PostMapping(PUBLIC + "/{number}/views")
@@ -107,18 +112,13 @@ class ThreadController {
         read.pingThreadView(number, agent);
     }
 
-    private static boolean holdsModerate(@Nullable Authentication authentication) {
-        return authentication != null
-                && authentication.getAuthorities().stream()
-                        .anyMatch(authority -> MODERATE.equals(authority.getAuthority()));
-    }
-
     /**
-     * The signed-in visitor of a public read, null for a guest; it fills the Reactions' {@code mine} (FRM-06) and the Read
-     * state (FRM-15).
+     * The signed-in caller's id, or null for a visitor: it fills the Reactions' {@code mine} (FRM-06) and the Read state
+     * (FRM-15), and lets an author read their pending Thread (FRM-14).
      */
-    private static @Nullable UUID viewer(@Nullable Authentication authentication) {
-        if (authentication == null) {
+    @Nullable
+    private static UUID viewerId(@Nullable Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
             return null;
         }
         try {
@@ -126,6 +126,12 @@ class ThreadController {
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    private static boolean holdsModerate(@Nullable Authentication authentication) {
+        return authentication != null
+                && authentication.getAuthorities().stream()
+                        .anyMatch(authority -> MODERATE.equals(authority.getAuthority()));
     }
 
     private ForumActor actor(Authentication authentication, HttpServletRequest http) {

@@ -124,4 +124,21 @@ describe('ThreadPage', () => {
     expect(await screen.findByRole('dialog', { name: 'Edit thread' })).toBeInTheDocument();
     expect(screen.getByLabelText('Title')).toHaveValue('Position sizing rules');
   });
+
+  it('shows the waiting marker when the author opens their thread that waits for a Moderator', async () => {
+    mockThread({ pending: true });
+
+    renderAt('/forum/t/7/position-sizing-rules');
+
+    expect(await screen.findByText('Waiting for a Moderator')).toBeInTheDocument();
+  });
+
+  it('shows no waiting marker when the thread is visible', async () => {
+    mockThread();
+
+    renderAt('/forum/t/7/position-sizing-rules');
+
+    await screen.findByRole('heading', { name: 'Position sizing rules' });
+    expect(screen.queryByText('Waiting for a Moderator')).not.toBeInTheDocument();
+  });
 });

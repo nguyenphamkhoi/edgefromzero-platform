@@ -12,12 +12,14 @@ interface SanctionDialogProps {
   kind: 'ban' | 'mute';
   open: boolean;
   onClose: () => void;
+  /** Called once the sanction was saved, before the dialog closes (FRM-12: the queue decides after the mute). */
+  onSanctioned?: () => void;
 }
 
 const defaults: SanctionValues = { reason: '', forever: false, until: null };
 
 /** IDN-16: a ban (permanent or until a date) or a mute (always until a date, at most a year). */
-export function SanctionDialog({ userId, kind, open, onClose }: SanctionDialogProps) {
+export function SanctionDialog({ userId, kind, open, onClose, onSanctioned }: SanctionDialogProps) {
   const ban = useBan(userId);
   const mute = useMute(userId);
   const mutation = kind === 'ban' ? ban : mute;
@@ -37,7 +39,12 @@ export function SanctionDialog({ userId, kind, open, onClose }: SanctionDialogPr
 
   function submit(values: SanctionValues) {
     const request = { reason: values.reason, until: values.forever ? undefined : values.until?.toISOString() };
-    mutation.mutate(request, { onSuccess: close });
+    mutation.mutate(request, {
+      onSuccess: () => {
+        onSanctioned?.();
+        close();
+      },
+    });
   }
 
   return (

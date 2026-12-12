@@ -5,6 +5,15 @@ export const rolesSchema = z.object({
 });
 export type RolesValues = z.infer<typeof rolesSchema>;
 
+/** IDN-15: the manual trust level; level 3 is always locked. */
+export const trustLevelSchema = z
+  .object({ level: z.number().int().min(0).max(3), locked: z.boolean() })
+  .refine((values) => values.level !== 3 || values.locked, {
+    path: ['locked'],
+    message: 'Trust level 3 is always locked.',
+  });
+export type TrustLevelValues = z.infer<typeof trustLevelSchema>;
+
 export const sanctionSchema = z.object({
   reason: z
     .string()

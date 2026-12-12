@@ -474,8 +474,13 @@ _Avoid_: Ban (by a Moderator), escalation
 
 **Forum activity**:
 What a Member has done in the forum (Threads, Replies, Reactions received, Accepted answers, days visited, reading
-time); shown on their profile and used for Trust levels. Hidden posts do not count.
+time); the counts of posts are shown on their profile, and all of it, with the Reports upheld against them, is used for
+Trust levels. Hidden, pending and deleted posts and the posts of a hidden Thread do not count.
 _Avoid_: Stats, karma, reputation
+
+**Reactions received**:
+The Reactions other Members put on a Member's visible Forum posts; one of the counts of their Forum activity.
+_Avoid_: Likes, karma, score
 
 **Link limit**:
 The most links a Forum post may hold at the author's Trust level.

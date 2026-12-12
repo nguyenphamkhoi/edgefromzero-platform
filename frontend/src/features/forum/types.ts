@@ -32,6 +32,9 @@ export type EditReplyRequest = components['schemas']['EditReplyRequest'];
 export type ReadState = components['schemas']['ReadState'];
 export type FirstUnread = components['schemas']['FirstUnread'];
 export type MarkThreadSeenRequest = components['schemas']['MarkThreadSeenRequest'];
+/** An earlier version of a first post or a reply (`listThreadRevisions`, `listReplyRevisions`), newest first (FRM-09). */
+export type ForumRevisionView = components['schemas']['ForumRevisionView'];
+export type ForumRevisionPage = components['schemas']['ForumRevisionPage'];
 
 /** The list tabs (`listThreads`); `top` comes with FRM-06. */
 export type ThreadSort = NonNullable<NonNullable<operations['listThreads']['parameters']['query']>['sort']>;
@@ -60,3 +63,7 @@ export type ForumSettings = components['schemas']['ForumSettingsView'];
 
 /** At most this many Tags on a thread (FRM-02 §3). */
 export const MAX_THREAD_TAGS = 3;
+/** Earlier versions per page of an edit history (FRM-09 §2: default 20). */
+export const REVISIONS_PAGE_SIZE = 20;
+/** An image uploaded for a forum post (`uploadForumImage`, FRM-14): `url` is its public `/media/forum/…` address. */
+export type ForumImageView = components['schemas']['ForumImageView'];

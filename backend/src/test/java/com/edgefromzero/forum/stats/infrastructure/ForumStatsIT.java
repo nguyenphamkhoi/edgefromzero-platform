@@ -25,7 +25,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 /**
  * ADM-03 slice B against PostgreSQL (skipped without Docker): {@code forum.facade.ForumStats} counts the planted
- * Threads and Replies, with the 7-day boundary taken from a fixed clock far from the rows of other tests.
+ * Threads and Replies, with the 7-day boundary taken from a fixed clock far from the rows of other tests, and the open
+ * Reports.
  */
 @SpringBootTest(classes = com.edgefromzero.app.PlatformApplication.class, properties = "management.server.port=")
 class ForumStatsIT extends PostgresTestBase {
@@ -40,6 +41,7 @@ class ForumStatsIT extends PostgresTestBase {
 
     private UUID categoryId;
     private final List<UUID> threads = new ArrayList<>();
+    private final List<UUID> reports = new ArrayList<>();
 
     @BeforeEach
     void setUp() {
@@ -58,6 +60,7 @@ class ForumStatsIT extends PostgresTestBase {
     @AfterEach
     void cleanUp() {
         SecurityContextHolder.clearContext();
+        reports.forEach(id -> jdbc.update("DELETE FROM forum.reports WHERE id = ?", id));
         threads.forEach(id -> {
             jdbc.update("DELETE FROM forum.replies WHERE thread_id = ?", id);
             jdbc.update("DELETE FROM forum.threads WHERE id = ?", id);
@@ -99,6 +102,26 @@ class ForumStatsIT extends PostgresTestBase {
                 number,
                 UUID.randomUUID(),
                 status);
+    }
+
+    private void report(String status) {
+        var id = UUID.randomUUID();
+        var at = Timestamp.from(Instant.now());
+        var open = status.equals("OPEN");
+        jdbc.update(
+                "INSERT INTO forum.reports (id, created_at, updated_at, created_by, updated_by, target_type, target_id,"
+                        + " reporter_id, reason, status, decided_by, decided_at, decision) VALUES (?, ?, ?, 'it', 'it',"
+                        + " 'MEMBER', ?, ?, 'SPAM', ?, ?, ?, ?)",
+                id,
+                at,
+                at,
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                status,
+                open ? null : UUID.randomUUID(),
+                open ? null : at,
+                open ? null : "DISMISS");
+        reports.add(id);
     }
 
     private ForumStats.ForumCounts countsAt(Instant now) {
@@ -149,5 +172,28 @@ class ForumStatsIT extends PostgresTestBase {
                 .setAuthentication(new TestingAuthenticationToken("member", null, "FORUM_PARTICIPATE"));
 
         assertThatThrownBy(() -> stats.lastSevenDays()).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void openReports_withModerationQueue_countsOnlyOpenReports() {
+        SecurityContextHolder.getContext()
+                .setAuthentication(new TestingAuthenticationToken("moderator", null, "MODERATION_QUEUE"));
+        var before = stats.openReports();
+        report("OPEN");
+        report("OPEN");
+        report("UPHELD");
+        report("DISMISSED");
+
+        var after = stats.openReports();
+
+        assertThat(after).isEqualTo(before + 2);
+    }
+
+    @Test
+    void openReports_withDashboardViewOnly_isDenied() {
+        SecurityContextHolder.getContext()
+                .setAuthentication(new TestingAuthenticationToken("author", null, "DASHBOARD_VIEW"));
+
+        assertThatThrownBy(() -> stats.openReports()).isInstanceOf(AccessDeniedException.class);
     }
 }

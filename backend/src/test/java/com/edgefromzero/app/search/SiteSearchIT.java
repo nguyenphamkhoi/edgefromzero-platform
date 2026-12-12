@@ -22,7 +22,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * CMS-09 against PostgreSQL (skipped without Docker): {@code GET /api/v1/public/search} for each scope, without a token,
- * its validation errors and an empty result. Every test searches for a word of its own.
+ * its validation errors and an empty result; FRM-11's forum filters passed through to the forum section, and their
+ * {@code 400} cases. Every test searches for a word of its own.
  */
 @SpringBootTest(properties = "management.server.port=")
 @AutoConfigureMockMvc
@@ -212,6 +213,60 @@ class SiteSearchIT extends PostgresTestBase {
                             .param("scope", "posts")
                             .param("page", paging[0])
                             .param("size", paging[1]))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+    }
+
+    @Test
+    void searchSite_forumFilters_narrowTheForumSectionOnly() throws Exception {
+        mvc.perform(get(SEARCH).param("q", w).param("category", "site-" + w).param("solved", "first"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.posts.total").value(2))
+                .andExpect(jsonPath("$.threads.total").value(1))
+                .andExpect(jsonPath("$.threads.items[0].number").value(threadNumber))
+                .andExpect(jsonPath("$.threads.items[0].tags", hasSize(0)));
+        mvc.perform(get(SEARCH).param("q", w).param("scope", "forum").param("solved", "ONLY"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.threads.total").value(0))
+                .andExpect(jsonPath("$.threads.items", hasSize(0)));
+    }
+
+    @Test
+    void searchSite_unknownCategoryOrTag_isAnEmptyForumSection() throws Exception {
+        mvc.perform(get(SEARCH).param("q", w).param("scope", "forum").param("category", "no-such-" + w))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.threads.total").value(0));
+        mvc.perform(get(SEARCH).param("q", w).param("scope", "forum").param("tag", "no-such-" + w))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.threads.total").value(0));
+    }
+
+    @Test
+    void searchSite_blankFilters_countAsAbsent() throws Exception {
+        mvc.perform(get(SEARCH)
+                        .param("q", w)
+                        .param("scope", "posts")
+                        .param("category", "")
+                        .param("tag", " ")
+                        .param("solved", ""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.posts.total").value(2));
+    }
+
+    @Test
+    void searchSite_forumFilterWithScopePosts_isValidationFailed() throws Exception {
+        for (var filter : new String[][] {{"category", "site-" + w}, {"tag", "risk"}, {"solved", "only"}}) {
+            mvc.perform(get(SEARCH).param("q", w).param("scope", "posts").param(filter[0], filter[1]))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        }
+    }
+
+    @Test
+    void searchSite_badSolvedValue_isValidationFailed() throws Exception {
+        for (var solved : new String[] {"any", "yes", "true"}) {
+            mvc.perform(get(SEARCH).param("q", w).param("scope", "forum").param("solved", solved))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         }

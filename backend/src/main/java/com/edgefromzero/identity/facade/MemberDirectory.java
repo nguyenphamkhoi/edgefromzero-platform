@@ -51,4 +51,11 @@ public interface MemberDirectory {
      * ({@link IllegalArgumentException}).
      */
     Map<String, Member> findByHandles(Set<String> handles);
+
+    /**
+     * FRM-12: the ids of the live, unbanned accounts holding {@code role}, a role name ({@code MODERATOR}, {@code ADMIN},
+     * as in {@link Member#roles()}); notification names the staff it tells of the Moderation queue with it. An unknown
+     * role name is a programming error ({@link IllegalArgumentException}).
+     */
+    Set<UUID> staffWith(String role);
 }

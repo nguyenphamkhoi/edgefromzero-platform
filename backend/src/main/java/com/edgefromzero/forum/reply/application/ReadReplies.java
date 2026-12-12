@@ -4,6 +4,7 @@ import com.edgefromzero.common.error.BusinessException;
 import com.edgefromzero.common.error.CommonErrorCode;
 import com.edgefromzero.forum.reaction.application.PostReactions;
 import com.edgefromzero.forum.reply.domain.Reply;
+import com.edgefromzero.forum.thread.application.ReadThreads;
 import com.edgefromzero.forum.thread.application.ThreadErrorCode;
 import com.edgefromzero.forum.thread.application.ThreadStore;
 import com.edgefromzero.forum.thread.domain.ThreadStatus;
@@ -48,7 +49,9 @@ public class ReadReplies {
 
     /**
      * As {@link #listReplies(long, int, int, UUID)}; a caller holding {@code FORUM_MODERATE} ({@code moderator}) also
-     * reads a hidden Thread's Replies and the hidden Replies, flagged {@code hidden} (FRM-08).
+     * reads a hidden Thread's Replies and the hidden Replies, flagged {@code hidden} (FRM-08). The signed-in
+     * {@code viewerId} also reads their own Replies that wait for approval, flagged {@code pending}, and the Replies of
+     * their own pending Thread (FRM-14).
      */
     @Transactional(readOnly = true)
     public ReplyPage listReplies(long threadNumber, int page, int size, @Nullable UUID viewerId, boolean moderator) {
@@ -59,17 +62,22 @@ public class ReadReplies {
                         ? threads.findByNumber(threadNumber)
                                 .filter(found -> found.activity().status() != ThreadStatus.PENDING_APPROVAL)
                         : threads.findVisibleByNumber(threadNumber))
+                .or(() -> ReadThreads.ownPending(threads, threadNumber, viewerId))
                 .orElseThrow(() -> new BusinessException(ThreadErrorCode.THREAD_NOT_FOUND, "Thread not found."));
-        var found = moderator
-                ? replies.listWithHidden(thread.id(), page, size)
-                : replies.listVisible(thread.id(), page, size);
+        var found = viewerId != null
+                ? replies.listShownTo(thread.id(), moderator, viewerId, page, size)
+                : moderator
+                        ? replies.listWithHidden(thread.id(), page, size)
+                        : replies.listVisible(thread.id(), page, size);
         var authors = ReplyViews.authorsOf(members, found);
         var reacted = reactions.ofReplies(
                 found.stream().filter(reply -> !reply.deleted()).map(Reply::id).toList(), viewerId);
         var items = found.stream()
                 .map(reply -> ReplyViews.view(reply, authors, reacted))
                 .toList();
-        var total = moderator ? replies.countWithHidden(thread.id()) : replies.countVisible(thread.id());
+        var total = viewerId != null
+                ? replies.countShownTo(thread.id(), moderator, viewerId)
+                : moderator ? replies.countWithHidden(thread.id()) : replies.countVisible(thread.id());
         return new ReplyPage(items, page, size, total);
     }
 }

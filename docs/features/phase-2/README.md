@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | In progress |
+| Status | Done |
 | Mode | Lite ([features/README.md](../README.md) §7) |
 | Modules | content, forum, notification, admin, identity (trust levels, facades), common (sanitizer, dead letters), app (search, sitemap, Open Graph); frontend; deploy (Caddy routes, status files) |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 2 |
@@ -60,17 +60,17 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 31 | CMS-09 Search | [CMS-09](CMS-09-search.md) | CMS-12, FRM-03 | `feat/phase-2/build` | Done |
 | 32 | CMS-14 Reading progress | [CMS-14](CMS-14-reading-progress.md) | CMS-04 | `feat/phase-2/build` | Done |
 | 33 | FRM-05 @mentions | [FRM-05](FRM-05-mentions.md) | FRM-04, NTF-04 | `feat/phase-2/build` | Done |
-| 34 | FRM-12 Reports and moderation queue | [FRM-12](FRM-12-reports-and-moderation-queue.md) | FRM-08, NTF-01 | `feat/phase-2/build` | Planned |
+| 34 | FRM-12 Reports and moderation queue | [FRM-12](FRM-12-reports-and-moderation-queue.md) | FRM-08, NTF-01 | `feat/phase-2/build` | Done |
 | 35 | NTF-08 Template editor | [NTF-08](NTF-08-template-editor.md) | NTF-04 | `feat/phase-2/build` | Done |
 | 36 | CMS-11 Sitemap and robots | [CMS-11](CMS-11-sitemap-and-robots.md) | CMS-04, CMS-05, FRM-03 | `feat/phase-2/build` | Done |
 | 37 | CMS-15 Draft preview | [CMS-15](CMS-15-draft-preview.md) | CMS-03, CMS-12 | `feat/phase-2/build` | Done |
-| 38 | FRM-09 Edit history | [FRM-09](FRM-09-edit-history.md) | FRM-04 | `feat/phase-2/build` | Planned |
-| 39 | FRM-11 Forum search | [FRM-11](FRM-11-forum-search.md) | CMS-09, FRM-02, FRM-07 | `feat/phase-2/build` | Planned |
-| 40 | FRM-13 Member activity | [FRM-13](FRM-13-member-activity.md) | FRM-06, FRM-07, FRM-12, FRM-15 | `feat/phase-2/build` | Planned |
-| 41 | FRM-14 Anti-spam | [FRM-14](FRM-14-anti-spam.md) | FRM-12, ADM-05 | `feat/phase-2/build` | Planned |
-| 42 | IDN-15 Trust levels | [IDN-15](IDN-15-trust-levels.md) | FRM-13, ADM-05 | `feat/phase-2/build` | Planned |
-| 43 | ADM-03 Dashboard | [ADM-03](ADM-03-dashboard.md) | CMS-13, FRM-12, ADM-06 | `feat/phase-2/build` | Planned |
-| 44 | ADM-04 Moderation workspace | [ADM-04](ADM-04-moderation-workspace.md) | FRM-08, FRM-12 | `feat/phase-2/build` | Planned |
+| 38 | FRM-09 Edit history | [FRM-09](FRM-09-edit-history.md) | FRM-04 | `feat/phase-2/build` | Done |
+| 39 | FRM-11 Forum search | [FRM-11](FRM-11-forum-search.md) | CMS-09, FRM-02, FRM-07 | `feat/phase-2/build` | Done |
+| 40 | FRM-13 Member activity | [FRM-13](FRM-13-member-activity.md) | FRM-06, FRM-07, FRM-12, FRM-15 | `feat/phase-2/build` | Done |
+| 41 | FRM-14 Anti-spam | [FRM-14](FRM-14-anti-spam.md) | FRM-12, ADM-05 | `feat/phase-2/build` | Done |
+| 42 | IDN-15 Trust levels | [IDN-15](IDN-15-trust-levels.md) | FRM-13, ADM-05 | `feat/phase-2/build` | Done |
+| 43 | ADM-03 Dashboard | [ADM-03](ADM-03-dashboard.md) | CMS-13, FRM-12, ADM-06 | `feat/phase-2/build` | Done |
+| 44 | ADM-04 Moderation workspace | [ADM-04](ADM-04-moderation-workspace.md) | FRM-08, FRM-12 | `feat/phase-2/build` | Done |
 
 Why this order:
 
@@ -533,6 +533,141 @@ Accounts: the Administrator (TOTP), an Author (role added, TOTP set), Members `a
 
 ## 9. Closing report
 
+Written by the close's checks-and-documents steps (2b, 2c) on the Linux cloud machine (Docker started by hand,
+Java 21, Node 22), 2026-12-12. Step 3 (retrospective, phase status) and the merge are the orchestrator's.
+
+### Features and review
+
+- Every feature of §2 is `Done` (P0 and the 44 specs); none is `Blocked`, none `Done (unverified)`, so no feature is
+  carried over. Every spec's criteria are ticked and its Result filled, except OPS-12's `og-default.png` criterion (the
+  owner's asset, open item below). FRM-06's criteria were left unticked by its worker although its Result and tests
+  (`ReactionsIT`, 14 tests) meet them; ticked at the close.
+- The phase-wide code review (build-phase §3 step 1) was **not run**: the branch diff against `main` is 123k lines over
+  1385 files, beyond one review run. Each feature shipped with its own tests and its module checks (§10 Log).
+
+### Checks run
+
+| Check | Result |
+|---|---|
+| `(cd backend && ./mvnw clean verify)` (step 2a, the orchestrator's run, `/tmp/p2-full.log`) | BUILD SUCCESS: 1847 unit tests + 991 integration tests, 0 failures, 0 errors, 0 skipped |
+| frontend `format:check`, `lint`, `typecheck`, after the close fix below | green |
+| frontend `test` | 141 files, 808 tests passed |
+| frontend `build` (with the bundle check) | green: the entry and the public chunk import no admin, journal or editor code |
+| `sh deploy/prod/test/check-env-example.sh` | 33 variables, all listed, none with a value |
+| `docker compose -f deploy/compose.yml --profile app config -q`; `docker compose -f deploy/prod/compose.prod.yml --env-file deploy/prod/.env.example config -q` | both green |
+| Docker image build, plain `backend/Dockerfile` | **fails on this machine only**: `mvnw dependency:go-offline` cannot download (outbound HTTPS here goes through an intercepting proxy that the build containers do not trust). The three pinned base images pulled from Docker Hub without the `429` of P0 |
+| Docker image build, proxy-aware copy of the Dockerfile kept outside the repository (the proxy's CA and settings added to the `web` and `jar` stages only; the runtime stage unchanged) | green in 3 min 42 s: frontend build and bundle check inside the build, jar packaged, runtime user `app` (10001), health check on `/livez`, `tesseract` 5.3.4, no certificate or `.env` in the image (`deploy-files` listed), 661 MB. The unmodified Dockerfile still needs a run where the registries are reachable (`deploy.yml` builds it on the next push of `main`) |
+| `docker compose -f deploy/compose.yml --profile app up -d --wait` with that image (no `--build`, which would rebuild with the plain Dockerfile), then `down -v` | keys-init, web-init exited 0; app, caddy, postgres, mailpit healthy in 19 s; memory app 445–497 MiB, postgres 80–103 MiB, caddy 15 MiB, mailpit 8–19 MiB |
+| Production compose `deploy/prod/compose.prod.yml` with `DOMAIN=localhost` (copy of `deploy/prod` in a scratch folder, the status files created as `deploy.sh` does), then `down -v` | app healthy; `https://localhost/` `200` with HSTS and `X-Robots-Tag: noindex, nofollow`; `http` → `308`; `/posts/abc` → `301 /posts/abc/`; the Open Graph route of an unknown post `404`; `robots.txt` disallows all; `sitemap.xml`, `rss.xml` `200`, `sitemap-index.xml` `301`; `/actuator/*` and `/v3/api-docs` reach only the SPA fallback (the app answers `404` on 8080). `docker stats` after the first page loads: app 310 MiB of 1.5 GiB, postgres 55 MiB of 1 GiB, caddy 14 MiB of 256 MiB (about 380 MiB of the 4 GB budget) |
+| Playwright (`test:e2e`) | **not run**: no browser on this machine (`/opt/pw-browsers` is empty and the browser download host is blocked here). CI runs the smoke test on every push |
+
+### End-to-end check (§6)
+
+Run against the compose `app` profile through Caddy (`https://localhost:8443`), with an override file outside the
+repository: `BOOTSTRAP_ADMIN_EMAIL`, deletion grace `PT2M` and the deletion job every minute, the trust-level job and the
+daily digest every minute, a raised rate-limit budget. A script called the API, read the emails from Mailpit's API and
+the rows with `psql`. Accounts: the Administrator (TOTP, from the bootstrap invitation), the Author (role added, TOTP
+set), `amy`, `ben`, `cat` (registered and verified by mail). The Moderator's actions were taken by the Administrator,
+who holds every Moderator permission. 127 checks passed; the notes below are the rest.
+
+- Steps 1–5: all green. Gotcha without error text `400`; the post with two topics, code block, `data-youtube-id`, the
+  uploaded image with alt text, callout and `[t=1:05]` saved `DRAFT`, `404` publicly and absent from RSS, sitemap and
+  search; the preview link carries the token in the fragment and reads without login; submit, send back with a comment
+  (seen by the Author), resubmit, approve for now + 2 min → `SCHEDULED`, published 30 s after the time; audit log
+  `post.submitted`, `post.sent-back`, `post.scheduled`, `post.published`; `/posts/<slug>` → `301` (Caddy); the RSS 2.0
+  document parses with its required elements; `/sitemap-index.xml` → `301`; `robots.txt` disallows all; search finds
+  the body word with a marked snippet segment and not a word of another draft.
+- Steps 6–8: all green. The Discussion thread in "Blog discussions" with the excerpt and the link; `amy`'s reply shows
+  on the post's discussion; the series lists lesson 1 of 1 and `amy`'s reading progress; the slug change answers `301`
+  on the old path (API and Open Graph route), the thread's link follows; changing the slug back → `409 REDIRECT_LOOP`
+  (a redirect created from the live path is `409 REDIRECT_FROM_IN_USE`, as the spec says); `og:title`, `og:image`,
+  `og:url`; a `<script>` title escaped; a draft slug `404`; `/forum/t/<n>/<wrong-slug>` → `301`; unpublish (run last,
+  after step 16) locks the thread.
+- Steps 9–10: all green. Q&A category and two tags; quote and `@amy` mention; the bell within seconds; the mention email
+  with `List-Unsubscribe` and `List-Unsubscribe-Post`; `ben`'s 👍; `amy`'s own reaction `409 OWN_POST_REACTION`; the
+  accepted answer notifies `ben` and the list shows solved; `ben`'s unread count 1 and first unread at the new reply;
+  the One-Click POST `200` turns the mention channel `OFF`.
+- Step 11: green. A mute needs an end date (`400` without one, IDN-16); muted `ben` → `403 MEMBER_MUTED`; `cat`'s
+  link post pending, absent publicly, in the moderation queue, visible after approval.
+- Step 12: green with level 2 at 3 replies (`amy` had 2, `ben` 3); three level-2 reports hide `amy`'s reply, the
+  dismissal shows it again and the three reporters get the outcome notification.
+- Steps 13–14: all green. Subscribe, confirmation link in the fragment, confirmed; issue from the post, test to self,
+  send to 100 % (1 of 1), the issue in Mailpit with the unsubscribe headers; one daily digest of the watched thread and
+  the new post, the next run sends nothing.
+- Step 15: registration closed → `403 REGISTRATION_CLOSED`, the banner in `/api/v1/public/site`; a stored notification
+  email failed while Mailpit was stopped, was listed in email health with its error and was sent by the sender's own
+  retry once Mailpit was back (the admin retry answers `409` for a `PENDING` delivery, only `FAILED` ones); a planted
+  dead letter (`content.post.published` for `forum.post-discussion`) re-driven to `REDRIVEN` without a second thread;
+  the dashboard shows members, posts, forum, email and dead-letter numbers. A first try with a password-reset email
+  showed that account emails (sensitive, ADR 0025) dead-letter after three relay rounds in about 3 s of SMTP outage and
+  cannot be re-driven (open item).
+- Step 16: `amy`'s export mail (token in the fragment) and ZIP: `content.json` (`reading_progress`), `forum.json`,
+  `notification.json` filled; `ben` deleted after the two-minute grace, his subscriptions gone, his replies answer
+  `author: null`, but the forum page showed them as "EdgeFromZero" (fixed, below).
+- Step 17: dead letters `0` in forum, journal, notification, admin; content holds only the planted one (`REDRIVEN`),
+  identity the password-reset one of step 15's first try (`DEAD`, by design).
+- Not clicked (no browser on this machine; component tests cover them): step 4's table of contents, copy button,
+  YouTube thumbnail without a `youtube-nocookie.com` request before the click, the subscribe form under the post; the
+  bell and the site banner in the layout. Pages through Caddy (`/`, `/forum`, a thread, `/subscribe/`, `/admin`,
+  `/search/`, `/posts/`) answer `200` with the SPA; an uploaded image is served under `/media/`.
+- Clicks left to the owner: the post editor (paste a YouTube link and an image), the review page, the post page (table
+  of contents, copy button, YouTube on click), the thread page (quote, mention, reactions, accept, jump to unread), the
+  moderation workspace, site settings with the banner, the newsletter issue page with its progress, the dashboard.
+
+### Fixes made at the close
+
+- The forum page rendered a reply whose author deleted their account as "EdgeFromZero", the label of a system thread
+  (the API answers `author: null` for both). `AuthorName` takes a `fallback`; `ReplyList` and `AcceptedAnswer` pass
+  "Deleted member" (a reply always has an author). Test: `ThreadReplies.test.tsx` "shows Deleted member as the author
+  when the account of the reply was deleted". The image of the end-to-end run predates this fix.
+- `LOCAL_DEVELOPMENT.md`, production stack locally: `docker compose run -v platform_keys:/keys app
+  generate-signing-key` fails on Docker Compose 5 (the service's read-only `keys` mount wins over `-v`: "cannot be
+  written"); the steps now use plain `docker run`, as `DEPLOYMENT.md` does, and say to create the two status files.
+
+### Documents brought up to date (2c)
+
+- `DATABASE.md`: content, forum, notification and admin marked built (forum's `shared_trade_threads` stays draft for
+  Phase 3); the migrations of `threads`, `replies`, the FRM-08 indexes and `newsletter_issues` named.
+- `ARCHITECTURE.md` §3.2: the Moderator row names threads, pending posts and tags; the Administrator row names tags,
+  email templates and email and event health.
+- `LOCAL_DEVELOPMENT.md`: a "Cloud machine" row in Machines (what runs there and what does not); the production-stack
+  steps above.
+- Checked against the code with no change needed: ARCHITECTURE §6.4 (the 20 event types the code publishes and the 11
+  subscribers), §11 (27 scheduled jobs, the per-module relay and clean-up as `<module>.…` rows); the 41 environment
+  variables of `application*.yml` all in LOCAL_DEVELOPMENT, the 33 of `.env.example` all in `compose.prod.yml` (the
+  env check); every table of the migrations in DATABASE; every ADR (0001–0031) in `docs/README.md`; the 44 specs'
+  statuses equal §2's.
+
+### Retrospective
+
+- Parallel groups (forum, notification, admin) on their own branches merged cleanly into the phase branch; the only
+  conflicts were in shared catalogs (ARCHITECTURE §6.4, errorMessages.ts, the generated api.ts). Proposal: keep the
+  catalog rules of CODING_RULES §Workflow 6 and regenerate api.ts after every merge, as done here.
+- Integration tests that assert on a shared seed row broke once a later feature added rows to it (CategoriesIT and the
+  "blog-discussions" category after CMS-08). Proposal: seeds used by several features are asserted only by their own
+  ids or keys, never by counts (the testing rules already say so; add it to the feature brief).
+- A worker left a spec's criteria unticked although its Result met them (FRM-06). Proposal: the feature brief's last
+  step checks the ticks against the Result.
+- The phase-wide review did not fit one run at this size. Proposal: review each group's branch before it merges into the
+  phase branch, so the close needs no review of the whole phase.
+
+### Open items
+
+- OPS-12: `frontend/public/og-default.png` (the old site's asset, decision 35) is still missing; the default `og:image`
+  points to a missing file. Copy it from `../edgefromzero.dev` on a machine that has it.
+- A thread whose author deleted their account still shows "EdgeFromZero" in the list and on the thread page: thread
+  views answer `author: null` for a system thread and for a deleted account alike. A marker on `ThreadView` and the list
+  items (for example `systemThread`) would tell them apart.
+- Account emails (verification, reset, invitation; sensitive, ADR 0025) are retried by the relay for three rounds with
+  a 1 s and 2 s backoff, so an SMTP outage longer than about 3 s turns them into dead letters that cannot be re-driven;
+  the member has to ask again. A longer backoff for sensitive events would ride out a short outage.
+- The unmodified Dockerfile was not built on this machine (above); `deploy.yml` builds it on the merge into `main`, so
+  read that run before relying on the image.
+- Playwright was not run at the close (no browser here); CI's run on the push of the close covers the smoke test.
+- The §10 Open follow-ups stay open as written there (W12, W14, the editor's time zone, the "Forum" header link,
+  `TRADING_REPO_URL`, NTF-06 address changes, FRM-04 reply pages, CMS-05 topics, FRM-10 category subscriptions, CMS-15
+  `X-Robots-Tag`, CMS-11 sitemap size, FRM-05 mentions export, CMS-08 thread titles).
+
 ## 10. Orchestrator notes
 
 ### Standing constraints
@@ -918,3 +1053,16 @@ appends a Log line here. The §9 report lists the retrospective's proposals.
   `reactions`); C `UnreadBadge`, `JumpToUnreadLink`, the thread header's "Jump to first unread", `useThreadSeen` in
   `ReplyList`. No new code. Checks: `-Dmodule=forum` (265 unit, 139 integration tests), `spotless:check`, `gen-api.sh`;
   frontend `format:check`, `lint`, `typecheck`, `test` (585), `build` with the bundle check green.
+- FRM-09 Edit history (forum group branch): A forum `V202612121500` (`forum.reply_revisions`), package
+  `forum.history`: `EditHistory` (the replaced title and body kept in the edit's transaction for an edit more than five
+  minutes after `created_at`, the reply's revisions deleted with it), `ReadEditHistory` (`listThreadRevisions`,
+  `listReplyRevisions`, author or `FORUM_MODERATE`, otherwise `404`), `edited_at` set only past the five minutes, beside
+  FRM-02's tags, FRM-06's reactions and FRM-15's read positions in `ManageThreads` / `ManageReplies`; C `EditedMarker`
+  (public) beside the post date and the accepted-answer tag, `HistoryDialog` (`forum-write`, beside FRM-08's moderation
+  tools). No new code. Checks: `-Dmodule=forum` (283 unit, 149 integration tests), `spotless:check`, `gen-api.sh`;
+  frontend `format:check`, `lint`, `typecheck`, `test` (591), `build` with the bundle check green.
+- Close 2b and 2c (cloud machine): image built with a proxy-aware Dockerfile copy outside the repository (the plain one
+  cannot download here), compose `app` profile and production compose up and down, deploy checks green, Playwright not
+  run (no browser); end-to-end §6 against Caddy: 127 checks passed, one fix (deleted member label on replies,
+  `AuthorName`), LOCAL_DEVELOPMENT key command fixed; DATABASE, ARCHITECTURE §3.2, LOCAL_DEVELOPMENT Machines updated,
+  FRM-06 criteria ticked; §9 drafted with open items.

@@ -87,6 +87,16 @@ describe('ThreadPage replies', () => {
     expect(within(first).queryByRole('button', { name: 'Reply' })).not.toBeInTheDocument();
   });
 
+  it('shows Deleted member as the author when the account of the reply was deleted', async () => {
+    mockApi(replyPage([reply(1, { author: null })]));
+
+    renderAt();
+
+    const first = await screen.findByRole('article', { name: 'Reply #1' });
+    expect(within(first).getByText('Deleted member')).toBeInTheDocument();
+    expect(within(first).queryByText('EdgeFromZero')).not.toBeInTheDocument();
+  });
+
   it('shows the quote block of a reply with its author and link', async () => {
     mockApi(
       replyPage([

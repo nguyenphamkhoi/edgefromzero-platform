@@ -42,6 +42,9 @@ public interface ThreadStore {
      */
     void updateModeration(Thread thread, String actor);
 
+    /** FRM-12: soft-deletes the Thread (a Report decision); false when it already was deleted. */
+    boolean markDeleted(UUID id, Instant at, String actor);
+
     /**
      * Writes the reply count, the last activity and the accepted answer (FRM-04, FRM-07); the version and the "edited"
      * marker do not move, so an open edit of the first post stays valid.

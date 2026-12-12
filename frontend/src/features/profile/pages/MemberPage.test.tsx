@@ -5,6 +5,9 @@ import { ApiError } from '../../../shared/api/ApiError';
 import { apiClient } from '../../../shared/api/client';
 import { MemberPage } from './MemberPage';
 
+// FRM-13's activity tabs have their own tests; these tests answer every request with the profile.
+vi.mock('../../forum/activity/components/MemberActivityTabs', () => ({ MemberActivityTabs: () => null }));
+
 function renderPage(handle: string) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -106,6 +109,25 @@ describe('MemberPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Bob' })).toBeInTheDocument();
     expect(screen.queryByText(/Banned|Muted/)).not.toBeInTheDocument();
+  });
+
+  it('shows the trust level badge with the level when the member loads', async () => {
+    vi.spyOn(apiClient, 'get').mockResolvedValue({
+      data: {
+        handle: 'bob',
+        displayName: 'Bob',
+        avatarUrl: null,
+        bio: null,
+        websiteUrl: null,
+        joinedAt: '2026-01-05T00:00:00Z',
+        trustLevel: 3,
+        roles: ['MEMBER'],
+      },
+    });
+
+    renderPage('bob');
+
+    expect(await screen.findByText('Trust level 3')).toBeInTheDocument();
   });
 
   it('shows the not found message when the member is unknown', async () => {

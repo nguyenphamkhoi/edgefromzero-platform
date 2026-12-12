@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { apiClient } from '../../../shared/api/client';
 import { TITLE_SUFFIX } from '../../../shared/hooks/usePageTitle';
+import { news, strategy, tag } from '../../forum/testData';
 import type { SearchPostHit, SearchThreadHit, SiteSearchResult } from '../types';
 import { SearchPage } from './SearchPage';
 
@@ -50,6 +51,28 @@ function result(posts: SearchPostHit[], postTotal: number, threads: SearchThread
     threads: { items: threads, total: threadTotal },
   };
   return { data };
+}
+
+type SearchParams = { q: string; scope: string; page: number; size: number } & Record<string, unknown>;
+
+/**
+ * Answers the forum filter lists (FRM-01 Categories, FRM-02 Tags) and every search with `answer`, so the forum tab's
+ * filter bar has its options.
+ */
+function mockApi(answer: (params: SearchParams) => { data: SiteSearchResult } | Promise<never>) {
+  return vi.spyOn(apiClient, 'get').mockImplementation((url, config) => {
+    if (url === '/api/v1/public/forum/categories') return Promise.resolve({ data: [strategy, news] });
+    if (url === '/api/v1/public/forum/tags') return Promise.resolve({ data: [tag('risk', 'Risk')] });
+    return Promise.resolve(answer((config as { params: SearchParams }).params));
+  });
+}
+
+async function choose(selectName: string, optionLabel: string) {
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: selectName }));
+  const options = await screen.findAllByTitle(optionLabel);
+  const option = options.at(-1);
+  if (!option) throw new Error(`No option ${optionLabel}`);
+  fireEvent.click(option);
 }
 
 function Location() {
@@ -108,7 +131,7 @@ describe('SearchPage', () => {
   });
 
   it('shows the thread hits and keeps the tab in the address when the forum tab is chosen', async () => {
-    vi.spyOn(apiClient, 'get').mockResolvedValue(
+    mockApi(() =>
       result(
         [postHit('reading', 'Reading the manual')],
         1,
@@ -123,19 +146,17 @@ describe('SearchPage', () => {
 
     const link = await screen.findByRole('link', { name: 'Sizing a position' });
     expect(link).toHaveAttribute('href', '/forum/t/42/sizing-question');
-    const panel = screen.getByRole('tabpanel');
-    expect(within(panel).getByText('Trading')).toBeInTheDocument();
-    expect(within(panel).getByText('3 replies')).toBeInTheDocument();
-    expect(within(panel).getByText('Solved')).toBeInTheDocument();
-    expect(within(panel).getByRole('link', { name: 'Risk' })).toHaveAttribute('href', '/forum/tag/risk');
-    expect(within(panel).getByText('size').tagName).toBe('MARK');
+    const hits = within(screen.getByRole('tabpanel')).getByRole('list');
+    expect(within(hits).getByText('Trading')).toBeInTheDocument();
+    expect(within(hits).getByText('3 replies')).toBeInTheDocument();
+    expect(within(hits).getByText('Solved')).toBeInTheDocument();
+    expect(within(hits).getByRole('link', { name: 'Risk' })).toHaveAttribute('href', '/forum/tag/risk');
+    expect(within(hits).getByText('size').tagName).toBe('MARK');
     expect(screen.getByTestId('location')).toHaveTextContent('/search?q=size&tab=forum');
   });
 
   it('moves to the forum tab when the right arrow key is pressed on the tabs', async () => {
-    vi.spyOn(apiClient, 'get').mockResolvedValue(
-      result([postHit('reading', 'Reading')], 1, [threadHit(9, 'A thread')], 1),
-    );
+    mockApi(() => result([postHit('reading', 'Reading')], 1, [threadHit(9, 'A thread')], 1));
     const user = userEvent.setup();
     renderAt('/search?q=read');
 
@@ -148,14 +169,11 @@ describe('SearchPage', () => {
   });
 
   it('asks the tab scope for its page when a later page is opened', async () => {
-    const get = vi.spyOn(apiClient, 'get').mockImplementation((_url, config) => {
-      const params = (config as { params: { scope: string } }).params;
-      return Promise.resolve(
-        params.scope === 'all'
-          ? result([], 0, [threadHit(1, 'First page thread')], 45)
-          : { data: { q: 'size', threads: { items: [threadHit(2, 'Third page thread')], total: 45 } } },
-      );
-    });
+    const get = mockApi((params) =>
+      params.scope === 'all'
+        ? result([], 0, [threadHit(1, 'First page thread')], 45)
+        : { data: { q: 'size', threads: { items: [threadHit(2, 'Third page thread')], total: 45 } } },
+    );
 
     renderAt('/search?q=size&tab=forum&page=3');
 
@@ -168,7 +186,7 @@ describe('SearchPage', () => {
   });
 
   it('puts the query into the address and drops the page when the form is sent', async () => {
-    vi.spyOn(apiClient, 'get').mockResolvedValue(result([], 0, [], 0));
+    mockApi(() => result([], 0, [], 0));
     const user = userEvent.setup();
     renderAt('/search?q=old&tab=forum&page=2');
 
@@ -213,5 +231,75 @@ describe('SearchPage', () => {
     renderAt('/search?q=read');
 
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+
+  it('reads the filters from the address and sends them with the forum section when the forum tab shows', async () => {
+    const get = mockApi(() => result([], 0, [threadHit(5, 'Filtered thread', true)], 1));
+
+    renderAt('/search?q=size&tab=forum&category=strategy&tag=risk&solved=first');
+
+    expect(await screen.findByRole('link', { name: 'Filtered thread' })).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith('/api/v1/public/search', {
+      params: { q: 'size', scope: 'all', page: 0, size: 20, category: 'strategy', tag: 'risk', solved: 'first' },
+    });
+    const filters = screen.getByRole('group', { name: 'Forum filters' });
+    expect(within(filters).getByRole('combobox', { name: 'Category' })).toBeInTheDocument();
+    expect(within(filters).getByRole('combobox', { name: 'Tag' })).toBeInTheDocument();
+    expect(within(filters).getByRole('combobox', { name: 'Solved' })).toBeInTheDocument();
+    expect(within(filters).getByText('Category').tagName).toBe('LABEL');
+    expect(await within(filters).findByTitle('Strategy')).toBeInTheDocument();
+    expect(within(filters).getByTitle('Risk')).toBeInTheDocument();
+    expect(within(filters).getByTitle('Solved first')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Forum (1)' })).toBeInTheDocument();
+  });
+
+  it('puts a chosen filter into the address, drops the page and keeps the control when a filter changes', async () => {
+    const get = mockApi(() => result([], 0, [threadHit(5, 'A thread')], 30));
+    renderAt('/search?q=size&tab=forum&page=2');
+    await screen.findByRole('link', { name: 'A thread' });
+    const solved = screen.getByRole('combobox', { name: 'Solved' });
+
+    await choose('Solved', 'Only solved');
+
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent('/search?q=size&tab=forum&solved=only'),
+    );
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith('/api/v1/public/search', {
+        params: { q: 'size', scope: 'all', page: 0, size: 20, solved: 'only' },
+      }),
+    );
+    expect(screen.getByRole('combobox', { name: 'Solved' })).toBe(solved);
+
+    await choose('Category', 'News');
+
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent('/search?q=size&tab=forum&category=news&solved=only'),
+    );
+  });
+
+  it('clears every filter when Clear filters is pressed', async () => {
+    mockApi(() => result([], 0, [threadHit(5, 'A thread')], 1));
+    const user = userEvent.setup();
+    renderAt('/search?q=size&tab=forum&category=strategy&tag=risk&solved=only');
+
+    await user.click(await screen.findByRole('button', { name: 'Clear filters' }));
+
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/search\?q=size&tab=forum$/));
+    expect(screen.getByRole('button', { name: 'Clear filters' })).toBeDisabled();
+  });
+
+  it('keeps the filters out of a posts page request when the posts tab pages', async () => {
+    const get = mockApi(() => result([postHit('reading', 'Reading')], 25, [], 0));
+
+    renderAt('/search?q=read&page=2&category=strategy&solved=maybe');
+
+    expect(await screen.findByRole('link', { name: 'Reading' })).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith('/api/v1/public/search', {
+      params: { q: 'read', scope: 'posts', page: 1, size: 20 },
+    });
+    expect(get).toHaveBeenCalledWith('/api/v1/public/search', {
+      params: { q: 'read', scope: 'all', page: 0, size: 20, category: 'strategy' },
+    });
   });
 });

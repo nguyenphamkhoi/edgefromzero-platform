@@ -14,6 +14,7 @@ import com.edgefromzero.identity.facade.MemberDirectory;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -122,7 +123,9 @@ public class ReadThreads {
 
     /**
      * As {@link #getThread(long, UUID)}; a caller holding {@code FORUM_MODERATE} ({@code moderator}) also reads a hidden
-     * Thread, flagged {@code hidden} (FRM-08). A Thread pending approval stays unknown here.
+     * Thread, flagged {@code hidden} (FRM-08). The signed-in {@code viewerId} also reads their own Thread that waits for
+     * approval, flagged {@code pending} (FRM-14); everyone else, Moderators included, gets {@code 404 THREAD_NOT_FOUND}
+     * for it.
      */
     @Transactional(readOnly = true)
     public ThreadView getThread(long number, @Nullable UUID viewerId, boolean moderator) {
@@ -130,6 +133,7 @@ public class ReadThreads {
                         ? threads.findByNumber(number)
                                 .filter(found -> found.activity().status() != ThreadStatus.PENDING_APPROVAL)
                         : threads.findVisibleByNumber(number))
+                .or(() -> ownPending(threads, number, viewerId))
                 .orElseThrow(ReadThreads::notFound);
         var category = categories.findById(thread.categoryId()).orElseThrow();
         return views.full(thread, category, viewerId, reads.firstUnreadOf(viewerId, thread.id()));
@@ -161,6 +165,14 @@ public class ReadThreads {
         if (!threads.addView(number)) {
             throw notFound();
         }
+    }
+
+    /** FRM-14: the viewer's own Thread that waits for approval; empty for anyone else (and for a visitor). */
+    public static Optional<Thread> ownPending(ThreadStore threads, long number, @Nullable UUID viewerId) {
+        if (viewerId == null) {
+            return Optional.empty();
+        }
+        return threads.findByNumber(number).filter(found -> found.pending() && viewerId.equals(found.authorId()));
     }
 
     private static BusinessException notFound() {

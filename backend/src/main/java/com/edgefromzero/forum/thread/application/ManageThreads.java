@@ -8,9 +8,13 @@ import com.edgefromzero.common.html.HtmlSanitizer;
 import com.edgefromzero.common.html.SanitizerPolicy;
 import com.edgefromzero.common.id.Ids;
 import com.edgefromzero.forum.ForumModuleConfig;
+import com.edgefromzero.forum.antispam.application.PostKind;
+import com.edgefromzero.forum.antispam.application.PostSignals;
+import com.edgefromzero.forum.antispam.application.PostingGuard;
 import com.edgefromzero.forum.category.application.CategoryErrorCode;
 import com.edgefromzero.forum.category.application.CategoryStore;
 import com.edgefromzero.forum.category.domain.WhoCanStart;
+import com.edgefromzero.forum.history.application.EditHistory;
 import com.edgefromzero.forum.mention.application.LinkedBody;
 import com.edgefromzero.forum.mention.application.MentionedPost;
 import com.edgefromzero.forum.mention.application.Mentions;
@@ -35,7 +39,10 @@ import org.springframework.transaction.annotation.Transactional;
  * {@code thread.edited}. The body goes through the FORUM policy of the HTML sanitizer on every write, then the Mention
  * step (FRM-05: profile links, {@code forum.mentions}, {@code forum.member.mentioned}). A new Thread makes its author
  * Watching through Auto-watch (FRM-10) in the same transaction. Setting the Tags (FRM-02, at most 3) is part of a start
- * and of an edit, under the same rights.
+ * and of an edit, under the same rights. FRM-14: a new Thread passes the anti-spam checks ({@link PostingGuard}) and may
+ * wait for approval: it then records no Mention, watches nothing and sets no Read position until a Moderator approves
+ * it ({@code PendingPosts}); a filled honeypot is answered as a success with nothing stored; an edit keeps the media
+ * limits.
  */
 @Service
 public class ManageThreads {
@@ -53,6 +60,8 @@ public class ManageThreads {
     private final Subscriptions subscriptions;
     private final Mentions mentions;
     private final ReadTracking reads;
+    private final EditHistory history;
+    private final PostingGuard guard;
     private final Clock clock;
 
     public ManageThreads(
@@ -66,6 +75,8 @@ public class ManageThreads {
             Subscriptions subscriptions,
             Mentions mentions,
             ReadTracking reads,
+            EditHistory history,
+            PostingGuard guard,
             Clock clock) {
         this.threads = threads;
         this.categories = categories;
@@ -77,6 +88,8 @@ public class ManageThreads {
         this.subscriptions = subscriptions;
         this.mentions = mentions;
         this.reads = reads;
+        this.history = history;
+        this.guard = guard;
         this.clock = clock;
     }
 
@@ -90,10 +103,23 @@ public class ManageThreads {
     @Transactional
     public StartedThread startThread(
             ForumActor actor, UUID categoryId, String title, String bodyHtml, List<UUID> tagIds) {
+        return startThread(actor, categoryId, title, bodyHtml, tagIds, PostSignals.NONE);
+    }
+
+    /**
+     * As {@link #startThread(ForumActor, UUID, String, String, List)} with the composer's bot signals (FRM-14): a filled
+     * honeypot answers a plausible new Thread and stores nothing; otherwise the captcha and the trust level's limits are
+     * checked before anything is stored, and a trust-level-0 Thread with a link waits for a Moderator
+     * ({@code pending}).
+     */
+    @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
+    @Transactional
+    public StartedThread startThread(
+            ForumActor actor, UUID categoryId, String title, String bodyHtml, List<UUID> tagIds, PostSignals signals) {
         var body = body(bodyHtml);
         var content = content(title, body);
         var selection = tags.select(tagIds);
-        writers.checkMayWrite(actor.id());
+        var writer = writers.checkMayWrite(actor.id());
         var category = categories
                 .findById(categoryId)
                 .orElseThrow(() -> new BusinessException(CategoryErrorCode.CATEGORY_NOT_FOUND, "Category not found."));
@@ -102,23 +128,34 @@ public class ManageThreads {
                     ThreadErrorCode.CATEGORY_STAFF_ONLY, "Only staff can start threads in this category.");
         }
         tags.requireKnown(selection);
+        if (signals.honeypotFilled()) {
+            return new StartedThread(threads.nextNumber(), content.slug(), false);
+        }
+        var pending = guard.checkNewPost(actor, writer, PostKind.THREAD, content.bodyHtml(), signals.captchaToken());
         var thread =
                 Thread.start(Ids.newId(), threads.nextNumber(), category.id(), actor.id(), content, clock.instant());
+        if (pending) {
+            thread.holdForApproval();
+        }
         threads.insert(thread, actor.id().toString());
         if (!selection.isEmpty()) {
             tags.attach(thread.id(), selection, thread.createdAt());
         }
+        if (pending) {
+            return new StartedThread(thread.number(), thread.slug(), true);
+        }
         subscriptions.autoWatch(actor.id(), thread.id());
         mentions.record(MentionedPost.firstPost(thread.id(), category.id(), actor.id()), body.linkedIds());
         reads.threadStarted(actor.id(), thread.id(), thread.createdAt());
-        return new StartedThread(thread.number(), thread.slug());
+        return new StartedThread(thread.number(), thread.slug(), false);
     }
 
     /**
      * Replaces the title and first post when {@code version} is the stored one ({@code 409 CONFLICT} otherwise). The
      * author edits while the window is open ({@code 409 EDIT_WINDOW_CLOSED} after), a moderator always; anyone else
      * gets {@code 404 THREAD_NOT_FOUND}, as for an unknown Thread. {@code tagIds} replaces the Tags when not null (empty
-     * removes them all) and keeps them when null; its rules are the start's.
+     * removes them all) and keeps them when null; its rules are the start's. An edit more than five minutes after
+     * creation keeps the replaced version as a revision and sets the "edited" marker (FRM-09).
      */
     @PreAuthorize("hasAuthority('FORUM_PARTICIPATE')")
     @Transactional
@@ -142,7 +179,9 @@ public class ManageThreads {
         if (selection != null) {
             tags.requireKnown(selection);
         }
-        thread.edit(content, now);
+        guard.checkEdit(actor, writer, content.bodyHtml());
+        var replaced = thread.content();
+        var keep = thread.edit(content, now);
         if (!threads.update(thread, version, actor.id().toString())) {
             throw versionConflict();
         }
@@ -150,7 +189,14 @@ public class ManageThreads {
         if (selection != null) {
             tags.attach(thread.id(), selection, now);
         }
-        mentions.record(MentionedPost.firstPost(thread.id(), thread.categoryId(), thread.authorId()), body.linkedIds());
+        if (!thread.pending()) {
+            // FRM-14: a pending Thread's Mentions are recorded when a Moderator approves it.
+            mentions.record(
+                    MentionedPost.firstPost(thread.id(), thread.categoryId(), thread.authorId()), body.linkedIds());
+        }
+        if (keep) {
+            history.keepFirstPost(thread.id(), replaced.title(), replaced.bodyHtml(), actor.id(), now);
+        }
         if (right == Thread.EditRight.MODERATOR) {
             audit.record(
                     ForumModuleConfig.SCHEMA,

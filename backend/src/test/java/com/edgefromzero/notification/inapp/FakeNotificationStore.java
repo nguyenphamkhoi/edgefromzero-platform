@@ -64,6 +64,16 @@ public class FakeNotificationStore implements NotificationStore {
     }
 
     @Override
+    public Set<UUID> withUnreadLink(Set<UUID> userIds, NotificationType type, String link) {
+        var found = new java.util.HashSet<UUID>();
+        rows.stream()
+                .filter(row ->
+                        userIds.contains(row.userId) && row.type == type && row.link.equals(link) && row.readAt == null)
+                .forEach(row -> found.add(row.userId));
+        return found;
+    }
+
+    @Override
     public List<NotificationView> pageOf(UUID userId, boolean unreadOnly, int page, int size) {
         return rowsOf(userId, unreadOnly).stream()
                 .sorted(Comparator.comparing((Row r) -> r.createdAt).reversed())

@@ -29,15 +29,15 @@ forum can list Threads by Reactions in a period.
 
 ## 3. Rules and acceptance criteria
 
-- [ ] Fixed set (👍 ❤️ 🎯 💡 😂), one of each per member per post, toggle; counts shown; reactions on own posts refused
-- [ ] A post is a thread's first post or a reply; the toggle adds the row when absent and deletes it when present; a member may hold several kinds on one post, each once (derived)
-- [ ] Own post (thread or reply with `author_id` = caller): `409 OWN_POST_REACTION`; a system thread (no author) takes reactions; a hidden, deleted or unknown target answers `404`; a locked thread still takes reactions (derived)
-- [ ] A reaction is a forum write: a muted member gets `403 MEMBER_MUTED` and a member without `FORUM_PARTICIPATE` is refused (derived)
-- [ ] Two simultaneous toggles of the same kind by one member end in one row or none and never in a `500`: the primary key (`target_type`, `target_id`, `user_id`, `kind`) violation is handled; multi-thread test (derived)
-- [ ] Counts of a thread page and of a reply page come from one grouped query each, `mine` from one query for the caller; no query per row (derived)
-- [ ] (hand-over from FRM-03) `sort=top` lists threads by the number of reactions their posts (first post and replies) received with `created_at` in the period, ties by `last_reply_at`; the period is measured by the reaction's time, with `Clock`; hidden threads are left out; before this feature `sort=top` was refused (derived)
-- [ ] Reactions of a deleted account stay (plan decision 33); `ForumDataExporter` adds the member's reactions (target, kind, created) (derived)
-- [ ] Tests: toggle on and off, own post, unknown kind, muted, another member's counts unchanged, `top` ordering with a fixed clock across the period edge (derived)
+- [x] Fixed set (👍 ❤️ 🎯 💡 😂), one of each per member per post, toggle; counts shown; reactions on own posts refused
+- [x] A post is a thread's first post or a reply; the toggle adds the row when absent and deletes it when present; a member may hold several kinds on one post, each once (derived)
+- [x] Own post (thread or reply with `author_id` = caller): `409 OWN_POST_REACTION`; a system thread (no author) takes reactions; a hidden, deleted or unknown target answers `404`; a locked thread still takes reactions (derived)
+- [x] A reaction is a forum write: a muted member gets `403 MEMBER_MUTED` and a member without `FORUM_PARTICIPATE` is refused (derived)
+- [x] Two simultaneous toggles of the same kind by one member end in one row or none and never in a `500`: the primary key (`target_type`, `target_id`, `user_id`, `kind`) violation is handled; multi-thread test (derived)
+- [x] Counts of a thread page and of a reply page come from one grouped query each, `mine` from one query for the caller; no query per row (derived)
+- [x] (hand-over from FRM-03) `sort=top` lists threads by the number of reactions their posts (first post and replies) received with `created_at` in the period, ties by `last_reply_at`; the period is measured by the reaction's time, with `Clock`; hidden threads are left out; before this feature `sort=top` was refused (derived)
+- [x] Reactions of a deleted account stay (plan decision 33); `ForumDataExporter` adds the member's reactions (target, kind, created) (derived)
+- [x] Tests: toggle on and off, own post, unknown kind, muted, another member's counts unchanged, `top` ordering with a fixed clock across the period edge (derived)
 
 ## 4. Data and events
 

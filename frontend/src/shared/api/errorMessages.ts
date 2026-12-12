@@ -150,6 +150,15 @@ const messages: Record<ErrorCodeValue, string> = {
   WEEKLY_REVIEW_NOT_FOUND: 'That weekly review does not exist. Pick a week from your list.',
   WEEKLY_REVIEW_EXISTS: 'You already have a review of this week. Open it from your list.',
   WEEKLY_REVIEW_COMPLETED: 'This weekly review is completed and keeps its figures. Reopen it to recompute.',
+  REPORT_ALREADY_OPEN: 'You already reported this. A Moderator will look at it.',
+  REPORT_OWN_TARGET: 'You cannot report your own content or yourself.',
+  REPORTS_ALREADY_DECIDED: 'Another Moderator already decided these reports. Reload the queue.',
+  DECISION_NOT_ALLOWED: 'This decision does not fit this report. Choose another one.',
+  AUTHOR_NOT_MUTED: 'Mute the author first, then decide the reports.',
+  LINK_LIMIT_EXCEEDED: 'This post has more links than your trust level allows. Remove some links and try again.',
+  IMAGES_NOT_ALLOWED: 'Images can be added once your trust level is 1 or higher; use only images you uploaded.',
+  VIDEO_NOT_ALLOWED: 'Videos can be added once your trust level is 2 or higher.',
+  NOT_PENDING: 'This post no longer waits for approval. Refresh the queue.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

@@ -268,8 +268,9 @@ class CategoriesIT extends PostgresTestBase {
         var blog = listed.get(slugs.indexOf("blog-discussions"));
         assertThat(blog.get("system").asBoolean()).isTrue();
         assertThat(blog.get("whoCanStart").asText()).isEqualTo("STAFF");
-        assertThat(blog.get("threadCount").asLong()).isZero();
-        assertThat(blog.get("latest").isNull()).isTrue();
+        // The system category is shared by every test class (CMS-08 opens Discussion threads in it), so its thread
+        // count and latest thread are not asserted here.
+        assertThat(blog.has("threadCount")).isTrue();
         assertThat(blog.has("position")).isFalse();
         assertThat(blog.has("version")).isFalse();
     }

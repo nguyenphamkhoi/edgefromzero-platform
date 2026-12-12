@@ -5,7 +5,10 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.lang.Nullable;
 
-/** An account as an Administrator sees it: identity data only, never journal data (ADR 0024). */
+/**
+ * An account as an Administrator sees it: identity data only, never journal data (ADR 0024). {@code trustLevelLocked}
+ * (IDN-15) is shown to staff only: the nightly job leaves a locked level alone.
+ */
 public record UserDetail(
         UUID id,
         @Nullable String email,
@@ -21,4 +24,6 @@ public record UserDetail(
         List<SessionInfo> sessions,
         List<OauthLinkInfo> oauthLinks,
         boolean totpEnabled,
-        List<SanctionEntry> sanctions) {}
+        List<SanctionEntry> sanctions,
+        int trustLevel,
+        boolean trustLevelLocked) {}

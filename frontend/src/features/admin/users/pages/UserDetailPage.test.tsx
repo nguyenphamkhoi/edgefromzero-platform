@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ApiError } from '../../../../shared/api/ApiError';
@@ -44,6 +44,8 @@ const detail: UserDetail = {
       active: false,
     },
   ],
+  trustLevel: 1,
+  trustLevelLocked: false,
 };
 
 function renderPage(data: UserDetail = detail) {
@@ -58,6 +60,14 @@ function renderPage(data: UserDetail = detail) {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+}
+
+/** Picks an option of an antd select by its label. */
+async function choose(selectName: string, optionLabel: string) {
+  fireEvent.mouseDown(await screen.findByRole('combobox', { name: selectName }));
+  const option = (await screen.findAllByTitle(optionLabel)).at(-1);
+  if (!option) throw new Error(`No option ${optionLabel}`);
+  fireEvent.click(option);
 }
 
 async function openTab(name: string) {
@@ -228,6 +238,81 @@ describe('UserDetailPage', () => {
     await confirm('Unban');
 
     await waitFor(() => expect(del).toHaveBeenCalledWith('/api/v1/admin/users/u2/ban'));
+  });
+
+  it('saves the chosen level and lock and shows the answer when the trust level card is saved', async () => {
+    renderPage();
+    const put = vi.spyOn(apiClient, 'put').mockResolvedValue({ data: { trustLevel: 2, trustLevelLocked: true } });
+    const card = await screen.findByText('Trust level', { selector: '.ant-card-head-title' });
+    expect(card).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save trust level' })).toBeDisabled();
+
+    await choose('Level', 'Trust level 2');
+    await userEvent.click(screen.getByRole('switch', { name: 'Locked' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Save trust level' }));
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('/api/v1/admin/users/u2/trust-level', { level: 2, locked: true }),
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('forces the lock on and asks for a confirmation before saving when level 3 is chosen', async () => {
+    renderPage();
+    const put = vi.spyOn(apiClient, 'put').mockResolvedValue({ data: { trustLevel: 3, trustLevelLocked: true } });
+
+    await choose('Level', 'Trust level 3');
+    const toggle = screen.getByRole('switch', { name: 'Locked' });
+    expect(toggle).toBeChecked();
+    expect(toggle).toBeDisabled();
+    await userEvent.click(screen.getByRole('button', { name: 'Save trust level' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(/always locked/)).toBeInTheDocument();
+    expect(put).not.toHaveBeenCalled();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Set trust level 3' }));
+
+    await waitFor(() =>
+      expect(put).toHaveBeenCalledWith('/api/v1/admin/users/u2/trust-level', { level: 3, locked: true }),
+    );
+  });
+
+  it('saves nothing when the level 3 confirmation is cancelled', async () => {
+    renderPage();
+    const put = vi.spyOn(apiClient, 'put');
+
+    await choose('Level', 'Trust level 3');
+    await userEvent.click(screen.getByRole('button', { name: 'Save trust level' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [400, 'VALIDATION_FAILED'],
+    [404, 'NOT_FOUND'],
+    [403, 'MFA_REQUIRED'],
+  ])('shows the mapped error text when the trust level save answers %i %s', async (status, code) => {
+    renderPage();
+    vi.spyOn(apiClient, 'put').mockRejectedValue(new ApiError(status, code, errorMessage(code)));
+
+    await choose('Level', 'Trust level 0');
+    await userEvent.click(screen.getByRole('button', { name: 'Save trust level' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(errorMessage(code));
+  });
+
+  it('shows the mapped error text in the dialog when the level 3 save is refused', async () => {
+    renderPage();
+    vi.spyOn(apiClient, 'put').mockRejectedValue(new ApiError(404, 'NOT_FOUND', errorMessage('NOT_FOUND')));
+
+    await choose('Level', 'Trust level 3');
+    await userEvent.click(screen.getByRole('button', { name: 'Save trust level' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Set trust level 3' }));
+
+    expect(await within(dialog).findByText(errorMessage('NOT_FOUND'))).toBeInTheDocument();
   });
 
   it('shows an error when the account cannot be loaded', async () => {

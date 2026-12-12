@@ -3,6 +3,7 @@ package com.edgefromzero.forum.reply.api;
 import com.edgefromzero.common.error.BusinessException;
 import com.edgefromzero.common.error.CommonErrorCode;
 import com.edgefromzero.common.web.ClientIpResolver;
+import com.edgefromzero.forum.antispam.application.PostSignals;
 import com.edgefromzero.forum.reply.application.ManageReplies;
 import com.edgefromzero.forum.reply.application.ReadReplies;
 import com.edgefromzero.forum.reply.application.ReplyPage;
@@ -53,17 +54,25 @@ class ReplyController {
             @PathVariable long number,
             @Valid @RequestBody PostReplyRequest request,
             HttpServletRequest http) {
-        return manage.postReply(actor(authentication, http), number, request.bodyHtml(), request.replyToNumber());
+        return manage.postReply(
+                actor(authentication, http),
+                number,
+                request.bodyHtml(),
+                request.replyToNumber(),
+                new PostSignals(request.website(), request.captchaToken()));
     }
 
-    /** A caller with {@code FORUM_MODERATE} also reads hidden Replies and a hidden Thread's (FRM-08). */
+    /**
+     * A caller with {@code FORUM_MODERATE} also reads hidden Replies and a hidden Thread's (FRM-08); a signed-in Member
+     * also reads their own Replies that wait for approval, and the Replies of their own pending Thread (FRM-14).
+     */
     @GetMapping(PUBLIC)
     ReplyPage listReplies(
             @Nullable Authentication authentication,
             @PathVariable long number,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return read.listReplies(number, page, size, viewer(authentication), holdsModerate(authentication));
+        return read.listReplies(number, page, size, viewerId(authentication), holdsModerate(authentication));
     }
 
     @PutMapping(MEMBER + "/{replyNumber}")
@@ -87,15 +96,9 @@ class ReplyController {
         manage.deleteOwnReply(actor(authentication, http), number, replyNumber);
     }
 
-    private static boolean holdsModerate(@Nullable Authentication authentication) {
-        return authentication != null
-                && authentication.getAuthorities().stream()
-                        .anyMatch(authority -> MODERATE.equals(authority.getAuthority()));
-    }
-
-    /** The signed-in visitor of a public read, null for a guest. */
-    private static UUID viewer(@Nullable Authentication authentication) {
-        if (authentication == null) {
+    @Nullable
+    private static UUID viewerId(@Nullable Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
             return null;
         }
         try {
@@ -103,6 +106,12 @@ class ReplyController {
         } catch (IllegalArgumentException e) {
             return null;
         }
+    }
+
+    private static boolean holdsModerate(@Nullable Authentication authentication) {
+        return authentication != null
+                && authentication.getAuthorities().stream()
+                        .anyMatch(authority -> MODERATE.equals(authority.getAuthority()));
     }
 
     private ForumActor actor(Authentication authentication, HttpServletRequest http) {

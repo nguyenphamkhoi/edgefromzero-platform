@@ -8,7 +8,7 @@ import org.springframework.lang.Nullable;
 /**
  * The dashboard (ADM-03): counts and status lines only. {@code email}, {@code deadLetters}, {@code backup} and
  * {@code restoreTest} are null without {@code EMAIL_HEALTH}; {@code forum.openReports} is null without
- * {@code MODERATION_QUEUE} (and until FRM-12 builds the Reports).
+ * {@code MODERATION_QUEUE}.
  */
 public record DashboardView(
         Instant generatedAt,

@@ -8,7 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Component;
 
-/** {@link ForumStats} over {@code forum.threads} and {@code forum.replies}, one count each (ADM-03). */
+/** {@link ForumStats} over {@code forum.threads}, {@code forum.replies} and {@code forum.reports}, one count each (ADM-03). */
 @Component
 class JdbcForumStats implements ForumStats {
 
@@ -34,8 +34,14 @@ class JdbcForumStats implements ForumStats {
                 count("SELECT count(*) FROM forum.replies" + WINDOW, from, to));
     }
 
-    private long count(String sql, Timestamp from, Timestamp to) {
-        var count = jdbc.queryForObject(sql, Long.class, from, to);
+    @Override
+    @PreAuthorize("hasAuthority('MODERATION_QUEUE')")
+    public long openReports() {
+        return count("SELECT count(*) FROM forum.reports WHERE status = 'OPEN'");
+    }
+
+    private long count(String sql, Object... args) {
+        var count = jdbc.queryForObject(sql, Long.class, args);
         return count == null ? 0 : count;
     }
 }

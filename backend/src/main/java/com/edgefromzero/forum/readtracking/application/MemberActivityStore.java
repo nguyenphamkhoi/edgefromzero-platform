@@ -2,6 +2,8 @@ package com.edgefromzero.forum.readtracking.application;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -23,9 +25,12 @@ public interface MemberActivityStore {
 
     Optional<ExportedActivity> find(UUID userId);
 
+    /** FRM-13: the Visit data of the Members among {@code userIds} in one query; a Member without a row is absent. */
+    Map<UUID, ExportedActivity> visitsOf(Collection<UUID> userIds);
+
     /** Deletes the Member's row; the number deleted. */
     int delete(UUID userId);
 
-    /** The Visit data in the Member's data export. */
+    /** The Visit data, in the Member's data export and in {@code ForumActivity} (FRM-13). */
     record ExportedActivity(int daysVisited, int readMinutes, LocalDate lastSeenOn) {}
 }

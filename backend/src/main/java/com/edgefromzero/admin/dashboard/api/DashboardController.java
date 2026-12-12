@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 class DashboardController {
 
     private static final String EMAIL_HEALTH = "EMAIL_HEALTH";
+    private static final String MODERATION_QUEUE = "MODERATION_QUEUE";
 
     private final ReadDashboard dashboard;
 
@@ -20,7 +21,10 @@ class DashboardController {
 
     @GetMapping("/api/v1/admin/dashboard")
     DashboardView readDashboard(Authentication authentication) {
-        var emailHealth = authentication.getAuthorities().stream().anyMatch(a -> EMAIL_HEALTH.equals(a.getAuthority()));
-        return dashboard.readDashboard(emailHealth);
+        return dashboard.readDashboard(holds(authentication, EMAIL_HEALTH), holds(authentication, MODERATION_QUEUE));
+    }
+
+    private static boolean holds(Authentication authentication, String permission) {
+        return authentication.getAuthorities().stream().anyMatch(a -> permission.equals(a.getAuthority()));
     }
 }

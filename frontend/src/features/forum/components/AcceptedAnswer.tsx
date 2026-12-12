@@ -20,7 +20,8 @@ export function AcceptedAnswer({ thread }: { thread: ThreadView }) {
         extra={<Link to={replyPath(thread.number, thread.slug, answer.number)}>Go to reply #{answer.number}</Link>}
       >
         <Typography.Text type="secondary">
-          <AuthorName author={answer.author} /> · {new Date(answer.createdAt).toLocaleString()}
+          <AuthorName author={answer.author} fallback="Deleted member" /> ·{' '}
+          {new Date(answer.createdAt).toLocaleString()}
         </Typography.Text>
         <RichTextView html={answer.bodyHtml} />
       </Card>

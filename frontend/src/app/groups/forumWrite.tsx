@@ -1,3 +1,4 @@
+import { HistoryDialog, type HistoryDialogProps } from '../../features/forum/components/HistoryDialog';
 import { ModeratorMenu, type ModeratorMenuProps } from '../../features/forum/moderation/components/ModeratorMenu';
 import { ReplyModeration, type ReplyModerationProps } from '../../features/forum/moderation/components/ReplyModeration';
 import { ReplyComposer, type ReplyComposerProps } from '../../features/forum/components/ReplyComposer';
@@ -12,10 +13,11 @@ type ForumWriteProps =
   | ({ page: 'reply' } & ReplyComposerProps)
   | ({ page: 'edit-reply' } & ReplyEditDialogProps)
   | ({ page: 'moderate' } & ModeratorMenuProps)
-  | ({ page: 'moderate-reply' } & ReplyModerationProps);
+  | ({ page: 'moderate-reply' } & ReplyModerationProps)
+  | ({ page: 'history' } & HistoryDialogProps);
 
-// Route group `forum-write` (FRM-03, FRM-04, FRM-08): the composer, the thread edit dialog, the reply composer, the reply
-// edit dialog and the moderation tools, with the forum editor behind LazyRichTextEditor. The public thread page loads it on demand, so the public chunk
+// Route group `forum-write` (FRM-03, FRM-04, FRM-08, FRM-09): the composer, the thread edit dialog, the reply composer, the
+// reply edit dialog, the moderation tools and the edit history dialog, with the forum editor behind LazyRichTextEditor. The public thread page loads it on demand, so the public chunk
 // never reaches the editor.
 export default function ForumWriteGroup(props: ForumWriteProps) {
   switch (props.page) {
@@ -29,6 +31,8 @@ export default function ForumWriteGroup(props: ForumWriteProps) {
       return <ModeratorMenu thread={props.thread} />;
     case 'moderate-reply':
       return <ReplyModeration thread={props.thread} reply={props.reply} />;
+    case 'history':
+      return <HistoryDialog thread={props.thread} replyNumber={props.replyNumber} onClose={props.onClose} />;
     default:
       return <NewThreadPage />;
   }

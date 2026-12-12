@@ -77,6 +77,28 @@ class JdbcNotificationStore implements NotificationStore {
     }
 
     @Override
+    public Set<UUID> withUnreadLink(Set<UUID> userIds, NotificationType type, String link) {
+        var found = new HashSet<UUID>();
+        if (userIds.isEmpty()) {
+            return found;
+        }
+        jdbc.query(
+                connection -> {
+                    var statement = connection.prepareStatement(
+                            "SELECT DISTINCT user_id FROM notification.notifications WHERE user_id = ANY (?)"
+                                    + " AND type = ? AND link = ? AND read_at IS NULL");
+                    statement.setArray(1, connection.createArrayOf("uuid", userIds.toArray()));
+                    statement.setString(2, type.name());
+                    statement.setString(3, link);
+                    return statement;
+                },
+                rs -> {
+                    found.add(rs.getObject("user_id", UUID.class));
+                });
+        return found;
+    }
+
+    @Override
     public List<NotificationView> pageOf(UUID userId, boolean unreadOnly, int page, int size) {
         return jdbc.query(
                 "SELECT id, type, title, link, read_at, created_at FROM notification.notifications WHERE user_id = ?"

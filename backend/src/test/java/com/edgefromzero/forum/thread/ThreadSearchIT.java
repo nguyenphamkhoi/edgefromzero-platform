@@ -6,6 +6,7 @@ import com.edgefromzero.common.search.SnippetSegment;
 import com.edgefromzero.forum.facade.ThreadSearch;
 import com.edgefromzero.forum.facade.ThreadSearch.ThreadHit;
 import com.edgefromzero.forum.facade.ThreadSearchRequest;
+import com.edgefromzero.forum.facade.ThreadSearchRequest.Solved;
 import com.edgefromzero.testsupport.PostgresTestBase;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -21,8 +22,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * CMS-09 against PostgreSQL (skipped without Docker): {@link ThreadSearch} over the title and first post of visible, not
- * deleted Threads, the rank order, the fields of a hit and plain-text snippets. Every test searches for words of its own,
- * so the Threads of other tests never match.
+ * deleted Threads, the rank order, the fields of a hit and plain-text snippets; FRM-11's filters (Category, Tag, Solved
+ * modes). Every test searches for words of its own, so the Threads of other tests never match.
  */
 @SpringBootTest(classes = com.edgefromzero.app.PlatformApplication.class, properties = "management.server.port=")
 class ThreadSearchIT extends PostgresTestBase {
@@ -48,20 +49,29 @@ class ThreadSearchIT extends PostgresTestBase {
 
     @BeforeEach
     void setUp() {
-        categoryId = UUID.randomUUID();
         categorySlug = "search-" + word();
+        categoryId = category(categorySlug);
+    }
+
+    private UUID category(String slug) {
+        var id = UUID.randomUUID();
         var now = Timestamp.from(Instant.now());
         jdbc.update(
                 "INSERT INTO forum.categories (id, created_at, updated_at, created_by, updated_by, version, slug, name,"
                         + " position, colour, who_can_start, qa_mode) VALUES (?, ?, ?, 'it', 'it', 0, ?, 'Search tests',"
                         + " 0, '#aabbcc', 'EVERYONE', FALSE)",
-                categoryId,
+                id,
                 now,
                 now,
-                categorySlug);
+                slug);
+        return id;
     }
 
     private UUID thread(String title, String body, String status, boolean deleted, int hoursAgo) {
+        return thread(categoryId, title, body, status, deleted, hoursAgo);
+    }
+
+    private UUID thread(UUID category, String title, String body, String status, boolean deleted, int hoursAgo) {
         var id = UUID.randomUUID();
         var now = Instant.now().truncatedTo(ChronoUnit.MILLIS);
         var activity = Timestamp.from(now.minus(Duration.ofHours(hoursAgo)));
@@ -74,7 +84,7 @@ class ThreadSearchIT extends PostgresTestBase {
                 activity,
                 activity,
                 deleted ? Timestamp.from(now) : null,
-                categoryId,
+                category,
                 UUID.randomUUID(),
                 title,
                 body,
@@ -108,8 +118,39 @@ class ThreadSearchIT extends PostgresTestBase {
         return id;
     }
 
+    /** Accepts a new Reply of the Thread, so it is Solved. */
+    private void solve(UUID threadId) {
+        var replyId = reply(threadId, "The answer.");
+        jdbc.update("UPDATE forum.threads SET accepted_reply_id = ? WHERE id = ?", replyId, threadId);
+    }
+
+    /** A new Tag with the slug {@code slug}, carried by {@code threadIds}. */
+    private void tag(String slug, UUID... threadIds) {
+        var tagId = UUID.randomUUID();
+        var now = Timestamp.from(Instant.now());
+        jdbc.update(
+                "INSERT INTO forum.tags (id, created_at, updated_at, created_by, updated_by, slug, name)"
+                        + " VALUES (?, ?, ?, 'it', 'it', ?, ?)",
+                tagId,
+                now,
+                now,
+                slug,
+                "Tag " + slug);
+        for (var threadId : threadIds) {
+            jdbc.update(
+                    "INSERT INTO forum.thread_tags (thread_id, tag_id, created_at) VALUES (?, ?, ?)",
+                    threadId,
+                    tagId,
+                    now);
+        }
+    }
+
     private ThreadSearch.ThreadHits find(String q, int page, int size) {
-        return search.search(new ThreadSearchRequest(q), page, size);
+        return search.search(new ThreadSearchRequest(q, null, null, Solved.ANY), page, size);
+    }
+
+    private ThreadSearch.ThreadHits find(String q, String category, String tag, Solved solved) {
+        return search.search(new ThreadSearchRequest(q, category, tag, solved), 0, 20);
     }
 
     @Test
@@ -257,5 +298,139 @@ class ThreadSearchIT extends PostgresTestBase {
         assertThat(page0.items()).extracting(ThreadHit::number).containsExactly(number(first));
         assertThat(page1.items()).extracting(ThreadHit::number).containsExactly(number(second));
         assertThat(page1.total()).isEqualTo(2);
+    }
+
+    @Test
+    void search_categoryFilter_keepsTheThreadsOfThatCategoryOnly() {
+        var w = word();
+        var otherSlug = "other-" + word();
+        var other = category(otherSlug);
+        var mine = visible("Category question " + w, "Body.", 1);
+        var theirs = thread(other, "Category question " + w, "Body.", "VISIBLE", false, 2);
+
+        assertThat(find(w, categorySlug, null, Solved.ANY).items())
+                .extracting(ThreadHit::number)
+                .containsExactly(number(mine));
+        var hits = find(w, otherSlug, null, Solved.ANY);
+        assertThat(hits.items()).extracting(ThreadHit::number).containsExactly(number(theirs));
+        assertThat(hits.total()).isEqualTo(1);
+    }
+
+    @Test
+    void search_tagFilter_keepsTheThreadsCarryingTheTagOnly() {
+        var w = word();
+        var tagged = visible("Tag question " + w, "Body.", 1);
+        var otherTag = visible("Tag question " + w, "Body.", 2);
+        visible("Tag question " + w, "Body.", 3);
+        tag("t-" + w, tagged);
+        tag("o-" + w, otherTag);
+
+        var hits = find(w, null, "t-" + w, Solved.ANY);
+
+        assertThat(hits.items()).extracting(ThreadHit::number).containsExactly(number(tagged));
+        assertThat(hits.total()).isEqualTo(1);
+    }
+
+    @Test
+    void search_solvedOnly_keepsTheThreadsWithAnAcceptedAnswerOnly() {
+        var w = word();
+        var solved = visible("Solved filter " + w, "Body.", 2);
+        visible("Solved filter " + w, "Body.", 1);
+        solve(solved);
+
+        var hits = find(w, null, null, Solved.ONLY);
+
+        assertThat(hits.items()).extracting(ThreadHit::number).containsExactly(number(solved));
+        assertThat(hits.items().getFirst().solved()).isTrue();
+        assertThat(hits.total()).isEqualTo(1);
+    }
+
+    @Test
+    void search_filtersCombined_keepOnlyTheThreadsMatchingEveryFilterAndTheText() {
+        var w = word();
+        var other = category("other-" + word());
+        var all = visible("Combined " + w, "Body.", 1);
+        var wrongCategory = thread(other, "Combined " + w, "Body.", "VISIBLE", false, 2);
+        var untagged = visible("Combined " + w, "Body.", 3);
+        var unsolved = visible("Combined " + w, "Body.", 4);
+        var otherText = visible("Combined without the word", "Body.", 5);
+        for (var id : new UUID[] {all, wrongCategory, untagged, otherText}) {
+            solve(id);
+        }
+        tag("c-" + w, all, wrongCategory, unsolved, otherText);
+
+        var hits = find(w, categorySlug, "c-" + w, Solved.ONLY);
+
+        assertThat(hits.items()).extracting(ThreadHit::number).containsExactly(number(all));
+        assertThat(hits.total()).isEqualTo(1);
+    }
+
+    @Test
+    void search_solvedFirst_ordersSolvedThreadsFirstEachGroupByRankThenActivity() {
+        var w = word();
+        var unsolvedNewer = visible("Twin question", "A twin post that names " + w + " once.", 1);
+        var solvedOlder = visible("Twin question", "A twin post that names " + w + " once.", 10);
+        var solvedTitle = visible("All about " + w, "A post with nothing in it.", 20);
+        var unsolvedTitle = visible("All about " + w, "A post with nothing in it.", 30);
+        solve(solvedOlder);
+        solve(solvedTitle);
+
+        var any = find(w, null, null, Solved.ANY);
+        var first = find(w, null, null, Solved.FIRST);
+
+        assertThat(any.items())
+                .extracting(ThreadHit::number)
+                .containsExactly(
+                        number(solvedTitle), number(unsolvedTitle), number(unsolvedNewer), number(solvedOlder));
+        assertThat(first.items())
+                .extracting(ThreadHit::number)
+                .containsExactly(
+                        number(solvedTitle), number(solvedOlder), number(unsolvedTitle), number(unsolvedNewer));
+        assertThat(first.total()).isEqualTo(4);
+    }
+
+    @Test
+    void search_unknownCategoryOrTagSlug_findsNothing() {
+        var w = word();
+        var id = visible("Known question " + w, "Body.", 1);
+        tag("k-" + w, id);
+
+        var unknownCategory = find(w, "no-such-" + w, null, Solved.ANY);
+        var unknownTag = find(w, null, "no-such-" + w, Solved.ANY);
+
+        assertThat(unknownCategory.items()).isEmpty();
+        assertThat(unknownCategory.total()).isZero();
+        assertThat(unknownTag.items()).isEmpty();
+        assertThat(unknownTag.total()).isZero();
+    }
+
+    @Test
+    void search_hiddenPendingAndDeletedThreads_neverMatchUnderAnyFilter() {
+        var w = word();
+        var hidden = thread("Hidden thread " + w, "Body " + w, "HIDDEN", false, 1);
+        var pending = thread("Pending thread " + w, "Body " + w, "PENDING_APPROVAL", false, 1);
+        var deleted = thread("Deleted thread " + w, "Body " + w, "VISIBLE", true, 1);
+        for (var id : new UUID[] {hidden, pending, deleted}) {
+            solve(id);
+        }
+        tag("h-" + w, hidden, pending, deleted);
+
+        for (var solved : Solved.values()) {
+            assertThat(find(w, categorySlug, "h-" + w, solved).total()).isZero();
+            assertThat(find(w, categorySlug, null, solved).total()).isZero();
+            assertThat(find(w, null, "h-" + w, solved).total()).isZero();
+        }
+    }
+
+    @Test
+    void search_wordOnlyInAReply_findsNoThreadUnderFilters() {
+        var w = word();
+        var id = visible("A question without the word", "The first post.", 1);
+        var replyId = reply(id, "A reply that names " + w + ".");
+        jdbc.update("UPDATE forum.threads SET accepted_reply_id = ? WHERE id = ?", replyId, id);
+        tag("r-" + w, id);
+
+        assertThat(find(w, categorySlug, "r-" + w, Solved.ONLY).total()).isZero();
+        assertThat(find(w, categorySlug, null, Solved.FIRST).total()).isZero();
     }
 }

@@ -5,6 +5,9 @@ import java.sql.Date;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -55,6 +58,31 @@ class JdbcMemberActivityStore implements MemberActivityStore {
                         userId)
                 .stream()
                 .findFirst();
+    }
+
+    @Override
+    public Map<UUID, ExportedActivity> visitsOf(Collection<UUID> userIds) {
+        var result = new HashMap<UUID, ExportedActivity>();
+        if (userIds.isEmpty()) {
+            return result;
+        }
+        jdbc.query(
+                connection -> {
+                    var statement = connection.prepareStatement(
+                            "SELECT user_id, days_visited, read_minutes, last_seen_on FROM forum.member_activity"
+                                    + " WHERE user_id = ANY (?)");
+                    statement.setArray(1, connection.createArrayOf("uuid", userIds.toArray()));
+                    return statement;
+                },
+                rs -> {
+                    result.put(
+                            rs.getObject("user_id", UUID.class),
+                            new ExportedActivity(
+                                    rs.getInt("days_visited"),
+                                    rs.getInt("read_minutes"),
+                                    rs.getObject("last_seen_on", LocalDate.class)));
+                });
+        return result;
     }
 
     @Override

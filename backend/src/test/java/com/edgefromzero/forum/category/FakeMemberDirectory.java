@@ -48,4 +48,13 @@ public class FakeMemberDirectory implements MemberDirectory {
                 .forEach(member -> result.put(member.handle(), member));
         return result;
     }
+
+    @Override
+    public Set<UUID> staffWith(String role) {
+        var staff = new java.util.HashSet<UUID>();
+        members.values().stream()
+                .filter(member -> member.roles().contains(role))
+                .forEach(member -> staff.add(member.id()));
+        return staff;
+    }
 }
