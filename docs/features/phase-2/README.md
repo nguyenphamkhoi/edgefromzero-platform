@@ -70,7 +70,7 @@ Every feature runs on `feat/phase-2/build` (built in a worktree branch `feat/<ID
 | 41 | FRM-14 Anti-spam | [FRM-14](FRM-14-anti-spam.md) | FRM-12, ADM-05 | `feat/phase-2/build` | Done |
 | 42 | IDN-15 Trust levels | [IDN-15](IDN-15-trust-levels.md) | FRM-13, ADM-05 | `feat/phase-2/build` | Planned |
 | 43 | ADM-03 Dashboard | [ADM-03](ADM-03-dashboard.md) | CMS-13, FRM-12, ADM-06 | `feat/phase-2/build` | Done |
-| 44 | ADM-04 Moderation workspace | [ADM-04](ADM-04-moderation-workspace.md) | FRM-08, FRM-12 | `feat/phase-2/build` | Planned |
+| 44 | ADM-04 Moderation workspace | [ADM-04](ADM-04-moderation-workspace.md) | FRM-08, FRM-12 | `feat/phase-2/build` | Done |
 
 Why this order:
 

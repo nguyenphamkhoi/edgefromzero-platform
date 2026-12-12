@@ -35,22 +35,26 @@ public class ModerationQueue {
         this.members = members;
     }
 
-    /** One page; {@code targetType} null for every type. {@code page} &lt; 0 or {@code size} outside 1–100 is a 400. */
+    /**
+     * One page, filtered and sorted by {@code filter} (ADM-04). {@code page} &lt; 0, {@code size} outside 1–100 or a
+     * filter {@link QueueFilter#check} refuses is a {@code 400 VALIDATION_FAILED}.
+     */
     @PreAuthorize("hasAuthority('MODERATION_QUEUE')")
     @Transactional(readOnly = true)
-    public ModerationQueuePage listModerationQueue(@Nullable ReportTargetType targetType, int page, int size) {
+    public ModerationQueuePage listModerationQueue(QueueFilter filter, int page, int size) {
         if (page < 0 || size < 1 || size > MAX_SIZE) {
             throw new BusinessException(
                     CommonErrorCode.VALIDATION_FAILED, "page must be 0 or more and size 1 to " + MAX_SIZE + ".");
         }
-        var entries = reports.queue(targetType, page, size);
+        filter.check();
+        var entries = reports.queue(filter, page, size);
         var people = new ArrayList<UUID>();
         for (var entry : entries) {
             people.add(entry.targetType() == ReportTargetType.MEMBER ? entry.targetId() : entry.authorId());
         }
         var found = Members.find(members, people);
         var items = entries.stream().map(entry -> item(entry, found)).toList();
-        return new ModerationQueuePage(items, page, size, reports.countQueue(targetType));
+        return new ModerationQueuePage(items, page, size, reports.countQueue(filter));
     }
 
     /**

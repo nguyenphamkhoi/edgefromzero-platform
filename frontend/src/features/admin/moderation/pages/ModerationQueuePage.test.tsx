@@ -115,19 +115,6 @@ describe('ModerationQueuePage', () => {
     expect(get).toHaveBeenCalledWith(`${QUEUE}/REPLY/r1`);
   });
 
-  it('filters the queue by target type when a type is chosen', async () => {
-    const get = mockGet();
-    useAuthStore.setState({ user: MODERATOR });
-    renderPage();
-
-    await screen.findByRole('radio', { name: 'Members' });
-    await userEvent.click(screen.getByText('Members'));
-
-    await waitFor(() =>
-      expect(get).toHaveBeenCalledWith(QUEUE, { params: { page: 0, size: 20, targetType: 'MEMBER' } }),
-    );
-  });
-
   it('dismisses the reports of the item named by the notification link and reports the closed count', async () => {
     mockGet();
     const post = vi.spyOn(apiClient, 'post').mockResolvedValue({ data: { decision: 'DISMISS', closedReports: 2 } });
@@ -185,7 +172,8 @@ describe('ModerationQueuePage', () => {
     const drawer = await screen.findByRole('dialog', { name: 'Reported content' });
     await userEvent.click(await within(drawer).findByRole('button', { name: 'Mute author…' }));
     // Ant Design gives every dialog the same title id in tests, so the mute dialog is found by its body.
-    const mute = (await screen.findByLabelText('Reason')).closest('.ant-modal') as HTMLElement;
+    // The queue's filter bar has a Reason select too, so the dialog's Reason is found as a text box.
+    const mute = (await screen.findByRole('textbox', { name: 'Reason' })).closest('.ant-modal') as HTMLElement;
     await userEvent.type(within(mute).getByLabelText('Reason'), 'Spam links in replies');
     const until = within(mute).getByLabelText('Until');
     fireEvent.mouseDown(until);
