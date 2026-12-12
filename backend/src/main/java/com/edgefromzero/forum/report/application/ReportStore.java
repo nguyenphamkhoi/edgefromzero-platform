@@ -41,13 +41,13 @@ public interface ReportStore {
             ReportTargetType targetType, UUID targetId, ReportDecision decision, UUID decidedBy, Instant at);
 
     /**
-     * One page of the Moderation queue, oldest first: targets with open Reports (by their first Report) and, FRM-14,
-     * Threads and Replies that wait for approval (by their creation); {@code targetType} null for every type.
+     * One page of the Moderation queue: targets with open Reports (by their first Report) and, FRM-14, Threads and
+     * Replies that wait for approval (by their creation), filtered and sorted by {@code filter} (ADM-04).
      */
-    List<QueueEntry> queue(@Nullable ReportTargetType targetType, int page, int size);
+    List<QueueEntry> queue(QueueFilter filter, int page, int size);
 
-    /** How many items the queue holds: targets with open Reports and posts that wait for approval. */
-    long countQueue(@Nullable ReportTargetType targetType);
+    /** How many items match the filter: targets with open Reports and posts that wait for approval. */
+    long countQueue(QueueFilter filter);
 
     /** The target's open Reports, oldest first. */
     List<OpenReport> openReports(ReportTargetType targetType, UUID targetId);

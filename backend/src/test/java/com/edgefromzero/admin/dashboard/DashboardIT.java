@@ -29,7 +29,7 @@ import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * ADM-03 slice A against PostgreSQL (skipped without Docker): {@code GET /api/v1/admin/dashboard} with the sections
- * each role sees, the {@code 403} cases, and the Dead letter count per module.
+ * each role sees (open Reports for Moderator and Administrator only), the {@code 403} cases, and the Dead letter count per module.
  */
 @SpringBootTest(classes = com.edgefromzero.app.PlatformApplication.class, properties = "management.server.port=")
 @AutoConfigureMockMvc
@@ -113,6 +113,7 @@ class DashboardIT extends PostgresTestBase {
                 .andExpect(jsonPath("$.posts.viewsLast7Days").isNumber())
                 .andExpect(jsonPath("$.forum.threadsLast7Days").isNumber())
                 .andExpect(jsonPath("$.forum.repliesLast7Days").isNumber())
+                .andExpect(jsonPath("$.forum.openReports").isNumber())
                 .andExpect(jsonPath("$.email.sentToday").isNumber())
                 .andExpect(jsonPath("$.email.dailyLimit").isNumber())
                 .andExpect(jsonPath("$.email.failed").isNumber())
@@ -139,10 +140,11 @@ class DashboardIT extends PostgresTestBase {
     }
 
     @Test
-    void readDashboard_moderator_seesTheBasicsWithoutEmailDeadLettersOrBackup() throws Exception {
+    void readDashboard_moderator_seesTheBasicsAndOpenReportsWithoutEmailDeadLettersOrBackup() throws Exception {
         var body = body(Role.MODERATOR);
 
         assertThat(body.get("members").get("total").isNumber()).isTrue();
+        assertThat(body.get("forum").get("openReports").isNumber()).isTrue();
         assertThat(body.get("email").isNull()).isTrue();
         assertThat(body.get("deadLetters").isNull()).isTrue();
         assertThat(body.get("backup").isNull()).isTrue();

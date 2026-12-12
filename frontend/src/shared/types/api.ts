@@ -244,6 +244,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users/{id}/trust-level": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setUserTrustLevel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/users/{id}/roles": {
         parameters: {
             query?: never;
@@ -1236,6 +1252,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/moderation/queue/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["dismissReportsInBulk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/moderation/pending/{targetType}/{targetId}/reject": {
         parameters: {
             query?: never;
@@ -1956,6 +1988,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/sanctions/mutes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listActiveMutes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/review-queue": {
         parameters: {
             query?: never;
@@ -2044,6 +2092,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["getModerationQueueItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/moderation/hidden": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listHiddenContent"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2494,6 +2558,16 @@ export interface components {
             /** Format: int32 */
             replyNumber: number;
         };
+        TrustLevelRequest: {
+            /** Format: int32 */
+            level: number;
+            locked: boolean;
+        };
+        TrustLevelResponse: {
+            /** Format: int32 */
+            trustLevel: number;
+            trustLevelLocked: boolean;
+        };
         RolesRequest: {
             roles: string[];
         };
@@ -2929,6 +3003,27 @@ export interface components {
             decision: "DISMISS" | "HIDE" | "DELETE" | "MUTE_AUTHOR";
             /** Format: int32 */
             closedReports: number;
+        };
+        DismissReportsRequest: {
+            targets: components["schemas"]["DismissTarget"][];
+        };
+        DismissTarget: {
+            /** @enum {string} */
+            targetType: "THREAD" | "REPLY" | "MEMBER";
+            /** Format: uuid */
+            targetId: string;
+        };
+        BulkDismissal: {
+            /** Format: int32 */
+            dismissed: number;
+            skipped: components["schemas"]["SkippedTarget"][];
+        };
+        SkippedTarget: {
+            /** @enum {string} */
+            targetType: "THREAD" | "REPLY" | "MEMBER";
+            /** Format: uuid */
+            targetId: string;
+            code: string;
         };
         HideRequest: {
             reason?: string | null;
@@ -3603,6 +3698,30 @@ export interface components {
             oauthLinks: components["schemas"]["OauthLinkInfo"][];
             totpEnabled: boolean;
             sanctions: components["schemas"]["SanctionEntry"][];
+            /** Format: int32 */
+            trustLevel: number;
+            trustLevelLocked: boolean;
+        };
+        ActiveMute: {
+            /** Format: uuid */
+            userId: string;
+            handle: string;
+            displayName: string;
+            reason: string;
+            /** Format: date-time */
+            until?: string | null;
+            issuedBy: string;
+            /** Format: date-time */
+            issuedAt: string;
+        };
+        ActiveMutePage: {
+            items: components["schemas"]["ActiveMute"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
         };
         ReviewQueueItem: {
             /** Format: uuid */
@@ -3778,6 +3897,31 @@ export interface components {
             authorDisplayName?: string | null;
             /** Format: date-time */
             authorMutedUntil?: string | null;
+        };
+        HiddenContentItem: {
+            /** @enum {string} */
+            targetType: "THREAD" | "REPLY" | "MEMBER";
+            /** Format: uuid */
+            targetId: string;
+            /** Format: int64 */
+            number: number;
+            /** Format: int32 */
+            replyNumber?: number | null;
+            snippet: string;
+            authorHandle?: string | null;
+            /** Format: int64 */
+            openReports: number;
+            /** Format: date-time */
+            hiddenSince: string;
+        };
+        HiddenContentPage: {
+            items: components["schemas"]["HiddenContentItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            size: number;
+            /** Format: int64 */
+            total: number;
         };
         EmailTemplateListItem: {
             code: string;
@@ -4623,6 +4767,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    setUserTrustLevel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrustLevelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TrustLevelResponse"];
+                };
             };
         };
     };
@@ -6437,6 +6607,30 @@ export interface operations {
             };
         };
     };
+    dismissReportsInBulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissReportsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BulkDismissal"];
+                };
+            };
+        };
+    };
     rejectPendingPost: {
         parameters: {
             query?: never;
@@ -7556,6 +7750,30 @@ export interface operations {
             };
         };
     };
+    listActiveMutes: {
+        parameters: {
+            query?: {
+                q?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ActiveMutePage"];
+                };
+            };
+        };
+    };
     listReviewQueue: {
         parameters: {
             query?: {
@@ -7649,6 +7867,12 @@ export interface operations {
                 page?: number;
                 size?: number;
                 targetType?: "THREAD" | "REPLY" | "MEMBER" | null;
+                kind?: "REPORT" | "PENDING_APPROVAL" | null;
+                reason?: "SPAM" | "ABUSE" | "OFF_TOPIC" | "OTHER" | null;
+                minReports?: number | null;
+                from?: string | null;
+                to?: string | null;
+                sort?: "oldest" | "mostReported";
             };
             header?: never;
             path?: never;
@@ -7686,6 +7910,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ModerationQueueDetail"];
+                };
+            };
+        };
+    };
+    listHiddenContent: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                targetType?: "THREAD" | "REPLY" | "MEMBER" | null;
+                q?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["HiddenContentPage"];
                 };
             };
         };

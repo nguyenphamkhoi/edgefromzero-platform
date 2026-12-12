@@ -54,8 +54,14 @@ class JdbcUserAdminStore implements UserAdminStore {
     public Optional<Row> find(UUID id, Instant now) {
         var at = Timestamp.from(now);
         var rows = jdbc.query(
-                select() + ", u.email_verified_at FROM identity.users u WHERE u.id = ?",
-                (rs, n) -> new Object[] {item(rs), instant(rs, "email_verified_at")},
+                select() + ", u.email_verified_at, u.trust_level, u.trust_level_locked FROM identity.users u"
+                        + " WHERE u.id = ?",
+                (rs, n) -> new Object[] {
+                    item(rs),
+                    instant(rs, "email_verified_at"),
+                    rs.getInt("trust_level"),
+                    rs.getBoolean("trust_level_locked")
+                },
                 "BAN",
                 at,
                 "MUTE",
@@ -65,7 +71,8 @@ class JdbcUserAdminStore implements UserAdminStore {
             return Optional.empty();
         }
         var item = withRoles(List.of((UserListItem) rows.get(0)[0])).get(0);
-        return Optional.of(new Row(item, (Instant) rows.get(0)[1]));
+        var row = rows.get(0);
+        return Optional.of(new Row(item, (Instant) row[1], (Integer) row[2], (Boolean) row[3]));
     }
 
     @Override

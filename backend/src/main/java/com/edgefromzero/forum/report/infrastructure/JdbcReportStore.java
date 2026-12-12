@@ -1,5 +1,6 @@
 package com.edgefromzero.forum.report.infrastructure;
 
+import com.edgefromzero.forum.report.application.QueueFilter;
 import com.edgefromzero.forum.report.application.QueueItemKind;
 import com.edgefromzero.forum.report.application.ReportStore;
 import com.edgefromzero.forum.report.domain.ReportDecision;
@@ -134,9 +135,9 @@ class JdbcReportStore implements ReportStore {
     }
 
     @Override
-    public List<QueueEntry> queue(@Nullable ReportTargetType targetType, int page, int size) {
+    public List<QueueEntry> queue(QueueFilter filter, int page, int size) {
         var args = new ArrayList<Object>();
-        var filter = filter(targetType, args);
+        var items = items(filter, args);
         args.add(size);
         args.add((long) page * size);
         return jdbc.query(
@@ -147,11 +148,10 @@ class JdbcReportStore implements ReportStore {
                         + " AS author_id,"
                         + " CASE q.target_type WHEN 'THREAD' THEN t.status = 'HIDDEN' WHEN 'REPLY' THEN p.status ="
                         + " 'HIDDEN' ELSE false END AS hidden"
-                        + " FROM (" + items(targetType, filter) + " ORDER BY first_at, kind, target_type, target_id"
-                        + " LIMIT ? OFFSET ?) q"
+                        + " FROM (" + items + " ORDER BY " + order(filter.sort(), "") + " LIMIT ? OFFSET ?) q"
                         + " LEFT JOIN forum.threads t ON q.target_type = 'THREAD' AND t.id = q.target_id"
                         + " LEFT JOIN forum.replies p ON q.target_type = 'REPLY' AND p.id = q.target_id"
-                        + " ORDER BY q.first_at, q.kind, q.target_type, q.target_id",
+                        + " ORDER BY " + order(filter.sort(), "q."),
                 (rs, row) -> new QueueEntry(
                         QueueItemKind.valueOf(rs.getString("kind")),
                         ReportTargetType.valueOf(rs.getString("target_type")),
@@ -166,11 +166,10 @@ class JdbcReportStore implements ReportStore {
     }
 
     @Override
-    public long countQueue(@Nullable ReportTargetType targetType) {
+    public long countQueue(QueueFilter filter) {
         var args = new ArrayList<Object>();
-        var filter = filter(targetType, args);
-        var count = jdbc.queryForObject(
-                "SELECT count(*) FROM (" + items(targetType, filter) + ") g", Long.class, args.toArray());
+        var count =
+                jdbc.queryForObject("SELECT count(*) FROM (" + items(filter, args) + ") g", Long.class, args.toArray());
         return count == null ? 0 : count;
     }
 
@@ -260,26 +259,84 @@ class JdbcReportStore implements ReportStore {
     }
 
     /**
-     * The queue's items as one {@code UNION ALL}: the open Reports grouped per target (filtered by {@code filter}, whose
-     * parameter the caller added) and, for every type but {@code MEMBER}, the posts that wait for approval (FRM-14).
+     * The queue's items matching the filter as one {@code UNION ALL}, appending their parameters to {@code args}: the open
+     * Reports grouped per target (kind {@code REPORT}) and, for every type but {@code MEMBER}, the posts that wait for
+     * approval (FRM-14, kind {@code PENDING_APPROVAL}), which a {@code reason} or {@code minReports} filter leaves out
+     * since they have no Reports. A filter no part can match gives the grouped part with {@code false}, so no rows.
      */
-    private static String items(@Nullable ReportTargetType targetType, String filter) {
-        var sql = new StringBuilder(QUEUE_GROUP + filter + " GROUP BY target_type, target_id");
-        if (targetType == null || targetType == ReportTargetType.THREAD) {
-            sql.append(" UNION ALL ").append(PENDING_THREADS);
+    private static String items(QueueFilter filter, List<Object> args) {
+        var parts = new ArrayList<String>();
+        var type = filter.targetType();
+        if (filter.kind() == null || filter.kind() == QueueItemKind.REPORT) {
+            parts.add(reported(filter, args));
         }
-        if (targetType == null || targetType == ReportTargetType.REPLY) {
-            sql.append(" UNION ALL ").append(PENDING_REPLIES);
+        var pending = (filter.kind() == null || filter.kind() == QueueItemKind.PENDING_APPROVAL)
+                && filter.reason() == null
+                && filter.minReports() == null;
+        if (pending && (type == null || type == ReportTargetType.THREAD)) {
+            parts.add(PENDING_THREADS + createdBetween(filter, args));
+        }
+        if (pending && (type == null || type == ReportTargetType.REPLY)) {
+            parts.add(PENDING_REPLIES + createdBetween(filter, args));
+        }
+        if (parts.isEmpty()) {
+            return QUEUE_GROUP + " AND false GROUP BY target_type, target_id";
+        }
+        return String.join(" UNION ALL ", parts);
+    }
+
+    /** The open Reports grouped per target, with the type in {@code WHERE} and the other filters in {@code HAVING}. */
+    private static String reported(QueueFilter filter, List<Object> args) {
+        var sql = new StringBuilder(QUEUE_GROUP);
+        if (filter.targetType() != null) {
+            sql.append(" AND target_type = ?");
+            args.add(filter.targetType().name());
+        }
+        sql.append(" GROUP BY target_type, target_id");
+        var having = new ArrayList<String>();
+        if (filter.reason() != null) {
+            having.add("bool_or(reason = ?)");
+            args.add(filter.reason().name());
+        }
+        if (filter.minReports() != null) {
+            having.add("count(*) >= ?");
+            args.add(filter.minReports().longValue());
+        }
+        if (filter.from() != null) {
+            having.add("min(created_at) >= ?");
+            args.add(Timestamp.from(filter.from()));
+        }
+        if (filter.to() != null) {
+            having.add("min(created_at) < ?");
+            args.add(Timestamp.from(filter.to()));
+        }
+        if (!having.isEmpty()) {
+            sql.append(" HAVING ").append(String.join(" AND ", having));
         }
         return sql.toString();
     }
 
-    private static String filter(@Nullable ReportTargetType targetType, List<Object> args) {
-        if (targetType == null) {
-            return "";
+    /** The bounds on a pending post's creation, its time in the queue. */
+    private static String createdBetween(QueueFilter filter, List<Object> args) {
+        var sql = new StringBuilder();
+        if (filter.from() != null) {
+            sql.append(" AND created_at >= ?");
+            args.add(Timestamp.from(filter.from()));
         }
-        args.add(targetType.name());
-        return " AND target_type = ?";
+        if (filter.to() != null) {
+            sql.append(" AND created_at < ?");
+            args.add(Timestamp.from(filter.to()));
+        }
+        return sql.toString();
+    }
+
+    /** The queue's order, ties broken by kind, type and id so pages do not overlap. */
+    private static String order(QueueFilter.QueueSort sort, String prefix) {
+        var oldest = prefix + "first_at, " + prefix + "kind, " + prefix + "target_type, " + prefix + "target_id";
+        return switch (sort) {
+            case OLDEST -> oldest;
+            case MOST_REPORTED -> prefix + "report_count DESC, " + oldest;
+        };
     }
 
     private static List<ReportReason> reasons(ResultSet rs) throws SQLException {

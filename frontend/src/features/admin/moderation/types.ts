@@ -15,8 +15,30 @@ export type DecisionResult = components['schemas']['DecisionResult'];
 export type QueueQuery = NonNullable<operations['listModerationQueue']['parameters']['query']>;
 export type QueueTargetType = ModerationQueueItem['targetType'];
 export type ReportDecisionValue = DecideReportsRequest['decision'];
+export type QueueReason = QueueReport['reason'];
+export type QueueKind = ModerationQueueItem['kind'];
+export type QueueSort = NonNullable<QueueQuery['sort']>;
+
+/** ADM-04: the bulk dismissal of the open Reports of up to 50 targets; refused targets come back in `skipped`. */
+export type DismissTarget = components['schemas']['DismissTarget'];
+export type BulkDismissal = components['schemas']['BulkDismissal'];
+export type SkippedTarget = components['schemas']['SkippedTarget'];
+/** ADM-04: hidden threads and replies, newest hidden first; restored with FRM-08's endpoints. */
+export type HiddenContentItem = components['schemas']['HiddenContentItem'];
+export type HiddenContentPage = components['schemas']['HiddenContentPage'];
+export type HiddenQuery = NonNullable<operations['listHiddenContent']['parameters']['query']>;
+/** ADM-04 (identity): the active Mutes; lifted with IDN-16's endpoint. */
+export type ActiveMute = components['schemas']['ActiveMute'];
+export type ActiveMutePage = components['schemas']['ActiveMutePage'];
+export type MuteQuery = NonNullable<operations['listActiveMutes']['parameters']['query']>;
 
 export const QUEUE_PAGE_SIZE = 20;
+export const HIDDEN_PAGE_SIZE = 20;
+export const MUTES_PAGE_SIZE = 25;
+/** The most targets one bulk dismissal takes (the server refuses more). */
+export const MAX_BULK_DISMISS = 50;
+/** The longest search text the hidden and muted lists take. */
+export const MAX_SEARCH_LENGTH = 100;
 
 export const TARGET_TYPE_LABELS: Record<QueueTargetType, string> = {
   THREAD: 'Thread',
@@ -30,6 +52,21 @@ export const REASON_LABELS: Record<QueueReport['reason'], string> = {
   OFF_TOPIC: 'Off-topic',
   OTHER: 'Other',
 };
+
+export const KIND_LABELS: Record<QueueKind, string> = {
+  REPORT: 'Reported',
+  PENDING_APPROVAL: 'Waiting for approval',
+};
+
+export const SORT_LABELS: Record<QueueSort, string> = {
+  oldest: 'Oldest first',
+  mostReported: 'Most reported',
+};
+
+/** One target's key in a selection or a summary: `THREAD:<id>`. */
+export function targetKey(target: DismissTarget): string {
+  return `${target.targetType}:${target.targetId}`;
+}
 
 /** `?target=THREAD:<id>` (the notification link) to the item it names; null when it names none. */
 export function parseTarget(value: string | null): { targetType: QueueTargetType; targetId: string } | null {
