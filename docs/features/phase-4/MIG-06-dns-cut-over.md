@@ -108,3 +108,11 @@ Deviations:
 
 Suggestion (not done): a CI step that runs `caddy validate` of the Caddyfile with the default and two redirect hosts
 (Docker is on GitHub's runners; the step needs a throwaway pair).
+
+Phase close (2026-12-12): the rehearsal with the real app (an image of the current code, the fixture posts imported):
+`SITE_BETA=false REDIRECT_HOSTS="www.localhost beta.localhost" sh deploy/e2e/stack.sh up`; both hosts answered `301
+https://localhost/<same path and query>`, `/` had no `X-Robots-Tag`, `robots.txt` allowed and named the sitemap;
+`check-cutover.sh https://localhost <fixture old site> --insecure` → `Cut-over check: 0 failed` (14 URLs green, the feed
+on the apex, three posts' share tags, both redirect hosts, robots, the launch check with `--expect-indexing`). Two
+stand-ins of that throwaway stack, outside the repository, made it green: an `og-default.png` in the web volume (the
+Old site's asset is W17) and a privacy text written into `content.site_pages` (W15).

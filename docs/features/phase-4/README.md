@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | In progress |
+| Status | Done |
 | Mode | Lite ([features/README.md](../README.md) §7) |
 | Modules | content (post and series import, read facades for page head tags); notification (Kit subscriber import); app (head tags for every public page, ADR 0034); frontend (admin import pages, error and maintenance pages, Playwright launch tests); deploy (Caddy old-path rules, error pages, cut-over hosts, launch and cut-over checks, the `e2e` CI job); scripts (`import-blog.sh`, `compare-urls.sh`) |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 4 |
@@ -182,7 +182,7 @@ At the close, on the cloud machine, the production compose locally (`DOMAIN=loca
 through the e2e override) with the proxy-aware image (§5). Accounts: the bootstrap Administrator (TOTP), the Member
 `amy` (verified).
 
-1. Bundle: `sh scripts/import-blog.sh --skip-build scripts/import-blog/test/fixture-site /tmp/bundle` → `bundle.json`
+1. Bundle: `sh scripts/import-blog.sh scripts/import-blog/test/fixture-site /tmp/bundle --skip-build` → `bundle.json`
    with the fixture's series and posts and their original images (no `/_astro/` WebP).
 2. Import through the API as the Administrator (the requests the SPA sends): series, then each post with `dryRun=true` →
    outcomes `CREATED` for every post, warnings for the fixture's unknown frontmatter key and unknown embed, `REFUSED` for
@@ -252,6 +252,156 @@ Phase 3 has no closing report yet; its items are assigned here when it closes. F
 
 ## 9. Closing report
 
+Written by the close's end-to-end and documents steps (2b, 2c) on the Linux cloud machine (Docker, Java 21,
+Node 22), 2026-12-12. Step 3 (retrospective, phase status), the commit and the merge are the orchestrator's.
+
+### Features and review
+
+- MIG-01, MIG-02, MIG-03, MIG-04, MIG-06 `Done`; MIG-05 `Done (unverified: the CI job e2e)`: its Playwright launch
+  specs have never run in a browser (none here); the first run of the CI job `e2e` on the pushed phase branch decides it.
+  No feature is `Blocked`. Every spec's criteria are ticked and its Result filled; MIG-01's criteria, left unticked by
+  its worker although its Result and tests meet them, were ticked at the close. The first criterion of MIG-01 (the whole
+  Old site, W17) and of MIG-05 (the launch as a whole: the CI run, A8, W15) stay open by design.
+- The phase-wide code review (build-phase §3 step 1) was **not run**; each feature shipped with its own tests and its
+  module checks (§10 Log).
+
+### Checks run
+
+| Check | Result |
+|---|---|
+| `(cd backend && ./mvnw clean verify)` (step 2a, the orchestrator's run, `/tmp/p4-full.log`) | BUILD SUCCESS in 3:32 min: 2375 unit + 1265 integration tests, 0 failures, 0 errors, 1 skipped (`TesseractChartImageReaderIT`, no `tesseract` on this machine); JaCoCo and `spotless:check` in the same run green |
+| frontend `format:check`, `lint`, `typecheck`, `test`, `build` | green; `lint` 0 errors, 1 warning that predates the phase (`LineChart.tsx`); `test` 183 files, 1000 tests; `build` with the bundle check ok |
+| `corepack pnpm exec playwright test --project launch --list` | lists `launch-setup` and the three `launch` flows (4 tests); the run itself is CI's `e2e` job |
+| `check-env-example.sh` | 35 variables, all listed, none with a value |
+| compose `config -q`: `deploy/compose.yml --profile app`; `compose.prod.yml` with `.env.example`; the Launch stack (`compose.prod.yml` + `deploy/e2e/compose.e2e.yml`, `e2e.env`) | all green; `sh -n` of the seven Phase 4 shell scripts green |
+| `caddy validate` in `caddy:2.8.4-alpine` (throwaway self-signed pair at `/certs/origin.*`), `REDIRECT_HOSTS` default and `www.localhost beta.localhost`; `caddy fmt` | "Valid configuration" both; no format diff |
+| `node --test`: `scripts/compare-urls/**/*.test.mjs`, `scripts/import-blog/test/*.test.mjs`, `scripts/check-cutover/test/*.test.mjs`; `check-old-paths.sh --lint-only` | 47/47, 11/11, 5/5; the redirect file valid (0 rules) |
+| Docker image | the plain `backend/Dockerfile` cannot build here (proxy), and the proxy-aware copy kept outside the repository failed this time on Docker Hub's `429` for `node:22.12.0-bookworm-slim`. The close's image (outside the repository) took the runtime layer of the last local full build (`efz-platform-app:local`, built today from the same Dockerfile) and copied over this branch's jar (from the 2a verify), SPA build, `deploy/prod/`, `deploy/backup/` and entrypoint. The CI job `e2e` and `deploy.yml` build the plain image |
+| Production compose locally (close-phase §3) | the Launch stack (the production compose file with the e2e override) with that image: postgres, app, caddy, mailpit healthy in 18 s; memory after the run: app 395 MiB, postgres 73 MiB, mailpit 27 MiB, caddy 22 MiB (4 GB budget). The `deploy/compose.yml --profile app up --build` run was not repeated: its `--build` needs the plain Dockerfile, and the Launch stack covers the production file |
+| Playwright launch tests | **not run here** (no browser); CI job `e2e` |
+
+### End-to-end check (§6)
+
+Against the Launch stack (`https://localhost`, Mailpit on 8025), Python scripts calling the API as the SPA does, Mailpit's
+API and `psql`, all outside the repository. Accounts: the bootstrap Administrator (invitation from Mailpit, TOTP set)
+and `amy` (registered, verified). 63 checks passed, one failed on the first try (step 2's last check, below).
+
+1. Bundle: green. `sh scripts/import-blog.sh scripts/import-blog/test/fixture-site /tmp/bundle --skip-build` (the
+   plan's line had `--skip-build` first, which the script refuses with its usage line: corrected in §6) → 6 posts, 2
+   Series, 5 images, the originals only (no `/_astro/` WebP), `sourceCommit` set.
+2. Import: green. Dry run: Series `CREATED` (warning for `order`), posts `CREATED` ×4, `DRAFTED` (credit line named),
+   `REFUSED` (`screenshot.webp` named), warnings for `heroLayout` and `<tweet-embed>`, Topics with Slugs; nothing stored.
+   Import: the same outcomes; Slugs, dates (date-only → midnight UTC, `pubDate`/`date` aliases, `updatedAt`), Kinds,
+   Topics, Series places (1, 2 in `trading-basics`; 1 in `python-tools`), YouTube id, Repo tag, Error text, Cover and
+   three images under `/media/content/…` answering `200 image/*` through Caddy; `<pre><code class="language-python">`;
+   `data-callout="note"`; `lite-youtube` → `data-youtube-id` with no iframe; the timestamp link kept. The draft and the
+   credit post are `DRAFT`, the draft answers `404`, neither is in RSS or the sitemap; three Discussion threads in "Blog
+   discussions"; audit `post.imported` ×5, `series.imported` ×2; one `IMPORT` Revision per stored post. Second run:
+   every Series and post `UNCHANGED` (the WebP post `REFUSED`), no new Revision, thread or audit entry. Edit here: the
+   re-run with the **same** source answered `UNCHANGED`, not `REFUSED` as §6 expects: decision 10 checks the Source hash
+   first, and nothing is overwritten (the edit stays); with a changed source the post is `REFUSED` "edited on the
+   platform" and the edit kept (MIG-01's integration test covers that case). Recorded as behaviour (MIG-01 Result), not
+   changed.
+3. Head tags: green. `/`, `/posts/`, both Series, two Topics, `/gotchas/`, `/about/` and the three posts: title,
+   description, `og:title`, `og:image`, canonical `https://localhost<path>`; an unknown Series and Topic `404`. A
+   Gotcha's title is its Error text (CMS rule), which the Old site may title differently: W18 shows it.
+4. Comparison: green with a stand-in. A fixture old site outside the repository (the static blog's shape: sitemap index,
+   one child sitemap, RSS, `| EdgeFromZero` titles, `/_astro/` images; texts as the imported posts and pages give).
+   First run exit `1`: 10 pages differ only in `og:image`, since `og-default.png` is not in `frontend/public/` (the Old
+   site's asset, W17; the SPA shell answers `200 text/html`). With a stand-in PNG put into the stack's web volume: exit
+   `0`, report below. The same old site with one changed title: exit `1`, naming `/posts/what-is-an-edge/`, title and
+   `og:title`.
+5. Old paths: green. `check-old-paths.sh https://localhost --insecure` 24/24 (Pagefind `410`, sitemap parts and index
+   `301`, `/rss.xml` `200`, `index.html` and bare post paths `301` to the slash form, `/posts/2/` → `/posts/?page=2`,
+   Series and Topics index paths → `/posts/`); with one line appended to `old-site-redirects.caddy` for the run (then
+   restored) 25/25, the line answering its `301`.
+6. Kit: green. A synthetic CSV (alias headers `Email Address`, `State`, `Subscribed At`; 13 rows) against a `PENDING`
+   and a `CONFIRMED` platform row: dry run 3 confirmed, 3 unsubscribed, 1 pending upgraded, 1 existing unchanged, 2
+   skipped unconfirmed, 1 duplicate merged (`UNSUBSCRIBED` won), 2 refused rows with line and reason and no address;
+   nothing stored. The import: the same counts, `kit` rows; again: 8 existing unchanged; no email to the imported
+   addresses; `newsletter.imported` ×2 with counts only. An issue sent: 5 recipients, the 3 imported confirmed and the 2
+   platform rows; no unsubscribed one.
+7. Launch check: as expected. Every header, `/preview` noindex, the hidden actuator and API docs, `429` with
+   `Retry-After` on the sixth failed login; the privacy line fails (W15). App stopped: a post page `503`,
+   `Retry-After: 60`, `Cache-Control: no-store`, the CSP, the page without a script; `/api/*` `502`; after the start
+   `200`. The route error page was not clicked (no browser): `RouteErrorPage.test.tsx` covers it.
+8. Restore drill: green. `restore-drill.sh` (backup image built outside the repository at MIG-05): 103 tables equal, app
+   ready; backup 1 s, restore 25 s; line added to DEPLOYMENT §9.
+9. Cut-over rehearsal: green with two stand-ins. `SITE_BETA=false REDIRECT_HOSTS="www.localhost beta.localhost" sh
+   deploy/e2e/stack.sh up` on the same volumes: both hosts `301 https://localhost/<path>?<query>`, no `X-Robots-Tag`,
+   `robots.txt` allows. `check-cutover.sh https://localhost <fixture old site> --insecure`: first run 2 failed (the
+   restart had copied the SPA again, removing the stand-in PNG; the privacy placeholder); with the PNG again and a
+   stand-in privacy text written into `content.site_pages` of the throwaway stack: `Cut-over check: 0 failed`.
+10. Playwright: not run here; CI job `e2e` of the close's push.
+11. `event_dead_letters`: 0 in content, forum, notification, identity, journal and admin.
+
+Stack, fixture server, containers, volumes and the throwaway certificate removed afterwards.
+
+#### URL comparison report (fixture old site against the Launch stack)
+
+| Result | Path | Status | Title | Description | og:title | og:image | Canonical |
+|---|---|---|---|---|---|---|---|
+| green | `/sitemap-index.xml` | ok (301 to /sitemap.xml) | – | – | – | – | – |
+| green | `/sitemap-0.xml` | ok (301 to /sitemap.xml) | – | – | – | – | – |
+| green | `/rss.xml` | ok (200) | – | – | – | – | – |
+| green | `/` | ok (200) | ok | ok | ok | ok | ok |
+| green | `/about/` | ok (200) | ok | ok | ok | ok | ok |
+| green | `/gotchas/` | ok (200) | ok | ok | ok | ok | ok |
+| green | `/posts/` | ok (200) | ok | ok | ok | ok | ok |
+| green | `/posts/backtesting-without-lookahead/` | ok (200) | ok | ok | ok | ok | ok |
+| green | `/posts/fix-module-not-found/` | ok (200) | ok | ok | ok | ok | ok |
+| green | `/posts/what-is-an-edge/` | ok (200) | ok | ok | ok | ok | ok |
+| green | `/series/python-tools/` | ok (200) | ok | ok | ok | ok | ok |
+| green | `/series/trading-basics/` | ok (200) | ok | ok | ok | ok | ok |
+| green | `/topics/python/` | ok (200) | ok | ok | ok | ok | ok |
+| green | `/topics/trading/` | ok (200) | ok | ok | ok | ok | ok |
+
+**Summary:** 14 URLs: 14 green, 0 with differences, 0 broken on the old site.
+
+The real report (Old site against beta) is W18, a precondition of the Cut-over (DEPLOYMENT §10 step 0).
+
+### Fixes made at the close
+
+No code change. Documents:
+
+- `ARCHITECTURE.md`: §6.4 the audit actions `post.imported` and `series.imported` (MIG-01) and MIG-01 as a publisher of
+  `content.post.published`; the duplicated CMS-06, CMS-15 and NTF-08 sentences of the audit row removed and a missing
+  `;` before FRM-03 added; §3.2 the Administrator's imports; §4 the layout of `scripts/` and `deploy/prod/test/`; §9 the
+  import's images without the per-uploader quota.
+- `DEPLOYMENT.md` §9: the close's restore-drill line.
+- This plan §6 step 1: the script's argument order. MIG-01 criteria ticked; close notes in the Results of MIG-01,
+  MIG-05, MIG-06.
+- Checked against the code with no change needed: DATABASE (MIG-01's `V202612140100` columns), LOCAL_DEVELOPMENT and
+  `.env.example` (`REDIRECT_HOSTS`, the Launch stack, the Cut-over rehearsal), GLOSSARY (the Phase 4 terms), README (ADR
+  0033, 0034), WAITING_ON_USER (W15, W17, W18, W19, A8, L1–L3).
+
+### Retrospective
+
+- The three waves ran without a blocked feature; the only hand-resolved conflicts were the CI `deploy-files` steps and
+  the Caddyfile, where each feature kept its lines in a block marked with its ID. Proposal: keep the marked-block rule for
+  every shared deploy file.
+- Much of this phase can only be proven on the owner's machine or in CI (the old site, the real Kit export, a browser).
+  Each feature built a fixture and a script the owner reruns (W17, W18), which kept the close checkable here. Proposal:
+  plan an owner-run script for every check that depends on an outside system.
+- CI on the runners failed several times on the Maven wrapper's download, not on the code. Fixed on the Phase 3 branch
+  with retries and a fallback to the runner's Maven; read CI's run before trusting a red mark.
+- MIG-05's launch tests run only in CI's `e2e` job, so it closes as `Done (unverified)` until that job is green.
+
+### Open items
+
+| Item | Proposal |
+|---|---|
+| MIG-05 unverified until the CI job `e2e` is green | Read the run of the close's push; fix a selector of the launch specs if one fails, then set MIG-05 `Done` |
+| W17 the real import (frontmatter names, markup, Topic Slugs, `og-default.png`, `TRADING_REPO_URL`, drafts) | Owner, on the Mac with `../edgefromzero.dev`; its findings become fixes before the Cut-over |
+| W18 the real comparison | Owner after W17; fills `old-site-redirects.caddy` and adjusts `PageTexts` (a Gotcha's title is its Error text) |
+| W15 privacy text, W19 R2 drill, A8 image scan, L1 Kit export, L2 DNS switch, L3 OAuth apex callbacks | Owner (WAITING_ON_USER) |
+| MIG-01: an `UPDATED` post's images stored again under new keys | Reuse an image whose `sha256` is already stored for the post, if re-imports become frequent |
+| MIG-01: a post edited here with an unchanged source answers `UNCHANGED` | Consider a warning "edited on the platform since its import" on that outcome, so the dry run shows it |
+| MIG-02: a Post Slug made only of digits is shadowed by `/posts/<n>/` → `?page=<n>` | Refuse such a Slug in `Slugs` (creation, Slug change, import) |
+| `check-cutover.sh` prints `og:title` with HTML character references undecoded (`&#39;`) | Decode as `compare-urls` does (cosmetic) |
+| MIG-06's suggestion: `caddy validate` in CI | A `deploy-files` step with a throwaway pair, default and two redirect hosts |
+| The plain Dockerfile cannot build here; Docker Hub rate-limits base pulls | Keep the close-only image recipe outside the repository; CI builds the plain image |
+
 ## 10. Orchestrator notes
 
 ### Standing constraints
@@ -312,7 +462,7 @@ as the real runs.
   selector may need a fix); the job calls MIG-02's `check-old-paths.sh`, so MIG-02 merges first.
 - MIG-06: the close's end-to-end step 9 rehearses the cut-over with the real image (`SITE_BETA=false
   REDIRECT_HOSTS="www.localhost beta.localhost" sh deploy/e2e/stack.sh up`, posts imported) and runs
-  `check-cutover.sh https://localhost <fixture old base> --insecure`; only the stand-in app has run it so far.
+  `check-cutover.sh https://localhost <fixture old base> --insecure`. Done at the close with the real app (§9, step 9).
 - The phase merges into `main` only after Phase 3 is `Done` and merged, and with the owner's yes (decision 2).
 
 ### Log
@@ -333,3 +483,9 @@ as the real runs.
   step, DEPLOYMENT §10 as the checklist, LOCAL_DEVELOPMENT "Cut-over rehearsal", L2/L3 reworded; `caddy validate`
   (default, two hosts) and a Caddy-level rehearsal with a stand-in app green; the real-image rehearsal is the close's
   step 9.
+- Close 2b/2c: end-to-end §6 on the Launch stack with an image of the current code (outside the repository: the last
+  local runtime layer plus this branch's jar and SPA, Docker Hub refused the base pulls): steps 1–9 and 11 green (step
+  2's same-source re-run after an edit is `UNCHANGED`, recorded; steps 4 and 9 with a stand-in `og-default.png`, step 9
+  with a stand-in privacy text), restore drill 25 s, cut-over rehearsal `0 failed`; deploy checks, `caddy validate`,
+  `node --test` 47/11/5, frontend checks green; Playwright and the phase-wide review not run; docs synced (ARCHITECTURE
+  §3.2, §4, §6.4, §9; DEPLOYMENT §9); §9 drafted. Nothing left running.

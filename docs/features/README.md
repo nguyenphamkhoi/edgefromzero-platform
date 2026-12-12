@@ -26,7 +26,7 @@ docs/features/
 | 1 — Foundation, identity, admin core, deploy | [phase-1/README.md](phase-1/README.md) | Done |
 | 2 — Community | [phase-2/README.md](phase-2/README.md) | Done |
 | 3 — Trading journal | [phase-3/README.md](phase-3/README.md) | Done |
-| 4 — Migration and launch | [phase-4/README.md](phase-4/README.md) | In progress |
+| 4 — Migration and launch | [phase-4/README.md](phase-4/README.md) | Done |
 
 (The planning step replaces the row of the phase it plans.)
 

@@ -167,6 +167,7 @@ ports; Compose binds them so ufw applies (the compose file publishes `443` and `
   | Date | Where | Data | Backup | Restore (fetch to a ready app) | Result |
   |---|---|---|---|---|---|
   | 2026-12-12 | Locally, fake S3 target | A fresh launch stack: 103 tables, a 232 kB encrypted dump | 1 s | 19 s | Row counts equal, app ready |
+  | 2026-12-12 | Locally, fake S3 target (Phase 4 close) | The close's launch stack with the fixture posts, images and Kit subscribers imported: 103 tables, a 240 kB encrypted dump | 1 s | 25 s | Row counts equal, app ready |
 
   The drill from the real R2 backup on a scratch VPS (W19) adds its line here; the 2-hour target above includes the new
   server's steps 3–7, which the local drill does not time.

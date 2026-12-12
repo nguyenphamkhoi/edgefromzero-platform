@@ -128,3 +128,10 @@ Follow-ups: read the first run of the CI job `e2e` on the pushed phase branch be
 specs were written from the pages' source and never ran in a browser, so a selector may need a fix; the job references
 MIG-02's `deploy/prod/test/check-old-paths.sh` (MIG-02 merges first). A8 (image scan) and W15 (privacy text) stay with
 the owner; W19 adds the R2 drill's line to DEPLOYMENT §9.
+
+Phase close (2026-12-12), on the Launch stack with an image of the current code (plan §9): `check-launch.sh` green but
+the privacy line (W15, expected); the maintenance page with the app stopped (`503`, `Retry-After: 60`, the CSP, no
+script; `/api/*` `502`); `restore-drill.sh` with the imported fixture data: 103 tables equal, backup 1 s, restore 25 s
+(DEPLOYMENT §9 line added); `playwright test --project launch --list` lists the setup and the three flows. The
+Playwright run itself still waits on the CI job `e2e` (no browser here), so the status stays `Done (unverified: the CI
+job e2e)` until the orchestrator reads that run.
