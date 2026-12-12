@@ -26,13 +26,16 @@ jobs:
       # Testcontainers use the runner's Docker; -Dit.requireDocker=true makes a missing Docker a failure, not a skip.
       - name: Verify (tests, boundary tests, coverage gate)
         working-directory: backend
-        # The wrapper's download of the Maven distribution fails now and then on the runner; try it again first.
+        # The wrapper's download of the Maven distribution fails now and then on the runner; try it again, then fall
+        # back to the runner's own Maven (3.9, as the wrapper's).
         run: |
-          for attempt in 1 2 3 4; do ./mvnw -B -q -v && break; [ "$attempt" = 4 ] && exit 1; sleep $((attempt * 15)); done
-          ./mvnw -B clean verify -Pcoverage -Dit.requireDocker=true
+          MVN=./mvnw
+          for attempt in 1 2 3; do ./mvnw -B -q -v && break; MVN=mvn; sleep $((attempt * 20)); done
+          [ "$MVN" = mvn ] && ./mvnw -B -q -v && MVN=./mvnw
+          $MVN -B clean verify -Pcoverage -Dit.requireDocker=true
       - name: Spotless
         working-directory: backend
-        run: ./mvnw -B spotless:check
+        run: if ./mvnw -B -q -v; then ./mvnw -B spotless:check; else mvn -B spotless:check; fi
       - name: Upload the jar for the smoke job
         uses: actions/upload-artifact@v4
         with:
