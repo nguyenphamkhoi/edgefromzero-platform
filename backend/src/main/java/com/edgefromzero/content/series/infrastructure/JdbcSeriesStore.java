@@ -97,19 +97,24 @@ class JdbcSeriesStore implements SeriesStore {
     }
 
     /**
-     * Deletes the Series' Lesson rows and inserts its list again; the deferred position constraint is checked at the
-     * commit, the Post constraint at once.
+     * Deletes the Lesson rows the list no longer holds and writes the position of every other; a kept row keeps its
+     * MIG-01 source place. The deferred position constraint is checked at the commit, the Post constraint at once.
      */
     @Override
     public void saveLessons(Series series, String actor) {
-        jdbc.update("DELETE FROM content.series_lessons WHERE series_id = ?", series.id());
         var lessons = series.lessons();
+        var postIds = lessons.stream().map(Lesson::postId).toArray(UUID[]::new);
+        jdbc.update("DELETE FROM content.series_lessons WHERE series_id = ? AND NOT (post_id = ANY (?))", ps -> {
+            ps.setObject(1, series.id());
+            ps.setArray(2, ps.getConnection().createArrayOf("uuid", postIds));
+        });
         try {
             for (int i = 0; i < lessons.size(); i++) {
                 var lesson = lessons.get(i);
                 jdbc.update(
                         "INSERT INTO content.series_lessons (series_id, post_id, position, created_at)"
-                                + " VALUES (?, ?, ?, ?)",
+                                + " VALUES (?, ?, ?, ?)"
+                                + " ON CONFLICT (series_id, post_id) DO UPDATE SET position = EXCLUDED.position",
                         series.id(),
                         lesson.postId(),
                         i + 1,

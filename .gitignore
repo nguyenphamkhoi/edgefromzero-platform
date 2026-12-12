@@ -15,6 +15,8 @@ keys/
 target/
 node_modules/
 dist/
+# MIG-01: the fixture old site's built pages are test data
+!scripts/import-blog/test/fixture-site/dist/
 coverage/
 frontend/openapi/
 playwright-report/

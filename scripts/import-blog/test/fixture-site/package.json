@@ -1,0 +1,8 @@
+{
+  "name": "fixture-old-site",
+  "private": true,
+  "description": "A hand-written stand-in for the old static blog (MIG-01 tests); its dist/ is committed, so the import script runs with --skip-build.",
+  "scripts": {
+    "build": "echo 'The fixture is never built: dist/ is committed.' && exit 1"
+  }
+}

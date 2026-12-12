@@ -18,6 +18,7 @@ import { ReviewQueuePage } from '../../features/admin/review/pages/ReviewQueuePa
 import { SeriesEditorPage } from '../../features/admin/series/pages/SeriesEditorPage';
 import { SeriesListPage } from '../../features/admin/series/pages/SeriesListPage';
 import { AdminHomePage } from '../../features/admin/pages/AdminHomePage';
+import { ImportPostsPage } from '../../features/admin/importposts/pages/ImportPostsPage';
 import { ModerationQueuePage } from '../../features/admin/moderation/pages/ModerationQueuePage';
 import { RedirectsPage } from '../../features/admin/redirects/pages/RedirectsPage';
 import { SettingsPage } from '../../features/admin/settings/pages/SettingsPage';
@@ -55,6 +56,7 @@ export default function AdminGroup() {
         <Route path="newsletter/import" element={<NewsletterImportPage />} />
         <Route path="newsletter/:id" element={<NewsletterIssuePage />} />
         <Route path="moderation" element={<ModerationQueuePage />} />
+        <Route path="import/posts" element={<ImportPostsPage />} />
       </Route>
     </Routes>
   );

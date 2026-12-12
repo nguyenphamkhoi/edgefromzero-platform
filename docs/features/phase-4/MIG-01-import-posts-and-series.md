@@ -4,7 +4,7 @@
 |---|---|
 | Phase | 4 — Migration and launch |
 | Module | content (+ frontend, scripts, deploy) |
-| Status | Planned |
+| Status | Done |
 | Depends on | — |
 | Source | [FEATURES.md](../../FEATURES.md) → Phase 4, MIG-01 |
 
@@ -76,7 +76,64 @@ from mocked outcomes, the import skips `UNCHANGED` and `REFUSED`, an error row o
 
 ## 7. Result
 
-Filled when built. To check on the owner's machine (W17): the real frontmatter names against decision 8; the built
-markup of a code block, a callout, a YouTube embed, a timestamp link and the article header against decision 11; the
-Topic Slugs; the image originals of `/_astro/` files; `og-default.png` copied to `frontend/public/`; the
-`TRADING_REPO_URL` default.
+Built in three slices.
+
+- **A content**: package `content.importing`.
+  - The endpoints are `POST /api/v1/admin/content/import/series` (JSON) and `…/import/posts` (multipart: `post` and
+    `images`, query `dryRun`). Both need `POST_PUBLISH`.
+  - The domain classes are `ImportedFrontmatter`, `OldSiteHtml`, `BundleImages`, `SourceCredits`, `SourceHash`,
+    `ImportedSeries` and `SafeYaml`.
+  - The application service is `ImportOldSite`; the store is `JdbcImportStore`.
+  - Audit actions `post.imported` and `series.imported`; event `content.post.published` when a post becomes published.
+- **D scripts and deploy**:
+  - `scripts/import-blog.sh` and `scripts/import-blog/build-bundle.mjs` build the bundle (Node 22, no dependency).
+  - A fixture old site in `scripts/import-blog/test/fixture-site/` (six posts, two Series), with 11 `node --test`
+    tests. CI's `deploy-files` job runs them.
+  - Caddy allows a 60 MB body on the import path; Spring's `max-request-size` is 60 MB (one file stays 10 MB).
+- **C frontend**: `/admin/import/posts` (menu "Import posts").
+  - A folder picker reads the bundle. "Dry run" checks the Series and every post. "Import" sends the Series and the
+    `CREATED`, `UPDATED` and `DRAFTED` posts with their images.
+  - The page shows a progress bar, an outcome table with counts, and an error row per failed request.
+
+Checks:
+
+- `./mvnw clean verify -Dmodule=content`: 213 tests, 0 failures; `OldSiteImportIT` has 15 tests. Line coverage of
+  `content.importing` is 96 %.
+- `spotless:check` passed; `node --test` 11/11 passed; `caddy validate` passed.
+- Frontend: `typecheck`, `lint`, `format:check`, `test` and `build` passed.
+
+Deviations:
+
+- **A migration** (`V202612140100__content_series_lessons_source.sql`):
+  - `series_lessons` gets `source_position` and `source_date`, so the import can order imported Lessons and keep
+    hand-placed ones after them.
+  - `JdbcSeriesStore.saveLessons` became an upsert, so a manual reorder keeps both columns.
+- **Frontmatter**:
+  - `kind` has no default (a post without it is refused).
+  - `seriesPosition` is required with `series`.
+- **Series**: an unknown Series is a warning on a dry run (the Series request of a dry run creates nothing) and a
+  refusal on the real import.
+- **Credit lines**:
+  - A published post whose source gains a credit line is refused, not drafted, so a live post is never unpublished
+    by an import.
+  - A `DRAFTED` post's slug is frozen like a published one: it keeps the Old site's URL.
+- **Unpublished posts**: an `UNPUBLISHED` post stays unpublished when its source changes (`UPDATED`).
+- **Images**:
+  - On `UPDATED` the images are stored again under new keys; the old files are left to the weekly image sweep.
+  - An image without alt text only gets a warning.
+- **Script**: a draft that the Old site does not build is left out of the bundle, with a warning.
+- **Tests**: the `413` is tested through the configured multipart limits (`MultipartProperties`), since MockMvc does
+  not enforce them.
+- **YAML**: SnakeYAML is used as the dependency Spring Boot already brings, with `SafeConstructor` and limits; it is
+  not added to the pom.
+
+To check on the owner's machine (W17):
+
+- the real frontmatter names against decision 8;
+- the built markup of a code block, a callout, a YouTube embed, a timestamp link and the article header against
+  decision 11;
+- the Topic Slugs;
+- the image originals of `/_astro/` files;
+- `og-default.png` copied to `frontend/public/`;
+- the `TRADING_REPO_URL` default;
+- whether the Old site builds its drafts.

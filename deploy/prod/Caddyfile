@@ -30,6 +30,14 @@
 	}
 	redir @noslashQuery {path}/?{query} 301
 
+	# MIG-01 (Phase 4 decision 5): one post of the Import bundle with its images may reach 60 MB, on this path only.
+	handle /api/v1/admin/content/import/* {
+		request_body {
+			max_size 60MB
+		}
+		reverse_proxy app:8080
+	}
+
 	# The application. The management port 8081 is neither published nor proxied.
 	handle /api/* {
 		request_body {

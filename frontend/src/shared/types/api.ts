@@ -1956,6 +1956,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/content/import/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importOldSiteSeries"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/content/import/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["importOldSitePost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -4437,6 +4469,51 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             redrivenAt?: string | null;
+        };
+        ImportSeriesRequest: {
+            dryRun: boolean;
+            series: components["schemas"]["SeriesFile"][];
+        };
+        SeriesFile: {
+            slug: string;
+            yaml: string;
+        };
+        SeriesImportItem: {
+            slug: string;
+            /** @enum {string} */
+            outcome: "CREATED" | "UPDATED" | "UNCHANGED" | "DRAFTED" | "REFUSED";
+            reasons: string[];
+            warnings: string[];
+        };
+        SeriesImportResult: {
+            items: components["schemas"]["SeriesImportItem"][];
+        };
+        BundleImage: {
+            name: string;
+            ref: string;
+            sha256: string;
+            /** Format: int64 */
+            bytes: number;
+        };
+        ImportPostRequest: {
+            slug: string;
+            frontmatter: string;
+            html: string;
+            images: components["schemas"]["BundleImage"][];
+        };
+        ImportedTopic: {
+            name: string;
+            slug: string;
+        };
+        PostImportResult: {
+            slug: string;
+            /** @enum {string} */
+            outcome: "CREATED" | "UPDATED" | "UNCHANGED" | "DRAFTED" | "REFUSED";
+            /** Format: uuid */
+            postId?: string | null;
+            reasons: string[];
+            warnings: string[];
+            topics: components["schemas"]["ImportedTopic"][];
         };
         UpdateProfileRequest: {
             displayName?: string | null;
@@ -9753,6 +9830,59 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DeadLetterView"];
+                };
+            };
+        };
+    };
+    importOldSiteSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportSeriesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SeriesImportResult"];
+                };
+            };
+        };
+    };
+    importOldSitePost: {
+        parameters: {
+            query: {
+                dryRun: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "multipart/form-data": {
+                    post: components["schemas"]["ImportPostRequest"];
+                    images?: string[] | null;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PostImportResult"];
                 };
             };
         };

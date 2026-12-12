@@ -101,6 +101,8 @@ jobs:
       # MIG-03: the URL comparison script against its local fixture servers.
       - name: URL comparison tests
         run: node --test 'scripts/compare-urls/**/*.test.mjs'
+      - name: Import bundle script tests (MIG-01)
+        run: node --test scripts/import-blog/test/*.test.mjs
 
   smoke:
     needs: [backend, frontend]

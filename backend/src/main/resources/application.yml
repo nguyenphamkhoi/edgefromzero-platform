@@ -34,7 +34,7 @@ spring:
   servlet:
     multipart:
       max-file-size: 10MB # OPS-06: a larger upload is answered 413 IMAGE_TOO_LARGE
-      max-request-size: 11MB
+      max-request-size: 60MB # MIG-01: a post of the Import bundle with its images (decision 5); one file stays 10MB
   web:
     resources:
       add-mappings: false
