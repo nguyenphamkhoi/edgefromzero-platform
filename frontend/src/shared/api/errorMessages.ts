@@ -141,7 +141,7 @@ const messages: Record<ErrorCodeValue, string> = {
   MISTAKE_MERGE_INVALID: 'Merge needs two different mistakes that are both active.',
   MISTAKE_RETIRED: 'A retired mistake cannot be added to a trade. Make it active again on the Mistakes page.',
   MISTAKE_LIMIT_REACHED: 'You keep the most mistakes allowed (200). Merge or rename one instead.',
-  TRADE_NOT_CLOSED: 'Only a closed trade can be reviewed. Enter its exits first.',
+  TRADE_NOT_CLOSED: 'Only a closed trade can be reviewed or shared. Enter its exits first.',
   LESSON_POST_NOT_FOUND: 'That post is not published. Choose another lesson post or remove the link.',
   ANALYTICS_TOO_MANY_TRADES: 'The filter matches more than 20,000 closed trades. Narrow it down by dates or account.',
   TRADE_ALREADY_SHARED: 'This trade is already shared. Unshare it on the Shared trades page to share it again.',

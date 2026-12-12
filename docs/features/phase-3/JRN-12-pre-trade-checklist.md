@@ -92,3 +92,8 @@ Decisions taken in the build (closest to the documents):
   answers of the chosen Setup (`answersForSetup`), so switching the Setup drops the other Setup's Rule answers from the
   request and choosing it again brings them back. Changing an answer stores the item's current text; an unchanged
   stored answer keeps the text it was given.
+
+Phase close: "Earlier answers" were kept on every save, so a plan re-opened many times could pass JRN-05's limit of 40
+answers (`400`). `withAnswer` now cuts the answers at `MAX_ANSWERS` (40), the listed items' answers first, dropping the
+last earlier answers (`schemas.test.ts`: "keeps the listed answers and cuts the earlier ones at the limit when the plan
+holds too many").

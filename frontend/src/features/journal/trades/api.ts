@@ -1,11 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient } from '../../../shared/api/client';
 import { useMyProfile } from '../../profile/api';
+import { useSetups } from '../setups/api';
 import type {
   CreateTradeRequest,
   OpenTradeRequest,
   ReplaceTradeExitsRequest,
-  SetupPage,
   Trade,
   TradeFilter,
   TradePage,
@@ -17,7 +17,6 @@ export const tradesKeys = {
   list: (filter: TradeFilter, page: number, size: number) =>
     [...tradesKeys.all, 'list', { filter, page, size }] as const,
   detail: (id: string) => [...tradesKeys.all, 'detail', id] as const,
-  setups: () => ['journal', 'setups', 'trade-picker'] as const,
 };
 
 const base = '/api/v1/journal/trades';
@@ -92,14 +91,9 @@ export function useTimeZone(): { timeZone: string; loading: boolean } {
   };
 }
 
-/** The active Setups for the Setup picker (`listMySetups`, `active=true`, the first 100 by name). */
+/** The active Setups for the Setup picker: JRN-04's `useSetups` (`listMySetups`, `active=true`, the first 100 by name). */
 export function useActiveSetups() {
-  return useQuery({
-    queryKey: tradesKeys.setups(),
-    queryFn: async (): Promise<SetupPage> =>
-      (await apiClient.get<SetupPage>('/api/v1/journal/setups', { params: { active: 'true', page: 0, size: 100 } }))
-        .data,
-  });
+  return useSetups('true', 0, 100);
 }
 
 /** After a change the lists are stale and the Trade's page shows the answer. */

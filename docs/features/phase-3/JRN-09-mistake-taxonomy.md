@@ -20,7 +20,7 @@ each with its estimated cost in R; analytics later count them.
 | Method | Path | Access | Request | Success | Errors (`code`) |
 |---|---|---|---|---|---|
 | GET | `/api/v1/journal/mistakes?includeRetired=false` | `JOURNAL_USE` | — | `200 [{id, group, name, isDefault, retired, mergedIntoId, tradeCount}]` by group, then name; seeds the defaults first | — |
-| POST | `/api/v1/journal/mistakes` | `JOURNAL_USE` | `{group, name}` | `201 {mistake}` | `400 VALIDATION_FAILED`, `409 MISTAKE_NAME_TAKEN` |
+| POST | `/api/v1/journal/mistakes` | `JOURNAL_USE` | `{group, name}` | `201 {mistake}` | `400 VALIDATION_FAILED`, `409 MISTAKE_NAME_TAKEN`, `409 MISTAKE_LIMIT_REACHED` (200 per member, §7) |
 | PUT | `/api/v1/journal/mistakes/{id}` | `JOURNAL_USE` | `{group, name, retired}` | `200 {mistake}` | `400`, `404 MISTAKE_NOT_FOUND`, `409 MISTAKE_NAME_TAKEN`, `409 MISTAKE_MERGED` |
 | POST | `/api/v1/journal/mistakes/{id}/merge` | `JOURNAL_USE` | `{targetId}` | `200 {movedTrades}` | `404 MISTAKE_NOT_FOUND`, `409 MISTAKE_MERGE_INVALID` |
 | GET | `/api/v1/journal/trades/{id}/mistakes` | `JOURNAL_USE` | — | `200 [{mistakeId, group, name, costR}]` | `404 TRADE_NOT_FOUND` |
@@ -135,3 +135,11 @@ Hand-over to JRN-08: place `TradeMistakesField` in the review form with `tradeMi
   green).
 - Frontend: `format:check`, `lint`, `typecheck` clean; `test` 797 tests, 5 forum tests timed out under parallel load
   and passed when run again (28/28); `build` with the bundle check ok.
+
+### Phase close
+
+- `GET` and `PUT /api/v1/journal/trades/{id}/mistakes` stay as §2 specifies (a documented part of the API; the
+  integration tests of JRN-10 and JRN-12 set up Trade Mistakes through the `PUT`), but the SPA no longer calls them since
+  JRN-08 writes the Mistakes with the Review: the unused hooks `useTradeMistakes` and `useReplaceTradeMistakes` and their
+  query key were removed from `features/journal/mistakes/api.ts`.
+- `409 MISTAKE_LIMIT_REACHED` added to the `POST` row of §2.

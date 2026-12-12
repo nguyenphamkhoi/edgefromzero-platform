@@ -115,3 +115,6 @@ Decisions taken in the build:
 - The JRN-01 and JRN-04 in-use tests on stand-in tables are replaced by real ones in `TradesIT`.
 - The setup picker reads `listMySetups?active=true` through a hook of its own (`useActiveSetups`) so this feature shares no
   file with JRN-04's frontend.
+
+Phase close: `useActiveSetups` now calls JRN-04's `useSetups('true', 0, 100)`, so the picker shares JRN-04's query cache
+(its own `trade-picker` key removed).

@@ -3,8 +3,8 @@
 > One PostgreSQL 16 database `platform`, one schema per module (ADR 0001), one Flyway history per schema
 > (`backend/src/main/resources/db/migration/<module>/`). Each phase turns the sections of its
 > modules from "draft" into "built" and corrects them against the migrations it wrote (Phase 1 built the identity,
-> notification and admin audit parts; Phase 2 built content, forum, the rest of notification and admin; journal and
-> forum's `shared_trade_threads` are still the first draft, for Phase 3).
+> notification and admin audit parts; Phase 2 built content, forum, the rest of notification and admin; Phase 3 built
+> journal and forum's `shared_trade_threads`).
 
 ## Contents
 
@@ -16,9 +16,9 @@
 | Schema | Status | Built in | Main tables |
 |---|---|---|---|
 | `identity` | built (Phase 1; trust levels used by IDN-15, Phase 2) | Phase 1 (trust levels Phase 2) | `users`, `user_roles`, `credentials`, `oauth_links`, `sessions`, `refresh_tokens`, `one_time_tokens`, `totp_factors`, `recovery_codes`, `attempt_counters`, `sanctions`, `signing_keys`, `data_exports` |
-| `content` | draft (`posts`, `topics`, `post_topics` built by CMS-01) | Phase 2 | `posts`, `post_revisions`, `series`, `series_lessons`, `topics`, `post_topics`, `redirects`, `post_views_raw`, `post_views_daily`, `view_salts`, `reading_progress`, `preview_tokens`, `site_pages`, `post_images` |
-| `forum` | built (Phase 2; `shared_trade_threads` draft, Phase 3) | Phase 2 (`shared_trade_threads` Phase 3) | `categories`, `tags`, `threads`, `thread_tags`, `replies`, `reply_revisions`, `reactions`, `subscriptions`, `member_settings`, `read_states`, `reports`, `mentions`, `images`, `member_activity`, `shared_trade_threads` |
-| `journal` | draft (planned by the Phase 3 plan) | Phase 3 | `trading_accounts`, `instruments`, `setups`, `trades`, `trade_exits`, `trade_tags`, `trade_plans`, `trade_checklist_answers`, `trade_reviews`, `trade_images`, `storage_usage`, `mistakes`, `trade_mistakes`, `import_batches`, `weekly_reviews`, `rule_settings`, `rule_alerts`, `shared_trades` |
+| `content` | built (Phase 2) | Phase 2 | `posts`, `post_revisions`, `series`, `series_lessons`, `topics`, `post_topics`, `redirects`, `post_views_raw`, `post_views_daily`, `view_salts`, `reading_progress`, `preview_tokens`, `site_pages`, `post_images` |
+| `forum` | built (Phase 2; `shared_trade_threads` Phase 3) | Phase 2 (`shared_trade_threads` Phase 3) | `categories`, `tags`, `threads`, `thread_tags`, `replies`, `reply_revisions`, `reactions`, `subscriptions`, `member_settings`, `read_states`, `reports`, `mentions`, `images`, `member_activity`, `shared_trade_threads` |
+| `journal` | built (Phase 3) | Phase 3 | `trading_accounts`, `instruments`, `setups`, `trades`, `trade_exits`, `trade_tags`, `trade_plans`, `trade_checklist_answers`, `trade_reviews`, `trade_images`, `storage_usage`, `mistakes`, `trade_mistakes`, `import_batches`, `weekly_reviews`, `rule_settings`, `rule_alerts`, `shared_trades` |
 | `notification` | built (email part Phase 1, the rest Phase 2) | Phase 1 (email), Phase 2 (rest) | `email_templates`, `email_deliveries`, `notifications`, `preferences`, `digest_settings`, `digest_runs`, `unsubscribe_tokens`, `newsletter_subscribers`, `newsletter_issues`, `newsletter_sends`, `daily_mail_count` |
 | `admin` | built (audit log Phase 1, settings Phase 2) | Phase 1 (audit), Phase 2 (settings) | `audit_log`, `site_settings` |
 
@@ -126,7 +126,7 @@ changed). Columns are as listed; timestamps are `TIMESTAMPTZ`; constraint names 
 | `site_pages` (S, V) | `slug` (`about`/`privacy`/`terms`), `title`, `body_html` | `site_pages_slug_uq`. Built by CMS-18: `V202612110700__content_site_pages.sql`, `slug` `VARCHAR(16)` with `site_pages_slug_chk` (`about`, `privacy`, `terms` only), `title` `VARCHAR(100)` not blank (`site_pages_title_chk`), `body_html` the sanitizer's output (POST policy; the request's 300 000 characters are checked in code), `version` default 0. The three rows are seeded by the Java migration `V202612110701__content_site_pages_seed` (placeholder text, `created_by` `system`, `ON CONFLICT (slug) DO NOTHING`); no endpoint creates, renames or deletes a row. A save is one `UPDATE … WHERE id AND version` |
 | `post_images` (S) | `post_id` (null until saved), `file_key`, `alt`, `width`, `height`, `bytes` | `file_key` unique; index (`created_by`) for the per-uploader quota; orphans older than 7 days swept weekly (Phase 2 plan decision 47) Built by CMS-07: `V202612111500__content_post_images.sql`. `post_images_file_key_uq`; `post_images_file_key_chk` (a key under `public/content/` ending in `.png` or `.jpg`); `post_images_post_fk` (`ON DELETE SET NULL`) with index `post_images_post_idx`; `alt` ≤ 200 or NULL, never blank (`post_images_alt_chk`; the text given at upload, the body's `<img alt>` is what the alt check reads); `width`, `height`, `bytes` positive (`post_images_size_chk`); index `post_images_created_by_idx` (`created_by`, `created_at DESC`) for the quota (sum of `bytes` per uploader, `quota.contentImageMb`) and the cover picker's list; index `post_images_created_at_idx` for the sweep. A save of a post sets `post_id` on the rows its body (`/media/content/…` in `body_html`) and `cover_key` refer to, where `post_id` is still NULL. The job `content.image-sweep` deletes rows older than 7 days that no `posts.cover_key`, `posts.body_html`, `post_revisions.body_html` or `site_pages.body_html` refers to (`FOR UPDATE SKIP LOCKED`, 200 a batch), and their files after the commit |
 
-## 6. forum (built in Phase 2; `shared_trade_threads` draft, Phase 3)
+## 6. forum (built in Phase 2; `shared_trade_threads` built in Phase 3)
 
 | Table | Key columns | Constraints and notes |
 |---|---|---|
@@ -146,7 +146,7 @@ changed). Columns are as listed; timestamps are `TIMESTAMPTZ`; constraint names 
 | `member_activity` | `user_id` primary key, `days_visited`, `read_minutes`, `last_seen_on`, `last_counted_at` (the last counted reading minute) | Visit data only, from the "seen" ping of a thread page (at most one counted minute per minute); thread, reply, accepted-answer and reaction counts come from queries over the forum's rows. Read through `ForumActivity` for trust levels and profiles (Phase 2 plan decision 21). Built by FRM-15 (`V202612120600__forum_read_states.sql`): `member_activity_pkey`, `days_visited` and `read_minutes` `INT` ≥ 0 (`member_activity_days_chk`, `member_activity_minutes_chk`), `last_seen_on` `DATE` (UTC), `last_counted_at` null until the first counted minute; no audit columns. A ping upserts the row (a new row starts at one day; a later UTC date adds a day) and then counts a minute by one `UPDATE … WHERE last_counted_at IS NULL OR last_counted_at <= ping − 60 s`, so parallel pings count once; dates and instants come from the application's `Clock`. Deleted with the account (`forum.account-deletion`) |
 | `shared_trade_threads` | `share_id` primary key (the journal's Shared trade id; no foreign key leaves the schema), `thread_id`, `created_at` | Idempotency of `journal.trade.shared` (`ON CONFLICT (share_id) DO NOTHING`) and the lookup of `journal.trade.unshared`; `shared_trade_threads_thread_fk` to `threads`, `shared_trade_threads_thread_uq` (`thread_id`). JRN-15 (`V202612131400__forum_trade_reviews.sql`, which also seeds the System category "Trade reviews", `TRADE_REVIEWS`, slug `trade-reviews`, `STAFF`, not Q&A, position 1, fixed id `0193b5a0-0000-7000-8000-000000000002`) |
 
-## 7. journal (draft; planned in detail by the Phase 3 plan)
+## 7. journal (built in Phase 3)
 
 Every table carries `user_id` (the owner) and every query filters on it (ADR 0024). A child row of a trade references
 it with the composite foreign key (`trade_id`, `user_id`) → `trades (id, user_id)` (unique `trades_id_user_uq`), so it

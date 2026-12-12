@@ -109,3 +109,8 @@ Decisions taken in the build:
   loss", "More than 3 trades that day").
 - Fixed on the way: `DataExportIT` (identity) still expected the journal section of JRN-05; it now lists every part up
   to `ruleAlerts` (JRN-03, JRN-06 and JRN-09 had not run the identity module).
+
+Phase close: the end-to-end run showed "Rule alert: more than 1 trades today" for a limit of 1. `NotificationTitle.ruleAlert`
+now uses the singular for a limit of 1 ("more than 1 trade today", "within 1 minute after a loss"); test
+`NotificationValuesTest.ruleAlert_limitOfOne_usesTheSingular` (`./mvnw clean verify -Dmodule=notification`: 276 unit and
+158 integration tests, green).
