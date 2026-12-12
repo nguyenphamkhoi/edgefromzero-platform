@@ -5,6 +5,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../shared/api/ApiError';
 import { errorMessage } from '../../../shared/api/errorMessages';
 import { zodResolver } from '../../../shared/forms/zodResolver';
+import { useAuthStore } from '../../../shared/auth/authStore';
 import { usePageTitle } from '../../../shared/hooks/usePageTitle';
 import { useLoginTotp } from '../api';
 import { useMfaTicketStore } from '../mfaTicketStore';
@@ -15,6 +16,7 @@ import { recoveryCodeSchema, totpCodeSchema, type CodeFormData, type CodeFormVal
 export function LoginTotpPage() {
   usePageTitle('Two-factor authentication');
   const ticket = useMfaTicketStore((s) => s.ticket);
+  const signedIn = useAuthStore((s) => s.accessToken !== null);
   const [recovery, setRecovery] = useState(false);
   const [finished, setFinished] = useState(false);
   const mutation = useLoginTotp();
@@ -40,7 +42,8 @@ export function LoginTotpPage() {
     if (mutation.isError) bannerRef.current?.focus();
   }, [mutation.isError, mutation.failureCount, mutation.submittedAt]);
 
-  if (!ticket && !finished) return <Navigate to="/login" replace />;
+  // Signed in without a ticket: the code was accepted (the page may have been mounted again since), so go on to next.
+  if (!ticket && !finished) return <Navigate to={signedIn ? safeNext(params.get('next')) : '/login'} replace />;
 
   function submit(values: CodeFormData) {
     if (!ticket) return;

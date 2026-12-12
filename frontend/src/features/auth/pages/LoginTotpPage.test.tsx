@@ -45,6 +45,14 @@ describe('LoginTotpPage', () => {
     expect(screen.getByText('Login page')).toBeInTheDocument();
   });
 
+  it('goes on to next when there is no ticket but the member is signed in', () => {
+    useAuthStore.getState().setSession(fakeToken({ sub: 'u1', mfa: true }));
+
+    renderPage('/login/totp?next=%2Fjournal');
+
+    expect(screen.getByText('Journal')).toBeInTheDocument();
+  });
+
   it('sends the ticket and the code and goes to next when the code is right', async () => {
     useMfaTicketStore.getState().set('ticket-1');
     const accessToken = fakeToken({ sub: 'u1', mfa: true });
