@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../../../../shared/api/ApiError';
 import { errorMessage } from '../../../../shared/api/errorMessages';
+import { Can } from '../../../../shared/auth/Can';
 import { usePageTitle } from '../../../../shared/hooks/usePageTitle';
 import { formatInZone } from '../../../../shared/time/zonedTime';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PlanForm } from '../../plan/components/PlanForm';
 import { RuleFlagBadges } from '../../rules/components/RuleFlagBadges';
+import { ShareTradeDialog } from '../../shares/components/ShareTradeDialog';
 import { TradeImagesPanel } from '../../images/components/TradeImagesPanel';
 import { TradeReviewPanel } from '../../review/components/TradeReviewPanel';
 import { useCancelTrade, useDeleteTrade, useTimeZone, useTrade } from '../api';
@@ -17,7 +19,7 @@ import { SignedValue } from '../components/SignedValue';
 import { formatDuration } from '../format';
 import { DIRECTION_LABELS, STATUS_LABELS, type Trade, type TradeExit } from '../types';
 
-type Dialog = 'open' | 'exits' | 'cancel' | 'delete' | null;
+type Dialog = 'open' | 'exits' | 'cancel' | 'delete' | 'share' | null;
 
 function problem(error: unknown): string {
   return error instanceof ApiError ? error.message : errorMessage(undefined);
@@ -163,6 +165,11 @@ export function TradePage() {
         )}
         {entered && <Button onClick={() => setDialog('exits')}>Edit exits</Button>}
         {trade.status === 'PLANNED' && <Button onClick={() => setDialog('cancel')}>Cancel trade</Button>}
+        {trade.status === 'CLOSED' && (
+          <Can perm="FORUM_PARTICIPATE">
+            <Button onClick={() => setDialog('share')}>Share to the forum</Button>
+          </Can>
+        )}
         <Button danger onClick={() => setDialog('delete')}>
           Delete
         </Button>
@@ -183,6 +190,7 @@ export function TradePage() {
 
       {dialog === 'open' && <OpenTradeDialog trade={trade} timeZone={timeZone} onClose={close} />}
       {dialog === 'exits' && <ExitsDialog trade={trade} timeZone={timeZone} onClose={close} />}
+      {dialog === 'share' && <ShareTradeDialog trade={trade} onClose={close} />}
       <ConfirmDialog
         title="Cancel trade"
         okText="Cancel trade"

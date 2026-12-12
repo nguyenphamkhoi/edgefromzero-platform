@@ -144,6 +144,9 @@ const messages: Record<ErrorCodeValue, string> = {
   TRADE_NOT_CLOSED: 'Only a closed trade can be reviewed. Enter its exits first.',
   LESSON_POST_NOT_FOUND: 'That post is not published. Choose another lesson post or remove the link.',
   ANALYTICS_TOO_MANY_TRADES: 'The filter matches more than 20,000 closed trades. Narrow it down by dates or account.',
+  TRADE_ALREADY_SHARED: 'This trade is already shared. Unshare it on the Shared trades page to share it again.',
+  SHARE_NOT_FOUND: 'That shared trade does not exist. Reload the page to see your current list.',
+  SHARE_ALREADY_UNSHARED: 'This trade is already unshared.',
 };
 
 /** Codes that come from somewhere other than a problem document (`OAUTH_FAILED` from the `?error=` redirect). */

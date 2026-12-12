@@ -18,6 +18,7 @@ export const JOURNAL_MENU: readonly JournalMenuEntry[] = [
   { path: '/journal/imports', label: 'Imports' },
   { path: '/journal/settings', label: 'Settings' },
   { path: '/journal/mistakes', label: 'Mistakes' },
+  { path: '/journal/shares', label: 'Shared trades' },
 ];
 
 /** The entry whose path is the longest prefix of the current path, so a detail page keeps its section selected. */

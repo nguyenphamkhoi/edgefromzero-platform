@@ -31,6 +31,8 @@ import com.edgefromzero.journal.setup.application.SetupView;
 import com.edgefromzero.journal.setup.domain.Setup;
 import com.edgefromzero.journal.setup.domain.SetupDetails;
 import com.edgefromzero.journal.setup.domain.Timeframe;
+import com.edgefromzero.journal.share.FakeSharedTradeStore;
+import com.edgefromzero.journal.share.application.SharedTradeExport;
 import com.edgefromzero.journal.trade.FakeTradeStore;
 import com.edgefromzero.journal.trade.application.TradeExport;
 import java.time.Clock;
@@ -65,7 +67,8 @@ class JournalDataExporterTest {
                 new TradeImageExport(new FakeTradeImageStore()),
                 new MistakeExport(new FakeMistakeStore()),
                 new TradeReviewExport(new FakeTradeReviewStore()),
-                new RuleAlertExport(new FakeRuleAlertStore()));
+                new RuleAlertExport(new FakeRuleAlertStore()),
+                new SharedTradeExport(new FakeSharedTradeStore()));
 
         var part = exporter.export(ada);
 
@@ -83,7 +86,8 @@ class JournalDataExporterTest {
                         "images",
                         "mistakes",
                         "reviews",
-                        "ruleAlerts");
+                        "ruleAlerts",
+                        "shares");
         assertThat((List<?>) data.get("trades")).isEmpty();
         assertThat((List<?>) data.get("reviews")).isEmpty();
         assertThat((List<?>) data.get("imports")).isEmpty();
@@ -91,6 +95,7 @@ class JournalDataExporterTest {
         assertThat(data.get("settings")).isNull();
         assertThat((List<?>) data.get("images")).isEmpty();
         assertThat((List<?>) data.get("ruleAlerts")).isEmpty();
+        assertThat((List<?>) data.get("shares")).isEmpty();
         assertThat((List<ExportedTradingAccount>) data.get("accounts"))
                 .extracting(ExportedTradingAccount::name)
                 .containsExactly("Main");

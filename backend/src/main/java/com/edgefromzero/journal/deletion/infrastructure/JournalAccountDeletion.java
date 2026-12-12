@@ -12,6 +12,7 @@ import com.edgefromzero.journal.review.application.TradeReviewErasure;
 import com.edgefromzero.journal.rule.application.RuleAlertErasure;
 import com.edgefromzero.journal.settings.application.JournalSettingsData;
 import com.edgefromzero.journal.setup.application.SetupErasure;
+import com.edgefromzero.journal.share.application.SharedTradeErasure;
 import com.edgefromzero.journal.trade.application.TradeErasure;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -38,6 +39,7 @@ public class JournalAccountDeletion {
     private final MistakeErasure mistakes;
     private final TradeReviewErasure reviews;
     private final RuleAlertErasure ruleAlerts;
+    private final SharedTradeErasure shares;
 
     JournalAccountDeletion(
             TradingAccountErasure accounts,
@@ -50,7 +52,8 @@ public class JournalAccountDeletion {
             TradeImageErasure images,
             MistakeErasure mistakes,
             TradeReviewErasure reviews,
-            RuleAlertErasure ruleAlerts) {
+            RuleAlertErasure ruleAlerts,
+            SharedTradeErasure shares) {
         this.accounts = accounts;
         this.instruments = instruments;
         this.setups = setups;
@@ -62,6 +65,7 @@ public class JournalAccountDeletion {
         this.mistakes = mistakes;
         this.reviews = reviews;
         this.ruleAlerts = ruleAlerts;
+        this.shares = shares;
     }
 
     @EventSubscriber(name = NAME, patterns = "identity.user.deleted", schema = "journal")
@@ -73,6 +77,7 @@ public class JournalAccountDeletion {
         var member = UUID.fromString(userId);
         // Children first: later features add the rows that reference accounts, Instruments and Setups above these
         // lines.
+        shares.eraseOf(member); // unshares first (journal.trade.unshared, JRN-15), then deletes the rows
         plans.eraseOf(member); // with their checklist answers; before the Trades
         reviews.eraseOf(member); // before the Trades
         settings.eraseOf(member);

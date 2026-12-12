@@ -12,6 +12,7 @@ import com.edgefromzero.journal.review.application.TradeReviewExport;
 import com.edgefromzero.journal.rule.application.RuleAlertExport;
 import com.edgefromzero.journal.settings.application.JournalSettingsData;
 import com.edgefromzero.journal.setup.application.SetupExport;
+import com.edgefromzero.journal.share.application.SharedTradeExport;
 import com.edgefromzero.journal.trade.application.TradeExport;
 import java.util.LinkedHashMap;
 import java.util.UUID;
@@ -26,7 +27,8 @@ import org.springframework.stereotype.Component;
  * each Trade image's metadata with its key or link, without the file (JRN-06),
  * each Mistake with the Trades that have it and their costs (JRN-09),
  * each Review by Trade id with its lesson Post's id (JRN-08),
- * each Rule alert with its Trade id, rule and limit, newest first (JRN-13).
+ * each Rule alert with its Trade id, rule and limit, newest first (JRN-13),
+ * each Shared trade with its projection, status and times, newest first (JRN-15).
  * Each later feature adds its part as one line of {@link #export} and, for its files, to the part's file list. Reads
  * only.
  */
@@ -46,6 +48,7 @@ public class JournalDataExporter implements PersonalDataExporter {
     private final MistakeExport mistakes;
     private final TradeReviewExport reviews;
     private final RuleAlertExport ruleAlerts;
+    private final SharedTradeExport shares;
 
     JournalDataExporter(
             TradingAccountExport accounts,
@@ -58,7 +61,8 @@ public class JournalDataExporter implements PersonalDataExporter {
             TradeImageExport images,
             MistakeExport mistakes,
             TradeReviewExport reviews,
-            RuleAlertExport ruleAlerts) {
+            RuleAlertExport ruleAlerts,
+            SharedTradeExport shares) {
         this.accounts = accounts;
         this.instruments = instruments;
         this.setups = setups;
@@ -70,6 +74,7 @@ public class JournalDataExporter implements PersonalDataExporter {
         this.mistakes = mistakes;
         this.reviews = reviews;
         this.ruleAlerts = ruleAlerts;
+        this.shares = shares;
     }
 
     @Override
@@ -91,6 +96,7 @@ public class JournalDataExporter implements PersonalDataExporter {
         data.put("mistakes", mistakes.mistakesOf(userId));
         data.put("reviews", reviews.reviewsOf(userId));
         data.put("ruleAlerts", ruleAlerts.ruleAlertsOf(userId));
+        data.put("shares", shares.sharesOf(userId)); // the posted copies (JRN-15)
         return ExportPart.of(data);
     }
 }

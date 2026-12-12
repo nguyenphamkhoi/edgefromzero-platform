@@ -42,7 +42,7 @@ Every feature runs on `feat/phase-3/build` (built in a worktree branch `feat/<ID
 | 11 | JRN-13 Rule alerts | [JRN-13](JRN-13-rule-alerts.md) | JRN-02, JRN-05 | `feat/phase-3/build` | Done |
 | 12 | JRN-10 Analytics | [JRN-10](JRN-10-analytics.md) | JRN-04, JRN-09, JRN-13 | `feat/phase-3/build` | Done |
 | 13 | JRN-14 CSV export | [JRN-14](JRN-14-csv-export.md) | JRN-05, JRN-08 | `feat/phase-3/build` | Done |
-| 14 | JRN-15 Share a trade anonymised | [JRN-15](JRN-15-share-a-trade-anonymised.md) | JRN-05, JRN-06, JRN-08 | `feat/phase-3/build` | Planned |
+| 14 | JRN-15 Share a trade anonymised | [JRN-15](JRN-15-share-a-trade-anonymised.md) | JRN-05, JRN-06, JRN-08 | `feat/phase-3/build` | Done |
 | 15 | JRN-11 Weekly review | [JRN-11](JRN-11-weekly-review.md) | JRN-10 | `feat/phase-3/build` | Planned |
 
 Why this order:
@@ -341,6 +341,12 @@ line here. The §9 report lists the retrospective's proposals.
 
 - The JSON-problem decoder of an `arraybuffer` download exists twice (`features/dataexport/api.ts`, JRN-14's
   `features/journal/trades/api.ts`); move it to `shared/api` at the close if a third download needs it.
+- JRN-10: mount `RuleAlertsPanel` (`features/journal/rules/components`, prop `filter`: the page's `TradeFilter`) on
+  `/journal/analytics` and remove it from `JournalHomePage` (hand-over from JRN-13).
+- JRN-15: `409 TRADE_NOT_CLOSED` is shared with the Review (`ReviewErrorCode`), so its SPA message speaks of reviewing;
+  the share dialog only opens on a closed trade. Reword the message at the close if a share can still meet it.
+- JRN-15: the removal of the public image copies on a rolled-back share (as JRN-06's upload) has no test that forces a
+  rollback after the copies are written.
 
 ### Log
 
@@ -389,3 +395,8 @@ line here. The §9 report lists the retrospective's proposals.
 - JRN-14 built (A journal, C frontend): `GET /trades/export` as a streamed RFC 4180 CSV with a BOM and the formula
   guard, 49 columns from one query plus five batched child reads per 500 Trades, at most 20 000 rows
   (`EXPORT_TOO_LARGE`), "Export CSV" on the trade list with the current filter; journal and frontend checks green.
+- JRN-15 built (A journal, B forum, C frontend): `shared_trades`, the post rendered once by the journal (d28, d29) as
+  the preview and the share, public re-encoded image copies, `journal.facade.SharedTradeView`, `journal.trade.shared` /
+  `.unshared` with the audit (d30), unshare on a Trade deletion and first in the account deletion; the "Trade reviews"
+  seed, `shared_trade_threads`, `forum.shared-trade`, `forum.facade.SharedTradeThreads`; `ShareTradeDialog` on a closed
+  Trade and `/journal/shares`; journal, forum, app, identity and frontend checks green.
